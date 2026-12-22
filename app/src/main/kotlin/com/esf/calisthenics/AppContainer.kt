@@ -1,0 +1,82 @@
+package com.esf.calisthenics
+
+import android.content.Context
+import com.esf.calisthenics.core.data.FileAthleteRepository
+import com.esf.calisthenics.core.data.FileRivalRepository
+import com.esf.calisthenics.core.domain.repository.Clock
+import com.esf.calisthenics.core.domain.usecase.ChallengeRivalUseCase
+import com.esf.calisthenics.core.domain.usecase.ClaimSkillUseCase
+import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
+import com.esf.calisthenics.core.domain.usecase.EnterEventUseCase
+import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
+import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
+import com.esf.calisthenics.core.domain.usecase.ObserveLeaderboardUseCase
+import com.esf.calisthenics.core.domain.usecase.PlayEventMatchUseCase
+import com.esf.calisthenics.core.domain.usecase.SubmitAssessmentUseCase
+import com.esf.calisthenics.core.domain.usecase.VerifyLevelUseCase
+import com.esf.calisthenics.core.domain.usecase.WeeklyEventsUseCase
+import com.esf.calisthenics.core.domain.usecase.AcknowledgeLookUseCase
+import com.esf.calisthenics.core.domain.usecase.LogSkillAttemptUseCase
+import com.esf.calisthenics.core.domain.usecase.RecordAttemptUseCase
+import com.esf.calisthenics.core.domain.usecase.SavePrefsUseCase
+
+/**
+ * App clock. Real time in normal use; debuggable builds can speed it up (`adb shell am start ... --ef timescale 10`)
+ * so that timed sessions, rests and the 3:00 burpee test can be tested on an emulator in seconds.
+ */
+class AppClock : Clock {
+    private var anchorReal = System.currentTimeMillis()
+    private var anchorApp = anchorReal
+    @Volatile var scale: Double = 1.0
+        private set
+
+    @Synchronized
+    fun setScale(s: Double) {
+        val now = nowMillis()
+        anchorReal = System.currentTimeMillis()
+        anchorApp = now
+        scale = s.coerceIn(1.0, 60.0)
+    }
+
+    @Synchronized
+    override fun nowMillis(): Long = anchorApp + ((System.currentTimeMillis() - anchorReal) * scale).toLong()
+}
+
+/** Manual dependency graph. Swap for Hilt when the app grows (as Now in Android does). */
+class AppContainer(context: Context) {
+    val clock = AppClock()
+    private val athletes = FileAthleteRepository(context.filesDir)
+    private val rivals = FileRivalRepository(context.filesDir)
+
+    val observeAthlete = ObserveAthleteUseCase(athletes)
+    val submitAssessment = SubmitAssessmentUseCase(athletes, clock)
+    val verifyLevel = VerifyLevelUseCase(athletes, clock)
+    val generateCircuit = GenerateCircuitUseCase()
+    val completeWorkout = CompleteWorkoutUseCase(athletes, clock)
+    val observeLeaderboard = ObserveLeaderboardUseCase(athletes, rivals)
+    val challengeRival = ChallengeRivalUseCase(athletes, rivals, clock)
+    val claimSkill = ClaimSkillUseCase(athletes, clock)
+    val weeklyEvents = WeeklyEventsUseCase(clock)
+    val enterEvent = EnterEventUseCase(athletes, clock)
+    val playEventMatch = PlayEventMatchUseCase(athletes, clock = clock)
+    val recordAttempt = RecordAttemptUseCase(athletes, clock)
+    val logSkillAttempt = LogSkillAttemptUseCase(athletes, clock)
+    val savePrefs = SavePrefsUseCase(athletes)
+    val acknowledgeLook = AcknowledgeLookUseCase(athletes)
+
+    // v8: growth (gems, freezes, season, crews, challenges) and money (Pro, packs, rewarded video).
+    val athleteRepo: com.esf.calisthenics.core.domain.repository.AthleteRepository get() = athletes
+    val rivalRepo: com.esf.calisthenics.core.domain.repository.RivalRepository get() = rivals
+    val growth = com.esf.calisthenics.core.data.FileGrowthRepository(context.filesDir)
+    val money = com.esf.calisthenics.money.Money(
+        store = if (BuildConfig.FAKE_STORE) com.esf.calisthenics.money.FakeStore(clock::nowMillis) else com.esf.calisthenics.money.PlayStore(context),
+        growth = growth,
+        ads = com.esf.calisthenics.money.RewardedAds(context),
+        clock = clock,
+    )
+    /** A challenge link that opened the app, shown once on Home. */
+    val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)
+
+    /** Look chosen during onboarding, before the athlete exists; saved right after the self-report test. */
+    @Volatile var pendingPrefs: com.esf.calisthenics.core.model.AvatarPrefs? = null
+}

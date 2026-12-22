@@ -1,0 +1,36 @@
+// Ki aura: a third copy of the posed body, pushed out along the normals and drawn additively from the
+// back faces, with flame-like wobble rising over time. Brightness and width animate for the power-up.
+material {
+    name : AnimeAura,
+    shadingModel : unlit,
+    requires : [ tangents ],
+    parameters : [
+        { type : float4, name : color },
+        { type : float, name : width },
+        { type : float, name : time }
+    ],
+    blending : add,
+    culling : front,
+    depthWrite : false
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        float3 n = normalize(material.worldNormal);
+        float wob = sin(material.worldPosition.y * 18.0 - materialParams.time * 6.0 + material.worldPosition.x * 7.0) * 0.5 + 0.5;
+        material.worldPosition.xyz += n * materialParams.width * (0.7 + 0.6 * wob);
+        material.worldPosition.y += materialParams.width * 0.5 * wob;
+        // Push the hull away from the camera so it only shows around the silhouette, never over the face.
+        float3 away = normalize(material.worldPosition.xyz - getWorldCameraPosition());
+        material.worldPosition.xyz += away * materialParams.width * 4.0;
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float3 p = getWorldPosition();
+        float flick = 0.55 + 0.45 * sin(p.y * 24.0 - materialParams.time * 9.0 + p.x * 13.0);
+        material.baseColor = float4(materialParams.color.rgb * materialParams.color.a * flick, 0.0);
+    }
+}

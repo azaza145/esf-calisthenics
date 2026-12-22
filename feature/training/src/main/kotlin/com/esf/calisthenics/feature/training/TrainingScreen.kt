@@ -1,0 +1,414 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.esf.calisthenics.feature.training
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esf.calisthenics.core.designsystem.CompactStepper
+import com.esf.calisthenics.core.designsystem.EsfCard
+import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.TierBadge
+import com.esf.calisthenics.core.designsystem.formatClock
+import com.esf.calisthenics.core.designsystem.rememberTicker
+import com.esf.calisthenics.core.domain.training.SessionScoring
+import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
+import com.esf.calisthenics.core.model.BlockFormat
+import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.model.CircuitBlock
+import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.MeasureUnit
+
+private fun pct(x: Double) = "${(x * 100).toInt()}%"
+private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
+
+@Composable
+fun TrainingScreen(viewModel: TrainingViewModel, initialMode: CircuitMode?) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(initialMode) { viewModel.preselect(initialMode) }
+    val circuit = state.circuit ?: return
+    val run = state.run
+    val scroll = rememberScrollState()
+    // Always open (and move between steps) at the top of the page.
+    LaunchedEffect(Unit) { scroll.scrollTo(0) }
+    LaunchedEffect(state.phase, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null) {
+        scroll.scrollTo(0)
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
+        when {
+            state.phase == Phase.PLAN || run == null -> PlanContent(state, circuit, viewModel)
+            state.phase == Phase.ACTIVE -> ActiveContent(circuit, run, viewModel)
+            else -> ReviewContent(state, circuit, run, viewModel)
+        }
+    }
+
+    state.outcome?.let { OutcomeDialog(it, viewModel::dismissOutcome) }
+}
+
+// --- plan -----------------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel) {
+    Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(12.dp))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        CircuitMode.entries.forEachIndexed { i, mode ->
+            SegmentedButton(
+                selected = state.mode == mode,
+                onClick = { vm.selectMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(i, CircuitMode.entries.size),
+            ) { Text(mode.displayName) }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.tiers.forEach { t ->
+            val label = when {
+                t == state.athlete?.tier -> t.displayName
+                t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
+                else -> "${t.displayName} ↓"
+            }
+            FilterChip(selected = state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
+        }
+    }
+    if (state.athlete?.verified == false) {
+        Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    }
+
+    CircuitSummary(circuit)
+
+    circuit.blocks.forEach { block ->
+        SectionHeader("${block.name} · ${block.format.displayName}")
+        EsfCard(Modifier.fillMaxWidth()) {
+            Text(blockRule(block), style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            block.items.forEach { item ->
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (item.priority) {
+                        Icon(Icons.Filled.PriorityHigh, contentDescription = "Focus area", tint = EsfColors.Accent)
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(item.exercise.name, fontWeight = FontWeight.SemiBold)
+                        Text(item.exercise.cue, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+                    }
+                    Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+}
+
+private fun blockRule(block: CircuitBlock): String = when (block.format) {
+    BlockFormat.EMOM -> "${block.rounds} minutes on the clock. Do one round at the top of every minute, rest the remainder."
+    BlockFormat.AMRAP -> "12:00 countdown. Target ${block.rounds} rounds, keep going if you have more. Time counts."
+    BlockFormat.CIRCUIT -> "${block.rounds} rounds · rest ${block.restSeconds}s between rounds. Time counts."
+    BlockFormat.SETS -> "${block.rounds} rounds · rest ${block.restSeconds}s. Rest is recovery: time doesn't count here."
+}
+
+@Composable
+private fun CircuitSummary(c: Circuit) {
+    Spacer(Modifier.height(16.dp))
+    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierBrush(c.tier)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TierBadge(c.tier)
+            Spacer(Modifier.weight(1f))
+            Text("~${c.estimatedMinutes} min", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+        Text(
+            "Hit 100% of the targets on time to draw against this circuit, 150% to beat it. " +
+                "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+// --- active session ---------------------------------------------------------------------------
+
+@Composable
+private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
+    val t = rememberTicker(vm::now)
+    val block = c.blocks[run.block]
+    val estimated = SessionScoring.estimatedSeconds(c)
+
+    Text("SESSION IN PROGRESS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(formatClock((t - run.startedAt) / 1000), fontSize = 48.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.width(10.dp))
+        Text("total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 10.dp))
+    }
+    Text(c.name, style = MaterialTheme.typography.titleMedium)
+    SectionHeader("Block ${run.block + 1} of ${c.blocks.size} · ${block.name}")
+
+    val start = run.blockStartedAt[run.block]
+    if (start == null) {
+        EsfCard(Modifier.fillMaxWidth()) {
+            Text(block.format.displayName, fontWeight = FontWeight.Bold)
+            Text(blockRule(block), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text(
+                    when (block.format) {
+                        BlockFormat.EMOM -> "Start the minute clock"
+                        BlockFormat.AMRAP -> "Start 12:00 countdown"
+                        else -> "Start ${block.name}"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        SessionFooter(vm)
+        return
+    }
+
+    val logged = run.roundsLogged(run.block)
+    val restUntil = run.restUntil
+    if (restUntil != null) {
+        val left = (restUntil - t + 999) / 1000
+        LaunchedEffect(left <= 0) { if (left <= 0) vm.endRest() }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (block.format == BlockFormat.EMOM) "NEXT MINUTE IN" else "REST", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+            Text(formatClock(left), fontSize = 72.sp, fontWeight = FontWeight.Black)
+            Text("Round $logged of ${block.rounds} logged · next: round ${logged + 1}", color = EsfColors.TextMuted)
+            Spacer(Modifier.height(16.dp))
+            if (block.format != BlockFormat.EMOM) {
+                OutlinedButton(onClick = vm::endRest, modifier = Modifier.fillMaxWidth()) { Text("Skip rest") }
+            }
+        }
+        SessionFooter(vm)
+        return
+    }
+
+    val blockElapsed = (t - start) / 1000
+    when (block.format) {
+        BlockFormat.EMOM -> {
+            val minuteEnd = start + (logged + 1) * 60_000L
+            val left = (minuteEnd - t) / 1000
+            BigTimer(
+                label = "MINUTE ${logged + 1} OF ${block.rounds}",
+                value = if (left >= 0) formatClock(left) else "+${formatClock(-left)}",
+                sub = if (left >= 0) "left in this minute" else "late: this round is eating the next minute",
+                late = left < 0,
+            )
+        }
+        BlockFormat.AMRAP -> {
+            val left = SessionScoring.AMRAP_SECONDS - blockElapsed
+            LaunchedEffect(left <= 0) { if (left <= 0) vm.endAmrap() }
+            BigTimer("AMRAP · ROUND ${logged + 1} (TARGET ${block.rounds})", formatClock(left), "left of 12:00")
+        }
+        BlockFormat.CIRCUIT -> BigTimer(
+            "ROUND ${logged + 1} OF ${block.rounds}",
+            formatClock(blockElapsed),
+            "block time · plan ${formatClock(SessionScoring.estimatedSeconds(block).toLong())}",
+        )
+        BlockFormat.SETS -> BigTimer("SET ${logged + 1} OF ${block.rounds}", formatClock(blockElapsed), "block time (not scored)")
+    }
+
+    Spacer(Modifier.height(12.dp))
+    EsfCard(Modifier.fillMaxWidth()) {
+        Text("Log this round (prefilled with the targets)", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        block.items.forEachIndexed { i, item ->
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.exercise.name, fontWeight = FontWeight.SemiBold)
+                    Text("target ${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+                }
+                CompactStepper(
+                    value = run.draft.getOrElse(i) { 0 },
+                    onValueChange = { vm.setDraft(i, it) },
+                    unit = item.exercise.unit.short,
+                    step = stepFor(item.exercise.unit),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(
+            when {
+                block.format == BlockFormat.AMRAP -> "Log round ${logged + 1}"
+                logged + 1 == block.rounds && run.block + 1 == c.blocks.size -> "Log last round & review"
+                logged + 1 == block.rounds -> "Log round & next block"
+                else -> "Log round ${logged + 1}"
+            },
+            fontWeight = FontWeight.Bold,
+        )
+    }
+    if (block.format == BlockFormat.AMRAP) {
+        OutlinedButton(onClick = vm::endAmrap, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("End AMRAP now") }
+    }
+    SessionFooter(vm)
+}
+
+@Composable
+private fun BigTimer(label: String, value: String, sub: String, late: Boolean = false) {
+    EsfCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+            Text(value, fontSize = 56.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else androidx.compose.ui.graphics.Color.White)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        }
+    }
+}
+
+@Composable
+private fun SessionFooter(vm: TrainingViewModel) {
+    Spacer(Modifier.height(24.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = vm::cancel, Modifier.weight(1f)) { Text("Abandon") }
+        OutlinedButton(onClick = vm::finishEarly, Modifier.weight(1f)) { Text("Finish & review") }
+    }
+}
+
+// --- review -----------------------------------------------------------------------------------
+
+@Composable
+private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel) {
+    val score = vm.preview(state) ?: return
+    Text("REVIEW BEFORE SUBMITTING", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Text(c.name, style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(12.dp))
+    EsfCard(Modifier.fillMaxWidth()) {
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text("TIME", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text(formatClock(score.elapsedSeconds.toLong()), style = MaterialTheme.typography.headlineSmall)
+                Text("plan ${formatClock(score.estimatedSeconds.toLong())}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("COMPLETION", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text(pct(score.completion), style = MaterialTheme.typography.headlineSmall)
+                Text("time ×${"%.2f".format(score.timeFactor)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("EFFECTIVE", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text(pct(score.effectiveCompletion), style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent)
+                Text("drives XP & Elo", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+        }
+        if (score.suspicious) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Under half the planned time with every target hit. This will be flagged: no Elo change and XP halved. " +
+                    "Fix the numbers below if you mis-logged.",
+                color = EsfColors.Loss, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    c.blocks.forEachIndexed { b, block ->
+        val rounds = run.logs[b].orEmpty()
+        SectionHeader("${block.name} · ${rounds.size}/${block.rounds} rounds logged")
+        EsfCard(Modifier.fillMaxWidth()) {
+            if (rounds.isEmpty()) Text("Nothing logged: counts as 0%.", color = EsfColors.TextMuted)
+            block.items.forEachIndexed { i, item ->
+                val total = rounds.sumOf { it.getOrElse(i) { 0 } }
+                Text(
+                    "${item.exercise.name}  ·  $total / ${item.target * block.rounds} ${item.exercise.unit.short}",
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp),
+                )
+                rounds.forEachIndexed { r, row ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Round ${r + 1}", Modifier.weight(1f), color = EsfColors.TextMuted)
+                        CompactStepper(row.getOrElse(i) { 0 }, { vm.setLogged(b, r, i, it) }, item.exercise.unit.short, step = stepFor(item.exercise.unit))
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(20.dp))
+    // RPE: how hard it felt. Unverified athletes start at 65% and ramp up fast when sessions feel easy.
+    Text("How hard was it? (RPE)", fontWeight = FontWeight.Bold)
+    Text("1 = very easy · 10 = all-out", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (1..10).forEach { v ->
+            androidx.compose.material3.FilterChip(selected = state.rpe == v, onClick = { vm.setRpe(v) }, label = { Text("$v") })
+        }
+    }
+    state.athlete?.takeIf { !it.verified && it.startFactor < 1.0 }?.let {
+        Text("Conservative start: targets at ${(it.startFactor * 100).toInt()}% of your self-report until sessions feel easy.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    }
+    Spacer(Modifier.height(16.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = vm::cancel, Modifier.weight(1f)) { Text("Discard") }
+        Button(onClick = vm::submit, enabled = !state.submitting, modifier = Modifier.weight(1f).height(52.dp)) {
+            Text("Submit session", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
+    val delta = o.ratingAfter - o.ratingBefore
+    val s = o.score
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { Button(onClick = onDismiss) { Text("Nice") } },
+        title = { Text("+${o.xp.total} XP") },
+        text = {
+            Column {
+                Text("Completion ${pct(s.completion)} × time ${"%.2f".format(s.timeFactor)} = ${pct(s.effectiveCompletion)} effective")
+                Text("Time ${formatClock(s.elapsedSeconds.toLong())} (plan ${formatClock(s.estimatedSeconds.toLong())})", color = EsfColors.TextMuted)
+                Text("Performance ${o.xp.performance} · Completion bonus ${o.xp.completionBonus}")
+                Text("Streak (${o.streakDays}d) ${o.xp.streakBonus}" + if (o.personalRecord) " · Personal record +${o.xp.personalRecordBonus}" else "")
+                if (s.suspicious) {
+                    Text(
+                        "Flagged: under 50% of the planned time. XP halved (${o.xp.suspiciousPenalty}), no Elo change.",
+                        color = EsfColors.Loss,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Elo ${o.ratingBefore} → ${o.ratingAfter} (${if (delta >= 0) "+" else ""}$delta)",
+                    color = if (delta >= 0) EsfColors.Win else EsfColors.Loss, fontWeight = FontWeight.Bold,
+                )
+                Text("Next ${"%.0f".format(o.nextMultiplier * 100)}% targets on this circuit (auto-regulated)", color = EsfColors.TextMuted)
+                if (o.levelAfter > o.levelBefore) Text("LEVEL UP! You are level ${o.levelAfter}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
+                o.advice?.let { Text(it.message, color = EsfColors.Accent) }
+                if (o.readyForReassessment) Text("Your rating has caught up with the next tier. Re-verify to move up.", color = EsfColors.Accent)
+            }
+        },
+    )
+}

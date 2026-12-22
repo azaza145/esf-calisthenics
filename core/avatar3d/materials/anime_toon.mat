@@ -1,0 +1,48 @@
+// Anime cel shading for the athlete (compiled with Filament matc 1.56.0 -> assets/materials/anime_toon.filamat).
+// Unlit model with its own lighting: a 3-band ramp from the key light direction, a shadow tint,
+// and a hard rim highlight in the tier colour.
+material {
+    name : AnimeToon,
+    shadingModel : unlit,
+    requires : [ uv0, tangents ],
+    parameters : [
+        { type : sampler2d, name : baseColorMap },
+        { type : float4, name : baseColorFactor },
+        { type : float, name : useMap },
+        { type : float, name : flipV },
+        { type : float3, name : lightDir },
+        { type : float3, name : shadowTint },
+        { type : float3, name : rimColor },
+        { type : float, name : rimStrength },
+        { type : float, name : glow }
+    ],
+    culling : back,
+    flipUV : false
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float4 base = materialParams.baseColorFactor;
+        if (materialParams.useMap > 0.5) {
+            float2 uv = getUV0();
+            if (materialParams.flipV > 0.5) uv.y = 1.0 - uv.y;
+            base *= texture(materialParams_baseColorMap, uv);
+        }
+        float3 n = normalize(getWorldGeometricNormalVector());
+        float3 l = normalize(-materialParams.lightDir);
+        float ndl = dot(n, l);
+        float lit = ndl > 0.30 ? 1.0 : (ndl > -0.20 ? 0.0 : -1.0);
+        float3 tint = lit > 0.5 ? float3(1.0) : (lit > -0.5 ? mix(materialParams.shadowTint, float3(1.0), 0.45) : materialParams.shadowTint);
+        float3 col = base.rgb * tint;
+        // Small specular-like band on the lit side for "anime shine".
+        float3 v = normalize(getWorldCameraPosition() - getWorldPosition());
+        float3 h = normalize(l + v);
+        col += step(0.985, dot(n, h)) * 0.12;
+        float fres = 1.0 - saturate(dot(n, v));
+        float rim = smoothstep(0.62, 0.70, fres) * materialParams.rimStrength;
+        col = mix(col, materialParams.rimColor, rim * 0.85);
+        col += materialParams.rimColor * materialParams.glow * 0.35;
+        material.baseColor = float4(col, base.a);
+    }
+}

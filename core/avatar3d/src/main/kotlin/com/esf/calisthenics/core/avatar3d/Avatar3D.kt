@@ -1,0 +1,465 @@
+package com.esf.calisthenics.core.avatar3d
+
+import android.app.ActivityManager
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.esf.calisthenics.core.designsystem.LocalReducedMotion
+import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
+import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.avatar.AvatarRig
+import com.esf.calisthenics.core.domain.avatar.AvatarSpec
+import com.esf.calisthenics.core.domain.avatar.BodyPart
+import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.V3
+import com.esf.calisthenics.core.model.AvatarStyle
+import com.esf.calisthenics.core.model.Presentation
+import com.esf.calisthenics.core.model.Tier
+import com.google.android.filament.LightManager
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.Skybox
+import com.google.android.filament.View
+import dev.romainguy.kotlin.math.Float3
+import dev.romainguy.kotlin.math.Quaternion
+import io.github.sceneview.Scene
+import io.github.sceneview.SceneView
+import io.github.sceneview.loaders.MaterialLoader
+import io.github.sceneview.math.Position
+import io.github.sceneview.math.Scale
+import io.github.sceneview.node.CylinderNode
+import io.github.sceneview.node.LightNode
+import io.github.sceneview.node.Node
+import io.github.sceneview.node.SphereNode
+import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberEnvironment
+import io.github.sceneview.rememberEnvironmentLoader
+import io.github.sceneview.rememberMaterialLoader
+import io.github.sceneview.rememberNode
+import io.github.sceneview.rememberView
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+object Avatar3D {
+    /** Filament needs OpenGL ES 3.0. Everything else falls back to the shaded 2D view. */
+    fun isSupported(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        return am.deviceConfigurationInfo.reqGlEsVersion >= 0x30000
+    }
+}
+
+/**
+ * The athlete in real-time 3D (Google Filament through SceneView): physically based materials, image-based
+ * lighting, a key light with soft shadows, a tier-coloured rim light from behind, screen-space ambient occlusion
+ * and contact shadows on the floor. The body is built from the same [AvatarRig] skeleton as the 2D view, so its
+ * proportions follow the athlete's real scores. Drag to orbit, pinch to zoom.
+ *
+ * [rival], when given, stands next to the athlete for a side-by-side comparison.
+ */
+@Composable
+fun Avatar3DView(
+    spec: AvatarSpec,
+    modifier: Modifier = Modifier,
+    rival: AvatarSpec? = null,
+    background: Color = Color(0xFF0E0E16),
+    /** Quaternius human body; false shows the shape-built figure. */
+    lifelike: Boolean = true,
+    /** Change this value to play the anime "power-up" burst (tier up, skill grade-up). */
+    powerUpKey: Any? = null,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    val engine = rememberEngine()
+    val materialLoader = rememberMaterialLoader(engine)
+    val environmentLoader = rememberEnvironmentLoader(engine)
+    val environment = rememberEnvironment(environmentLoader) {
+        SceneView.createEnvironment(environmentLoader).copy(
+            skybox = Skybox.Builder().color(lin(background.red), lin(background.green), lin(background.blue), 1f).build(engine),
+        )
+    }
+    val view = rememberView(engine).also { v ->
+        remember(v) {
+            v.setShadowingEnabled(true)
+            v.setShadowType(View.ShadowType.PCF)
+            v.ambientOcclusionOptions = v.ambientOcclusionOptions.apply {
+                enabled = true
+                radius = 0.25f
+                intensity = 1.1f
+                quality = View.QualityLevel.MEDIUM
+            }
+            v.bloomOptions = v.bloomOptions.apply { enabled = true; strength = 0.08f; levels = 5 }
+            v.antiAliasing = View.AntiAliasing.FXAA
+            v.multiSampleAntiAliasingOptions = v.multiSampleAntiAliasingOptions.apply { enabled = true; sampleCount = 4 }
+            true
+        }
+    }
+    // Key light: a warm sun from the upper front-left with soft shadows and contact shadows.
+    val keyLight = rememberNode {
+        LightNode(engine, LightManager.Type.SUN) {
+            color(1.0f, 0.96f, 0.9f)
+            intensity(95_000f)
+            direction(0.55f, -1.0f, -0.7f)
+            sunAngularRadius(1.8f)
+            castShadows(true)
+            shadowOptions(LightManager.ShadowOptions().apply {
+                mapSize = 2048
+                screenSpaceContactShadows = true
+            })
+        }
+    }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val modelLoader = io.github.sceneview.rememberModelLoader(engine)
+    val athletes = listOfNotNull(spec to (if (rival != null) -0.55f else 0f), rival?.let { it to 0.75f })
+    val animeMats = remember(engine) { AnimeMaterials.get(context, engine) }
+    val humans = remember(spec, rival, materialLoader, lifelike) { mutableListOf<HumanAthlete>() }
+    val built = remember(spec, rival, materialLoader, lifelike) {
+        athletes.map { (s, x) ->
+            // Lifelike body first; the shape-built figure stays as the fallback.
+            val human = if (lifelike) runCatching { HumanAthlete.create(context, engine, modelLoader, s, x, animeMats).also { humans += it } }
+                .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
+                .getOrNull() else null
+            AthleteBuilder(engine, materialLoader, s).build(x, human)
+        }
+    }
+    val rim = remember(spec.tier, spec.verified) {
+        LightNode(engine, LightManager.Type.DIRECTIONAL) {
+            val c = rimColor(spec)
+            color(c.red, c.green, c.blue)
+            intensity(70_000f)
+            direction(-0.35f, -0.25f, 1.0f) // from behind, toward the camera
+            castShadows(false)
+        }
+    }
+    val fill = remember {
+        LightNode(engine, LightManager.Type.DIRECTIONAL) {
+            color(0.75f, 0.82f, 1.0f)
+            intensity(18_000f)
+            direction(-0.8f, -0.2f, -0.4f)
+            castShadows(false)
+        }
+    }
+    val floor = remember(materialLoader) { floorNodes(engine, materialLoader, spec) }
+    DisposableEffect(built) { onDispose { built.forEach { it.root.destroy() } } }
+
+    // Frame everything that is drawn.
+    val bounds = remember(built) {
+        val b = built.map { it.bounds }
+        V3(b.minOf { it.first.x }, b.minOf { it.first.y }, 0f) to V3(b.maxOf { it.second.x }, b.maxOf { it.second.y }, 0f)
+    }
+    val center = Position((bounds.first.x + bounds.second.x) / 2, (bounds.first.y + bounds.second.y) / 2, 0f)
+    val extent = maxOf(bounds.second.x - bounds.first.x, (bounds.second.y - bounds.first.y) * 1.05f)
+    val home = Position(center.x + extent * 0.18f, center.y + extent * 0.12f, extent * 1.55f + 0.4f)
+    // The manipulator only drives the camera after the first touch, so the camera starts at the same home pose.
+    val cameraManipulator = remember(home, center) {
+        SceneView.createDefaultCameraManipulator(orbitHomePosition = home, targetPosition = center)
+    }
+    val cameraNode = rememberCameraNode(engine)
+    remember(home, center) {
+        cameraNode.position = home
+        cameraNode.lookAt(center)
+        true
+    }
+    val description = remember(spec) { AvatarEngine.describe(spec) }
+    // Power-up burst: plays when powerUpKey or the tier changes (not on first show).
+    val burst = remember { floatArrayOf(-1f) }
+    val firstKey = remember { arrayOf<Any?>(powerUpKey to spec.tier) }
+    LaunchedEffect(powerUpKey, spec.tier) {
+        if (firstKey[0] != (powerUpKey to spec.tier)) { firstKey[0] = powerUpKey to spec.tier; burst[0] = 0f }
+    }
+
+    Scene(
+        modifier = modifier.semantics { contentDescription = description },
+        engine = engine,
+        view = view,
+        modelLoader = modelLoader,
+        materialLoader = materialLoader,
+        environmentLoader = environmentLoader,
+        environment = environment,
+        mainLightNode = keyLight,
+        cameraNode = cameraNode,
+        cameraManipulator = cameraManipulator,
+        childNodes = buildList {
+            addAll(floor)
+            built.forEach { add(it.root) }
+            add(rim)
+            add(fill)
+        },
+        onFrame = { nanos ->
+            val t0 = nanos / 1_000_000_000.0
+            if (burst[0] == 0f) burst[0] = t0.toFloat()
+            val since = if (burst[0] > 0f) t0.toFloat() - burst[0] else 99f
+            // 0 → 1 in 0.3 s, holds, fades out by 2.6 s.
+            val p = when { since < 0.3f -> since / 0.3f; since < 1.4f -> 1f; since < 2.6f -> 1f - (since - 1.4f) / 1.2f; else -> 0f }
+            humans.forEach { it.powerUp = if (reducedMotion) p * 0.5f else p }
+            if (reducedMotion && humans.any { it.anime }) humans.forEach { it.animate(0.0) }
+            if (!reducedMotion) {
+                val t = t0
+                built.forEach { it.animate(t) }
+                if (spec.tier == Tier.LEGEND) {
+                    val c = rainbow(t)
+                    rim.color = dev.romainguy.kotlin.math.Float4(c.red, c.green, c.blue, 1f)
+                }
+            }
+        },
+    )
+}
+
+private fun rimColor(s: AvatarSpec): Color =
+    if (s.verified) AvatarPalette.tierColor(s.tier) else Color(0xFF9FA8DA)
+
+private fun rainbow(t: Double): Color {
+    val h = ((t * 40) % 360).toFloat()
+    return Color.hsv(h, 0.75f, 1f)
+}
+
+private fun floorNodes(engine: com.google.android.filament.Engine, ml: MaterialLoader, s: AvatarSpec): List<Node> {
+    val floorMat = ml.createColorInstance(Color(0xFF15151F), metallic = 0f, roughness = 0.92f, reflectance = 0.2f)
+    val podiumMat = ml.createColorInstance(Color(0xFF22222E), metallic = 0.6f, roughness = 0.35f, reflectance = 0.5f)
+    val ringMat = ml.createColorInstance(rimColor(s), metallic = 0.2f, roughness = 0.3f, reflectance = 0.6f)
+    // A thin slab rather than a plane: SceneView's plane geometry lies in XY, so it would stand up as a wall.
+    val plane = io.github.sceneview.node.CubeNode(engine, io.github.sceneview.geometries.Cube.Builder().size(io.github.sceneview.math.Size(30f, 0.02f, 30f)).build(engine), floorMat).apply {
+        position = Position(0f, -0.05f, 0f)
+        isShadowReceiver = true
+        isShadowCaster = false
+    }
+    val podium = CylinderNode(engine, radius = 0.62f, height = 0.04f, materialInstance = podiumMat).apply {
+        position = Position(0f, -0.02f, 0f)
+        isShadowReceiver = true
+    }
+    val ring = CylinderNode(engine, radius = 0.64f, height = 0.012f, materialInstance = ringMat).apply {
+        position = Position(0f, -0.034f, 0f)
+    }
+    return listOf(plane, ring, podium)
+}
+
+/** Builds one athlete as a tree of PBR primitives (capsules and ellipsoids). */
+private class AthleteBuilder(
+    val engine: com.google.android.filament.Engine,
+    val ml: MaterialLoader,
+    val s: AvatarSpec,
+) {
+    class Built(val root: Node, val bounds: Pair<V3, V3>, val animate: (Double) -> Unit)
+
+    private val root = Node(engine)
+    private val cache = HashMap<String, MaterialInstance>()
+
+    private fun mat(c: Color, metallic: Float = 0f, roughness: Float = 0.6f, reflectance: Float = 0.4f): MaterialInstance =
+        cache.getOrPut("${c.value}-$metallic-$roughness-$reflectance") { ml.createColorInstance(c, metallic, roughness, reflectance) }
+
+    private fun p(v: V3, dx: Float) = Position(v.x + dx, v.y, v.z)
+
+    private fun <T : Node> add(n: T): T = n.also {
+        if (it is io.github.sceneview.node.RenderableNode) { it.isShadowCaster = true; it.isShadowReceiver = true }
+        root.addChildNode(it)
+    }
+
+    private fun ball(at: V3, r: Float, m: MaterialInstance, dx: Float, scale: Scale? = null, q: Quaternion? = null) =
+        add(SphereNode(engine, radius = 1f, stacks = 18, slices = 24, materialInstance = m).apply {
+            position = p(at, dx)
+            this.scale = scale?.let { Scale(it.x * r, it.y * r, it.z * r) } ?: Scale(r)
+            if (q != null) quaternion = q
+        })
+
+    private fun capsule(a: V3, b: V3, ra: Float, rb: Float, m: MaterialInstance, dx: Float) {
+        val d = b - a
+        val len = d.length()
+        if (len < 1e-4f) return
+        add(CylinderNode(engine, radius = 1f, height = 1f, sideCount = 24, materialInstance = m).apply {
+            position = p(a.lerp(b, 0.5f), dx)
+            quaternion = alignY(AvatarRig.norm(d))
+            scale = Scale((ra + rb) / 2, len, (ra + rb) / 2)
+        })
+        ball(a, ra, m, dx)
+        ball(b, rb, m, dx)
+    }
+
+    fun build(dx: Float, human: HumanAthlete? = null): Built {
+        val k = AvatarRig.skeleton(s)
+        val f = AvatarRig.frame(k)
+        val torso = AvatarRig.torso(s, k)
+        val skinC = AvatarPalette.skin(s)
+        val (topC, legC, shoeC) = AvatarPalette.outfit(s)
+        val accent = AvatarPalette.accent(s)
+        val skin = mat(skinC, roughness = 0.48f, reflectance = 0.35f)
+        val top = topC?.let { mat(it, roughness = 0.82f, reflectance = 0.3f) }
+        val legs = mat(legC, roughness = 0.85f, reflectance = 0.3f)
+        val shoes = mat(shoeC, roughness = 0.45f, reflectance = 0.45f)
+        val hair = mat(AvatarPalette.hairColor(s.seed), roughness = 0.55f, reflectance = 0.45f)
+        val gold = mat(Color(0xFFFFC94A), metallic = 1f, roughness = 0.22f, reflectance = 0.9f)
+        val metal = mat(Color(0xFFB9C3CC), metallic = 1f, roughness = 0.28f, reflectance = 0.8f)
+        val frameQ = basis(f.across, f.up, f.forward)
+
+        // Props first (bar, pole).
+        k.props.forEach { pr -> capsule(pr.a, pr.b, pr.radius, pr.radius, metal, dx) }
+        if (human != null) {
+            root.addChildNode(human.node)
+            return crowns(k, gold, dx) { t -> human.animate(t) }
+        }
+
+        // Torso: abdomen, chest (breathes), pelvis/shorts.
+        val absNode = ball(torso.absCenter, 1f, top ?: skin, dx, Scale(torso.absHalf.x, torso.absHalf.y, torso.absHalf.z), frameQ)
+        val chestNode = ball(torso.chestCenter, 1f, top ?: skin, dx, Scale(torso.chestHalf.x, torso.chestHalf.y, torso.chestHalf.z), frameQ)
+        val chestScale = chestNode.scale
+        val hw = AvatarRig.hipHalf(s)
+        ball(k[Joint.PELVIS] + f.up * 0.02f, 1f, legs, dx, Scale(hw * 1.35f, 0.1f, torso.absHalf.z * 1.05f), frameQ)
+
+        // Bare torso: pecs and a six-pack that catch the key light.
+        if (top == null) {
+            if (s.prefs.presentation != Presentation.FEM) {
+                for (side in listOf(-1f, 1f)) {
+                    ball(
+                        torso.chestCenter + f.across * (side * torso.chestHalf.x * 0.42f) + f.forward * (torso.chestHalf.z * 0.74f) + f.up * (torso.chestHalf.y * 0.22f),
+                        1f, skin, dx, Scale(torso.chestHalf.x * 0.5f, torso.chestHalf.y * 0.34f, torso.chestHalf.z * 0.3f), frameQ,
+                    )
+                }
+            }
+            if (s.abs >= 0.35f) {
+                val rows = if (s.abs >= 0.7f) 3 else 2
+                for (row in 0 until rows) for (side in listOf(-1f, 1f)) {
+                    ball(
+                        torso.absCenter + f.across * (side * 0.036f) + f.up * (0.07f - row * 0.06f) + f.forward * (torso.absHalf.z * 0.86f),
+                        0.03f, skin, dx, Scale(1f, 0.8f, 0.45f), frameQ,
+                    )
+                }
+            }
+        } else if (s.prefs.style == AvatarStyle.WARRIOR || s.prefs.style == AvatarStyle.NINJA) {
+            // belt
+            ball(k[Joint.PELVIS] + f.up * 0.09f, 1f, mat(accent, roughness = 0.6f), dx, Scale(hw * 1.42f, 0.025f, torso.absHalf.z * 1.1f), frameQ)
+        }
+        if (s.prefs.style == AvatarStyle.WARRIOR) {
+            // sash across the chest
+            capsule(
+                k[Joint.SH_L] + f.forward * (torso.chestHalf.z * 0.9f), k[Joint.PELVIS] + f.across * hw + f.forward * (torso.absHalf.z * 0.95f),
+                0.018f, 0.018f, mat(accent, roughness = 0.7f), dx,
+            )
+        }
+
+        // Limbs.
+        AvatarRig.segments(s, k).forEach { seg ->
+            val m = when (seg.part) {
+                BodyPart.UPPER_ARM -> if (s.prefs.style == AvatarStyle.NINJA) top ?: skin else skin
+                BodyPart.THIGH -> legs
+                BodyPart.SHIN -> if (s.prefs.style == AvatarStyle.GYMNAST || s.prefs.style == AvatarStyle.STREET) skin else legs
+                else -> skin
+            }
+            capsule(seg.a, seg.b, seg.ra, seg.rb, m, dx)
+        }
+        // Shoulders (deltoids) sized by push, hands, shoes.
+        val deltoid = 0.062f * s.arms * (0.9f + 0.2f * s.shoulders)
+        listOf(Joint.SH_L, Joint.SH_R).forEach { ball(k[it], deltoid, top?.takeIf { s.prefs.style == AvatarStyle.NINJA } ?: skin, dx) }
+        listOf(Joint.HA_L, Joint.HA_R).forEach { ball(k[it], 0.047f * s.arms, skin, dx, Scale(1f, 1.15f, 0.8f), frameQ) }
+        listOf(Joint.FT_L, Joint.FT_R).forEach { ball(k[it] + f.forward * 0.04f, 0.06f, shoes, dx, Scale(1f, 0.7f, 1.6f), frameQ) }
+
+        // Head, face, hair.
+        val head = k[Joint.HEAD]
+        val hr = AvatarRig.HEAD_RADIUS
+        ball(head, hr, skin, dx, Scale(0.92f, 1.05f, 0.98f), frameQ)
+        val white = mat(Color(0xFFF7F7F7), roughness = 0.15f, reflectance = 0.6f)
+        val pupil = mat(Color(0xFF241A12), roughness = 0.1f, reflectance = 0.7f)
+        for (side in listOf(-1f, 1f)) {
+            val e = head + f.forward * (hr * 0.86f) + f.across * (side * hr * 0.36f) + f.up * (hr * 0.08f)
+            ball(e, hr * 0.15f, white, dx)
+            ball(e + f.forward * (hr * 0.1f), hr * 0.08f, pupil, dx)
+        }
+        ball(head + f.forward * (hr * 0.95f) - f.up * (hr * 0.12f), hr * 0.14f, skin, dx, Scale(0.8f, 1.1f, 1f), frameQ) // nose
+        if (s.prefs.style == AvatarStyle.NINJA) {
+            ball(head - f.up * (hr * 0.35f) + f.forward * (hr * 0.1f), hr * 1.02f, mat(Color(0xFF1C1C26), roughness = 0.9f), dx, Scale(1f, 0.55f, 1f), frameQ)
+        }
+        when (s.prefs.hair.coerceIn(0, 4)) {
+            0 -> ball(head + f.up * (hr * 0.12f) - f.forward * (hr * 0.08f), hr * 1.0f, hair, dx, Scale(0.95f, 0.95f, 0.96f), frameQ)
+            1 -> ball(head + f.up * (hr * 0.25f) - f.forward * (hr * 0.15f), hr * 1.02f, hair, dx, Scale(0.97f, 0.9f, 1f), frameQ)
+            2 -> {
+                ball(head + f.up * (hr * 0.22f) - f.forward * (hr * 0.15f), hr * 1.06f, hair, dx, Scale(1f, 0.95f, 1f), frameQ)
+                ball(head - f.up * (hr * 0.6f) - f.forward * (hr * 0.55f), hr, hair, dx, Scale(0.95f, 1.3f, 0.45f), frameQ)
+            }
+            3 -> {
+                ball(head + f.up * (hr * 0.22f) - f.forward * (hr * 0.15f), hr * 1.02f, hair, dx, Scale(0.97f, 0.9f, 1f), frameQ)
+                ball(head + f.up * (hr * 0.85f) - f.forward * (hr * 0.55f), hr * 0.42f, hair, dx)
+            }
+            else -> ball(head + f.up * (hr * 0.85f), hr, hair, dx, Scale(0.18f, 0.42f, 0.95f), frameQ)
+        }
+        if (s.prefs.style == AvatarStyle.WARRIOR) {
+            ball(head + f.up * (hr * 0.45f), hr * 1.01f, mat(accent, roughness = 0.7f), dx, Scale(1f, 0.16f, 1f), frameQ)
+        }
+
+        // Medals and skill emblems on the chest/belt; floating champion crowns above.
+        repeat(s.medals.coerceAtMost(3)) { i ->
+            ball(torso.chestCenter + f.forward * (torso.chestHalf.z * 1.02f) + f.across * ((i - 1) * 0.06f) - f.up * 0.05f, 0.026f, mat(Color(0xFFCFD8DC), 1f, 0.25f, 0.9f), dx, Scale(1f, 1f, 0.3f), frameQ)
+        }
+        s.emblems.take(5).forEachIndexed { i, _ ->
+            ball(k[Joint.PELVIS] + f.up * 0.09f + f.forward * (torso.absHalf.z * 1.08f) + f.across * ((i - 2) * 0.04f), 0.016f, gold, dx)
+        }
+        return crowns(k, gold, dx) { t ->
+            val b = (sin(t * 2 * PI / 3.6)).toFloat()
+            chestNode.scale = Scale(chestScale.x * (1f + 0.025f * b), chestScale.y * (1f + 0.01f * b), chestScale.z * (1f + 0.03f * b))
+        }
+    }
+
+    /** Floating champion crowns above the head, then the finished athlete. */
+    private fun crowns(k: com.esf.calisthenics.core.domain.avatar.Skeleton, gold: MaterialInstance, dx: Float, body: (Double) -> Unit): Built {
+        val (lo, hi) = AvatarRig.bounds(k)
+        val crowns = mutableListOf<Node>()
+        val n = s.crowns.coerceAtMost(3)
+        repeat(n) { i ->
+            val c = V3((lo.x + hi.x) / 2 + (i - (n - 1) / 2f) * 0.2f, hi.y + 0.12f, 0f)
+            crowns += add(CylinderNode(engine, radius = 0.075f, height = 0.06f, sideCount = 10, materialInstance = gold).apply { position = p(c, dx) })
+            repeat(5) { spike ->
+                val a = spike / 5.0 * 2 * PI
+                crowns += ball(V3(c.x + 0.075f * kotlin.math.cos(a).toFloat(), c.y + 0.045f, c.z + 0.075f * sin(a).toFloat()), 0.018f, gold, dx)
+            }
+        }
+        val crownBase = crowns.map { it.position }
+
+        val baseRootQ = root.quaternion
+        return Built(root, V3(lo.x + dx, minOf(lo.y, 0f), lo.z) to V3(hi.x + dx, hi.y + if (n > 0) 0.2f else 0f, hi.z)) { t ->
+            body(t)
+            crowns.forEachIndexed { i, node ->
+                val bp = crownBase[i]
+                node.position = Position(bp.x, bp.y + 0.015f * sin(t * 2.0).toFloat(), bp.z)
+            }
+            root.quaternion = baseRootQ
+        }
+    }
+}
+
+/** Rotation that maps local +Y onto [dir]. */
+private fun alignY(dir: V3): Quaternion {
+    val y = V3(0f, 1f, 0f)
+    val d = AvatarRig.dot(y, dir).coerceIn(-1f, 1f)
+    if (d > 0.9999f) return Quaternion()
+    if (d < -0.9999f) return Quaternion.fromAxisAngle(Float3(1f, 0f, 0f), 180f)
+    val axis = AvatarRig.norm(AvatarRig.cross(y, dir))
+    val angle = Math.toDegrees(kotlin.math.acos(d.toDouble())).toFloat()
+    return Quaternion.fromAxisAngle(Float3(axis.x, axis.y, axis.z), angle)
+}
+
+/** Rotation whose local x, y, z axes are [x], [y], [z] (an orthonormal basis). */
+private fun basis(x: V3, y: V3, z: V3): Quaternion {
+    val m00 = x.x; val m10 = x.y; val m20 = x.z
+    val m01 = y.x; val m11 = y.y; val m21 = y.z
+    val m02 = z.x; val m12 = z.y; val m22 = z.z
+    val trace = m00 + m11 + m22
+    return if (trace > 0) {
+        val s = sqrt(trace + 1f) * 2f
+        Quaternion((m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25f * s)
+    } else if (m00 > m11 && m00 > m22) {
+        val s = sqrt(1f + m00 - m11 - m22) * 2f
+        Quaternion(0.25f * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s)
+    } else if (m11 > m22) {
+        val s = sqrt(1f + m11 - m00 - m22) * 2f
+        Quaternion((m01 + m10) / s, 0.25f * s, (m12 + m21) / s, (m02 - m20) / s)
+    } else {
+        val s = sqrt(1f + m22 - m00 - m11) * 2f
+        Quaternion((m02 + m20) / s, (m12 + m21) / s, 0.25f * s, (m10 - m01) / s)
+    }
+}
+
+/** sRGB → linear, for colours handed straight to Filament. */
+private fun lin(c: Float): Float = Math.pow(c.toDouble(), 2.2).toFloat()

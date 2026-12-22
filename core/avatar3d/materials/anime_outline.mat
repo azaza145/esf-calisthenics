@@ -1,0 +1,27 @@
+// Ink outline (inverted hull): the mesh is pushed out along its normals and only back faces are drawn.
+material {
+    name : AnimeOutline,
+    shadingModel : unlit,
+    requires : [ tangents ],
+    parameters : [
+        { type : float4, name : color },
+        { type : float, name : width }
+    ],
+    culling : front
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        material.worldPosition.xyz += normalize(material.worldNormal) * materialParams.width;
+        // Push back so inner creases (eyes, nose, mouth) never show ink.
+        float3 away = normalize(material.worldPosition.xyz - getWorldCameraPosition());
+        material.worldPosition.xyz += away * materialParams.width * 6.0;
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = materialParams.color;
+    }
+}

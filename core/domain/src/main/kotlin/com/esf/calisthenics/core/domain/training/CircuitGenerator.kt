@@ -1,0 +1,135 @@
+package com.esf.calisthenics.core.domain.training
+
+import com.esf.calisthenics.core.domain.training.ExerciseLibrary.Slot
+import com.esf.calisthenics.core.model.AssessmentResult
+import com.esf.calisthenics.core.model.BlockFormat
+import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.model.CircuitBlock
+import com.esf.calisthenics.core.model.CircuitItem
+import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.Domain
+import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.Tier
+import kotlin.math.roundToInt
+
+/**
+ * Builds a circuit for a tier and a mode, adapted to one athlete.
+ *
+ * How it adapts:
+ *  - Exercise choice: each slot uses the progression of the circuit's tier (see [ExerciseLibrary]).
+ *  - Target size: each tier has a rep range per mode. Where the athlete sits inside their tier for that
+ *    domain (domain score relative to the tier band) picks a point in the range.
+ *  - Weak domains (lowest two from the assessment) get +1 set / are put first and flagged as priority.
+ *  - Progressive overload: +5% targets per completed session of the same tier+mode, up to +30%.
+ *  - Playing up: a circuit one tier above the athlete uses the low end of that tier's range.
+ *  - Auto-regulation: targets × [adjust] (see [AutoRegulation]), from how the last session really went.
+ */
+object CircuitGenerator {
+
+    private data class Range(val low: Int, val high: Int)
+
+    /** [reps, seconds] range for one round of one exercise, per mode, per tier. */
+    private fun range(mode: CircuitMode, tier: Tier, unit: MeasureUnit, conditioning: Boolean): Range {
+        val t = tier.ordinal
+        return when {
+            unit == MeasureUnit.SECONDS -> when (mode) {
+                CircuitMode.STRENGTH -> Range(listOf(15, 10, 10, 10)[t], listOf(30, 20, 20, 20)[t])
+                else -> Range(listOf(20, 20, 15, 15)[t], listOf(45, 40, 30, 30)[t])
+            }
+            conditioning -> Range(listOf(10, 12, 10, 8)[t], listOf(20, 25, 20, 15)[t])
+            mode == CircuitMode.STRENGTH -> Range(listOf(5, 4, 3, 3)[t], listOf(10, 8, 6, 5)[t])
+            mode == CircuitMode.ENDURANCE -> Range(listOf(8, 10, 8, 8)[t], listOf(15, 20, 15, 12)[t])
+            else -> Range(listOf(6, 5, 4, 3)[t], listOf(10, 10, 8, 6)[t])
+        }
+    }
+
+    /** 0..1 position of the athlete inside a tier band for a domain score. */
+    internal fun positionInTier(domainScore: Double, tier: Tier): Double {
+        val low = tier.minComposite
+        val high = tier.next()?.minComposite ?: 100.0
+        return ((domainScore - low) / (high - low)).coerceIn(0.0, 1.0)
+    }
+
+    fun sessionKey(tier: Tier, mode: CircuitMode) = "${tier.name}:${mode.name}"
+
+    fun generate(
+        tier: Tier,
+        mode: CircuitMode,
+        assessment: AssessmentResult?,
+        athleteTier: Tier = tier,
+        sessionsCompleted: Int = 0,
+        adjust: Double = 1.0,
+    ): Circuit {
+        val weak = assessment?.weakDomains.orEmpty()
+        val overload = 1.0 + 0.05 * sessionsCompleted.coerceIn(0, 6)
+        val playingUp = tier.ordinal > athleteTier.ordinal
+
+        fun item(slot: Slot, mode: CircuitMode, conditioning: Boolean = false): CircuitItem {
+            val exercise = ExerciseLibrary.exercise(slot, tier)
+            val r = range(mode, tier, exercise.unit, conditioning)
+            val pos = when {
+                playingUp -> 0.0
+                assessment == null -> 0.5
+                else -> positionInTier(assessment.domainScores[slot.domain] ?: assessment.composite, tier)
+            }
+            val target = ((r.low + (r.high - r.low) * pos) * overload * adjust).roundToInt().coerceAtLeast(1)
+            return CircuitItem(exercise, target, priority = slot.domain in weak)
+        }
+
+        fun List<CircuitItem>.weakFirst() = sortedByDescending { it.priority }
+
+        val blocks: List<CircuitBlock> = when (mode) {
+            CircuitMode.STRENGTH -> listOf(
+                CircuitBlock(
+                    "Main lifts", BlockFormat.SETS,
+                    rounds = 4 + (if (weak.any { it == Domain.PUSH || it == Domain.PULL }) 1 else 0),
+                    restSeconds = listOf(90, 120, 150, 180)[tier.ordinal],
+                    items = listOf(item(Slot.PULL_MAIN, mode), item(Slot.PUSH_DIP, mode), item(Slot.LEGS, mode)).weakFirst(),
+                ),
+                CircuitBlock(
+                    "Accessory", BlockFormat.SETS, rounds = 3, restSeconds = 90,
+                    items = listOf(item(Slot.PUSH_MAIN, mode), item(Slot.PULL_ALT, mode), item(Slot.CORE_HOLD, mode)).weakFirst(),
+                ),
+            )
+            CircuitMode.ENDURANCE -> listOf(
+                CircuitBlock(
+                    "Engine circuit", BlockFormat.CIRCUIT,
+                    rounds = listOf(3, 4, 4, 5)[tier.ordinal] + (if (Domain.ENDURANCE in weak) 1 else 0),
+                    restSeconds = listOf(90, 75, 60, 45)[tier.ordinal],
+                    items = listOf(
+                        item(Slot.PUSH_MAIN, mode), item(Slot.PULL_MAIN, mode), item(Slot.LEGS, mode),
+                        item(Slot.CORE_DYNAMIC, mode), item(Slot.CONDITIONING, mode, conditioning = true),
+                        item(Slot.CORE_HOLD, mode),
+                    ).weakFirst(),
+                ),
+            )
+            CircuitMode.HYBRID -> listOf(
+                CircuitBlock(
+                    "Strength EMOM", BlockFormat.EMOM, rounds = listOf(6, 8, 10, 12)[tier.ordinal], restSeconds = 0,
+                    items = listOf(item(Slot.PULL_MAIN, CircuitMode.STRENGTH), item(Slot.PUSH_DIP, CircuitMode.STRENGTH)).weakFirst(),
+                ),
+                CircuitBlock(
+                    "Conditioning AMRAP (12 min)", BlockFormat.AMRAP, rounds = listOf(3, 4, 5, 6)[tier.ordinal], restSeconds = 0,
+                    items = listOf(
+                        item(Slot.CONDITIONING, mode, conditioning = true), item(Slot.PUSH_MAIN, mode),
+                        item(Slot.LEGS, mode), item(Slot.CONDITIONING_ALT, mode, conditioning = true),
+                        item(Slot.CORE_DYNAMIC, mode),
+                    ).weakFirst(),
+                ),
+            )
+        }
+
+        val minutes = blocks.sumOf { SessionScoring.estimatedSeconds(it) } / 60
+
+        return Circuit(
+            id = "${tier.name.lowercase()}-${mode.name.lowercase()}-${sessionsCompleted + 1}",
+            name = "${tier.displayName} ${mode.displayName}",
+            tier = tier,
+            mode = mode,
+            blocks = blocks,
+            baseXp = (tier.baseXp * mode.xpMultiplier).roundToInt(),
+            rating = tier.circuitRating + mode.ratingBonus,
+            estimatedMinutes = minutes,
+        )
+    }
+}

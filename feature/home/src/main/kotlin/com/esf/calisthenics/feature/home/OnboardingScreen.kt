@@ -1,0 +1,307 @@
+package com.esf.calisthenics.feature.home
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.esf.calisthenics.core.avatar3d.Avatar3D
+import com.esf.calisthenics.core.avatar3d.Avatar3DView
+import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.LocalReducedMotion
+import com.esf.calisthenics.core.designsystem.Motion
+import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
+import com.esf.calisthenics.core.designsystem.avatar.AvatarView
+import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.avatar.AvatarPose
+import com.esf.calisthenics.core.domain.avatar.AvatarSpec
+import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.AvatarPrefs
+import com.esf.calisthenics.core.model.Tier
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+
+/** A believable mid-level body for previews before the athlete has any scores. */
+fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier: Tier = Tier.INTERMEDIATE): AvatarSpec =
+    AvatarEngine.forAthlete(Athlete("preview", "", prefs = prefs)).copy(
+        shoulders = 1.08f, vTaper = 0.55f, arms = 1.06f, legs = 1.05f, abs = 0.55f, lean = 0.3f,
+        tier = tier, verified = true, pose = pose,
+    )
+
+/** Shows the 3D athlete where the device supports it, the shaded 2D one elsewhere. */
+@Composable
+fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null) {
+    val context = LocalContext.current
+    val use3D = remember { Avatar3D.isSupported(context) } && !force2D
+    if (use3D) {
+        Avatar3DView(spec, modifier.clip(RoundedCornerShape(24.dp)), rival = rival, powerUpKey = powerUpKey)
+    } else {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AvatarView(spec, size = if (rival == null) 260.dp else 170.dp)
+                if (rival != null) AvatarView(rival, size = 170.dp)
+            }
+        }
+    }
+}
+
+/**
+ * First launch: three cinematic steps, then the self-report test.
+ * 1. Hero: animated logo, the promise, the athlete cycling through the skills it can earn.
+ * 2. Create: the athlete builds itself live as preferences are picked.
+ * 3. Prove: how the app keeps it honest (self-report → live verification → world ladder).
+ */
+@Composable
+fun OnboardingScreen(onStart: (AvatarPrefs) -> Unit) {
+    val pager = rememberPagerState { 3 }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    var prefs by remember { mutableStateOf(AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
+    LaunchedEffect(pager.currentPage) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF1A1033), Color(0xFF0B0B12), Color(0xFF05050A))),
+        ),
+    ) {
+        ParallaxOrbs(pager)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            HorizontalPager(pager, Modifier.weight(1f), userScrollEnabled = true) { page ->
+                val offset = (pager.currentPage - page + pager.currentPageOffsetFraction)
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        // depth: the page content drifts slower than the swipe and fades at the edges
+                        translationX = offset * size.width * 0.25f
+                        alpha = 1f - offset.absoluteValue.coerceIn(0f, 1f) * 0.6f
+                    },
+                ) {
+                    when (page) {
+                        0 -> HeroPage(prefs)
+                        1 -> CreatePage(prefs) { prefs = it }
+                        else -> ProvePage(pager.currentPage == 2)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Dots(pager)
+                Spacer(Modifier.weight(1f))
+                if (pager.currentPage < 2) {
+                    TextButton(onClick = { scope.launch { pager.animateScrollToPage(2) } }) { Text("Skip", color = EsfColors.TextMuted) }
+                    Button(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
+                        Text(if (pager.currentPage == 0) "Create my athlete" else "Next", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Button(onClick = { onStart(prefs) }, modifier = Modifier.height(52.dp)) {
+                        Text("Start my test", fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParallaxOrbs(pager: PagerState) {
+    val reduced = LocalReducedMotion.current
+    val t = rememberInfiniteTransition(label = "orbs")
+    val drift by t.animateFloat(0f, if (reduced) 0f else 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
+    Canvas(Modifier.fillMaxSize()) {
+        val page = pager.currentPage + pager.currentPageOffsetFraction
+        val orbs = listOf(
+            Triple(Offset(0.15f, 0.18f), 0.45f, Color(0xFF7C4DFF)),
+            Triple(Offset(0.9f, 0.4f), 0.38f, Color(0xFFC6FF3D)),
+            Triple(Offset(0.3f, 0.85f), 0.5f, Color(0xFF29B6F6)),
+        )
+        orbs.forEachIndexed { i, (o, r, c) ->
+            val depth = 0.25f + i * 0.2f
+            val center = Offset(
+                size.width * (o.x - page * depth * 0.35f) + drift * 40f * (i - 1),
+                size.height * o.y + drift * 30f * (1 - i),
+            )
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.32f), Color.Transparent), center, size.width * r), size.width * r, center)
+        }
+    }
+}
+
+@Composable
+private fun Dots(pager: PagerState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(pager.pageCount) { i ->
+            val w by animateFloatAsState(if (pager.currentPage == i) 22f else 8f, Motion.bouncy(), label = "dot")
+            Box(
+                Modifier.height(8.dp).width(w.dp).clip(CircleShape)
+                    .background(if (pager.currentPage == i) EsfColors.Accent else EsfColors.OnBackground.copy(alpha = 0.3f)),
+            )
+        }
+    }
+}
+
+/** The ESF mark drawing itself: a ring sweeps in, the letters rise. */
+@Composable
+fun AnimatedLogo(modifier: Modifier = Modifier) {
+    val reduced = LocalReducedMotion.current
+    var started by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { started = true }
+    val sweep by animateFloatAsState(if (started) 1f else 0f, tween(if (reduced) 0 else 1100), label = "sweep")
+    val rise by animateFloatAsState(if (started) 1f else 0f, Motion.bouncy(), label = "rise")
+    Box(modifier.size(120.dp).semantics { contentDescription = "ESF Calisthenics" }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawArc(
+                Brush.sweepGradient(listOf(Color(0xFFC6FF3D), Color(0xFF29B6F6), Color(0xFF7C4DFF), Color(0xFFC6FF3D))),
+                -90f, 360f * sweep, false, style = Stroke(size.minDimension * 0.06f, cap = StrokeCap.Round),
+            )
+        }
+        Text(
+            "ESF", fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White,
+            modifier = Modifier.graphicsLayer { translationY = (1f - rise) * 40f; alpha = rise.coerceIn(0f, 1f) },
+        )
+    }
+}
+
+@Composable
+private fun HeroPage(prefs: AvatarPrefs) {
+    val reduced = LocalReducedMotion.current
+    val poses = listOf(AvatarPose.STANDING, AvatarPose.MUSCLE_UP, AvatarPose.FRONT_LEVER, AvatarPose.HUMAN_FLAG, AvatarPose.PLANCHE, AvatarPose.HANDSTAND)
+    var i by remember { mutableIntStateOf(0) }
+    if (!reduced) LaunchedEffect(Unit) { while (true) { delay(2600); i = (i + 1) % poses.size } }
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(12.dp))
+        AnimatedLogo()
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Train like the planet is watching", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            "Measured reps, verified levels and a ladder against 24 world records. Your athlete grows with every rep.",
+            color = EsfColors.TextMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        AthleteStage(previewSpec(prefs, poses[i], Tier.LEGEND), Modifier.fillMaxWidth().weight(1f))
+        Text(poseName(poses[i]), color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+    }
+}
+
+fun poseName(p: AvatarPose) = when (p) {
+    AvatarPose.STANDING -> "Ready"
+    AvatarPose.MUSCLE_UP -> "Muscle-up"
+    AvatarPose.FRONT_LEVER -> "Front lever"
+    AvatarPose.HUMAN_FLAG -> "Human flag"
+    AvatarPose.PLANCHE -> "Full planche"
+    AvatarPose.HANDSTAND -> "Handstand"
+}
+
+@Composable
+private fun CreatePage(prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Text("CREATE YOUR ATHLETE", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+        Text("It builds itself as you choose", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(8.dp))
+        AvatarEditor(previewSpec(prefs), prefs, onChange, preview = { spec ->
+            AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
+        })
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ProvePage(visible: Boolean) {
+    val steps = listOf(
+        Triple(Icons.Filled.FitnessCenter, "1 · Self-report", "Seven quick numbers place you on a provisional level."),
+        Triple(Icons.Filled.Verified, "2 · Verify it live", "The app counts and times the tests itself. Only verified athletes enter the ranking."),
+        Triple(Icons.Filled.Public, "3 · Climb the planet", "Every rep is compared with the official and community world records."),
+    )
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+        Text("Honest by design", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(20.dp))
+        steps.forEachIndexed { i, (icon, title, body) ->
+            var shown by remember { mutableStateOf(false) }
+            LaunchedEffect(visible) { if (visible) { delay(Motion.STAGGER * 2L * i); shown = true } }
+            AnimatedVisibility(shown, enter = fadeIn(tween(Motion.MEDIUM)) + slideInVertically(Motion.bouncy()) { it / 2 }) {
+                StepCard(icon, title, body)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepCard(icon: ImageVector, title: String, body: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(EsfColors.OnBackground.copy(alpha = 0.06f)).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(EsfColors.Accent), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color.Black)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, fontWeight = FontWeight.Bold)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        }
+    }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: the ring draws itself, then the E fades in (Android 12+ animates it, older versions show it still). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="240dp" android:height="240dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:name="ring" android:strokeColor="#C6FF3D" android:strokeWidth="4" android:strokeLineCap="round"
+                android:fillColor="#00000000" android:trimPathEnd="0"
+                android:pathData="M54,26 A28,28 0 1,1 53.99,26" />
+            <path android:name="mark" android:fillColor="#FFFFFF" android:fillAlpha="0"
+                android:pathData="M44,38 L66,38 L63,45 L52,45 L51,50 L61,50 L58,57 L49,57 L48,63 L62,63 L59,70 L39,70 Z" />
+        </vector>
+    </aapt:attr>
+    <target android:name="ring">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:duration="700" android:valueFrom="0" android:valueTo="1"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="mark">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillAlpha" android:startOffset="350" android:duration="450" android:valueFrom="0" android:valueTo="1" />
+        </aapt:attr>
+    </target>
+</animated-vector>

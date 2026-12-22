@@ -1,0 +1,271 @@
+package com.esf.calisthenics.core.avatar3d
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.Color
+import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
+import com.esf.calisthenics.core.domain.avatar.AvatarPose
+import com.esf.calisthenics.core.domain.avatar.AvatarRig
+import com.esf.calisthenics.core.domain.avatar.AvatarSpec
+import com.esf.calisthenics.core.domain.avatar.HumanPoser
+import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.Mat4
+import com.esf.calisthenics.core.domain.avatar.V3
+import com.esf.calisthenics.core.model.Presentation
+import com.google.android.filament.Engine
+import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
+import com.google.android.filament.android.TextureHelper
+import io.github.sceneview.loaders.ModelLoader
+import io.github.sceneview.math.Position
+import io.github.sceneview.math.Scale
+import io.github.sceneview.node.ModelNode
+import io.github.sceneview.node.Node
+import kotlin.math.pow
+import kotlin.math.sin
+
+/**
+ * A lifelike athlete: Quaternius "Universal Base Characters" (CC0), male or female, skinned to a 65-joint
+ * humanoid skeleton. The skeleton is posed into the athlete's best skill and reshaped from their scores by
+ * [HumanPoser]; skin tone, shorts/top colour and hair come from their look.
+ */
+internal class HumanAthlete private constructor(
+    val node: Node,
+    private val body: ModelNode,
+    private val engine: Engine,
+    private val joints: IntArray,
+    private val poser: HumanPoser,
+    private val result: HumanPoser.Result,
+    private val scales: Map<String, Pair<Float, Float>>,
+    private val spec: AvatarSpec,
+    /** Outline and aura copies of the body (anime look), posed with the same joints. */
+    private val hulls: List<IntArray> = emptyList(),
+    private val auraMis: List<com.google.android.filament.MaterialInstance> = emptyList(),
+    private val glowMis: List<com.google.android.filament.MaterialInstance> = emptyList(),
+    private val auraBase: Float = 0f,
+    private val auraWidth: Float = 0f,
+) {
+    private val chest = poser.indexOf("spine_03")
+    /** 0..1 power-up burst (aura flare + hair glow), driven by [Avatar3DView]. */
+    var powerUp = 0f
+    val anime: Boolean get() = hulls.isNotEmpty()
+
+    /** Idle breathing: the chest swells a little. */
+    fun animate(t: Double) {
+        if (auraMis.isNotEmpty()) {
+            val c = AvatarPalette.tierColor(spec.tier)
+            val strength = auraBase + powerUp * 1.4f + (if (auraBase > 0f) 0.12f * sin(t * 2.3).toFloat() else 0f)
+            auraMis.forEach {
+                it.setParameter("time", t.toFloat())
+                it.setParameter("width", auraWidth * (1f + powerUp * 1.6f))
+                it.setParameter("color", lin(c.red), lin(c.green), lin(c.blue), strength.coerceAtLeast(0f))
+            }
+        }
+        glowMis.forEach { it.setParameter("glow", powerUp) }
+        if (chest < 0) return
+        val b = 1f + 0.018f * sin(t * 2 * Math.PI / 3.6).toFloat()
+        val base = scales["spine_03"] ?: (1f to 1f)
+        val r = poser.solveLocalFor(chest, result, scales + ("spine_03" to (base.first * b to base.second)))
+        val tm = engine.transformManager
+        r.forEach { (i, m) ->
+            tm.setTransform(tm.getInstance(joints[i]), m)
+            hulls.forEach { h -> tm.setTransform(tm.getInstance(h[i]), m) }
+        }
+    }
+
+    fun destroy() = node.destroy()
+
+    companion object {
+        private const val DIR = "athlete"
+        private val bitmapCache = HashMap<String, Bitmap>()
+        /** Whether the toon shader must flip V for this asset's UVs (gltfio convention). */
+        private const val FLIP_V = false
+
+        fun create(context: Context, engine: Engine, loader: ModelLoader, s: AvatarSpec, dx: Float, mats: AnimeMaterials? = null): HumanAthlete {
+            val look = if (mats != null && s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
+            val female = when (s.prefs.presentation) {
+                Presentation.FEM -> true
+                Presentation.MASC -> false
+                else -> Math.floorMod(s.seed, 2) == 1
+            }
+            val bodyInstance = loader.createModelInstance("$DIR/athlete_${if (female) "female" else "male"}.glb")
+            val body = ModelNode(bodyInstance, autoAnimate = false)
+            val tm = engine.transformManager
+
+            // Skeleton as the poser needs it: names, parents, rest locals, armature transform.
+            val joints = bodyInstance.getJointsAt(0)
+            val asset = bodyInstance.asset
+            val idx = joints.withIndex().associate { (i, e) -> e to i }
+            val names = joints.map { asset.getName(it) ?: "" }
+            val parents = IntArray(joints.size) { i -> idx[tm.getParent(tm.getInstance(joints[i]))] ?: -1 }
+            val restLocal = joints.map { tm.getTransform(tm.getInstance(it), FloatArray(16)) }
+            val topParent = tm.getParent(tm.getInstance(joints[parents.indexOfFirst { it < 0 }]))
+            val armature = if (topParent != 0) relativeTo(tm, topParent, bodyInstance.root) else Mat4.identity()
+            val poser = HumanPoser(names, parents, restLocal, armature)
+
+            val rig = AvatarRig.skeleton(s)
+            val scales = HumanPoser.bodyScales(s)
+            val result = poser.solve(rig, scales)
+            result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(joints[i]), m) }
+
+            // Size and place the model on the rig: shoulders-to-ankles height, anchored at feet or hands.
+            val rest = poser.rest()
+            fun mp(w: List<FloatArray>, n: String) = poser.indexOf(n).let { V3(w[it][12], w[it][13], w[it][14]) }
+            val standRig = AvatarRig.skeleton(AvatarPose.STANDING, AvatarRig.shoulderHalf(s), AvatarRig.hipHalf(s))
+            val rigH = standRig[Joint.SH_R].y - standRig[Joint.FT_R].y
+            val modelH = mp(rest, "upperarm_l").y - mp(rest, "foot_l").y
+            val height = 1f + (Math.floorMod(s.seed / 7, 9) - 4) * 0.006f
+            val sc = rigH / modelH * height
+            val onHands = s.pose != AvatarPose.STANDING
+            val modelAnchor = if (onHands) (mp(result.world, "hand_l") + mp(result.world, "hand_r")) * 0.5f
+            else (mp(result.world, "foot_l") + mp(result.world, "foot_r")) * 0.5f
+            val rigAnchor = if (onHands) (rig[Joint.HA_L] + rig[Joint.HA_R]) * 0.5f else (rig[Joint.FT_L] + rig[Joint.FT_R]) * 0.5f
+            body.scale = Scale(sc)
+            body.position = Position(rigAnchor.x - modelAnchor.x * sc + dx, rigAnchor.y - modelAnchor.y * sc, rigAnchor.z - modelAnchor.z * sc)
+            body.isShadowCaster = true
+            body.isShadowReceiver = true
+
+            // Skin tone and outfit colour: recolour the body texture (grey cloth areas take the outfit colour).
+            val skinTone = AvatarPalette.skin(s)
+            // Shorts/top take the style's legwear colour, or the favourite colour when that would blend into the skin.
+            val outfit = AvatarPalette.outfit(s).second.let { c ->
+                val d = kotlin.math.abs(c.red - skinTone.red) + kotlin.math.abs(c.green - skinTone.green) + kotlin.math.abs(c.blue - skinTone.blue)
+                if (d < 0.45f) AvatarPalette.accent(s) else c
+            }
+            val sex = if (female) "female" else "male"
+            val key = "$sex-${skinTone.value}-${outfit.value}"
+            val plain = bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
+            val bmp = if (look == null) plain else bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
+                AnimeFace.paint(plain, look, android.graphics.Color.rgb(skinTone.red, skinTone.green, skinTone.blue), female)
+            }
+            val tex = Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
+                .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
+            TextureHelper.setBitmap(engine, tex, 0, bmp)
+            tex.generateMipmaps(engine)
+            val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
+            val hairC = AvatarPalette.hairColor(s.seed)
+            val tierC = AvatarPalette.tierColor(s.tier)
+            val rim = floatArrayOf(lin(tierC.red), lin(tierC.green), lin(tierC.blue))
+            // Anime hair is vivid: the natural colour pushed toward the archetype colour.
+            val animeHair = look?.let { l ->
+                val p = Color(l.primary.toInt())
+                fun m(a: Float, b: Float) = lin(a * 0.55f + b * 0.45f).coerceAtLeast(0.03f)
+                floatArrayOf(m(hairC.red, p.red), m(hairC.green, p.green), m(hairC.blue, p.blue))
+            } ?: floatArrayOf(0.2f, 0.2f, 0.2f)
+            val glowMis = mutableListOf<com.google.android.filament.MaterialInstance>()
+            if (look != null && mats != null) AnimeMaterials.apply(engine, bodyInstance) { n ->
+                when {
+                    n.startsWith("MI_Superhero") -> mats.toon(tex, sampler, floatArrayOf(1f, 1f, 1f), rim, FLIP_V)
+                    n.startsWith("MI_Hair") -> mats.toon(null, null, animeHair, rim, false).also { glowMis += it }
+                    else -> mats.toon(null, null, floatArrayOf(0.85f, 0.85f, 0.88f), rim, false)
+                }
+            } else bodyInstance.materialInstances.forEach { mi ->
+                val n = mi.name ?: ""
+                when {
+                    n.startsWith("MI_Superhero") -> mi.setParameter("baseColorMap", tex, sampler)
+                    n.startsWith("MI_Hair") -> mi.setParameter("baseColorFactor", lin(hairC.red) * 3.5f, lin(hairC.green) * 3.5f, lin(hairC.blue) * 3.5f, 1f)
+                }
+            }
+
+            // Hair (and sometimes a beard) follow the posed head.
+            val head = poser.indexOf("Head")
+            val headFollow = Mat4.mul(result.world[head], Mat4.inverse(rest[head]))
+            hairFiles(s, female).forEach { file ->
+                val hi = loader.createModelInstance("$DIR/$file")
+                val hn = ModelNode(hi, autoAnimate = false)
+                if (look != null && mats != null) AnimeMaterials.apply(engine, hi) { mats.toon(null, null, animeHair, rim, false).also { glowMis += it } }
+                else hi.materialInstances.forEach { mi -> mi.setParameter("baseColorFactor", lin(hairC.red) * 3.5f, lin(hairC.green) * 3.5f, lin(hairC.blue) * 3.5f, 1f) }
+                body.addChildNode(hn)
+                tm.setTransform(tm.getInstance(hi.root), headFollow)
+                hn.isShadowCaster = true
+            }
+
+            val holder = Node(engine)
+            holder.addChildNode(body)
+            if (look == null || mats == null) return HumanAthlete(holder, body, engine, joints, poser, result, scales, s)
+
+            // Anime: an ink-outline copy and a ki-aura copy of the posed body (inverted hulls).
+            val file = "$DIR/athlete_${if (female) "female" else "male"}.glb"
+            val auraMis = mutableListOf<com.google.android.filament.MaterialInstance>()
+            val hulls = mutableListOf<IntArray>()
+            val outlineW = rigH * 0.0045f
+            val auraW = rigH * (0.018f + 0.008f * look.aura)
+            val auraBase = when (look.aura) { 0 -> 0f; 1 -> 0.35f; 2 -> 0.6f; else -> 0.9f }
+            fun hull(mi: () -> com.google.android.filament.MaterialInstance) {
+                val inst = loader.createModelInstance(file)
+                val node = ModelNode(inst, autoAnimate = false)
+                val hj = inst.getJointsAt(0)
+                result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(hj[i]), m) }
+                AnimeMaterials.apply(engine, inst) { mi() }
+                node.scale = body.scale
+                node.position = body.position
+                node.isShadowCaster = false
+                node.isShadowReceiver = false
+                hairFiles(s, female).forEach { f ->
+                    val h = loader.createModelInstance("$DIR/$f")
+                    val hn = ModelNode(h, autoAnimate = false)
+                    AnimeMaterials.apply(engine, h) { mi() }
+                    node.addChildNode(hn)
+                    tm.setTransform(tm.getInstance(h.root), headFollow)
+                    hn.isShadowCaster = false
+                }
+                holder.addChildNode(node)
+                hulls += hj
+            }
+            hull { mats.outline(outlineW) }
+            hull { mats.aura(rim, auraBase, auraW).also { auraMis += it } }
+            return HumanAthlete(holder, body, engine, joints, poser, result, scales, s, hulls, auraMis, glowMis, auraBase, auraW)
+        }
+
+        private fun hairFiles(s: AvatarSpec, female: Boolean): List<String> {
+            val hair = when (s.prefs.hair.coerceIn(0, 4)) {
+                0 -> if (female) "hair_buzzedfemale.glb" else "hair_buzzed.glb"
+                1 -> "hair_simpleparted.glb"
+                2 -> "hair_long.glb"
+                3 -> "hair_buns.glb"
+                else -> if (female) "hair_buzzedfemale.glb" else "hair_buzzed.glb"
+            }
+            val beard = !female && Math.floorMod(s.seed, 3) == 0
+            return listOfNotNull(hair, if (beard) "hair_beard.glb" else null)
+        }
+
+        /** World transform of [entity] relative to [root] (both in one hierarchy). */
+        private fun relativeTo(tm: com.google.android.filament.TransformManager, entity: Int, root: Int): FloatArray {
+            val w = tm.getWorldTransform(tm.getInstance(entity), FloatArray(16))
+            val r = tm.getWorldTransform(tm.getInstance(root), FloatArray(16))
+            return Mat4.mul(Mat4.inverse(r), w)
+        }
+
+        private fun recolour(context: Context, sex: String, skin: Color, outfit: Color): Bitmap {
+            val base = context.assets.open("$DIR/${sex}_skin.jpg").use { BitmapFactory.decodeStream(it) }
+            val maskBmp = context.assets.open("$DIR/${sex}_mask.png").use { BitmapFactory.decodeStream(it) }
+            val w = base.width; val h = base.height
+            val px = IntArray(w * h).also { base.getPixels(it, 0, w, 0, 0, w, h) }
+            val mw = maskBmp.width; val mh = maskBmp.height
+            val mask = IntArray(mw * mh).also { maskBmp.getPixels(it, 0, mw, 0, 0, mw, mh) }
+            fun isCloth(i: Int): Boolean {
+                val x = (i % w) * mw / w; val y = (i / w) * mh / h
+                return (mask[y * mw + x] and 0xff) > 127
+            }
+            fun lum(c: Int) = (0.2126f * ((c shr 16) and 0xff) + 0.7152f * ((c shr 8) and 0xff) + 0.0722f * (c and 0xff)) / 255f
+            var sumS = 0f; var nS = 0; var sumC = 0f; var nC = 0
+            for (i in px.indices step 7) if (isCloth(i)) { sumC += lum(px[i]); nC++ } else { sumS += lum(px[i]); nS++ }
+            val meanS = if (nS > 0) sumS / nS else 0.5f
+            val meanC = if (nC > 0) sumC / nC else 0.5f
+            for (i in px.indices) {
+                val c = px[i]
+                val cloth = isCloth(i)
+                val tint = if (cloth) outfit else skin
+                val k = (lum(c) / if (cloth) meanC else meanS).coerceIn(0f, 1.8f)
+                // Keep a little of the painted hue on skin (lips, cheeks), none on cloth.
+                val keep = if (cloth) 0f else 0.18f
+                fun ch(t: Float, o: Int) = ((t * k * (1 - keep) + o / 255f * (t / 0.62f) * keep) * 255f).coerceIn(0f, 255f).toInt()
+                px[i] = (0xff shl 24) or (ch(tint.red, (c shr 16) and 0xff) shl 16) or (ch(tint.green, (c shr 8) and 0xff) shl 8) or ch(tint.blue, c and 0xff)
+            }
+            return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        }
+
+        private fun lin(c: Float) = c.toDouble().pow(2.2).toFloat()
+    }
+}

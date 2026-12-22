@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+/local.properties
+.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+# Release signing: never commit keys (see docs/STORE_LISTING.md "Upload key")
+keystore.properties
+*.jks
+*.keystore
+# Personal data pulled from test devices
+emulator-data-backup*/
+.kotlin/
+*.apk
+*.aab
+*.zip

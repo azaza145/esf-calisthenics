@@ -1,0 +1,35 @@
+package com.esf.calisthenics.core.domain.repository
+
+import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Rival
+import kotlinx.coroutines.flow.Flow
+
+/** Implemented in :core:data. Domain only knows these interfaces (dependency inversion). */
+interface AthleteRepository {
+    val athlete: Flow<Athlete?>
+    suspend fun current(): Athlete?
+    suspend fun save(athlete: Athlete)
+    /** Settings > Delete my data: removes the profile from the phone. */
+    suspend fun delete() {}
+}
+
+interface RivalRepository {
+    val rivals: Flow<List<Rival>>
+    suspend fun current(): List<Rival>
+    suspend fun save(rivals: List<Rival>)
+    suspend fun delete() {}
+}
+
+fun interface Clock {
+    fun nowMillis(): Long
+}
+
+/** Gems, freezes, season, crews, Pro cache: everything in growth.json. */
+interface GrowthRepository {
+    val growth: Flow<com.esf.calisthenics.core.model.GrowthState>
+    suspend fun current(): com.esf.calisthenics.core.model.GrowthState
+    /** Atomic read-modify-write. */
+    suspend fun update(transform: (com.esf.calisthenics.core.model.GrowthState) -> com.esf.calisthenics.core.model.GrowthState): com.esf.calisthenics.core.model.GrowthState
+    /** Settings > Delete my data. */
+    suspend fun clear()
+}

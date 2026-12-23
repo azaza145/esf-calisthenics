@@ -7,7 +7,7 @@ build/
 /captures
 .externalNativeBuild
 .cxx
-# Release signing: never commit keys (see docs/STORE_LISTING.md "Upload key")
+# Release signing: never commit keys (see docs/RELEASE.md)
 keystore.properties
 *.jks
 *.keystore
@@ -17,3 +17,6 @@ emulator-data-backup*/
 *.apk
 *.aab
 *.zip
+
+# Emulator screenshots (show the owner profile)
+screenshots/

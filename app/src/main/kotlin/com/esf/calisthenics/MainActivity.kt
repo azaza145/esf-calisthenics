@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import kotlinx.coroutines.launch
 import com.esf.calisthenics.core.designsystem.EsfTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         applyDebugTimescale(intent)
+        handleLink(intent)
         com.esf.calisthenics.core.designsystem.EsfThemeState.load(this)
         setContent {
             EsfTheme {
@@ -47,6 +49,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         applyDebugTimescale(intent)
+        handleLink(intent)
+    }
+
+    /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. Edited links are ignored. */
+    private fun handleLink(intent: Intent?) {
+        val data = intent?.dataString ?: return
+        val p = com.esf.calisthenics.core.domain.growth.ChallengeLink.parse(data) ?: return
+        container.incomingChallenge.value = p
+        kotlinx.coroutines.MainScope().launch {
+            container.growth.update { com.esf.calisthenics.core.domain.growth.ChallengeLink.receive(it, p, container.clock.nowMillis()) }
+        }
     }
 
     /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing). */

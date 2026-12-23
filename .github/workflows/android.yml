@@ -23,7 +23,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew --stacktrace :core:domain:test :core:data:test :core:designsystem:testDebugUnitTest
+        run: ./gradlew --stacktrace :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest
       - name: Debug APK
         run: ./gradlew --stacktrace :app:assembleDebug
       - name: Release bundle (unsigned)
@@ -49,6 +49,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write   # only to publish screenshots to the ci-screens branch
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -75,3 +77,19 @@ jobs:
         with:
           name: emulator-smoke-test
           path: smoke/
+      - name: Publish screenshots to the ci-screens branch
+        if: always() && github.event.pull_request.head.repo.fork != true
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          ls smoke/*.png >/dev/null 2>&1 || exit 0
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin ci-screens; then
+            git worktree add -q /tmp/screens FETCH_HEAD && git -C /tmp/screens checkout -q -B ci-screens
+          else
+            git worktree add -q --detach /tmp/screens && git -C /tmp/screens checkout -q --orphan ci-screens && git -C /tmp/screens rm -rqf .
+          fi
+          dir="/tmp/screens/runs/${SHA::7}"
+          mkdir -p "$dir" && cp smoke/*.png "$dir/"
+          cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}" && git push -q origin ci-screens

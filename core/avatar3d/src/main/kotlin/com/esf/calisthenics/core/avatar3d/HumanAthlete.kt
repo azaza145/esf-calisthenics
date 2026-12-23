@@ -12,7 +12,6 @@ import com.esf.calisthenics.core.domain.avatar.HumanPoser
 import com.esf.calisthenics.core.domain.avatar.Joint
 import com.esf.calisthenics.core.domain.avatar.Mat4
 import com.esf.calisthenics.core.domain.avatar.V3
-import com.esf.calisthenics.core.model.Presentation
 import com.google.android.filament.Engine
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
@@ -106,20 +105,12 @@ internal class HumanAthlete private constructor(
 
         private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
 
-        private fun isFemale(s: AvatarSpec) = when (s.prefs.presentation) {
-            Presentation.FEM -> true
-            Presentation.MASC -> false
-            else -> Math.floorMod(s.seed, 2) == 1
-        }
+        private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)
 
         private fun bodyTexture(context: Context, s: AvatarSpec, look: com.esf.calisthenics.core.domain.avatar.AnimeLook?, female: Boolean): Bitmap {
             // Skin tone and outfit colour: recolour the body texture (grey cloth areas take the outfit colour).
             val skinTone = AvatarPalette.skin(s)
-            // Shorts/top take the style's legwear colour, or the favourite colour when that would blend into the skin.
-            val outfit = AvatarPalette.outfit(s).second.let { c ->
-                val d = kotlin.math.abs(c.red - skinTone.red) + kotlin.math.abs(c.green - skinTone.green) + kotlin.math.abs(c.blue - skinTone.blue)
-                if (d < 0.45f) AvatarPalette.accent(s) else c
-            }
+            val outfit = AvatarPalette.outfit3D(s)
             val sex = if (female) "female" else "male"
             val key = "$sex-${skinTone.value}-${outfit.value}"
             val hairTone = AvatarPalette.hairColor(s.seed)

@@ -92,7 +92,7 @@ object MoveGuides {
 
     private fun line(x0: Number, y0: Number, x1: Number, y1: Number, w: Float = 2.6f) = PictoProp(p(x0, y0), p(x1, y1), w)
     /** A bar seen from its end. */
-    private fun rod(x: Number, y: Number) = line(x, y, x, y, 8.5f)
+    private fun rod(x: Number, y: Number) = line(x, y, x, y, 11f)
     private fun bench(x0: Number, x1: Number, y: Number) =
         listOf(floor(), line(x0, y, x1, y), line(x0.toFloat() + 3, y, x0.toFloat() + 3, 91), line(x1.toFloat() - 3, y, x1.toFloat() - 3, 91))
 

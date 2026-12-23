@@ -71,4 +71,9 @@ class V14SkillPathsTest {
         assertFalse(SkillPaths.of(a, "muscle_up", 4 * DAY_MS).trainedToday)
         assertFalse(SkillPaths.of(a, "pistol", 3 * DAY_MS + 5).trainedToday)
     }
+
+    @Test fun a_muscle_up_is_judged_on_top_of_the_bar() {
+        val rule = com.esf.calisthenics.core.domain.challenge.ChallengeRules.forMovement("Muscle-up", MeasureUnit.REPS)
+        assertTrue(rule.rules.none { "Chin" in it.second })
+    }
 }

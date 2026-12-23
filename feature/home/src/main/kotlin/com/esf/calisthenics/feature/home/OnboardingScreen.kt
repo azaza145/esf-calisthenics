@@ -119,7 +119,7 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
         Box(modifier.clip(RoundedCornerShape(24.dp))) {
             if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, onVisible = { visible = true })
             AnimatedVisibility(!visible, Modifier.fillMaxSize(), exit = androidx.compose.animation.fadeOut()) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF0E0E16)), contentAlignment = Alignment.Center) { Athlete2D(spec, rival) }
+                Box(Modifier.fillMaxSize().background(Color(0xFF0E0E16)), contentAlignment = Alignment.Center) { Athlete2D(spec, rival, like3D = true) }
             }
         }
     } else {
@@ -130,10 +130,10 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
 }
 
 @Composable
-private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?) {
+private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?, like3D: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AvatarView(spec, size = if (rival == null) 260.dp else 170.dp)
-        if (rival != null) AvatarView(rival, size = 170.dp)
+        AvatarView(spec, size = if (rival == null) 260.dp else 170.dp, like3D = like3D)
+        if (rival != null) AvatarView(rival, size = 170.dp, like3D = like3D)
     }
 }
 

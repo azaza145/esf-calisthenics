@@ -152,7 +152,12 @@ object ChallengeRules {
             "burpee" in n -> ChallengeType.CONDITIONING
             else -> ChallengeType.DYNAMIC
         }
-        return base(type)
+        val b = base(type)
+        return if ("muscle" in n) b.copy(
+            targetPoint = "Pull over the bar into a dip, then press to straight arms on top",
+            noCount = "Kipping, one elbow going over first, or not locking out on top",
+            checklist = listOf("Did every rep start from straight arms?", "Did both elbows go over the bar together?", "Did you lock out on top every rep?"),
+        ) else b
     }
 
     /** Rest before the next test: longer when the next test works a different pattern. */

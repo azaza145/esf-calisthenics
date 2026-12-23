@@ -33,6 +33,7 @@ import com.esf.calisthenics.core.domain.avatar.Joint
 import com.esf.calisthenics.core.domain.avatar.Segment
 import com.esf.calisthenics.core.domain.avatar.V3
 import com.esf.calisthenics.core.model.AvatarStyle
+import com.esf.calisthenics.core.model.Presentation
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.delay
 import kotlin.math.atan2
@@ -51,6 +52,20 @@ object AvatarPalette {
     fun hairColor(seed: Int) = hairColors[Math.floorMod(seed, hairColors.size)]
 
     fun skin(spec: AvatarSpec) = skins[spec.prefs.skin.coerceIn(0, 4)]
+
+    fun isFemale(s: AvatarSpec) = when (s.prefs.presentation) {
+        Presentation.FEM -> true
+        Presentation.MASC -> false
+        else -> Math.floorMod(s.seed, 2) == 1
+    }
+
+    /** Clothes of the 3D body: the style's legwear colour, or the favourite colour when that would blend into the skin. */
+    fun outfit3D(s: AvatarSpec): Color {
+        val skin = skin(s)
+        val c = outfit(s).second
+        val d = kotlin.math.abs(c.red - skin.red) + kotlin.math.abs(c.green - skin.green) + kotlin.math.abs(c.blue - skin.blue)
+        return if (d < 0.45f) accent(s) else c
+    }
     fun accent(spec: AvatarSpec) = colors[spec.prefs.color.coerceIn(0, 5)]
 
     /** Outfit colours by style: top (null = bare), legwear, shoes. */
@@ -81,7 +96,7 @@ fun Color.lighten(f: Float) = lerp(this, Color.White, f)
  * Used for lists and wherever 3D is off. [animate] adds idle breathing and, for Legends, the rainbow ring.
  */
 @Composable
-fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.dp, animate: Boolean = true) {
+fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.dp, animate: Boolean = true, /** Dressed like the 3D body, for the moment before it appears. */ like3D: Boolean = false) {
     val motion = animate && !LocalReducedMotion.current
     // ~12 fps is plenty for a slow breath and keeps the GPU (and battery) mostly idle.
     var tick by remember { mutableLongStateOf(0L) }
@@ -89,7 +104,7 @@ fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.d
     val description = remember(spec) { AvatarEngine.describe(spec) }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val t = tick
-        drawAvatar(spec, 0.5f + 0.5f * sin(t / 1800.0 * Math.PI).toFloat(), (t % 6000L) / 6000f * 360f)
+        drawAvatar(spec, 0.5f + 0.5f * sin(t / 1800.0 * Math.PI).toFloat(), (t % 6000L) / 6000f * 360f, like3D)
     }
 }
 
@@ -102,7 +117,7 @@ private class Projector(val scale: Float, val cx: Float, val cy: Float, val midX
     fun p(v: V3) = Offset(cx + (v.x - midX) * scale, cy - (v.y - midY) * scale + v.z * scale * 0.18f)
 }
 
-private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float) {
+private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like3D: Boolean) {
     val c = Offset(size.width / 2, size.height / 2)
     val r = size.minDimension / 2
     val rnd = Random(s.seed)
@@ -136,8 +151,12 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float) {
     fun p(v: V3) = pr.p(v)
 
     val skin = AvatarPalette.skin(s)
-    val (top, legs, shoes) = AvatarPalette.outfit(s)
+    val outfit = AvatarPalette.outfit(s)
     val accent = AvatarPalette.accent(s)
+    val shoes = outfit.third
+    // The 3D body wears shorts, and a top of the same colour on the female one (see HumanAthlete).
+    val legs = if (like3D) AvatarPalette.outfit3D(s) else outfit.second
+    val top = if (!like3D) outfit.first else if (AvatarPalette.isFemale(s)) legs else null
 
     // floor contact shadow
     val floorY = p(V3(0f, 0f)).y
@@ -160,10 +179,10 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float) {
     val torso = AvatarRig.torso(s, k)
     val torsoZ = torso.chestCenter.z
     fun colorFor(seg: Segment): Color = when (seg.part) {
-        BodyPart.UPPER_ARM -> if (s.prefs.style == AvatarStyle.NINJA) top ?: skin else skin
+        BodyPart.UPPER_ARM -> if (!like3D && s.prefs.style == AvatarStyle.NINJA) top ?: skin else skin
         BodyPart.FOREARM, BodyPart.HAND, BodyPart.NECK, BodyPart.HEAD -> skin
         BodyPart.THIGH -> legs
-        BodyPart.SHIN -> if (s.prefs.style == AvatarStyle.GYMNAST || s.prefs.style == AvatarStyle.STREET) skin else legs
+        BodyPart.SHIN -> if (like3D || s.prefs.style == AvatarStyle.GYMNAST || s.prefs.style == AvatarStyle.STREET) skin else legs
         else -> skin
     }
     // back limbs (further from camera than the torso) first
@@ -185,7 +204,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float) {
     shadedEllipsoid(p(k[Joint.PELVIS]), AvatarRig.hipHalf(s) * 1.25f * scale, 0.09f * scale, spineAngle, legs, rim)
     if (top == null && s.abs >= 0.35f && AvatarRig.upright(s.pose)) drawAbs(p(torso.absCenter), torso.absHalf.x * scale, spineAngle, skin, s.abs)
     // details by style
-    when (s.prefs.style) {
+    if (!like3D) when (s.prefs.style) {
         AvatarStyle.WARRIOR -> drawLine(accent, p(k[Joint.SH_L]), p(k[Joint.PELVIS].lerp(k[Joint.HIP_R], 0.8f)), 0.035f * scale, StrokeCap.Round)
         AvatarStyle.NINJA -> drawLine(accent, p(k[Joint.HIP_L].lerp(k[Joint.PELVIS], 0.1f)), p(k[Joint.HIP_R].lerp(k[Joint.PELVIS], 0.1f)), 0.03f * scale, StrokeCap.Round)
         AvatarStyle.GYMNAST -> drawCircle(Color.White.copy(alpha = 0.85f), 0.02f * scale, p(k[Joint.NECK].lerp(k[Joint.PELVIS], 0.28f)))
@@ -206,7 +225,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float) {
     shadedBall(head, hr, skin, rim)
     hair(s.prefs.hair, head, hr, AvatarPalette.hairColor(s.seed), inverted)
     val up = if (inverted) -1f else 1f
-    if (s.prefs.style == AvatarStyle.NINJA) {
+    if (!like3D && s.prefs.style == AvatarStyle.NINJA) {
         drawRect(Color(0xFF1C1C26), Offset(head.x - hr, head.y - hr * 0.45f * up - hr * 0.22f), Size(2 * hr, hr * 0.44f))
     }
     listOf(-1f, 1f).forEach { side ->

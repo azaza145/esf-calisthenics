@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -97,7 +103,10 @@ private val levelLabel = mapOf(Tier.BEGINNER to "Beg", Tier.INTERMEDIATE to "Int
 private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
     val f = state.filter
     val list = state.visible
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp)) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    // The list sits above the keyboard, and any tap on a row closes it first and acts in the same tap.
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentPadding = PaddingValues(20.dp)) {
         item {
             TopBar(
                 if (state.pickFor != null) "Pick an exercise" else "Exercise library",
@@ -107,6 +116,8 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
             OutlinedTextField(
                 f.query, { vm.setFilter(f.copy(query = it)) }, Modifier.fillMaxWidth(),
                 placeholder = { Text("Search a move or a muscle") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
             )
             Spacer(Modifier.height(8.dp))
             ChipRow(Domain.entries, f.domain, { it.displayName }) { vm.setFilter(f.copy(domain = it)) }
@@ -126,7 +137,10 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
             val stats = state.athlete?.let { ExerciseProgress.stats(it, x.id) }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(EsfColors.Surface)
-                    .clickable { if (state.pickFor != null) vm.choose(x) else vm.showDetail(x) }
+                    .clickable {
+                        keyboard?.hide(); focus.clearFocus()
+                        if (state.pickFor != null) vm.choose(x) else vm.showDetail(x)
+                    }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -140,7 +154,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(levelLabel.getValue(x.level), style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-                    stats?.best?.let { Text("best $it ${unitShort(x)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) }
+                    stats?.overallBest?.let { Text("best $it ${unitShort(x)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) }
                 }
                 if (state.pickFor != null) Text("  +", fontWeight = FontWeight.Black, color = EsfColors.Accent)
             }
@@ -166,10 +180,11 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
         }
         SectionHeader("My progress")
         EsfCard(Modifier.fillMaxWidth()) {
-            if (stats == null || stats.sessions == 0) {
+            if (stats == null || (stats.sessions == 0 && stats.testBest == null)) {
                 Text("Not trained yet. Add it to a circuit to start tracking.", color = EsfColors.TextMuted)
             } else {
-                Fact("Best set", "${stats.best} ${unitShort(x)}")
+                stats.best?.let { Fact("Best set", "$it ${unitShort(x)}") }
+                stats.testBest?.let { Fact("Best in assessment / tests", "${it} ${unitShort(x)}") }
                 Fact("Sessions", stats.sessions.toString())
                 Fact("Total volume", "${stats.totalVolume} ${unitShort(x)}")
                 stats.gain?.let { Fact("Since first session", (if (it >= 0) "+" else "") + "$it ${unitShort(x)}") }
@@ -289,7 +304,10 @@ private fun BuilderPage(state: LibraryUiState, vm: LibraryViewModel, onStart: (C
         state.draftBlocks.forEachIndexed { bi, b ->
             SectionHeader("Block ${bi + 1}")
             EsfCard(Modifier.fillMaxWidth()) {
-                OutlinedTextField(b.name, { n -> vm.updateBlock(bi) { it.copy(name = n.take(30)) } }, Modifier.fillMaxWidth(), label = { Text("Block name") }, singleLine = true)
+                OutlinedTextField(
+                    b.name, { n -> vm.updateBlock(bi) { it.copy(name = n.take(30)) } }, Modifier.fillMaxWidth(),
+                    label = { Text("Block name") }, placeholder = { Text(b.format.displayName) }, singleLine = true,
+                )
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     BlockFormat.entries.forEach { fm ->

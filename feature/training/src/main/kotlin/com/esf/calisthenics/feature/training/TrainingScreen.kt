@@ -168,12 +168,21 @@ private fun CircuitSummary(c: Circuit) {
             Text("~${c.estimatedMinutes} min", fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))
-        Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
-        Text(
-            "Hit 100% of the targets on time to draw against this circuit, 150% to beat it. " +
-                "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+        if (c.custom) {
+            Text("Unrated · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+            Text(
+                "Your own circuit: XP and per-exercise progress only, your Elo doesn't move. " +
+                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+            Text(
+                "Hit 100% of the targets on time to draw against this circuit, 150% to beat it. " +
+                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

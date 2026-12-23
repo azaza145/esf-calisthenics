@@ -96,7 +96,7 @@ class LibraryViewModel(
     }
 
     fun setName(n: String) = _state.update { it.copy(draftName = n.take(40)) }
-    fun addBlock() = _state.update { it.copy(draftBlocks = it.draftBlocks + BlockDraft(name = "Block ${it.draftBlocks.size + 1}")) }
+    fun addBlock() = _state.update { it.copy(draftBlocks = it.draftBlocks + BlockDraft()) }
     fun removeBlock(i: Int) = _state.update { it.copy(draftBlocks = it.draftBlocks.filterIndexed { j, _ -> j != i }.ifEmpty { listOf(BlockDraft()) }) }
     fun updateBlock(i: Int, f: (BlockDraft) -> BlockDraft) =
         _state.update { it.copy(draftBlocks = it.draftBlocks.mapIndexed { j, b -> if (j == i) f(b) else b }, error = null) }
@@ -111,7 +111,8 @@ class LibraryViewModel(
         val l = b.items.toMutableList(); val x = l.removeAt(item); l.add(to, x); b.copy(items = l)
     }
 
-    fun pickFor(block: Int) = _state.update { it.copy(page = LibraryPage.BROWSE, pickFor = block) }
+    /** Opens the picker with a clean search, so a filter left from browsing never hides moves. */
+    fun pickFor(block: Int) = _state.update { it.copy(page = LibraryPage.BROWSE, pickFor = block, filter = ExerciseFilter()) }
 
     /** Browser tap while picking: add to the block and go back to the builder. */
     fun choose(x: Exercise) {

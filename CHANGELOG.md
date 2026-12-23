@@ -5,6 +5,8 @@
 - Health notice on the first screen and in Settings; privacy text and a link to the policy; "Delete my data" also removes sensor logs.
 - Android backup keeps the profile and history, not the videos.
 - CI also starts the shrunk release build on the emulator.
+- Camera rep counting works in the shrunk release build (it failed to load the pose model there).
+- Welcome screens: pages no longer show through each other, and the keyboard no longer covers what you type, here or on any other screen.
 - A workout done in full never lowers Elo, also for a strong athlete on an easier circuit.
 
 ## v8 · 2026-12-23 · Launch-ready: anime athlete, growth, ESF Pro

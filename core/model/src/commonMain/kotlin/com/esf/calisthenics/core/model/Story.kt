@@ -32,6 +32,8 @@ data class StoryState(
     val clearedDays: List<Long> = emptyList(),
     /** Week index → progress on that week's case. */
     val cases: Map<Long, CaseProgress> = emptyMap(),
+    /** Gate ids whose gems were collected. */
+    val gatesClaimed: List<String> = emptyList(),
 ) {
     val casesSolved: Int get() = cases.values.count { it.solved }
 }

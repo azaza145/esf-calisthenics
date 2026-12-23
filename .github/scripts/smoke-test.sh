@@ -36,6 +36,10 @@ seed athlete.json < .github/fixtures/athlete.json
 echo "{\"story\":{\"questStreak\":2,\"questsCleared\":2,\"clearedDays\":[$((day - 2)),$((day - 1))]}}" | seed growth.json
 open_route hub_quest story_quest
 open_route hub_case story_case
+open_route hub_gates story_gates
+open_route hub_squad story_squad
+open_route hub_my_case story_my_case
+open_route hub story_hub
 adb shell am force-stop "$PKG"
 echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
 open_route hub_case story_case_solved

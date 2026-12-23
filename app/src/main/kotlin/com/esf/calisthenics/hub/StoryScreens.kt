@@ -32,15 +32,24 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.domain.story.CaseFiles
 import com.esf.calisthenics.core.domain.story.DailyQuest
+import com.esf.calisthenics.core.domain.story.Gates
+import com.esf.calisthenics.core.domain.story.PersonalCase
+import com.esf.calisthenics.core.domain.story.PersonalCases
 import com.esf.calisthenics.core.domain.story.PowerStats
 import com.esf.calisthenics.core.domain.story.QuestKind
 import com.esf.calisthenics.core.domain.story.QuestMove
+import com.esf.calisthenics.core.domain.story.ShadowGrade
+import com.esf.calisthenics.core.domain.story.ShadowSquad
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.GrowthState
+import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.launch
 
 /** Home shortcut: today's quest progress and this week's case. */
@@ -221,4 +230,180 @@ internal fun CaseContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> 
 private fun Reveal(label: String, text: String) {
     Text(label, color = EsfColors.Cyan, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
     Text(text)
+}
+
+// --- gates, shadow squad and the athlete's own case -------------------------------------------
+
+/** The Hub's adventure section. */
+@Composable
+internal fun StoryTiles(a: Athlete, g: GrowthState, today: Long, go: (String) -> Unit) {
+    val week = Weekly.weekIndex(today)
+    val squad = remember(a) { ShadowSquad.of(a) }
+    val mine = remember(a) { PersonalCases.investigate(a) }
+    SectionHeader("Adventure")
+    HubTile(
+        DailyQuest.kind(g, today).title,
+        if (DailyQuest.today(a, g, today).cleared) "Cleared today ✓ · see your status" else "Four moves sized for you · +${DailyQuest.XP} XP",
+        EsfColors.Cyan,
+    ) { go(HubRoutes.QUEST) }
+    val gate = remember(a, week) { Gates.gate(a, a.tier, week) }
+    HubTile(
+        "Gates: ${gate.place}",
+        when {
+            Gates.canClaim(a, g, gate.id) -> "Cleared ✓ · collect ${Gates.gems(a.tier)} gems"
+            Gates.bestClear(a, gate.id) != null -> "Cleared ✓ · new gates next week"
+            else -> "Two stages, then ${gate.boss}"
+        },
+        EsfColors.Loss,
+    ) { go(HubRoutes.GATES) }
+    HubTile(
+        "Shadow squad · ${squad.size}",
+        squad.firstOrNull()?.let { "Led by your ${it.name} ${it.grade.displayName.lowercase()}" } ?: "Beat your old best and your past self joins you",
+        EsfColors.Sakura,
+    ) { go(HubRoutes.SQUAD) }
+    HubTile(
+        "Case of the week: ${CaseFiles.forWeek(week).title}",
+        if (CaseFiles.progress(g, week).solved) "Solved ✓ · read what happened and why"
+        else "${CaseFiles.cluesFound(a, g, week)} of ${CaseFiles.CLUES} clues found · train to find more",
+        EsfColors.Gold,
+    ) { go(HubRoutes.CASE) }
+    HubTile(
+        "Your own case",
+        when (mine) {
+            is PersonalCase.Open -> "Your ${mine.exercise} has stopped improving. See why."
+            is PersonalCase.AllClear -> "Nothing is stuck. Every move is still improving."
+            is PersonalCase.NeedsMoreData -> "The detective needs more of your workouts"
+        },
+        EsfColors.Win,
+    ) { go(HubRoutes.MY_CASE) }
+}
+
+@Composable
+fun GatesScreen(c: AppContainer, onBack: () -> Unit, onEnter: (Circuit) -> Unit) {
+    val athlete = athleteOf(c) ?: return
+    val scope = rememberCoroutineScope()
+    GatesContent(athlete, growthOf(c), c.generateCircuit.selectableTiers(athlete), c.clock.nowMillis() / DAY_MS, onBack, onEnter) { id -> scope.launch { c.story.claimGate(id) } }
+}
+
+@Composable
+fun SquadScreen(c: AppContainer, onBack: () -> Unit) {
+    SquadContent(athleteOf(c) ?: return, onBack)
+}
+
+@Composable
+fun MyCaseScreen(c: AppContainer, onBack: () -> Unit) {
+    MyCaseContent(athleteOf(c) ?: return, onBack)
+}
+
+@Composable
+internal fun GatesContent(a: Athlete, g: GrowthState, tiers: List<Tier>, today: Long, onBack: () -> Unit, onEnter: (Circuit) -> Unit, onClaim: (String) -> Unit) {
+    val week = Weekly.weekIndex(today)
+    val gates = remember(a, week, tiers) { tiers.map { Gates.gate(a, it, week) } }
+    Screen(gates.first().place, "Gates · close in ${Weekly.endsInDays(today * DAY_MS)} d", onBack) {
+        Text("Fight through two stages, then beat ${gates.first().boss}. Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate.", color = EsfColors.TextMuted)
+        Spacer(Modifier.height(12.dp))
+        gates.forEach { gate ->
+            val best = Gates.bestClear(a, gate.id)
+            EsfCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(gate.rank, fontSize = 34.sp, fontWeight = FontWeight.Black, color = EsfColors.tier(gate.tier), modifier = Modifier.width(48.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${gate.rank}-rank gate" + if (gate.tier == a.tier) " · your level" else "", fontWeight = FontWeight.Bold)
+                        Text("${gate.tier.displayName} · about ${gate.circuit.estimatedMinutes} min · ${Gates.gems(gate.tier)} gems", color = EsfColors.TextMuted, fontSize = 13.sp)
+                    }
+                }
+                gate.circuit.blocks.forEach { b ->
+                    Text(b.name, fontWeight = FontWeight.Bold, color = if (b === gate.circuit.blocks.last()) EsfColors.Loss else EsfColors.OnBackground, modifier = Modifier.padding(top = 10.dp))
+                    Text("${b.rounds} rounds: " + b.items.joinToString(", ") { "${it.target} ${if (it.exercise.unit == MeasureUnit.SECONDS) "s " else ""}${it.exercise.name.lowercase()}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(12.dp))
+                if (best != null) Text("Cleared in ${formatClock(best.elapsedSeconds.toLong())}", color = EsfColors.Win, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                if (Gates.canClaim(a, g, gate.id)) {
+                    Button(onClick = { onClaim(gate.id) }, Modifier.fillMaxWidth()) { Text("Collect ${Gates.gems(gate.tier)} gems", fontWeight = FontWeight.Bold) }
+                } else if (gate.tier == a.tier && best == null) {
+                    Button(onClick = { onEnter(gate.circuit) }, Modifier.fillMaxWidth()) { Text("Enter the gate", fontWeight = FontWeight.Bold) }
+                } else {
+                    OutlinedButton(onClick = { onEnter(gate.circuit) }, Modifier.fillMaxWidth()) { Text(if (best != null) "Try for a faster time" else "Enter the gate") }
+                }
+            }
+        }
+        Text("Gems are paid once per gate each week. Gates give XP but never change your Elo.", fontSize = 12.sp, color = EsfColors.TextMuted)
+    }
+}
+
+@Composable
+internal fun SquadContent(a: Athlete, onBack: () -> Unit) {
+    val squad = remember(a) { ShadowSquad.of(a) }
+    val waiting = remember(a) { ShadowSquad.waiting(a) }
+    fun amount(n: Int, u: MeasureUnit) = "$n ${u.short}"
+    Screen("Shadow squad", if (squad.isEmpty()) "No shadows yet" else "${squad.size} past sel${if (squad.size == 1) "f" else "ves"} beaten", onBack) {
+        Text("Beat your best round on any exercise in a workout, and the athlete you used to be joins you. Beat it again to promote that shadow.", color = EsfColors.TextMuted)
+        Spacer(Modifier.height(12.dp))
+        squad.forEach { s ->
+            EsfCard(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(s.grade.displayName, fontWeight = FontWeight.Bold, color = if (s.grade == ShadowGrade.COMMANDER) EsfColors.Gold else EsfColors.Sakura)
+                }
+                Text("Beaten at ${amount(s.beaten, s.unit)} · ${s.wins} win${if (s.wins == 1) "" else "s"}", color = EsfColors.TextMuted, fontSize = 13.sp)
+                Text("Next to beat: ${amount(s.best, s.unit)}", color = EsfColors.Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+        if (squad.isEmpty() && waiting.isEmpty()) {
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text("Your first workout sets the bests to beat.", fontWeight = FontWeight.Bold)
+                Text("Finish one in the Train tab, then come back stronger.", color = EsfColors.TextMuted)
+            }
+        }
+        if (waiting.isNotEmpty()) {
+            SectionHeader("Still standing")
+            waiting.take(12).forEach { w ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(w.name, modifier = Modifier.weight(1f))
+                    Text("beat ${amount(w.best, w.unit)}", color = EsfColors.TextMuted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MyCaseContent(a: Athlete, onBack: () -> Unit) {
+    when (val case = remember(a) { PersonalCases.investigate(a) }) {
+        is PersonalCase.NeedsMoreData -> Screen("Your own case", "The detective is watching", onBack) {
+            Text("The detective reads your workout log to find out why an exercise stops improving. There isn't enough to read yet.", color = EsfColors.TextMuted)
+            Spacer(Modifier.height(12.dp))
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text("${case.sessionsLeft} more session${if (case.sessionsLeft == 1) "" else "s"} with the same exercise", fontWeight = FontWeight.Bold)
+                Text("Repeat a circuit you like, and the case opens by itself.", color = EsfColors.TextMuted)
+            }
+        }
+        is PersonalCase.AllClear -> Screen("Your own case", "Nothing to solve", onBack) {
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text("You're still improving", color = EsfColors.Win, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                Text("The detective checked ${case.exercises} exercise${if (case.exercises == 1) "" else "s"} and found a recent new best on each one.", color = EsfColors.TextMuted)
+            }
+        }
+        is PersonalCase.Open -> Screen("The Stuck ${case.exercise}", "Your own case", onBack) {
+            Text("Your best is ${case.best} ${case.unit.short}, and the last ${case.stuckSessions} sessions didn't beat it. The detective checked your log.", color = EsfColors.OnBackground)
+            Spacer(Modifier.height(14.dp))
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text(if (case.what != null) "Most likely cause" else "No cause found in your log", color = EsfColors.Gold, fontWeight = FontWeight.Black)
+                case.what?.let { Reveal("What happened", it) }
+                Reveal("Why", case.why)
+                Reveal("In your training", case.fix)
+            }
+            SectionHeader("Evidence from your log")
+            case.leads.forEach { l ->
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(EsfColors.Surface)
+                        .border(if (l.guilty) 2.dp else 1.dp, if (l.guilty) EsfColors.Gold else EsfColors.OnBackground.copy(alpha = 0.12f), RoundedCornerShape(16.dp)).padding(14.dp),
+                ) {
+                    Text(l.name + if (l.guilty) " · most likely" else "", fontWeight = FontWeight.Bold)
+                    Text(l.evidence, color = EsfColors.TextMuted, fontSize = 13.sp)
+                }
+            }
+            Text("This reads only what you logged. For pain or an injury, see a professional.", fontSize = 12.sp, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp))
+        }
+    }
 }

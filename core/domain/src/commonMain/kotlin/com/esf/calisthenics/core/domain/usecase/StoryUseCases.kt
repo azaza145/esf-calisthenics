@@ -28,6 +28,12 @@ class StoryUseCases(
         payOnce(null, { CaseFiles.progress(it, week).xp }) { CaseFiles.accuse(a, it, week, suspectId) }
     }
 
+    /** Collects the gems of a cleared gate, once. */
+    suspend fun claimGate(gateId: String) {
+        val a = athletes.current() ?: return
+        growth.update { com.esf.calisthenics.core.domain.story.Gates.claim(a, it, gateId) }
+    }
+
     /**
      * Runs the atomic growth update and pays XP only if this very call raised [counter], so a double tap
      * cannot be paid twice. With [fixedXp] null, the increase itself is the XP.

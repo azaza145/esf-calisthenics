@@ -11,7 +11,7 @@
 
 - v8: anime cel-shaded athlete + 5 archetypes, anime portrait and share cards, 9:16 clips, challenge links, weekly challenge, season pass, crews, streak freeze; ESF Pro (Play Billing), cosmetics, optional rewarded video with consent; Official Record Attempt evidence pack; Night/Day themes; tablet rail; Kotlin Multiplatform core (iOS-ready); API 36.
 
-- v10: daily quest, comeback quest, status window and the case of the week (see STORY_IDEAS.md).
+- v10: daily quest, comeback quest, status window, case of the week, gates, shadow squad and your own case (see STORY_IDEAS.md).
 
 ## In progress
 - Clothing variety per style (tops, ninja suit) on the human body.

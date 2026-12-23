@@ -102,7 +102,10 @@ object HubRoutes {
     const val SETTINGS = "hub_settings"
     const val QUEST = "hub_quest"
     const val CASE = "hub_case"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE)
+    const val GATES = "hub_gates"
+    const val SQUAD = "hub_squad"
+    const val MY_CASE = "hub_my_case"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE)
 }
 
 @Composable
@@ -208,20 +211,9 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
+        StoryTiles(athlete, g, now / DAY_MS, go)
         SectionHeader("This week")
         val wk = Weekly.current(now)
-        val quest = com.esf.calisthenics.core.domain.story.DailyQuest.today(athlete, g, now / DAY_MS)
-        HubTile(
-            com.esf.calisthenics.core.domain.story.DailyQuest.kind(g, now / DAY_MS).title,
-            if (quest.cleared) "Cleared today ✓ · see your status" else "Four moves sized for you · +${com.esf.calisthenics.core.domain.story.DailyQuest.XP} XP",
-            EsfColors.Cyan,
-        ) { go(HubRoutes.QUEST) }
-        HubTile(
-            "Case files: ${com.esf.calisthenics.core.domain.story.CaseFiles.forWeek(wk.week).title}",
-            if (com.esf.calisthenics.core.domain.story.CaseFiles.progress(g, wk.week).solved) "Solved ✓ · read what happened and why"
-            else "${com.esf.calisthenics.core.domain.story.CaseFiles.cluesFound(athlete, g, wk.week)} of ${com.esf.calisthenics.core.domain.story.CaseFiles.CLUES} clues found · train to find more",
-            EsfColors.Gold,
-        ) { go(HubRoutes.CASE) }
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
         val sxp = Season.xp(athlete, now)
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · free + Pro reward tracks", EsfColors.Sakura) { go(HubRoutes.SEASON) }
@@ -255,7 +247,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
 }
 
 @Composable
-private fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
+internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),

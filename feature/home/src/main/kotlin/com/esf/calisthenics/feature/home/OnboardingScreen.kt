@@ -101,20 +101,39 @@ fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier
         tier = tier, verified = true, pose = pose,
     )
 
-/** Shows the 3D athlete where the device supports it, the shaded 2D one elsewhere. */
+/**
+ * Shows the 3D athlete where the device supports it, the shaded 2D one elsewhere. The 3D view takes a while to
+ * start and is black until then, so the 2D athlete stands in front of it until the first 3D picture is ready.
+ */
 @Composable
 fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null) {
     val context = LocalContext.current
     val use3D = remember { Avatar3D.isSupported(context) } && !force2D
     if (use3D) {
-        Avatar3DView(spec, modifier.clip(RoundedCornerShape(24.dp)), rival = rival, powerUpKey = powerUpKey)
-    } else {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AvatarView(spec, size = if (rival == null) 260.dp else 170.dp)
-                if (rival != null) AvatarView(rival, size = 170.dp)
+        var prepared by remember { mutableStateOf(false) }
+        var visible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            Avatar3D.prepare(context, listOfNotNull(spec, rival))
+            prepared = true
+        }
+        Box(modifier.clip(RoundedCornerShape(24.dp))) {
+            if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, onVisible = { visible = true })
+            AnimatedVisibility(!visible, Modifier.fillMaxSize(), exit = androidx.compose.animation.fadeOut()) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF0E0E16)), contentAlignment = Alignment.Center) { Athlete2D(spec, rival) }
             }
         }
+    } else {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Athlete2D(spec, rival)
+        }
+    }
+}
+
+@Composable
+private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AvatarView(spec, size = if (rival == null) 260.dp else 170.dp)
+        if (rival != null) AvatarView(rival, size = 170.dp)
     }
 }
 

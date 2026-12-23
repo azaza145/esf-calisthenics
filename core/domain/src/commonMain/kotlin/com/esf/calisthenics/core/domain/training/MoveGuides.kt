@@ -452,6 +452,44 @@ object MoveGuides {
             "Lean back slightly and lift your legs above hip height.",
             "Push your hips forward and keep breathing.",
         ))
+        // --- skill positions, drawn like on the Skills page ---
+        fun skill(id: String, skillId: String, vararg steps: String) = put(id, hold(SkillPictograms.forSkill(skillId)!!, *steps))
+        skill("crow_pose", "crow",
+            "Hands shoulder width, knees resting on the back of your arms.",
+            "Look ahead of your hands and lean forward until your feet float.",
+            "Press the floor away with your fingers to balance.")
+        skill("wall_handstand", "wall_handstand",
+            "Walk your feet up the wall with your chest facing it.",
+            "Hands close to the wall, arms locked, push the floor away.",
+            "Tight stomach and glutes. Walk down before you get tired.")
+        skill("handstand", "freestanding_handstand",
+            "Kick up gently, hands shoulder width, eyes between your hands.",
+            "Stack wrists, shoulders, hips and feet in one line.",
+            "Balance with your fingers. Step out to the side if you fall.")
+        skill("human_flag", "human_flag",
+            "Wide grip: the top hand pulls, the bottom arm pushes and stays locked.",
+            "Lift your body sideways until it is level.",
+            "Hips facing forward. Stop if your bottom shoulder hurts.")
+        skill("back_lever", "back_lever",
+            "From a tuck upside down, lower your body slowly behind you.",
+            "Arms straight, body level, chest facing the floor.",
+            "Build it slowly. Stop if you feel your elbows or biceps.")
+        skill("front_lever", "front_lever",
+            "Hang, arms straight, and pull your shoulders down.",
+            "Lift your body level with your chest facing up.",
+            "Push the bar toward your hips and keep your hips high.")
+        skill("straddle_planche", "straddle_planche",
+            "Arms locked, shoulders far in front of your hands.",
+            "Round your upper back and lift your legs wide apart.",
+            "Hips level with your shoulders. Warm up your wrists first.")
+        skill("full_planche", "full_planche",
+            "Arms locked, lean far forward, upper back round.",
+            "Legs together, body level with the floor.",
+            "Short clean holds. Stop if your elbows hurt.")
+        skill("maltese", "maltese",
+            "Start from a clean full planche.",
+            "Hands far out to the sides, arms locked, chest just above the floor.",
+            "Very heavy on elbows and shoulders. Use a band first.")
         // --- conditioning ---
         fun jack(hands: List<End>, feet: List<End>) = man(p(50, 28), p(50, 56), hands, feet, ground)
         put("jumping_jack", MoveGuide(

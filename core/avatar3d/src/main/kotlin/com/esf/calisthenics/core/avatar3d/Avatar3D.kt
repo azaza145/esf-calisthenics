@@ -58,6 +58,13 @@ object Avatar3D {
         if (GpuProbe.crashedBefore(context)) return false
         return GpuProbe.gpuOk(GpuProbe.gpu())
     }
+
+    /** Paints the athlete's skin and outfit ahead of time, off the main thread. A failure here is retried by the view itself. */
+    suspend fun prepare(context: Context, specs: List<AvatarSpec>) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        specs.forEach { s ->
+            runCatching { HumanAthlete.prepare(context, s) }.onFailure { android.util.Log.w("Avatar3D", "Preparing the athlete failed", it) }
+        }
+    }
 }
 
 /**
@@ -78,6 +85,8 @@ fun Avatar3DView(
     lifelike: Boolean = true,
     /** Change this value to play the anime "power-up" burst (tier up, skill grade-up). */
     powerUpKey: Any? = null,
+    /** Called once, when the graphics driver has finished drawing the athlete for the first time. */
+    onVisible: () -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val guardContext = androidx.compose.ui.platform.LocalContext.current
@@ -87,7 +96,9 @@ fun Avatar3DView(
         kotlinx.coroutines.delay(12_000)
         GpuProbe.markStarted(guardContext)
     }
+    val createdAt = remember { android.os.SystemClock.elapsedRealtime() }
     val engine = rememberEngine()
+    val firstFrame = remember(engine) { FirstFrame(engine) }
     val materialLoader = rememberMaterialLoader(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
     val environment = rememberEnvironment(environmentLoader) {
@@ -205,6 +216,10 @@ fun Avatar3DView(
             add(fill)
         },
         onFrame = { nanos ->
+            if (firstFrame.justDrawn()) {
+                android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
+                onVisible()
+            }
             val t0 = nanos / 1_000_000_000.0
             if (burst[0] == 0f) burst[0] = t0.toFloat()
             val since = if (burst[0] > 0f) t0.toFloat() - burst[0] else 99f
@@ -222,6 +237,30 @@ fun Avatar3DView(
             }
         },
     )
+}
+
+/**
+ * Tells when the first frames have really been drawn. Compiling the shaders happens on Filament's own thread and can take
+ * seconds, and until then the view is black. A fence passes only once that thread has finished everything before it.
+ */
+private class FirstFrame(private val engine: com.google.android.filament.Engine) {
+    private var frames = 0
+    private var fence: com.google.android.filament.Fence? = null
+    private var done = false
+
+    /** Call on every frame, on the main thread. True exactly once. */
+    fun justDrawn(): Boolean {
+        if (done) return false
+        frames++
+        // The callback runs before its own frame is drawn, so by the third call two frames have been submitted.
+        if (frames == 3) fence = engine.createFence()
+        val f = fence ?: return false
+        if (f.wait(com.google.android.filament.Fence.Mode.DONT_FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
+        engine.destroyFence(f)
+        fence = null
+        done = true
+        return true
+    }
 }
 
 private fun rimColor(s: AvatarSpec): Color =

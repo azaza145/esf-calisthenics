@@ -298,7 +298,15 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             }
                 composable(Dest.SKILLS.route) {
                 val vm = viewModel { SkillsViewModel(c.observeAthlete, c.claimSkill, c.logSkillAttempt, c.clock) }
-                SkillsScreen(vm)
+                // Debug builds only: opens one skill for the CI screenshots.
+                if (debugRoute == "skills_path") androidx.compose.runtime.LaunchedEffect(Unit) {
+                    vm.select(vm.state.first { it.rows.isNotEmpty() }.rows.first { it.skill.id == "muscle_up" })
+                }
+                SkillsScreen(vm, onTrain = { circuit ->
+                    pendingMode = null
+                    pendingCircuit = circuit
+                    nav.navigate(Dest.TRAIN.route) { popUpTo(Dest.HOME.route) { saveState = true }; launchSingleTop = true }
+                })
             }
             composable(Dest.HUB.route) { HubScreen(c, go = { nav.navigate(it) }) }
             composable(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
@@ -325,7 +333,9 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(if (debugRoute.startsWith("train_")) Dest.TRAIN.route else debugRoute)
+        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(
+            when { debugRoute.startsWith("train_") -> Dest.TRAIN.route; debugRoute == "skills_path" -> Dest.SKILLS.route; else -> debugRoute },
+        )
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

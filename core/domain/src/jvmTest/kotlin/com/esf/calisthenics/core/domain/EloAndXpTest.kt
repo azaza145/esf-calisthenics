@@ -42,8 +42,8 @@ class EloAndXpTest {
 
     @Test fun `a workout done in full never lowers the rating`() {
         // Strong athlete on an easier circuit: the draw alone would cost 11 points.
-        assertEquals(1709, EloEngine.newRating(1720, 40, 1500, EloEngine.workoutScore(1.0)))
-        assertEquals(1720, EloEngine.workoutRating(1720, 40, 1500, completion = 1.0, effective = 1.0))
+        assertEquals(1709, EloEngine.newRating(1720, 10, 1500, EloEngine.workoutScore(1.0)))
+        assertEquals(1720, EloEngine.workoutRating(1720, 10, 1500, completion = 1.0, effective = 1.0))
         // Done in full but over the planned time.
         assertEquals(1500, EloEngine.workoutRating(1500, 40, 1500, completion = 1.0, effective = 0.8))
     }

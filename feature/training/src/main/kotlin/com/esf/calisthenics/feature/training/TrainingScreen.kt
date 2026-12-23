@@ -56,21 +56,29 @@ private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
 
 @Composable
-fun TrainingScreen(viewModel: TrainingViewModel, initialMode: CircuitMode?) {
+fun TrainingScreen(viewModel: TrainingViewModel, initialMode: CircuitMode?, library: LibraryViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lib by library.state.collectAsStateWithLifecycle()
+    if (lib.page != null && state.phase == Phase.PLAN) {
+        LibraryContent(lib, library) { viewModel.useCircuit(it) }
+        return
+    }
     LaunchedEffect(initialMode) { viewModel.preselect(initialMode) }
     val circuit = state.circuit ?: return
     val run = state.run
     val scroll = rememberScrollState()
     // Always open (and move between steps) at the top of the page.
     LaunchedEffect(Unit) { scroll.scrollTo(0) }
-    LaunchedEffect(state.phase, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null) {
+    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null) {
         scroll.scrollTo(0)
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
-            state.phase == Phase.PLAN || run == null -> PlanContent(state, circuit, viewModel)
+            state.phase == Phase.PLAN || run == null -> {
+                PlanContent(state, circuit, viewModel)
+                MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
+            }
             state.phase == Phase.ACTIVE -> ActiveContent(circuit, run, viewModel)
             else -> ReviewContent(state, circuit, run, viewModel)
         }
@@ -111,6 +119,12 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     }
 
+    if (circuit.custom) {
+        Text(
+            "Your circuit · earns XP and tracks progress, Elo unchanged. Pick a mode above to go back to rated circuits.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
+        )
+    }
     CircuitSummary(circuit)
 
     circuit.blocks.forEach { block ->

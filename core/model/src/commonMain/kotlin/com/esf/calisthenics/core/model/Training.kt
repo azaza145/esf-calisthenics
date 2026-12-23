@@ -9,7 +9,32 @@ data class Exercise(
     val domain: Domain,
     val unit: MeasureUnit,
     val cue: String,
+    val equipment: Equipment = Equipment.NONE,
+    /** Lowest tier this move suits. */
+    val level: Tier = Tier.BEGINNER,
+    val muscles: List<Muscle> = emptyList(),
+    /** Static or dynamic skill (lever, planche, handstand…) rather than a volume exercise. */
+    val skill: Boolean = false,
+    /** Created by the athlete. */
+    val custom: Boolean = false,
 )
+
+enum class Equipment(val displayName: String) {
+    NONE("No equipment"),
+    BAR("Pull-up bar"),
+    DIP_BARS("Dip bars"),
+    PARALLETTES("Parallettes"),
+    RINGS("Rings"),
+    BENCH("Bench / box"),
+    BAND("Band"),
+    WALL("Wall"),
+}
+
+enum class Muscle(val displayName: String) {
+    CHEST("Chest"), BACK("Back"), SHOULDERS("Shoulders"), BICEPS("Biceps"), TRICEPS("Triceps"),
+    FOREARMS("Forearms"), ABS("Abs"), OBLIQUES("Obliques"), LOWER_BACK("Lower back"),
+    GLUTES("Glutes"), QUADS("Quads"), HAMSTRINGS("Hamstrings"), CALVES("Calves"), FULL_BODY("Full body"),
+}
 
 enum class CircuitMode(val displayName: String, val tagline: String, val xpMultiplier: Double, val ratingBonus: Int) {
     STRENGTH("Strength", "Low reps, hard progressions, full rest", 1.0, 0),
@@ -52,6 +77,8 @@ data class Circuit(
     /** Elo rating of this circuit: completing exactly the target scores a draw against it. */
     val rating: Int,
     val estimatedMinutes: Int,
+    /** Built by the athlete: earns XP but is not a rated game (targets are self-chosen). */
+    val custom: Boolean = false,
 )
 
 /** What the athlete actually did for one item: total across all rounds. */

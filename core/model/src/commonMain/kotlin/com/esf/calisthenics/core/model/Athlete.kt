@@ -24,6 +24,8 @@ data class WorkoutRecord(
     val items: List<ExerciseLog> = emptyList(),
     /** Self-built circuit: XP only, not a rated game. */
     val custom: Boolean = false,
+    /** Set when the session was a gate (see Gates). */
+    val gateId: String? = null,
 ) {
     val effective: Double get() = effectiveCompletion ?: completion
 }

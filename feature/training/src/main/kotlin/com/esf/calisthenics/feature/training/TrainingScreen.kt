@@ -44,6 +44,7 @@ import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
+import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.BlockFormat
@@ -56,7 +57,14 @@ private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
 
 @Composable
-fun TrainingScreen(viewModel: TrainingViewModel, initialMode: CircuitMode?, library: LibraryViewModel) {
+fun TrainingScreen(
+    viewModel: TrainingViewModel,
+    initialMode: CircuitMode?,
+    library: LibraryViewModel,
+    /** A circuit picked elsewhere (a gate): loaded once, then [onLoaded]. */
+    initialCircuit: Circuit? = null,
+    onLoaded: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
     if (lib.page != null && state.phase == Phase.PLAN) {
@@ -64,6 +72,7 @@ fun TrainingScreen(viewModel: TrainingViewModel, initialMode: CircuitMode?, libr
         return
     }
     LaunchedEffect(initialMode) { viewModel.preselect(initialMode) }
+    LaunchedEffect(initialCircuit) { if (initialCircuit != null) { viewModel.useCircuit(initialCircuit); onLoaded() } }
     val circuit = state.circuit ?: return
     val run = state.run
     val scroll = rememberScrollState()
@@ -119,7 +128,12 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     }
 
-    if (circuit.custom) {
+    if (Gates.isGate(circuit.id)) {
+        Text(
+            "Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate. Pick a mode above to leave it.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
+        )
+    } else if (circuit.custom) {
         Text(
             "Your circuit · earns XP and tracks progress, Elo unchanged. Pick a mode above to go back to rated circuits.",
             style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
@@ -171,7 +185,7 @@ private fun CircuitSummary(c: Circuit) {
         if (c.custom) {
             Text("Unrated · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
             Text(
-                "Your own circuit: XP and per-exercise progress only, your Elo doesn't move. " +
+                (if (Gates.isGate(c.id)) "Gates give XP and gems; your Elo doesn't move. " else "Your own circuit: XP and per-exercise progress only, your Elo doesn't move. ") +
                     "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -201,6 +215,21 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
         Text("total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 10.dp))
     }
     Text(c.name, style = MaterialTheme.typography.titleMedium)
+    if (Gates.isGate(c.id)) {
+        val left = Gates.TIME_LIMIT_SECONDS - (t - run.startedAt) / 1000
+        Text(
+            if (left >= 0) "The gate closes in ${formatClock(left)}" else "The gate has closed. You still earn XP for finishing.",
+            color = if (left >= 0) EsfColors.Cyan else EsfColors.Loss, fontWeight = FontWeight.Bold,
+        )
+        if (run.block == c.blocks.lastIndex) {
+            val hp = block.rounds - run.roundsLogged(run.block)
+            Text("Boss health $hp / ${block.rounds}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+            com.esf.calisthenics.core.designsystem.ProgressBar(
+                hp.toFloat() / block.rounds, Modifier.padding(top = 4.dp),
+                brush = androidx.compose.ui.graphics.SolidColor(EsfColors.Loss), height = 14.dp,
+            )
+        }
+    }
     SectionHeader("Block ${run.block + 1} of ${c.blocks.size} · ${block.name}")
 
     val start = run.blockStartedAt[run.block]
@@ -415,6 +444,13 @@ private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
         title = { Text("+${o.xp.total} XP") },
         text = {
             Column {
+                o.gateCleared?.let {
+                    Text(
+                        if (it) "Gate cleared! Collect your gems on the Gates page."
+                        else "The gate stays closed. Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes and try again.",
+                        color = if (it) EsfColors.Win else EsfColors.Loss, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
                 Text("Completion ${pct(s.completion)} × time ${"%.2f".format(s.timeFactor)} = ${pct(s.effectiveCompletion)} effective")
                 Text("Time ${formatClock(s.elapsedSeconds.toLong())} (plan ${formatClock(s.estimatedSeconds.toLong())})", color = EsfColors.TextMuted)
                 Text("Performance ${o.xp.performance} · Completion bonus ${o.xp.completionBonus}")

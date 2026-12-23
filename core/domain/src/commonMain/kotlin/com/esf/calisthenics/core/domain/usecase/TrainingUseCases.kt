@@ -53,6 +53,8 @@ data class WorkoutOutcome(
     val advice: SessionAdvice?,
     /** Rating has caught up with the next tier's circuits: time to re-verify. */
     val readyForReassessment: Boolean,
+    /** Null when the session was not a gate. */
+    val gateCleared: Boolean? = null,
 ) {
     val completion: Double get() = score.completion
 }
@@ -116,6 +118,7 @@ class CompleteWorkoutUseCase(
             timeFactor = score.timeFactor,
             suspicious = score.suspicious,
             custom = circuit.custom,
+            gateId = circuit.id.takeIf { com.esf.calisthenics.core.domain.story.Gates.isGate(it) },
             items = blocks.flatMap { r ->
                 circuit.blocks[r.blockIndex].items.mapIndexed { i, item ->
                     com.esf.calisthenics.core.model.ExerciseLog(
@@ -164,6 +167,7 @@ class CompleteWorkoutUseCase(
             nextMultiplier = newMultiplier,
             advice = SessionEvaluator.advice(updated.workouts),
             readyForReassessment = athlete.verified && nextTier != null && newRating >= nextTier.circuitRating - 100,
+            gateCleared = record.gateId?.let { com.esf.calisthenics.core.domain.story.Gates.cleared(record) },
         )
     }
 }

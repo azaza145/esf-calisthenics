@@ -92,7 +92,7 @@ private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIF
 private class Loaded(val athlete: Athlete?)
 
 @Composable
-fun EsfApp(c: AppContainer) {
+fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     // null until the athlete file has been read once.
     val load by remember { c.observeAthlete().map { Loaded(it) } }.collectAsState(initial = null)
     val ready = load
@@ -113,6 +113,7 @@ fun EsfApp(c: AppContainer) {
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     var pendingMode by remember { mutableStateOf<CircuitMode?>(null) }
+    var pendingCircuit by remember { mutableStateOf<com.esf.calisthenics.core.model.Circuit?>(null) }
     var competeTab by remember { mutableStateOf(CompeteTab.RANKING) }
     val vscope = androidx.compose.runtime.rememberCoroutineScope()
     /** Free: one camera-verified test a week; Pro: unlimited. Out of free tests → the paywall. */
@@ -257,6 +258,8 @@ fun EsfApp(c: AppContainer) {
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
+                    showAthlete = debugRoute != "home_no_athlete",
+                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
                         competeTab = CompeteTab.WORLD
                         nav.navigate(Dest.COMPETE.route) {
@@ -273,7 +276,7 @@ fun EsfApp(c: AppContainer) {
                         c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
                     )
                 }
-                TrainingScreen(vm, pendingMode, lib)
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null })
             }
             composable(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -296,12 +299,26 @@ fun EsfApp(c: AppContainer) {
             composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.GATES) {
+                com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { circuit ->
+                    pendingMode = null
+                    pendingCircuit = circuit
+                    nav.navigate(Dest.TRAIN.route) { popUpTo(Dest.HOME.route) { saveState = true }; launchSingleTop = true }
+                })
+            }
+            composable(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.SETTINGS) {
                 SettingsScreen(c, onBack = { nav.popBackStack() }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
     }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(debugRoute)
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

@@ -1,0 +1,188 @@
+{
+ "id": "ci",
+ "name": "CI Athlete",
+ "tier": "INTERMEDIATE",
+ "verified": true,
+ "rating": 1200,
+ "peakRating": 1200,
+ "prefs": {},
+ "assessment": {
+  "scores": [
+   {
+    "test": "PULL_UPS",
+    "raw": 11.0,
+    "score": 46.0
+   },
+   {
+    "test": "DIPS",
+    "raw": 18.0,
+    "score": 46.0
+   },
+   {
+    "test": "PUSH_UPS",
+    "raw": 32.0,
+    "score": 46.0
+   },
+   {
+    "test": "PISTOL_SQUATS",
+    "raw": 4.0,
+    "score": 46.0
+   },
+   {
+    "test": "L_SIT",
+    "raw": 14.0,
+    "score": 46.0
+   },
+   {
+    "test": "HOLLOW_HOLD",
+    "raw": 40.0,
+    "score": 46.0
+   },
+   {
+    "test": "BURPEES_3MIN",
+    "raw": 48.0,
+    "score": 46.0
+   }
+  ],
+  "composite": 46.0,
+  "strengthScore": 46.0,
+  "enduranceScore": 44.0,
+  "tier": "INTERMEDIATE",
+  "compositeTier": "INTERMEDIATE",
+  "weakDomains": [
+   "LEGS",
+   "CORE"
+  ],
+  "domainScores": {
+   "PUSH": 46.0,
+   "PULL": 47.0,
+   "LEGS": 42.0,
+   "CORE": 45.0,
+   "ENDURANCE": 47.0
+  },
+  "initialRating": 1152,
+  "takenAtMillis": 0
+ },
+ "workouts": [
+  {
+   "id": "w3",
+   "circuitName": "Intermediate Strength",
+   "tier": "INTERMEDIATE",
+   "mode": "STRENGTH",
+   "completion": 1.0,
+   "xpGained": 150,
+   "ratingBefore": 1200,
+   "ratingAfter": 1200,
+   "atMillis": 1789257600000,
+   "elapsedSeconds": 2400,
+   "items": [
+    {
+     "exerciseId": "pushup",
+     "name": "Push-up",
+     "unit": "REPS",
+     "target": 60,
+     "total": 60,
+     "bestRound": 20
+    },
+    {
+     "exerciseId": "pullup",
+     "name": "Pull-up",
+     "unit": "REPS",
+     "target": 36,
+     "total": 36,
+     "bestRound": 10
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "circuitName": "Intermediate Strength",
+   "tier": "INTERMEDIATE",
+   "mode": "STRENGTH",
+   "completion": 1.0,
+   "xpGained": 150,
+   "ratingBefore": 1200,
+   "ratingAfter": 1200,
+   "atMillis": 1788998400000,
+   "elapsedSeconds": 2400,
+   "items": [
+    {
+     "exerciseId": "pushup",
+     "name": "Push-up",
+     "unit": "REPS",
+     "target": 60,
+     "total": 60,
+     "bestRound": 20
+    },
+    {
+     "exerciseId": "pullup",
+     "name": "Pull-up",
+     "unit": "REPS",
+     "target": 32,
+     "total": 32,
+     "bestRound": 8
+    }
+   ]
+  },
+  {
+   "id": "w1",
+   "circuitName": "Intermediate Strength",
+   "tier": "INTERMEDIATE",
+   "mode": "STRENGTH",
+   "completion": 1.0,
+   "xpGained": 150,
+   "ratingBefore": 1200,
+   "ratingAfter": 1200,
+   "atMillis": 1788739200000,
+   "elapsedSeconds": 2400,
+   "items": [
+    {
+     "exerciseId": "pushup",
+     "name": "Push-up",
+     "unit": "REPS",
+     "target": 60,
+     "total": 60,
+     "bestRound": 20
+    },
+    {
+     "exerciseId": "pullup",
+     "name": "Pull-up",
+     "unit": "REPS",
+     "target": 28,
+     "total": 28,
+     "bestRound": 8
+    }
+   ]
+  },
+  {
+   "id": "w0",
+   "circuitName": "Intermediate Strength",
+   "tier": "INTERMEDIATE",
+   "mode": "STRENGTH",
+   "completion": 1.0,
+   "xpGained": 150,
+   "ratingBefore": 1200,
+   "ratingAfter": 1200,
+   "atMillis": 1788480000000,
+   "elapsedSeconds": 2400,
+   "items": [
+    {
+     "exerciseId": "pushup",
+     "name": "Push-up",
+     "unit": "REPS",
+     "target": 60,
+     "total": 60,
+     "bestRound": 20
+    },
+    {
+     "exerciseId": "pullup",
+     "name": "Pull-up",
+     "unit": "REPS",
+     "target": 24,
+     "total": 24,
+     "bestRound": 7
+    }
+   ]
+  }
+ ]
+}

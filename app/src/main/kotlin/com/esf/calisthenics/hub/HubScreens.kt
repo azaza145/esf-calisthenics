@@ -100,17 +100,22 @@ object HubRoutes {
     const val WEEKLY = "hub_weekly"
     const val RECORD = "hub_record"
     const val SETTINGS = "hub_settings"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS)
+    const val QUEST = "hub_quest"
+    const val CASE = "hub_case"
+    const val GATES = "hub_gates"
+    const val SQUAD = "hub_squad"
+    const val MY_CASE = "hub_my_case"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE)
 }
 
 @Composable
-private fun growthOf(c: AppContainer): GrowthState = c.growth.growth.collectAsState(GrowthState()).value
+internal fun growthOf(c: AppContainer): GrowthState = c.growth.growth.collectAsState(GrowthState()).value
 
 @Composable
-private fun athleteOf(c: AppContainer): Athlete? = c.observeAthlete().collectAsState(null).value
+internal fun athleteOf(c: AppContainer): Athlete? = c.observeAthlete().collectAsState(null).value
 
 @Composable
-private fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
         if (onBack != null) TextButton(onClick = onBack, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("← Back", color = EsfColors.Cyan) }
         Text(kicker.uppercase(), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
@@ -206,6 +211,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
+        StoryTiles(athlete, g, now / DAY_MS, go)
         SectionHeader("This week")
         val wk = Weekly.current(now)
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
@@ -241,7 +247,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
 }
 
 @Composable
-private fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
+internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),

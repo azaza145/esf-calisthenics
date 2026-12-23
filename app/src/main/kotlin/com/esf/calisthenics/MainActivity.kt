@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.launch
 import com.esf.calisthenics.core.designsystem.EsfTheme
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
                         navigationBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t),
                     )
                 }
-                EsfApp(container)
+                EsfApp(container, debugRoute = remember { debugRoute(intent) })
             }
         }
     }
@@ -61,6 +62,10 @@ class MainActivity : ComponentActivity() {
             container.growth.update { com.esf.calisthenics.core.domain.growth.ChallengeLink.receive(it, p, container.clock.nowMillis()) }
         }
     }
+
+    /** Debuggable builds only: `--es route hub_quest` opens a screen directly (for the emulator check). */
+    private fun debugRoute(intent: Intent?): String? =
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent?.getStringExtra("route") else null
 
     /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing). */
     private fun applyDebugTimescale(intent: Intent?) {

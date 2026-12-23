@@ -11,6 +11,10 @@ import com.esf.calisthenics.core.domain.usecase.LogSkillAttemptUseCase
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.skills.SkillMastery
 import com.esf.calisthenics.core.domain.skills.SkillMasteryState
+import com.esf.calisthenics.core.domain.skills.SkillPath
+import com.esf.calisthenics.core.domain.skills.SkillPaths
+import com.esf.calisthenics.core.domain.training.MovementMastery
+import com.esf.calisthenics.core.domain.training.MovementTotals
 import com.esf.calisthenics.core.model.Skill
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,10 +25,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class SkillRow(val skill: Skill, val status: SkillStatus, val mastery: SkillMasteryState)
+data class SkillRow(val skill: Skill, val status: SkillStatus, val mastery: SkillMasteryState, val path: SkillPath)
 
 data class SkillsUiState(
     val rows: List<SkillRow> = emptyList(),
+    val totals: MovementTotals? = null,
     val selected: SkillRow? = null,
     val claimValue: Int = 0,
     val proof: String = "",
@@ -46,8 +51,8 @@ class SkillsViewModel(
     private val local = MutableStateFlow(SkillsUiState())
 
     val state: StateFlow<SkillsUiState> = combine(local, observeAthlete().filterNotNull()) { l, a ->
-        val rows = SkillCatalog.skills.map { SkillRow(it, SkillEngine.status(it, a), SkillMastery.state(it, a)) }
-        l.copy(rows = rows, selected = l.selected?.let { sel -> rows.first { it.skill.id == sel.skill.id } })
+        val rows = SkillCatalog.skills.map { SkillRow(it, SkillEngine.status(it, a), SkillMastery.state(it, a), SkillPaths.of(a, it.id, clock.nowMillis())) }
+        l.copy(rows = rows, totals = MovementMastery.of(a), selected = l.selected?.let { sel -> rows.first { it.skill.id == sel.skill.id } })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SkillsUiState())
 
     fun select(row: SkillRow?) = local.update { it.copy(selected = row, claimValue = 0, proof = "", message = null, attempting = false) }

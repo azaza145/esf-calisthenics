@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Weekly
@@ -40,6 +42,9 @@ import com.esf.calisthenics.core.domain.story.DailyQuest
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.story.PersonalCase
 import com.esf.calisthenics.core.domain.story.PersonalCases
+import com.esf.calisthenics.core.domain.story.Personalities
+import com.esf.calisthenics.core.domain.story.Personality
+import com.esf.calisthenics.core.domain.story.TrainingDrive
 import com.esf.calisthenics.core.domain.story.PowerStats
 import com.esf.calisthenics.core.domain.story.QuestKind
 import com.esf.calisthenics.core.domain.story.QuestMove
@@ -123,7 +128,7 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
         if (q.cleared) {
             EsfCard(Modifier.fillMaxWidth()) {
                 Text("Quest cleared", color = EsfColors.Win, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                Text("+${DailyQuest.XP} XP · +${DailyQuest.GEMS} gems. A new quest arrives tomorrow.", color = EsfColors.TextMuted)
+                Text("+${DailyQuest.XP} XP · +${DailyQuest.gems(a)} gems. A new quest arrives tomorrow.", color = EsfColors.TextMuted)
             }
             Spacer(Modifier.height(10.dp))
         }
@@ -147,6 +152,7 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
             "You log these sets yourself, so the quest gives XP and gems but never changes your Elo. Stop if something hurts.",
             fontSize = 12.sp, color = EsfColors.TextMuted,
         )
+        PersonalityCard(Personalities.of(a, g, today))
         SectionHeader("Your status")
         EsfCard(Modifier.fillMaxWidth()) {
             PowerStats.of(a, g, today).forEach { s ->
@@ -158,6 +164,32 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
                 Text(s.why, color = EsfColors.TextMuted, fontSize = 12.sp)
             }
         }
+    }
+}
+
+/** What the last four weeks say about how this athlete trains, with the days and numbers behind it. */
+@Composable
+internal fun PersonalityCard(p: Personality) {
+    val color = driveColor(p.drive)
+    SectionHeader("Your training personality")
+    EsfCard(Modifier.fillMaxWidth()) {
+        Text(p.drive.title, color = color, fontWeight = FontWeight.Black, fontSize = 22.sp)
+        p.before?.let { Text("${it.title} a week ago", color = EsfColors.TextMuted, fontSize = 12.sp) }
+        if (p.drive != TrainingDrive.READING) Text(p.drive.line)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            p.days.chunked(7).forEach { week ->
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    week.forEach { on ->
+                        Box(
+                            Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(3.dp))
+                                .background(if (on) color else EsfColors.OnBackground.copy(alpha = 0.12f)),
+                        )
+                    }
+                }
+            }
+        }
+        p.facts.forEach { Text(it, color = EsfColors.TextMuted, fontSize = 12.sp) }
+        Text(p.next, color = EsfColors.Accent, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

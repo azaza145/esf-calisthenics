@@ -12,7 +12,6 @@ import com.esf.calisthenics.core.domain.avatar.HumanPoser
 import com.esf.calisthenics.core.domain.avatar.Joint
 import com.esf.calisthenics.core.domain.avatar.Mat4
 import com.esf.calisthenics.core.domain.avatar.V3
-import com.esf.calisthenics.core.model.Presentation
 import com.google.android.filament.Engine
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
@@ -94,17 +93,37 @@ internal class HumanAthlete private constructor(
 
     companion object {
         private const val DIR = "athlete"
-        private val bitmapCache = HashMap<String, Bitmap>()
+        // Filled by [prepare] on a background thread, read on the main thread.
+        private val bitmapCache = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
         /** Whether the toon shader must flip V for this asset's UVs (gltfio convention). */
         private const val FLIP_V = false
 
-        fun create(context: Context, engine: Engine, loader: ModelLoader, s: AvatarSpec, dx: Float, mats: AnimeMaterials? = null): HumanAthlete {
-            val look = if (mats != null && s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
-            val female = when (s.prefs.presentation) {
-                Presentation.FEM -> true
-                Presentation.MASC -> false
-                else -> Math.floorMod(s.seed, 2) == 1
+        /** Everything about the look that is plain image work. Call it off the main thread before [create] to avoid a freeze. */
+        fun prepare(context: Context, s: AvatarSpec) {
+            bodyTexture(context, s, lookOf(s), isFemale(s))
+        }
+
+        private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
+
+        private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)
+
+        private fun bodyTexture(context: Context, s: AvatarSpec, look: com.esf.calisthenics.core.domain.avatar.AnimeLook?, female: Boolean): Bitmap {
+            // Skin tone and outfit colour: recolour the body texture (grey cloth areas take the outfit colour).
+            val skinTone = AvatarPalette.skin(s)
+            val outfit = AvatarPalette.outfit3D(s)
+            val sex = if (female) "female" else "male"
+            val key = "$sex-${skinTone.value}-${outfit.value}"
+            val hairTone = AvatarPalette.hairColor(s.seed)
+            val plain = if (look == null) bitmapCache.getOrPut("real-$key-${hairTone.value}") { recolour(context, "real_$sex", skinTone, outfit, hairTone) }
+            else bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
+            return if (look == null) plain else bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
+                AnimeFace.paint(plain, look, android.graphics.Color.rgb(skinTone.red, skinTone.green, skinTone.blue), female)
             }
+        }
+
+        fun create(context: Context, engine: Engine, loader: ModelLoader, s: AvatarSpec, dx: Float, mats: AnimeMaterials? = null): HumanAthlete {
+            val look = if (mats != null) lookOf(s) else null
+            val female = isFemale(s)
             // Realistic look: MakeHuman (CC0) body with a sculpted face, painted brows and short hair.
             // Anime look: the Quaternius body, whose UV layout the anime face painter and the hair models expect.
             val real = look == null
@@ -146,21 +165,7 @@ internal class HumanAthlete private constructor(
             body.isShadowCaster = true
             body.isShadowReceiver = true
 
-            // Skin tone and outfit colour: recolour the body texture (grey cloth areas take the outfit colour).
-            val skinTone = AvatarPalette.skin(s)
-            // Shorts/top take the style's legwear colour, or the favourite colour when that would blend into the skin.
-            val outfit = AvatarPalette.outfit(s).second.let { c ->
-                val d = kotlin.math.abs(c.red - skinTone.red) + kotlin.math.abs(c.green - skinTone.green) + kotlin.math.abs(c.blue - skinTone.blue)
-                if (d < 0.45f) AvatarPalette.accent(s) else c
-            }
-            val sex = if (female) "female" else "male"
-            val key = "$sex-${skinTone.value}-${outfit.value}"
-            val hairTone = AvatarPalette.hairColor(s.seed)
-            val plain = if (real) bitmapCache.getOrPut("real-$key-${hairTone.value}") { recolour(context, "real_$sex", skinTone, outfit, hairTone) }
-            else bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
-            val bmp = if (look == null) plain else bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
-                AnimeFace.paint(plain, look, android.graphics.Color.rgb(skinTone.red, skinTone.green, skinTone.blue), female)
-            }
+            val bmp = bodyTexture(context, s, look, female)
             val tex = Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
                 .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
             TextureHelper.setBitmap(engine, tex, 0, bmp)

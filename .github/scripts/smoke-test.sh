@@ -42,6 +42,13 @@ open_route hub_my_case story_my_case
 open_route hub story_hub
 open_route train_session story_session
 open_route train_result story_result
+open_route skills_path story_skill_path
+open_route skills_all story_movements
+open_route hub_profile story_profile
+open_route hub_levels story_levels
+open_route train_plan story_train_plan
+adb shell input swipe 540 1900 540 300 400; sleep 3
+timeout 30 adb exec-out screencap -p > smoke/story_special_training.png || true
 adb shell am force-stop "$PKG"
 echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
 open_route hub_case story_case_solved

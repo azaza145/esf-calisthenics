@@ -88,6 +88,7 @@ fun TrainingScreen(
         when {
             state.phase == Phase.PLAN || run == null -> {
                 PlanContent(state, circuit, viewModel)
+                FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
             state.phase == Phase.ACTIVE -> ActiveContent(circuit, run, viewModel)

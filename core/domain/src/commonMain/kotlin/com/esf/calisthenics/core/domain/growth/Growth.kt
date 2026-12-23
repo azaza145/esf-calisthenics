@@ -38,9 +38,10 @@ object Entitlements {
 
     fun week(now: Long): Long = Weekly.weekIndex(now / DAY_MS)
 
-    fun verifiesLeft(g: GrowthState, now: Long): Int =
+    /** [free] a week, more at higher levels (see LevelStage). */
+    fun verifiesLeft(g: GrowthState, now: Long, free: Int = FREE_VERIFIES_PER_WEEK): Int =
         if (isPro(g, now)) Int.MAX_VALUE
-        else FREE_VERIFIES_PER_WEEK - (if (g.verifyWeek == week(now)) g.verifiesThisWeek else 0)
+        else free - (if (g.verifyWeek == week(now)) g.verifiesThisWeek else 0)
 
     fun useVerify(g: GrowthState, now: Long): GrowthState {
         val w = week(now)
@@ -93,7 +94,7 @@ object RewardedVideo {
 /** Cosmetics only: nothing here changes reps, scores, Elo or rankings (no pay-to-win). */
 enum class CosmeticKind { AURA, FRAME, TITLE }
 
-data class Cosmetic(val id: String, val name: String, val kind: CosmeticKind, val argb: Long, val gems: Int?, val proOnly: Boolean = false)
+data class Cosmetic(val id: String, val name: String, val kind: CosmeticKind, val argb: Long, val gems: Int?, val proOnly: Boolean = false, /** Only given at this level (see LevelRoad), never sold. */ val level: Int? = null)
 
 object Cosmetics {
     val all = listOf(
@@ -105,6 +106,9 @@ object Cosmetics {
         Cosmetic("frame_holo", "Holo card frame", CosmeticKind.FRAME, 0xFF2BE4FF, 250),
         Cosmetic("frame_blossom", "Blossom card frame", CosmeticKind.FRAME, 0xFFFF6FB5, 250),
         Cosmetic("frame_legend", "Legend gold frame", CosmeticKind.FRAME, 0xFFFFC94D, null, proOnly = true),
+        Cosmetic("frame_ember", "Ember card frame", CosmeticKind.FRAME, 0xFFFF4A3D, null, level = 10),
+        Cosmetic("aura_blood", "Dark Red aura", CosmeticKind.AURA, 0xFFC21B2E, null, level = 20),
+        Cosmetic("frame_titan", "Titan card frame", CosmeticKind.FRAME, 0xFF8E1020, null, level = 30),
         Cosmetic("title_iron", "Title: Iron Will", CosmeticKind.TITLE, 0xFFB8C4D6, 150),
         Cosmetic("title_storm", "Title: Eye of the Storm", CosmeticKind.TITLE, 0xFFFFE14D, 150),
     )
@@ -120,11 +124,12 @@ object Cosmetics {
         Pack("gems_1200", "1,200 gems", 1200, emptyList(), "$4.99"),
     )
 
-    fun buy(g: GrowthState, c: Cosmetic, isPro: Boolean): GrowthState? = when {
+    fun price(c: Cosmetic, discountPercent: Int): Int? = c.gems?.let { it - it * discountPercent / 100 }
+
+    fun buy(g: GrowthState, c: Cosmetic, isPro: Boolean, discountPercent: Int = 0): GrowthState? = when {
         c.id in g.owned -> g
         c.proOnly -> if (isPro) g.copy(owned = g.owned + c.id) else null
-        c.gems != null && g.gems >= c.gems -> g.copy(gems = g.gems - c.gems, owned = g.owned + c.id)
-        else -> null
+        else -> price(c, discountPercent)?.takeIf { g.gems >= it }?.let { g.copy(gems = g.gems - it, owned = g.owned + c.id) }
     }
 
     fun grantPack(g: GrowthState, p: Pack): GrowthState = g.copy(gems = g.gems + p.gems, owned = (g.owned + p.items).distinct())

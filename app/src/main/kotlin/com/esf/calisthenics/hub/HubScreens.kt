@@ -65,11 +65,12 @@ import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.ThemeMode
-import com.esf.calisthenics.core.designsystem.avatar.AnimePortrait
+import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.CosmeticKind
 import com.esf.calisthenics.core.domain.growth.Cosmetics
+import com.esf.calisthenics.core.domain.growth.LevelRoad
 import com.esf.calisthenics.core.domain.growth.Crews
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Entitlements
@@ -105,7 +106,9 @@ object HubRoutes {
     const val GATES = "hub_gates"
     const val SQUAD = "hub_squad"
     const val MY_CASE = "hub_my_case"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE)
+    const val PROFILE = "hub_profile"
+    const val LEVELS = "hub_levels"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
 }
 
 @Composable
@@ -167,10 +170,13 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         // Trading card preview + share.
+        val profile = remember(athlete, g) { com.esf.calisthenics.core.domain.story.EliteProfiles.of(athlete, g, now / DAY_MS) }
         EsfCard(brush = Brush.verticalGradient(listOf(EsfColors.SurfaceHigh, EsfColors.Surface))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimePortrait(spec, Modifier.width(130.dp).aspectRatio(200f / 240f).clip(RoundedCornerShape(16.dp)),
-                    auraColor = Cosmetics.byId(g.equippedAura)?.let { Color(it.argb.toInt()) })
+                ProfilePicture(
+                    spec, profile.personality.drive, Modifier.width(130.dp).clickable { go(HubRoutes.PROFILE) }, profile.elite, profile.inventor,
+                    bestSkill(athlete)?.let { com.esf.calisthenics.core.domain.skills.SkillPictograms.forSkill(it.id) }, auraOf(g),
+                )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     val look = remember(spec) { com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(spec) }
@@ -179,6 +185,8 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
                     Text(look.archetype.tagline, color = EsfColors.TextMuted, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("Elo ${athlete.rating} · ${athlete.tier.displayName}", fontWeight = FontWeight.Bold)
+                    Text(profile.personality.drive.title + (if (profile.elite) " · Elite" else "") + (if (profile.inventor) " · Inventor" else ""), color = com.esf.calisthenics.core.designsystem.avatar.driveColor(profile.personality.drive), fontSize = 13.sp)
+                    TextButton(onClick = { go(HubRoutes.PROFILE) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Open profile") }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -212,6 +220,9 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
         StoryTiles(athlete, g, now / DAY_MS, go)
+        val stage = LevelRoad.stage(athlete)
+        val rewards = LevelRoad.ready(athlete, g).size
+        HubTile("Level ${LevelRoad.level(athlete)} · ${stage.name}", if (rewards > 0) "$rewards level reward${if (rewards == 1) "" else "s"} to collect" else "Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
         SectionHeader("This week")
         val wk = Weekly.current(now)
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
@@ -330,6 +341,7 @@ fun ProScreen(c: AppContainer, onBack: () -> Unit) {
 @Composable
 fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
     val g = growthOf(c)
+    val discount = athleteOf(c)?.let { LevelRoad.stage(it).discountPercent } ?: 0
     val offers by c.money.store.offers.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -338,6 +350,7 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
     val pro = Entitlements.isPro(g, c.clock.nowMillis())
     Screen("Shop", "💎 ${g.gems} gems", onBack) {
         Text("Cosmetics only: they change how your anime athlete and card look, never your reps, scores or Elo.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        if (discount > 0) Text("Your level gives you $discount% off gem prices.", color = EsfColors.Gold, fontSize = 13.sp)
         msg?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
         CosmeticKind.entries.forEach { kind ->
             SectionHeader(when (kind) { CosmeticKind.AURA -> "Auras"; CosmeticKind.FRAME -> "Card frames"; CosmeticKind.TITLE -> "Titles" })
@@ -349,15 +362,15 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, fontWeight = FontWeight.Bold)
-                        Text(when { owned -> "Owned"; item.proOnly -> "Pro season reward"; else -> "💎 ${item.gems}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+                        Text(when { owned -> "Owned"; item.proOnly -> "Pro season reward"; item.level != null -> "Level ${item.level} reward"; else -> "💎 ${Cosmetics.price(item, discount)}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
                     }
                     when {
                         owned && kind != CosmeticKind.TITLE -> TextButton(onClick = { scope.launch { c.growth.update { Cosmetics.equip(it, item) } } }, enabled = !equipped) { Text(if (equipped) "Equipped" else "Equip") }
-                        owned -> Unit
+                        owned || item.level != null -> Unit
                         else -> OutlinedButton(onClick = {
                             scope.launch {
                                 var ok = false
-                                c.growth.update { cur -> Cosmetics.buy(cur, item, pro)?.also { ok = true } ?: cur }
+                                c.growth.update { cur -> Cosmetics.buy(cur, item, pro, discount)?.also { ok = true } ?: cur }
                                 msg = if (ok) "${item.name} unlocked!" else if (item.proOnly) "Earn it on the Pro season track." else "Not enough gems yet."
                             }
                         }) { Text("Get") }

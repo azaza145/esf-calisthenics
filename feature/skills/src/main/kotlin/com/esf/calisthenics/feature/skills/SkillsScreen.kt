@@ -48,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.domain.training.MovementTotals
 import com.esf.calisthenics.core.designsystem.NumberStepper
 import com.esf.calisthenics.core.designsystem.RarityChip
 import com.esf.calisthenics.core.designsystem.SectionHeader
@@ -58,7 +60,7 @@ import com.esf.calisthenics.core.model.Rarity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SkillsScreen(viewModel: SkillsViewModel) {
+fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core.model.Circuit) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LazyVerticalGrid(
@@ -72,6 +74,7 @@ fun SkillsScreen(viewModel: SkillsViewModel) {
             Column {
                 Text("SKILLS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
                 Text("${state.unlockedCount} / ${state.rows.size} unlocked", style = MaterialTheme.typography.headlineMedium)
+                state.totals?.let { MovementsCard(it) }
             }
         }
         Rarity.entries.forEach { rarity ->
@@ -104,8 +107,7 @@ fun SkillsScreen(viewModel: SkillsViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text("Requirement: ${row.skill.requirement}", fontWeight = FontWeight.Bold)
                 Text("Reward: +${row.skill.rarity.xpReward} XP", color = EsfColors.Accent)
-                SectionHeader("Progression")
-                row.skill.progressions.forEachIndexed { i, p -> Text("${i + 1}. $p", modifier = Modifier.padding(vertical = 2.dp)) }
+                if (row.status != SkillStatus.Unlocked) PathPanel(row.path) { viewModel.select(null); onTrain(it) }
 
                 when (val s = row.status) {
                     is SkillStatus.Locked -> {
@@ -135,6 +137,73 @@ fun SkillsScreen(viewModel: SkillsViewModel) {
                 }
             }
         }
+    }
+}
+
+/** Every movement in the app: how many are mastered, by family, and the closest ones to go. */
+@Composable
+private fun MovementsCard(t: MovementTotals) {
+    EsfCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text("MOVEMENTS MASTERED", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+        Text("${t.mastered} / ${t.total}", style = MaterialTheme.typography.headlineMedium, color = EsfColors.Accent)
+        ProgressBar(t.mastered.toFloat() / t.total, Modifier.padding(vertical = 6.dp), height = 6.dp)
+        Text(
+            "${t.tried} tried · ${t.totalReps} reps and ${t.totalHoldSeconds / 60} min of holds logged",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+        )
+        Spacer(Modifier.height(8.dp))
+        t.byDomain.forEach { (d, n) ->
+            Row(Modifier.fillMaxWidth()) {
+                Text(d.displayName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text("${n.first} / ${n.second}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+        }
+        val next = t.next()
+        if (next.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Closest to mastered, in one set", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            next.forEach {
+                Text("${it.exercise.name}: ${it.best} / ${it.goal} ${it.exercise.unit.short}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+        }
+    }
+}
+
+/** The steps to the skill, the athlete's best on each, and today's workout. */
+@Composable
+private fun PathPanel(path: com.esf.calisthenics.core.domain.skills.SkillPath, onTrain: (com.esf.calisthenics.core.model.Circuit) -> Unit) {
+    SectionHeader("Your path")
+    ProgressBar(path.progress, Modifier.padding(bottom = 8.dp), height = 6.dp)
+    val current = path.current
+    path.steps.forEach { s ->
+        val u = s.exercise.unit.short
+        val now = s === current
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (s.done) "✓" else if (now) "▶" else "○", Modifier.width(26.dp), fontWeight = FontWeight.Black,
+                color = if (s.done) EsfColors.Win else if (now) EsfColors.Accent else EsfColors.TextMuted,
+            )
+            Text(s.exercise.name, Modifier.weight(1f), fontWeight = if (now) FontWeight.Bold else FontWeight.Normal)
+            Text(if (s.done) "${s.goal} $u" else "${s.best ?: 0} / ${s.goal} $u", color = if (now) EsfColors.OnBackground else EsfColors.TextMuted)
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Text("Today's workout · about ${path.workout.estimatedMinutes} min", fontWeight = FontWeight.Bold)
+    path.workout.blocks.forEach { b ->
+        Text(
+            "${b.rounds} sets: " + b.items.joinToString(", ") { "${it.target} ${it.exercise.unit.short} ${it.exercise.name.lowercase()}" },
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    if (path.trainedToday) {
+        Text("You trained this today. Rest now: strength grows between sessions.", color = EsfColors.Accent)
+    } else {
+        Button(onClick = { onTrain(path.workout) }, modifier = Modifier.fillMaxWidth()) { Text(if (current == null) "Practise the skill" else "Train this skill") }
+        Text(
+            "2 or 3 times a week, with a rest day between. Warm up first and stop if a joint hurts.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 

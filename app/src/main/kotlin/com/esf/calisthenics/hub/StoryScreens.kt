@@ -33,6 +33,7 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Weekly
@@ -164,13 +165,6 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
             }
         }
     }
-}
-
-internal fun driveColor(d: TrainingDrive) = when (d) {
-    TrainingDrive.READING -> EsfColors.TextMuted
-    TrainingDrive.MOTIVATION -> EsfColors.Gold
-    TrainingDrive.CONSISTENCY -> EsfColors.Cyan
-    TrainingDrive.OBSESSION -> androidx.compose.ui.graphics.Color(0xFFE0354B)
 }
 
 /** What the last four weeks say about how this athlete trains, with the days and numbers behind it. */

@@ -65,7 +65,7 @@ import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.ThemeMode
-import com.esf.calisthenics.core.designsystem.avatar.AnimePortrait
+import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.CosmeticKind
@@ -105,7 +105,8 @@ object HubRoutes {
     const val GATES = "hub_gates"
     const val SQUAD = "hub_squad"
     const val MY_CASE = "hub_my_case"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE)
+    const val PROFILE = "hub_profile"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE)
 }
 
 @Composable
@@ -167,10 +168,13 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         // Trading card preview + share.
+        val profile = remember(athlete, g) { com.esf.calisthenics.core.domain.story.EliteProfiles.of(athlete, g, now / DAY_MS) }
         EsfCard(brush = Brush.verticalGradient(listOf(EsfColors.SurfaceHigh, EsfColors.Surface))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimePortrait(spec, Modifier.width(130.dp).aspectRatio(200f / 240f).clip(RoundedCornerShape(16.dp)),
-                    auraColor = Cosmetics.byId(g.equippedAura)?.let { Color(it.argb.toInt()) })
+                ProfilePicture(
+                    spec, profile.personality.drive, Modifier.width(130.dp).clickable { go(HubRoutes.PROFILE) }, profile.elite, profile.inventor,
+                    bestSkill(athlete)?.let { com.esf.calisthenics.core.domain.skills.SkillPictograms.forSkill(it.id) }, auraOf(g),
+                )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     val look = remember(spec) { com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(spec) }
@@ -179,6 +183,8 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
                     Text(look.archetype.tagline, color = EsfColors.TextMuted, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("Elo ${athlete.rating} · ${athlete.tier.displayName}", fontWeight = FontWeight.Bold)
+                    Text(profile.personality.drive.title + (if (profile.elite) " · Elite" else "") + (if (profile.inventor) " · Inventor" else ""), color = com.esf.calisthenics.core.designsystem.avatar.driveColor(profile.personality.drive), fontSize = 13.sp)
+                    TextButton(onClick = { go(HubRoutes.PROFILE) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Open profile") }
                 }
             }
             Spacer(Modifier.height(12.dp))

@@ -97,7 +97,7 @@ class CompleteWorkoutUseCase(
 
         // A suspicious session is not a rated game.
         val newRating = if (!rated) athlete.rating
-        else EloEngine.newRating(athlete.rating, athlete.ratedGames, circuit.rating, EloEngine.workoutScore(effective))
+        else EloEngine.workoutRating(athlete.rating, athlete.ratedGames, circuit.rating, score.completion, effective)
         val key = CircuitGenerator.sessionKey(circuit.tier, circuit.mode)
         val sessions = athlete.sessionsByCircuit[key] ?: 0
         // Only honest sessions that hit the target push the overload forward or re-tune the targets.

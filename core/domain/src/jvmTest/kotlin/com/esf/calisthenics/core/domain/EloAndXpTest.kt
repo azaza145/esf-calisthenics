@@ -40,6 +40,20 @@ class EloAndXpTest {
         assertEquals(1.0, EloEngine.workoutScore(1.6), 1e-9)
     }
 
+    @Test fun `a workout done in full never lowers the rating`() {
+        // Strong athlete on an easier circuit: the draw alone would cost 11 points.
+        assertEquals(1709, EloEngine.newRating(1720, 40, 1500, EloEngine.workoutScore(1.0)))
+        assertEquals(1720, EloEngine.workoutRating(1720, 40, 1500, completion = 1.0, effective = 1.0))
+        // Done in full but over the planned time.
+        assertEquals(1500, EloEngine.workoutRating(1500, 40, 1500, completion = 1.0, effective = 0.8))
+    }
+
+    @Test fun `an unfinished workout can still lower the rating and a hard one still raises it`() {
+        assertTrue(EloEngine.workoutRating(1720, 40, 1500, completion = 0.9, effective = 0.9) < 1720)
+        assertEquals(1210, EloEngine.workoutRating(1200, 40, 1200, completion = 1.5, effective = 1.5))
+        assertTrue(EloEngine.workoutRating(1200, 40, 1500, completion = 1.0, effective = 1.0) > 1200)
+    }
+
     @Test fun `titles`() {
         assertEquals(EloTitle.ROOKIE, EloTitle.of(950))
         assertEquals(EloTitle.MASTER, EloTitle.of(1850))

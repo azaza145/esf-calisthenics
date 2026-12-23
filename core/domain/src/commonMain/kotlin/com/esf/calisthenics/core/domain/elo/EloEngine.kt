@@ -24,7 +24,8 @@ enum class EloTitle(val displayName: String, val minRating: Int) {
  *
  * K is 40 for the first 30 rated games (provisional), 20 after, and 10 at 2400+.
  * Two kinds of "games" exist:
- *  - Workouts: the athlete plays the circuit, which has its own rating. Completing exactly the target is a draw.
+ *  - Workouts: the athlete plays the circuit, which has its own rating. Completing exactly the target is a draw,
+ *    and a workout done in full never lowers the rating.
  *  - Duels: head to head against another athlete on an assessment test. Win 1, draw 0.5, loss 0.
  */
 object EloEngine {
@@ -51,4 +52,14 @@ object EloEngine {
      * 50% done = loss (0), 100% = draw (0.5), 150% or more = win (1).
      */
     fun workoutScore(completion: Double): Double = (completion - 0.5).coerceIn(0.0, 1.0)
+
+    /**
+     * Rating after a workout. [effective] is the completion after the time factor and decides how much is won or lost.
+     * A workout done in full ([completion] of 100% or more) never lowers the rating, however strong the athlete is
+     * for that circuit: chess maths alone would punish an easy day done exactly as planned.
+     */
+    fun workoutRating(rating: Int, ratedGames: Int, circuitRating: Int, completion: Double, effective: Double): Int {
+        val new = newRating(rating, ratedGames, circuitRating, workoutScore(effective))
+        return if (completion >= 1.0) new.coerceAtLeast(rating) else new
+    }
 }

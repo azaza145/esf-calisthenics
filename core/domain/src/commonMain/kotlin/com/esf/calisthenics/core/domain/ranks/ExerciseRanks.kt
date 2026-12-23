@@ -20,7 +20,7 @@ data class ExerciseRank(
 
 /**
  * Five ranks per assessment exercise, derived from the scoring anchors so they line up with the tiers:
- * I = half of Intermediate entry, II = Intermediate, III = Advanced, IV = Legend entry, V = the 100-point mark.
+ * I = half of Intermediate entry (or Intermediate entry when that is a single rep), II = Intermediate, III = Advanced, IV = Legend entry, V = the 100-point mark.
  */
 object ExerciseRanks {
     private val NUMERALS = listOf("—", "I", "II", "III", "IV", "V")
@@ -29,8 +29,10 @@ object ExerciseRanks {
 
     fun targets(test: AssessmentTest): List<Double> {
         val a = test.anchors
-        val first = max(1.0, ceil(a[1] / 2))
-        return listOf(first, a[1], a[2], a[3], a[4])
+        val half = max(1.0, ceil(a[1] / 2))
+        // When Intermediate entry is already 1 rep (e.g. pistols), split the Intermediate–Advanced gap instead.
+        return if (half < a[1]) listOf(half, a[1], a[2], a[3], a[4])
+        else listOf(a[1], ceil((a[1] + a[2]) / 2), a[2], a[3], a[4])
     }
 
     fun rankFor(test: AssessmentTest, value: Double?): Int =

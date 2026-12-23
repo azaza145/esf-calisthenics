@@ -268,7 +268,12 @@ fun EsfApp(c: AppContainer) {
             }
             composable(Dest.TRAIN.route) {
                 val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock) }
-                TrainingScreen(vm, pendingMode)
+                val lib = viewModel {
+                    com.esf.calisthenics.feature.training.LibraryViewModel(
+                        c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
+                    )
+                }
+                TrainingScreen(vm, pendingMode, lib)
             }
             composable(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }

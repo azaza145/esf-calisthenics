@@ -81,7 +81,8 @@ class TrainingViewModel(
                         tiers = tiers,
                         tier = tier,
                         // Don't swap the circuit under an athlete who is mid-session.
-                        circuit = if (s.inSession) s.circuit else generate(a, tier, s.mode),
+                        // Don't swap a self-built circuit the athlete just loaded either.
+                        circuit = if (s.inSession || s.circuit?.custom == true) s.circuit else generate(a, tier, s.mode),
                     )
                 }
             }
@@ -96,6 +97,12 @@ class TrainingViewModel(
         if (_state.value.inSession) return
         val t = tier ?: a.tier
         _state.update { it.copy(mode = mode, tier = t, circuit = generate(a, t, mode)) }
+    }
+
+    /** Loads a self-built circuit into the plan; picking a mode or tier goes back to the generated ones. */
+    fun useCircuit(c: Circuit) {
+        if (_state.value.inSession) return
+        _state.update { it.copy(circuit = c) }
     }
 
     fun preselect(mode: CircuitMode?) {

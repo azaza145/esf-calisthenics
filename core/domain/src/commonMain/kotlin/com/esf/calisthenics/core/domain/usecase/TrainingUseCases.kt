@@ -83,21 +83,23 @@ class CompleteWorkoutUseCase(
         val effective = score.effectiveCompletion
         val streak = nextStreak(athlete.lastWorkoutEpochDay, today, athlete.streakDays)
 
-        val best = athlete.workouts.filter { it.tier == circuit.tier && it.mode == circuit.mode && !it.suspicious }
+        val best = athlete.workouts.filter { it.tier == circuit.tier && it.mode == circuit.mode && !it.suspicious && !it.custom }
             .maxOfOrNull { it.effective }
-        val pr = !score.suspicious && best != null && effective > best
+        // Self-built circuits: XP only. Their targets are chosen by the athlete, so they are never rated games.
+        val rated = !score.suspicious && !circuit.custom
+        val pr = rated && best != null && effective > best
         val baseXp = XpEngine.workoutXp(circuit, effective, streak, pr)
         val xp = if (score.suspicious) baseXp.halved() else baseXp
 
         // A suspicious session is not a rated game.
-        val newRating = if (score.suspicious) athlete.rating
+        val newRating = if (!rated) athlete.rating
         else EloEngine.newRating(athlete.rating, athlete.ratedGames, circuit.rating, EloEngine.workoutScore(effective))
         val key = CircuitGenerator.sessionKey(circuit.tier, circuit.mode)
         val sessions = athlete.sessionsByCircuit[key] ?: 0
         // Only honest sessions that hit the target push the overload forward or re-tune the targets.
-        val newSessions = if (!score.suspicious && effective >= 1.0) sessions + 1 else sessions
+        val newSessions = if (rated && effective >= 1.0) sessions + 1 else sessions
         val oldMultiplier = athlete.circuitMultipliers[key] ?: 1.0
-        val newMultiplier = if (score.suspicious) oldMultiplier else AutoRegulation.multiplier(effective)
+        val newMultiplier = if (!rated) oldMultiplier else AutoRegulation.multiplier(effective)
 
         val record = WorkoutRecord(
             id = newId(),
@@ -113,6 +115,7 @@ class CompleteWorkoutUseCase(
             effectiveCompletion = effective,
             timeFactor = score.timeFactor,
             suspicious = score.suspicious,
+            custom = circuit.custom,
             items = blocks.flatMap { r ->
                 circuit.blocks[r.blockIndex].items.mapIndexed { i, item ->
                     com.esf.calisthenics.core.model.ExerciseLog(
@@ -136,14 +139,14 @@ class CompleteWorkoutUseCase(
             totalXp = athlete.totalXp + xp.total,
             rating = newRating,
             peakRating = maxOf(athlete.peakRating, newRating),
-            ratedGames = if (score.suspicious) athlete.ratedGames else athlete.ratedGames + 1,
+            ratedGames = if (!rated) athlete.ratedGames else athlete.ratedGames + 1,
             streakDays = streak,
             lastWorkoutEpochDay = today,
             sessionsByCircuit = athlete.sessionsByCircuit + (key to newSessions),
             circuitMultipliers = athlete.circuitMultipliers + (key to newMultiplier),
             workouts = listOf(record) + athlete.workouts,
             performances = entries + athlete.performances,
-            startFactor = if (score.suspicious) athlete.startFactor
+            startFactor = if (!rated) athlete.startFactor
             else com.esf.calisthenics.core.domain.challenge.ConservativeStart.next(athlete.startFactor, effective, rpe),
         )
         athletes.save(updated)

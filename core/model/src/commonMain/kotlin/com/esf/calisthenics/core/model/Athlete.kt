@@ -22,6 +22,8 @@ data class WorkoutRecord(
     val suspicious: Boolean = false,
     /** Per-exercise results of this session (empty on records written before v3). */
     val items: List<ExerciseLog> = emptyList(),
+    /** Self-built circuit: XP only, not a rated game. */
+    val custom: Boolean = false,
 ) {
     val effective: Double get() = effectiveCompletion ?: completion
 }
@@ -89,6 +91,10 @@ data class Athlete(
     val startFactor: Double = 1.0,
     /** Open review flags as "TEST:FLAG": while any is open the athlete is off the leaderboard and events. */
     val reviewFlags: List<String> = emptyList(),
+    /** Exercises the athlete added to the library. */
+    val customExercises: List<Exercise> = emptyList(),
+    /** Circuits the athlete built and saved. */
+    val savedCircuits: List<Circuit> = emptyList(),
 ) {
     val underReview: Boolean get() = reviewFlags.isNotEmpty()
     val isAssessed: Boolean get() = assessment != null

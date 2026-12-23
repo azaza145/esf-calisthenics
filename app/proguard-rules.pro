@@ -14,3 +14,6 @@
 -keep class com.google.mediapipe.** { *; }
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
 -keep class com.google.common.flogger.** { *; }
+# Referenced by the library's profiler and graph templates, which the app doesn't use, and not shipped in its AAR.
+-dontwarn com.google.mediapipe.proto.CalculatorProfileProto$CalculatorProfile
+-dontwarn com.google.mediapipe.proto.GraphTemplateProto$CalculatorGraphTemplate

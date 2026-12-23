@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
 
 /** One block as the athlete designs it in the builder. */
 data class BlockDraft(
-    val name: String = "Block",
+    val name: String = "",
     val format: BlockFormat = BlockFormat.CIRCUIT,
     val rounds: Int = 3,
     val restSeconds: Int = 60,

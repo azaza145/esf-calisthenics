@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.training
 
+import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
 
 /** One workout's result on one exercise. */
@@ -9,7 +10,10 @@ data class ExerciseStats(
     val exerciseId: String,
     /** Oldest first. */
     val points: List<ProgressPoint>,
+    /** Best result on the matching assessment test (initial assessment or any verification). */
+    val testBest: Int? = null,
 ) {
+    val overallBest: Int? get() = listOfNotNull(best, testBest).maxOrNull()
     val sessions: Int get() = points.size
     val best: Int? get() = points.maxOfOrNull { it.bestRound }
     val totalVolume: Int get() = points.sumOf { it.total }
@@ -20,12 +24,31 @@ data class ExerciseStats(
 
 /** Per-exercise history built from the logged workouts. */
 object ExerciseProgress {
-    fun stats(athlete: Athlete, exerciseId: String): ExerciseStats = ExerciseStats(
-        exerciseId,
-        athlete.workouts.asReversed().flatMap { w ->
-            w.items.filter { it.exerciseId == exerciseId }.map { ProgressPoint(w.atMillis, it.bestRound, it.total, it.target) }
-        },
-    )
+    /** The library move each assessment test measures (burpees are a 3-minute total, not a set). */
+    fun testFor(exerciseId: String): AssessmentTest? = when (exerciseId) {
+        "pullup" -> AssessmentTest.PULL_UPS
+        "bar_dip" -> AssessmentTest.DIPS
+        "pushup" -> AssessmentTest.PUSH_UPS
+        "pistol_squat" -> AssessmentTest.PISTOL_SQUATS
+        "l_sit" -> AssessmentTest.L_SIT
+        "hollow_hold" -> AssessmentTest.HOLLOW_HOLD
+        else -> null
+    }
+
+    fun stats(athlete: Athlete, exerciseId: String): ExerciseStats {
+        val test = testFor(exerciseId)
+        val testBest = test?.let { t ->
+            (listOfNotNull(athlete.assessment, athlete.verification) + athlete.verifications)
+                .flatMap { it.scores }.filter { it.test == t }.maxOfOrNull { it.raw }?.toInt()
+        }
+        return ExerciseStats(
+            exerciseId,
+            athlete.workouts.asReversed().flatMap { w ->
+                w.items.filter { it.exerciseId == exerciseId }.map { ProgressPoint(w.atMillis, it.bestRound, it.total, it.target) }
+            },
+            testBest?.takeIf { it > 0 },
+        )
+    }
 
     /** Every exercise the athlete has trained, most sessions first. */
     fun trained(athlete: Athlete): List<ExerciseStats> =

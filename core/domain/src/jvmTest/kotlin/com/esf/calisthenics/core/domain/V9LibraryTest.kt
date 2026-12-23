@@ -108,3 +108,18 @@ class V9LibraryTest {
         assertTrue(a.savedCircuits.isEmpty() && a.customExercises.isEmpty())
     }
 }
+
+class V9ProgressFromTestsTest {
+    @Test fun assessmentCountsAsProgress() {
+        val score = com.esf.calisthenics.core.model.TestScore(com.esf.calisthenics.core.model.AssessmentTest.PUSH_UPS, 36.0, 60.0)
+        val result = com.esf.calisthenics.core.model.AssessmentResult(
+            listOf(score), 60.0, 60.0, 60.0, Tier.ADVANCED, Tier.ADVANCED, emptyList(), emptyMap(), 1300, 0L,
+        )
+        val a = Athlete("1", "A", assessment = result)
+        val s = ExerciseProgress.stats(a, "pushup")
+        assertEquals(0, s.sessions)
+        assertEquals(36, s.testBest)
+        assertEquals(36, s.overallBest)
+        assertEquals(null, ExerciseProgress.stats(a, "burpee").testBest)
+    }
+}

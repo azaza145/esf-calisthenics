@@ -70,6 +70,7 @@ import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.CosmeticKind
 import com.esf.calisthenics.core.domain.growth.Cosmetics
+import com.esf.calisthenics.core.domain.growth.LevelRoad
 import com.esf.calisthenics.core.domain.growth.Crews
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Entitlements
@@ -106,7 +107,8 @@ object HubRoutes {
     const val SQUAD = "hub_squad"
     const val MY_CASE = "hub_my_case"
     const val PROFILE = "hub_profile"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE)
+    const val LEVELS = "hub_levels"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
 }
 
 @Composable
@@ -218,6 +220,9 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
         StoryTiles(athlete, g, now / DAY_MS, go)
+        val stage = LevelRoad.stage(athlete)
+        val rewards = LevelRoad.ready(athlete, g).size
+        HubTile("Level ${LevelRoad.level(athlete)} · ${stage.name}", if (rewards > 0) "$rewards level reward${if (rewards == 1) "" else "s"} to collect" else "Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
         SectionHeader("This week")
         val wk = Weekly.current(now)
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
@@ -336,6 +341,7 @@ fun ProScreen(c: AppContainer, onBack: () -> Unit) {
 @Composable
 fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
     val g = growthOf(c)
+    val discount = athleteOf(c)?.let { LevelRoad.stage(it).discountPercent } ?: 0
     val offers by c.money.store.offers.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -344,6 +350,7 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
     val pro = Entitlements.isPro(g, c.clock.nowMillis())
     Screen("Shop", "💎 ${g.gems} gems", onBack) {
         Text("Cosmetics only: they change how your anime athlete and card look, never your reps, scores or Elo.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        if (discount > 0) Text("Your level gives you $discount% off gem prices.", color = EsfColors.Gold, fontSize = 13.sp)
         msg?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
         CosmeticKind.entries.forEach { kind ->
             SectionHeader(when (kind) { CosmeticKind.AURA -> "Auras"; CosmeticKind.FRAME -> "Card frames"; CosmeticKind.TITLE -> "Titles" })
@@ -355,15 +362,15 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, fontWeight = FontWeight.Bold)
-                        Text(when { owned -> "Owned"; item.proOnly -> "Pro season reward"; else -> "💎 ${item.gems}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+                        Text(when { owned -> "Owned"; item.proOnly -> "Pro season reward"; item.level != null -> "Level ${item.level} reward"; else -> "💎 ${Cosmetics.price(item, discount)}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
                     }
                     when {
                         owned && kind != CosmeticKind.TITLE -> TextButton(onClick = { scope.launch { c.growth.update { Cosmetics.equip(it, item) } } }, enabled = !equipped) { Text(if (equipped) "Equipped" else "Equip") }
-                        owned -> Unit
+                        owned || item.level != null -> Unit
                         else -> OutlinedButton(onClick = {
                             scope.launch {
                                 var ok = false
-                                c.growth.update { cur -> Cosmetics.buy(cur, item, pro)?.also { ok = true } ?: cur }
+                                c.growth.update { cur -> Cosmetics.buy(cur, item, pro, discount)?.also { ok = true } ?: cur }
                                 msg = if (ok) "${item.name} unlocked!" else if (item.proOnly) "Earn it on the Pro season track." else "Not enough gems yet."
                             }
                         }) { Text("Get") }

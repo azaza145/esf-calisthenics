@@ -122,7 +122,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         vscope.launch {
             val now = c.clock.nowMillis()
             val g = c.growth.current()
-            if (com.esf.calisthenics.core.domain.growth.Entitlements.verifiesLeft(g, now) > 0) {
+            val free = com.esf.calisthenics.core.domain.growth.LevelRoad.stage(c.athleteRepo.current()?.let { com.esf.calisthenics.core.domain.growth.LevelRoad.level(it) } ?: 1).freeTests
+            if (com.esf.calisthenics.core.domain.growth.Entitlements.verifiesLeft(g, now, free) > 0) {
                 c.growth.update { com.esf.calisthenics.core.domain.growth.Entitlements.useVerify(it, now) }
                 nav.navigate(VERIFY)
             } else nav.navigate(HubRoutes.PRO)
@@ -316,6 +317,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.GATES) {

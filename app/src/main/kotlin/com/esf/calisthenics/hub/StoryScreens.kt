@@ -128,7 +128,7 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
         if (q.cleared) {
             EsfCard(Modifier.fillMaxWidth()) {
                 Text("Quest cleared", color = EsfColors.Win, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                Text("+${DailyQuest.XP} XP · +${DailyQuest.GEMS} gems. A new quest arrives tomorrow.", color = EsfColors.TextMuted)
+                Text("+${DailyQuest.XP} XP · +${DailyQuest.gems(a)} gems. A new quest arrives tomorrow.", color = EsfColors.TextMuted)
             }
             Spacer(Modifier.height(10.dp))
         }

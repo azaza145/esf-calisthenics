@@ -44,7 +44,7 @@ class V10StoryTest {
         val once = clear(GrowthState(), monday)
         assertTrue(once.story.quest!!.cleared)
         assertEquals(once.story.quest!!.targets, once.story.quest!!.done)
-        assertEquals(DailyQuest.GEMS, once.gems)
+        assertEquals(DailyQuest.gems(athlete), once.gems)
         assertEquals(once, clear(once, monday))
         // Phone clock moved back a day: nothing to earn again.
         assertEquals(once, clear(once, monday - 1))

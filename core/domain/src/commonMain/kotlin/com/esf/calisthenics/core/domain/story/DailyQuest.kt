@@ -1,6 +1,7 @@
 package com.esf.calisthenics.core.domain.story
 
 import com.esf.calisthenics.core.domain.challenge.ConservativeStart
+import com.esf.calisthenics.core.domain.growth.LevelRoad
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
@@ -29,14 +30,14 @@ enum class QuestKind(val title: String) {
  * A short quest that is the same four moves every day, sized from the athlete's own tests.
  *
  *  - Target = a share of the tested maximum, meant to be split into sets across the day, plus 2% per
- *    streak day (max +20%). Unverified athletes start lower (ConservativeStart).
+ *    streak day (max +20%) and 5% per level stage (see LevelRoad). Unverified athletes start lower (ConservativeStart).
  *  - Missing a day is never punished with extra exercise: one missed day gives a half-size Comeback quest
  *    that keeps the streak, a longer break restarts it at zero.
  *  - Sets are self-reported, so a clear gives a small fixed XP and gem reward once a day and never Elo.
  */
 object DailyQuest {
     const val XP = 50
-    const val GEMS = 10
+    fun gems(a: Athlete): Int = LevelRoad.stage(a).questGems
     const val MAX_STREAK_BONUS_DAYS = 10
     private const val HISTORY = 60
 
@@ -57,7 +58,7 @@ object DailyQuest {
 
     fun targets(a: Athlete, g: GrowthState, today: Long): Map<String, Int> {
         val streak = liveStreak(g, today).coerceAtMost(MAX_STREAK_BONUS_DAYS)
-        val size = if (kind(g, today) == QuestKind.NORMAL) 1.0 + 0.02 * streak else 0.5
+        val size = if (kind(g, today) == QuestKind.NORMAL) (1.0 + 0.02 * streak) * (1.0 + LevelRoad.stage(a).questLoadPercent / 100.0) else 0.5
         return QuestMove.entries.associate { m ->
             val raw = base(a, m) * ConservativeStart.factor(a) * size
             m.name to ((raw / m.step).roundToInt() * m.step).coerceIn(m.min, m.max)
@@ -95,7 +96,7 @@ object DailyQuest {
         val next = q.copy(done = done, cleared = cleared)
         if (!cleared) return g.copy(story = g.story.copy(quest = next))
         return g.copy(
-            gems = g.gems + GEMS,
+            gems = g.gems + gems(a),
             story = g.story.copy(
                 quest = next,
                 questStreak = liveStreak(g, today) + 1,

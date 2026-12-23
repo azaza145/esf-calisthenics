@@ -144,6 +144,7 @@ class TrainingViewModel(
     }
 
     fun endRest() = updateRun { it.copy(restUntil = null) }
+    fun addRest(seconds: Int) = updateRun { r -> r.copy(restUntil = r.restUntil?.plus(seconds * 1000L)) }
 
     /** AMRAP: the 12:00 ran out, or the athlete stops. */
     fun endAmrap() {

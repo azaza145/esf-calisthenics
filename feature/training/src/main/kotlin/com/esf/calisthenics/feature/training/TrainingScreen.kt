@@ -212,7 +212,10 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
             Text("Round $logged of ${block.rounds} logged · next: round ${logged + 1}", color = EsfColors.TextMuted)
             Spacer(Modifier.height(16.dp))
             if (block.format != BlockFormat.EMOM) {
-                OutlinedButton(onClick = vm::endRest, modifier = Modifier.fillMaxWidth()) { Text("Skip rest") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { vm.addRest(30) }, modifier = Modifier.weight(1f)) { Text("+30 s") }
+                    OutlinedButton(onClick = vm::endRest, modifier = Modifier.weight(1f)) { Text("Skip rest") }
+                }
             }
         }
         SessionFooter(vm)

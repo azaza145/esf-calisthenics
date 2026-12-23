@@ -29,14 +29,16 @@ data class AssessmentUiState(
 class AssessmentViewModel(
     private val submit: SubmitAssessmentUseCase,
     observeAthlete: ObserveAthleteUseCase,
+    /** Name typed on the first onboarding screen, so the test doesn't ask again. */
+    initialName: String = "",
 ) : ViewModel() {
-    private val _state = MutableStateFlow(AssessmentUiState())
+    private val _state = MutableStateFlow(AssessmentUiState(name = initialName.trim().take(24)))
     val state: StateFlow<AssessmentUiState> = _state
 
     init {
         viewModelScope.launch {
             val athlete = observeAthlete().first()
-            if (athlete != null) _state.update { it.copy(name = athlete.name, isRetake = athlete.isAssessed) }
+            if (athlete != null) _state.update { it.copy(name = it.name.ifBlank { athlete.name }, isRetake = athlete.isAssessed) }
         }
     }
 

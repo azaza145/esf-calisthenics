@@ -196,13 +196,14 @@ fun EsfApp(c: AppContainer) {
             modifier = Modifier.padding(padding),
         ) {
             composable(WELCOME) {
-                OnboardingScreen(onStart = { prefs ->
+                OnboardingScreen(onStart = { prefs, name ->
                     c.pendingPrefs = prefs
+                    c.pendingName = name
                     nav.navigate(ASSESSMENT) { popUpTo(0) { inclusive = true } }
                 })
             }
             composable(ASSESSMENT) {
-                val vm = viewModel { AssessmentViewModel(c.submitAssessment, c.observeAthlete) }
+                val vm = viewModel { AssessmentViewModel(c.submitAssessment, c.observeAthlete, c.pendingName) }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 // Preferences picked during onboarding are saved as soon as the athlete exists.
                 fun next(withPrefs: String, without: String) {

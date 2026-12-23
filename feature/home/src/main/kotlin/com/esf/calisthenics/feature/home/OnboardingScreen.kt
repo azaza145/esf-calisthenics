@@ -39,6 +39,14 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -111,14 +119,18 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
 }
 
 /**
- * First launch: three cinematic steps, then the self-report test.
+ * First launch: the athlete's name first, then three cinematic steps, then the self-report test.
+ * 0. Name: "What should we call you?" Nothing else can be reached until a name is entered.
  * 1. Hero: animated logo, the promise, the athlete cycling through the skills it can earn.
  * 2. Create: the athlete builds itself live as preferences are picked.
  * 3. Prove: how the app keeps it honest (self-report → live verification → world ladder).
  */
 @Composable
-fun OnboardingScreen(onStart: (AvatarPrefs) -> Unit) {
-    val pager = rememberPagerState { 3 }
+fun OnboardingScreen(onStart: (AvatarPrefs, String) -> Unit) {
+    val pager = rememberPagerState { 4 }
+    var name by rememberSaveable { mutableStateOf("") }
+    val hasName = name.isNotBlank()
+    val last = 3
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var prefs by remember { mutableStateOf(AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
@@ -131,7 +143,7 @@ fun OnboardingScreen(onStart: (AvatarPrefs) -> Unit) {
     ) {
         ParallaxOrbs(pager)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            HorizontalPager(pager, Modifier.weight(1f), userScrollEnabled = true) { page ->
+            HorizontalPager(pager, Modifier.weight(1f), userScrollEnabled = hasName) { page ->
                 val offset = (pager.currentPage - page + pager.currentPageOffsetFraction)
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
@@ -141,22 +153,29 @@ fun OnboardingScreen(onStart: (AvatarPrefs) -> Unit) {
                     },
                 ) {
                     when (page) {
-                        0 -> HeroPage(prefs)
-                        1 -> CreatePage(prefs) { prefs = it }
-                        else -> ProvePage(pager.currentPage == 2)
+                        0 -> NamePage(name, onName = { name = it.take(24) }, onDone = {
+                            if (hasName) scope.launch { pager.animateScrollToPage(1) }
+                        })
+                        1 -> HeroPage(prefs, name.trim())
+                        2 -> CreatePage(prefs) { prefs = it }
+                        else -> ProvePage(pager.currentPage == last)
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Dots(pager)
                 Spacer(Modifier.weight(1f))
-                if (pager.currentPage < 2) {
-                    TextButton(onClick = { scope.launch { pager.animateScrollToPage(2) } }) { Text("Skip", color = EsfColors.TextMuted) }
+                if (pager.currentPage == 0) {
+                    Button(onClick = { scope.launch { pager.animateScrollToPage(1) } }, enabled = hasName) {
+                        Text("Continue", fontWeight = FontWeight.Bold)
+                    }
+                } else if (pager.currentPage < last) {
+                    TextButton(onClick = { scope.launch { pager.animateScrollToPage(last) } }) { Text("Skip", color = EsfColors.TextMuted) }
                     Button(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
-                        Text(if (pager.currentPage == 0) "Create my athlete" else "Next", fontWeight = FontWeight.Bold)
+                        Text(if (pager.currentPage == 1) "Create my athlete" else "Next", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Button(onClick = { onStart(prefs) }, modifier = Modifier.height(52.dp)) {
+                    Button(onClick = { onStart(prefs, name.trim()) }, enabled = hasName, modifier = Modifier.height(52.dp)) {
                         Text("Start my test", fontWeight = FontWeight.Black)
                     }
                 }
@@ -223,8 +242,40 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
     }
 }
 
+/** Step 0: the athlete's name, asked before anything else. */
 @Composable
-private fun HeroPage(prefs: AvatarPrefs) {
+private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        AnimatedLogo()
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "What should we call you?", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            "Your athlete name shows on your card, the rankings and your challenges. You can change it later.",
+            color = EsfColors.TextMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = onName,
+            label = { Text("Athlete name") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+    }
+}
+
+@Composable
+private fun HeroPage(prefs: AvatarPrefs, name: String) {
     val reduced = LocalReducedMotion.current
     val poses = listOf(AvatarPose.STANDING, AvatarPose.MUSCLE_UP, AvatarPose.FRONT_LEVER, AvatarPose.HUMAN_FLAG, AvatarPose.PLANCHE, AvatarPose.HANDSTAND)
     var i by remember { mutableIntStateOf(0) }
@@ -234,7 +285,7 @@ private fun HeroPage(prefs: AvatarPrefs) {
         AnimatedLogo()
         Spacer(Modifier.height(8.dp))
         Text(
-            "Train like the planet is watching", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+            if (name.isNotEmpty()) "$name, train like the planet is watching" else "Train like the planet is watching", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
         )
         Text(

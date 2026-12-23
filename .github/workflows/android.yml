@@ -79,6 +79,7 @@ jobs:
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true
+        continue-on-error: true   # screenshots are a convenience; never fail the test because of them
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -92,4 +93,10 @@ jobs:
           fi
           dir="/tmp/screens/runs/${SHA::7}"
           mkdir -p "$dir" && cp smoke/*.png "$dir/"
-          cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}" && git push -q origin ci-screens
+          cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}"
+          # Several PRs can publish at once: rebase onto the latest ci-screens and retry.
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:ci-screens && exit 0
+            sleep $((i * 3)); git pull -q --rebase origin ci-screens
+          done
+          exit 1

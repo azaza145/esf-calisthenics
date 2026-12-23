@@ -21,7 +21,11 @@ if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then
   exit 1
 fi
 if grep -q "CRASH: $PKG" smoke/monkey.txt; then
-  echo "Crash during random taps:"; grep -n -A 20 "CRASH: $PKG" smoke/monkey.txt | head -60
+  echo "Crash during random taps:"; grep -n -A 20 "CRASH: $PKG" smoke/monkey.txt | head -40
+  echo "--- Abort message and native backtrace ---"
+  grep -n -E "Abort message|backtrace:|#[0-9]{2} pc|Filament|FEngine|Panic|precondition|postcondition" smoke/monkey.txt smoke/logcat.txt | head -80
+  echo "--- Last activity and Filament log lines ---"
+  grep -n -E "ActivityTaskManager: (START|Displayed)|Filament|SceneView|libfilament" smoke/logcat.txt | tail -40
   exit 1
 fi
 echo "Smoke test passed: no crash or ANR."

@@ -5,6 +5,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.ui.platform.LocalConfiguration
+import com.esf.calisthenics.hub.CrewScreen
+import com.esf.calisthenics.hub.HubRoutes
+import com.esf.calisthenics.hub.HubScreen
+import com.esf.calisthenics.hub.ProScreen
+import com.esf.calisthenics.hub.RecordAttemptScreen
+import com.esf.calisthenics.hub.SeasonScreen
+import com.esf.calisthenics.hub.SettingsScreen
+import com.esf.calisthenics.hub.ShopScreen
+import com.esf.calisthenics.hub.WeeklyScreen
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Leaderboard
@@ -61,6 +77,7 @@ private enum class Dest(val route: String, val label: String, val icon: ImageVec
     TRAIN("train", "Train", Icons.Filled.FitnessCenter),
     COMPETE("compete", "Compete", Icons.Filled.Leaderboard),
     SKILLS("skills", "Skills", Icons.Filled.EmojiEvents),
+    HUB("hub", "Hub", Icons.Filled.Bolt),
 }
 
 private const val ASSESSMENT = "assessment"
@@ -70,7 +87,7 @@ private const val AVATAR_NEW_VERIFY = "avatar_new_verify"
 private const val AVATAR_EDIT = "avatar_edit"
 private const val WELCOME = "welcome"
 private const val MY_ATHLETE = "my_athlete"
-private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE)
+private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD)
 
 private class Loaded(val athlete: Athlete?)
 
@@ -97,15 +114,63 @@ fun EsfApp(c: AppContainer) {
     val route = backStack?.destination?.route
     var pendingMode by remember { mutableStateOf<CircuitMode?>(null) }
     var competeTab by remember { mutableStateOf(CompeteTab.RANKING) }
+    val vscope = androidx.compose.runtime.rememberCoroutineScope()
+    /** Free: one camera-verified test a week; Pro: unlimited. Out of free tests → the paywall. */
+    fun verify() {
+        vscope.launch {
+            val now = c.clock.nowMillis()
+            val g = c.growth.current()
+            if (com.esf.calisthenics.core.domain.growth.Entitlements.verifiesLeft(g, now) > 0) {
+                c.growth.update { com.esf.calisthenics.core.domain.growth.Entitlements.useVerify(it, now) }
+                nav.navigate(VERIFY)
+            } else nav.navigate(HubRoutes.PRO)
+        }
+    }
 
+    // v8: streak freeze on open, store re-check, challenge links.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val today = c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS
+        c.athleteRepo.current()?.let { a ->
+            val g = c.growth.current()
+            val r = com.esf.calisthenics.core.domain.growth.StreakGuard.protect(a, g, today)
+            if (r.savedDays > 0) { c.athleteRepo.save(r.athlete); c.growth.update { r.growth } }
+        }
+        c.money.refresh()
+    }
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val showNav = route != null && route !in NO_BAR
+    val navTo: (Dest) -> Unit = { d ->
+        nav.navigate(d.route) {
+            popUpTo(Dest.HOME.route) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    Row(Modifier.fillMaxSize()) {
+    if (wide && showNav) {
+        NavigationRail(containerColor = EsfColors.Surface, modifier = Modifier.fillMaxHeight()) {
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Dest.entries.forEach { d ->
+                NavigationRailItem(
+                    selected = route == d.route || (d == Dest.HUB && route in HubRoutes.all),
+                    onClick = { navTo(d) },
+                    icon = { Icon(d.icon, contentDescription = d.label) },
+                    label = { Text(d.label) },
+                    colors = NavigationRailItemDefaults.colors(selectedIconColor = EsfColors.OnAccent, indicatorColor = EsfColors.Accent),
+                )
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        }
+    }
     Scaffold(
         containerColor = EsfColors.Background,
+        modifier = Modifier.weight(1f),
         bottomBar = {
-            if (route != null && route !in NO_BAR) {
+            if (showNav && !wide) {
                 NavigationBar(containerColor = EsfColors.Surface) {
                     Dest.entries.forEach { d ->
                         NavigationBarItem(
-                            selected = route == d.route,
+                            selected = route == d.route || (d == Dest.HUB && route in HubRoutes.all),
                             onClick = {
                                 nav.navigate(d.route) {
                                     popUpTo(Dest.HOME.route) { saveState = true }
@@ -187,7 +252,7 @@ fun EsfApp(c: AppContainer) {
                         nav.navigate(Dest.TRAIN.route) { launchSingleTop = true }
                     },
                     onRetest = { nav.navigate(ASSESSMENT) },
-                    onVerify = { nav.navigate(VERIFY) },
+                    onVerify = { verify() },
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
@@ -210,15 +275,31 @@ fun EsfApp(c: AppContainer) {
                 val world = viewModel { WorldViewModel(c.observeAthlete, c.recordAttempt, c.clock) }
                 CompeteScreen(
                     competeTab, { competeTab = it },
-                    ranking = { RankingScreen(ranking, onVerify = { nav.navigate(VERIFY) }) },
-                    events = { EventsScreen(events, onVerify = { nav.navigate(VERIFY) }) },
+                    ranking = { RankingScreen(ranking, onVerify = { verify() }) },
+                    events = { EventsScreen(events, onVerify = { verify() }) },
                     world = { WorldScreen(world) },
                 )
             }
-            composable(Dest.SKILLS.route) {
+                composable(Dest.SKILLS.route) {
                 val vm = viewModel { SkillsViewModel(c.observeAthlete, c.claimSkill, c.logSkillAttempt, c.clock) }
                 SkillsScreen(vm)
             }
+            composable(Dest.HUB.route) { HubScreen(c, go = { nav.navigate(it) }) }
+            composable(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
+            composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.SETTINGS) {
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+            }
         }
+    }
+    }
+    // A challenge link opened the app: show it on the Hub.
+    val incoming by c.incomingChallenge.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(incoming) {
+        if (incoming != null && ready.athlete != null) navTo(Dest.HUB)
     }
 }

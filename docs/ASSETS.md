@@ -14,5 +14,15 @@
 | Camera pipeline | AndroidX CameraX 1.4.2 (`camera-camera2`, `camera-lifecycle`, `camera-view`) | Apache-2.0 |
 | Challenge demo silhouettes, Touch-to-Score visuals, beeps | Drawn / generated in code (`ChallengePictograms`, `ChallengeGate`, Android `ToneGenerator`) | Project's own |
 
+| Anime cel-shading, ink-outline and ki-aura materials `core/avatar3d/src/main/assets/materials/*.filamat` | Written for this project (`core/avatar3d/materials/*.mat`), compiled with Filament `matc` 1.56.0 (same Filament version as SceneView 2.3.0). `matc.exe` came from the official release archive https://github.com/google/filament/releases/download/v1.56.0/filament-v1.56.0-windows.tgz (564 MB, streamed on 2026-12-22; only `bin/matc.exe` + LICENSE kept in `C:\Users\HP\AndroidStudioProjects\tools-filament-1.56.0`, outside the repo) | Shaders: project's own; matc: Apache-2.0 |
+| Anime faces (3D texture + 2D portrait), hair, archetype colours, share card art | Drawn procedurally in code (`AnimeFace.kt`, `AnimePortrait.kt`, `ShareCard.kt`): original characters, not based on any existing anime or manga | Project's own |
+| Purchases | `com.android.billingclient:billing-ktx:9.2.1` (Google Maven) | Android SDK licence (Google Play Billing) |
+| Rewarded video + consent | `com.google.android.gms:play-services-ads:25.6.0`, `com.google.android.ump:user-messaging-platform:4.0.0` (Google Maven) | Android SDK licence (Google Mobile Ads) |
+| 9:16 share clip encoding | `androidx.media3:media3-transformer/effect/common:1.11.2` | Apache-2.0 |
+| Multiplatform file I/O | `com.squareup.okio:okio:3.18.2` (Maven Central) | Apache-2.0 |
+| Toolchain (v8) | AGP 8.13.2, Gradle 8.14.3, Kotlin 2.3.21 (needed by AdMob 25.6, built with Kotlin 2.4 metadata), Compose BOM 2025.10.01 (Material 3 1.4), Kotlin Multiplatform plugin | Apache-2.0 |
+
+Material 3 "Expressive" theme APIs are still internal in Material 3 1.4. They are public from 1.5, which needs compileSdk 37 and AGP 9.1. So v8 uses the standard Material 3 theme with the new brand palette; Expressive is a later upgrade.
+
 The original zip stays in the owner's Downloads folder; only the repacked files above ship in the app.
 Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes textures).

@@ -1,5 +1,31 @@
 # Changelog
 
+## v8 · 2026-12-23 · Launch-ready: anime athlete, growth, ESF Pro
+### Added
+- **Anime athlete:** custom Filament materials compiled with matc 1.56: 3-band cel shading with a tier-colour rim, inverted-hull ink outline, and a flickering ki-aura hull that follows the pose. A procedural anime face is painted on the body texture: mirror-symmetric big eyes with highlights, brows, mouth, blush, plus seeded one-sided marks (scar, stripes, beauty mark, bandage, star). Vivid archetype hair. "⚡ Power up" burst on tier up. Anime / Realistic toggle in Edit look.
+- 5 original archetypes: Street Brawler, Sky Gymnast, Shadow Ninja, Iron Monk, Storm Runner, with seeded eyes, iris colour, brows, hair style, spikes and accessories (wraps, scarf, headband, gloves).
+- 2D anime portrait (`AnimePortrait`) with aura flames and speed lines (Advanced / Legend).
+- **Hub tab:**
+  - anime trading card PNG and 9:16 MP4 clip (Media3 Transformer) through the share sheet;
+  - "Challenge a friend" links `esf://challenge?...` (checksummed) with an inbox;
+  - weekly global challenge (timer + tap counter, estimated percentile);
+  - monthly season pass (20 levels, free + Pro tracks);
+  - local crews;
+  - shop (cosmetic auras, frames, titles; gems; streak freezes);
+  - streak freeze applied automatically on app open.
+- **ESF Pro:** Play Billing 9 subscription (monthly / yearly, 7-day trial), restore purchases, honest paywall. Free users get 1 camera-verified test a week. One-time cosmetic packs. Debug builds use a fake store.
+- **Optional rewarded video** (AdMob + UMP consent): user-started only, 3 a day, never during sessions, hidden for Pro, test ids in debug, off in release until real ids are set.
+- **Official Record Attempt** (Pro): uncut video via the camera app, full-screen timer for the frame, 2 witnesses + timekeeper, rep / no-rep log, evidence pack (video + PDF with signature lines + JSON with the video's SHA-256).
+- Night / Day / Follow-phone themes with a new palette (navy-violet night, neon cyan, sakura pink, gold, electric lime). WCAG contrast unit test.
+- Tablets and foldables: navigation rail at 600 dp and wider.
+- Settings: theme, restore and manage subscription, ad privacy choices, delete my data.
+- Kotlin Multiplatform: `core:model`, `core:domain` and `core:data` build for JVM/Android, iosArm64 and iosSimulatorArm64. okio file storage.
+- Release: target/compile SDK 36, R8 + resource shrinking, signing from gitignored `keystore.properties`.
+- Docs: MONETIZATION, GROWTH, IOS_PLAN, RELEASE.
+### Changed
+- AGP 8.13.2, Gradle 8.14.3, Kotlin 2.3.21, Compose BOM 2025.10.01, AndroidX updates. versionCode 8 / 0.8.0.
+- Record source label is now "Official world record" (no third-party trademark in the UI).
+
 ## v7 — 2026-12-22 · Trustworthy assessment
 ### Added
 - Rules table (`ChallengeRules`) for 4 challenge types (dynamic, strict pull/dip, isometric, single-side) plus conditioning: start position, what counts, no-rep, warm-up, cap, tempo, rest, checklist, allowed sensor modes.

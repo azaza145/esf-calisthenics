@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 // Release signing + AdMob ids live in keystore.properties (gitignored). Without it, release builds are
-// unsigned and ads stay off. See docs/STORE_LISTING.md.
+// unsigned and ads stay off. See docs/RELEASE.md.
 val secrets = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }

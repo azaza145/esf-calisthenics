@@ -17,6 +17,26 @@ done
 timeout 300 adb shell monkey -p "$PKG" -s 42 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 200 > smoke/monkey.txt 2>&1 || echo "monkey ended with code $? (124 = timed out after 5 min)"
 sleep 5
 timeout 30 adb exec-out screencap -p > smoke/screen_after_monkey.png || true
+# Daily quest and case of the week, with a seeded athlete: the taps above rarely get past onboarding.
+seed() { timeout 30 adb shell "run-as $PKG sh -c 'mkdir -p files && cat > files/$1'"; }
+open_route() {  # route, screenshot name
+  adb shell am force-stop "$PKG"
+  timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route "$1" || true
+  sleep 12
+  timeout 30 adb exec-out screencap -p > "smoke/$2.png" || true
+  adb shell input swipe 540 1900 540 300 400; sleep 3
+  timeout 30 adb exec-out screencap -p > "smoke/$2_scrolled.png" || true
+}
+day=$(( $(date +%s) / 86400 )); week=$(( (day + 3) / 7 ))
+adb shell am force-stop "$PKG"
+seed athlete.json < .github/fixtures/athlete.json
+echo "{\"story\":{\"questStreak\":2,\"questsCleared\":2,\"clearedDays\":[$((day - 2)),$((day - 1))]}}" | seed growth.json
+open_route home story_home
+open_route hub_quest story_quest
+open_route hub_case story_case
+adb shell am force-stop "$PKG"
+echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
+open_route hub_case story_case_solved
 timeout 60 adb logcat -d > smoke/logcat.txt || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then

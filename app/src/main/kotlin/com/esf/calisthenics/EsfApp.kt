@@ -92,7 +92,7 @@ private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIF
 private class Loaded(val athlete: Athlete?)
 
 @Composable
-fun EsfApp(c: AppContainer) {
+fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     // null until the athlete file has been read once.
     val load by remember { c.observeAthlete().map { Loaded(it) } }.collectAsState(initial = null)
     val ready = load
@@ -305,6 +305,9 @@ fun EsfApp(c: AppContainer) {
             }
         }
     }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (debugRoute != null && ready.athlete != null && debugRoute != start) nav.navigate(debugRoute)
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

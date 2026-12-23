@@ -290,6 +290,10 @@ private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit)
             keyboardActions = KeyboardActions(onDone = { onDone() }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
+        Text(
+            "Not medical advice. Warm up first, and stop if you feel pain.",
+            color = EsfColors.TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 20.dp),
+        )
     }
 }
 

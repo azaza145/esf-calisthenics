@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Same rules as backup_rules.xml; moving to a new phone by cable takes the videos too. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="proof_clips/" />
+        <exclude domain="file" path="evidence/" />
+        <exclude domain="external" path="sensor_logs/" />
+        <exclude domain="sharedpref" path="avatar3d.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="avatar3d.xml" />
+    </device-transfer>
+</data-extraction-rules>

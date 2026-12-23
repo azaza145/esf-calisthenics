@@ -11,8 +11,17 @@ import com.esf.calisthenics.core.model.ProEntitlement
 /** Joins the store, the ads and growth.json. Every grant goes through here, once. */
 class Money(val store: Store, private val growth: GrowthRepository, val ads: RewardedAds, private val clock: Clock) {
 
+    /** False in the free version: no prices, packs or subscription anywhere, and the Pro features are open to everyone. */
+    val selling: Boolean get() = store !is NoStore
+
     /** At app start: ask the store what the user owns (the store is the source of truth for Pro). */
     suspend fun refresh() {
+        if (!selling) {
+            growth.update { g -> if (g.pro?.source == INCLUDED && g.pro?.expiresAtMillis == null) g else g.copy(pro = ProEntitlement(Products.PRO, null, source = INCLUDED)) }
+            return
+        }
+        // Coming from the free version: Pro has to be bought from now on.
+        growth.update { g -> if (g.pro?.source == INCLUDED) g.copy(pro = null) else g }
         runCatching { store.connect() }
         val owned = runCatching { store.restore() }.getOrNull() ?: return
         val pro = owned.firstOrNull { it.productId == Products.PRO }
@@ -60,5 +69,10 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
         if (!ads.show(activity)) return "The video isn't ready yet. Try again in a moment."
         growth.update { RewardedVideo.grant(it, today, reward) }
         return "Thanks! ${reward.label}"
+    }
+
+    private companion object {
+        /** [ProEntitlement.source] of the free version. */
+        const val INCLUDED = "included"
     }
 }

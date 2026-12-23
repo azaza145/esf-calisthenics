@@ -32,6 +32,8 @@ data class GrowthState(
     val verifiesThisWeek: Int = 0,
     val attempts: List<OfficialAttempt> = emptyList(),
     val story: StoryState = StoryState(),
+    /** Days (epoch day) the app was opened, newest last. Kept on the phone, for the training personality. */
+    val openDays: List<Long> = emptyList(),
 )
 
 @Serializable

@@ -137,6 +137,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             val r = com.esf.calisthenics.core.domain.growth.StreakGuard.protect(a, g, today)
             if (r.savedDays > 0) { c.athleteRepo.save(r.athlete); c.growth.update { r.growth } }
         }
+        c.growth.update { com.esf.calisthenics.core.domain.story.Personalities.opened(it, today) }
         c.money.refresh()
     }
     val wide = LocalConfiguration.current.screenWidthDp >= 600

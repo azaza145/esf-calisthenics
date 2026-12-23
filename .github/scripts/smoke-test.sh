@@ -78,7 +78,8 @@ open_route compete story_elite_compete
 open_route hub_settings free_settings
 # The release build: R8 can break what works in debug. A new athlete only, because Home kills this emulator (see above).
 adb shell am force-stop "$PKG"
-adb install -r release-apk/*.apk && adb shell pm clear "$PKG" || { echo "The release build could not be installed"; exit 1; }
+adb uninstall "$PKG" > /dev/null || true  # signed with another key than the debug build
+adb install release-apk/*.apk || { echo "The release build could not be installed"; exit 1; }
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 20
 timeout 30 adb exec-out screencap -p > smoke/release_start.png || true

@@ -1,5 +1,27 @@
 import bpy, sys, os, math
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build.py')).read().split("def render(path):")[0].replace("out = sys.argv[1]; preview = len(sys.argv) > 2", "out = sys.argv[1]; preview = len(sys.argv) > 2"))
+import bmesh, numpy as np
+def add_hair_shell(body, sex):
+    """Short-hair volume: the scalp faces duplicated and pushed out along their normals, thinning to nothing at
+    the hairline. It shares the body material, UVs and skin weights, so it is tinted and posed with the head."""
+    hm = np.load(os.path.join(out, f"{sex}_hair.npy")); R = hm.shape[0]
+    me = body.data; bm = bmesh.new(); bm.from_mesh(me)
+    uv = bm.loops.layers.uv.active
+    def h(l):
+        u, v = l[uv].uv; return float(hm[min(R - 1, max(0, int((1 - v) * R))), min(R - 1, max(0, int(u * R)))])
+    faces = [f for f in bm.faces if sum(h(l) for l in f.loops) / len(f.loops) > 0.02]
+    vw = {}
+    for f in faces:
+        for l in f.loops: vw[l.vert] = max(vw.get(l.vert, 0), h(l))
+    ret = bmesh.ops.duplicate(bm, geom=faces)
+    vmap = ret["vert_map"]
+    bm.normal_update()
+    for v0, w in vw.items():
+        v1 = vmap[v0]
+        v1.co = v1.co + v0.normal * (0.0065 * min(1.0, w * 1.3))
+    bm.to_mesh(me); bm.free(); me.update()
+    print("hair shell faces", len(faces))
+
 def preview_render(path, sex):
     scn = bpy.context.scene; scn.render.engine = "CYCLES"; scn.cycles.samples = 32; scn.cycles.device = "CPU"
     scn.render.resolution_x = 1000; scn.render.resolution_y = 900
@@ -26,7 +48,18 @@ for sex, m in BODIES.items():
     bsdf.inputs["Roughness"].default_value = 0.6
     body.data.materials.clear(); body.data.materials.append(mat)
     for s in eyes.material_slots:
-        if s.material: s.material.name = "MI_Eyes"
+        if s.material:
+            s.material.name = "MI_Eyes"
+            if hasattr(s.material, "blend_method"): s.material.blend_method = 'OPAQUE'
+            if hasattr(s.material, "surface_render_method"): s.material.surface_render_method = 'DITHERED'
+            # Opaque iris: drop any alpha link so the eye colour shows fully.
+            nt2 = s.material.node_tree
+            if nt2:
+                for l in list(nt2.links):
+                    if l.to_socket.name == "Alpha": nt2.links.remove(l)
+                for nd in nt2.nodes:
+                    if nd.type == "BSDF_PRINCIPLED": nd.inputs["Alpha"].default_value = 1.0
+    add_hair_shell(body, sex)
     bpy.ops.object.select_all(action='DESELECT')
     for o in [root, body, eyes]: o.select_set(True)
     bpy.context.view_layer.objects.active = root

@@ -312,7 +312,7 @@ private class AthleteBuilder(
         k.props.forEach { pr -> capsule(pr.a, pr.b, pr.radius, pr.radius, metal, dx) }
         if (human != null) {
             root.addChildNode(human.node)
-            return crowns(k, gold, dx) { t -> human.animate(t) }
+            return crowns(k, gold, dx, topY = human.topY.takeIf { !human.anime }) { t -> human.animate(t) }
         }
 
         // Torso: abdomen, chest (breathes), pelvis/shorts.
@@ -415,8 +415,14 @@ private class AthleteBuilder(
     }
 
     /** Floating champion crowns above the head, then the finished athlete. */
-    private fun crowns(k: com.esf.calisthenics.core.domain.avatar.Skeleton, gold: MaterialInstance, dx: Float, body: (Double) -> Unit): Built {
-        val (lo, hi) = AvatarRig.bounds(k)
+    private fun crowns(
+        k: com.esf.calisthenics.core.domain.avatar.Skeleton, gold: MaterialInstance, dx: Float,
+        /** Real top of the body when a human model is shown (its head is smaller than the rig's). */
+        topY: Float? = null,
+        body: (Double) -> Unit,
+    ): Built {
+        val (lo, hi0) = AvatarRig.bounds(k)
+        val hi = if (topY != null) V3(hi0.x, topY, hi0.z) else hi0
         val crowns = mutableListOf<Node>()
         val n = s.crowns.coerceAtMost(3)
         repeat(n) { i ->

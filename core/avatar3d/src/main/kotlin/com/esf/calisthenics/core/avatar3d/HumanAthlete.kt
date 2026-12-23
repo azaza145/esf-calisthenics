@@ -51,6 +51,22 @@ internal class HumanAthlete private constructor(
     var powerUp = 0f
     val anime: Boolean get() = hulls.isNotEmpty()
 
+    /**
+     * Highest point of the posed body in scene units (null when unknown), so crowns sit just above the real head
+     * instead of above the rig's larger stylised head. The head bone sits at the skull base; the crown of the head
+     * is about 1.5 head-bone lengths (neck → head) above it on the realistic body.
+     */
+    val topY: Float? get() {
+        val sc = body.scale.y
+        val head = poser.indexOf("Head"); val neck = poser.indexOf("neck_01")
+        if (head < 0 || neck < 0) return null
+        val hp = result.position(head); val np = result.position(neck)
+        val skull = hp + (hp - np) * 1.5f
+        val joints = result.world.indices.map { result.position(it).y }
+        val top = maxOf(joints.maxOrNull() ?: hp.y, skull.y)
+        return body.position.y + top * sc
+    }
+
     /** Idle breathing: the chest swells a little. */
     fun animate(t: Double) {
         if (auraMis.isNotEmpty()) {

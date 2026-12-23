@@ -17,8 +17,8 @@ ObjectService = imp("mpfb.services.objectservice", "ObjectService")
 EYES = os.path.join(os.environ.get("MH_DATA", "makehuman/makehuman/data"), "eyes/low-poly/low-poly.mhclo")
 BODIES = {
     # Lean, muscular calisthenics builds; neutral ethnicity mix (skin tone is set in the app).
-    "male":   dict(gender=1.0, age=0.5, muscle=0.88, weight=0.42, height=0.55, proportions=0.9, african=0.34, asian=0.33, caucasian=0.33),
-    "female": dict(gender=0.0, age=0.5, muscle=0.78, weight=0.42, height=0.5, proportions=0.9, cupsize=0.45, firmness=0.8, african=0.34, asian=0.33, caucasian=0.33),
+    "male":   dict(gender=1.0, age=0.45, muscle=1.0, weight=0.55, height=0.55, proportions=1.0, african=0.34, asian=0.33, caucasian=0.33),
+    "female": dict(gender=0.0, age=0.45, muscle=0.95, weight=0.5, height=0.5, proportions=1.0, cupsize=0.45, firmness=0.85, african=0.34, asian=0.33, caucasian=0.33),
 }
 
 def clear():

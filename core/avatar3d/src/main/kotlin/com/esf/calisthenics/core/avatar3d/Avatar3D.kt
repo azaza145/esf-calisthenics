@@ -48,10 +48,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 object Avatar3D {
-    /** Filament needs OpenGL ES 3.0. Everything else falls back to the shaded 2D view. */
+    /**
+     * Filament needs a real OpenGL ES 3.0 GPU. Software renderers, GPUs whose shader limits are too small, and
+     * devices where the 3D view crashed before all fall back to the shaded 2D view. See [GpuProbe].
+     */
     fun isSupported(context: Context): Boolean {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        return am.deviceConfigurationInfo.reqGlEsVersion >= 0x30000
+        if (am.deviceConfigurationInfo.reqGlEsVersion < 0x30000) return false
+        if (GpuProbe.crashedBefore(context)) return false
+        return GpuProbe.gpuOk(GpuProbe.gpu())
     }
 }
 
@@ -75,6 +80,13 @@ fun Avatar3DView(
     powerUpKey: Any? = null,
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val guardContext = androidx.compose.ui.platform.LocalContext.current
+    // Crash guard: if Filament aborts the process while compiling shaders, the next launch shows the 2D avatar.
+    remember { GpuProbe.markStarting(guardContext) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(12_000)
+        GpuProbe.markStarted(guardContext)
+    }
     val engine = rememberEngine()
     val materialLoader = rememberMaterialLoader(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)

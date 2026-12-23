@@ -26,3 +26,12 @@ Material 3 "Expressive" theme APIs are still internal in Material 3 1.4. They ar
 
 The original zip stays in the owner's Downloads folder; only the repacked files above ship in the app.
 Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes textures).
+
+
+## Realistic athlete bodies (MakeHuman, CC0)
+
+- **Files:** `core/avatar3d/src/main/assets/athlete/real_male.glb`, `real_female.glb`, `real_*_skin.jpg`, `real_*_mask.png`
+- **Made from:** the MakeHuman base mesh, body/face targets, game-engine rig and region masks bundled with MPFB 2 (https://github.com/makehumancommunity/mpfb2, `src/mpfb/data`, LICENSE.ASSETS.md: **CC0 1.0**), and the MakeHuman low-poly eye mesh and brown eye texture (https://github.com/makehumancommunity/makehuman, `makehuman/data/eyes`, **CC0**).
+- **Tools (not shipped):** Blender 5.3 `bpy` from PyPI (GPL) and MPFB 2 code (GPL). Only their output is in the app. CC0 output has no licence obligations.
+- **Our work:** the athletic body settings, baked ambient occlusion, painted skin details, brows, short hair and sports-wear mask (`tools/makehuman/`).
+- **Downloaded:** 2026-12-23, approved by ANWAR in chat ("use blender resources").

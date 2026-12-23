@@ -5,6 +5,9 @@ PKG=com.esf.calisthenics
 mkdir -p smoke
 adb install -r apk/*.apk
 adb logcat -c
+# System dialogs from the emulator itself (e.g. "Pixel Launcher isn't responding" on the slow software GPU)
+# would cover the app in the screenshots; the crash checks below still read logcat.
+adb shell settings put global hide_error_dialogs 1 || true
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 for i in 1 2 3 4 5 6; do
   sleep 10

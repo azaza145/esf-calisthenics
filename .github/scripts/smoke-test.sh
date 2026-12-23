@@ -39,6 +39,7 @@ open_route hub_case story_case
 adb shell am force-stop "$PKG"
 echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
 open_route hub_case story_case_solved
+open_route home_plain story_home_plain
 open_route home story_home
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
@@ -57,7 +58,8 @@ if grep -q "CRASH: $PKG" smoke/monkey.txt; then
 fi
 # No emulator or no screenshots means nothing was checked: that is a failure, not a pass.
 if [ "$(timeout 20 adb get-state 2>/dev/null)" != "device" ]; then
-  echo "The emulator died during the test. Last log lines:"; tail -60 smoke/logcat.txt; exit 1
+  echo "The emulator died during the test. Last log lines:"; tail -20 smoke/logcat.txt
+  echo "--- Host: kernel log and memory ---"; sudo dmesg | tail -15; free -m; exit 1
 fi
 for f in smoke/story_*.png; do [ -s "$f" ] || { echo "Empty screenshot: $f"; exit 1; }; done
 echo "Smoke test passed: no crash or ANR."

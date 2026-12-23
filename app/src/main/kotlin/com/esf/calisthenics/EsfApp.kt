@@ -257,7 +257,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
-                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
+                    story = { if (debugRoute != "home_plain") com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
                         competeTab = CompeteTab.WORLD
                         nav.navigate(Dest.COMPETE.route) {
@@ -307,7 +307,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (debugRoute != null && ready.athlete != null && debugRoute != start) nav.navigate(debugRoute)
+        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(debugRoute)
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

@@ -178,7 +178,7 @@ internal fun CaseContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> 
             val open = i < found
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                 Text("${i + 1}", fontWeight = FontWeight.Black, color = if (open) EsfColors.Gold else EsfColors.TextMuted, modifier = Modifier.width(24.dp))
-                Text(if (open) clue else "Hidden. Train on another day this week to find it.", color = if (open) EsfColors.OnBackground else EsfColors.TextMuted)
+                Text(if (open) clue else "Train another day to find this.", color = if (open) EsfColors.OnBackground else EsfColors.TextMuted)
             }
         }
         if (!p.solved) Text("Clear the daily quest or finish a workout: one clue per training day.", fontSize = 12.sp, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 4.dp))

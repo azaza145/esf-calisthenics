@@ -283,17 +283,23 @@ private fun DrawScope.frontHair(look: AnimeLook, hair: Color) {
     val dark = hair.darken(0.72f)
     val light = hair.lighten(0.28f)
     fun fill(path: Path) { drawPath(path, hair); drawPath(path, INK, style = ink(2.2f)) }
-    // Cap over the skull, with a fringe edge across the forehead.
-    val cap = Path().apply {
-        moveTo(58f, 92f)
-        cubicTo(50f, 40f, 150f, 40f, 142f, 92f)
-        val n = 6
-        for (i in n downTo 0) {
-            val x = 58f + 84f * i / n
-            val y = if (i % 2 == 0) 80f else 92f + (i % 3) * 2f
-            lineTo(x, y)
-        }
-        close()
+    // Cap over the skull: a dome that follows the head, sideburns that hug the face edge and soft rounded
+    // fringe locks. Only the dome gets the heavy ink line; the fringe edge uses a thin darker hair tone,
+    // otherwise the zigzag reads as a dark outline drawn across the forehead.
+    fun Path.fringe() {
+        lineTo(140f, 98f)
+        quadraticTo(137f, 86f, 130f, 82f); quadraticTo(128f, 90f, 122f, 96f)
+        quadraticTo(118f, 84f, 112f, 80f); quadraticTo(108f, 88f, 100f, 94f)
+        quadraticTo(92f, 88f, 88f, 80f); quadraticTo(82f, 84f, 78f, 96f)
+        quadraticTo(72f, 90f, 70f, 82f); quadraticTo(63f, 86f, 60f, 98f)
+    }
+    val dome = Path().apply { moveTo(60f, 98f); cubicTo(54f, 40f, 146f, 40f, 140f, 98f) }
+    val cap = Path().apply { moveTo(60f, 98f); cubicTo(54f, 40f, 146f, 40f, 140f, 98f); fringe(); close() }
+    val fringeEdge = Path().apply { moveTo(140f, 98f); fringe() }
+    fun capFill() {
+        drawPath(cap, hair)
+        drawPath(dome, INK, style = ink(2.2f))
+        drawPath(fringeEdge, dark, style = ink(1.4f))
     }
     when (look.hair) {
         AnimeHair.SPIKY -> {
@@ -308,7 +314,7 @@ private fun DrawScope.frontHair(look: AnimeLook, hair: Color) {
                 val r = c + Offset(cos(a0 + 0.28f) * 34f, sin(a0 + 0.28f) * 34f)
                 spikes.moveTo(l.x, l.y); spikes.lineTo(tip.x, tip.y); spikes.lineTo(r.x, r.y); spikes.close()
             }
-            fill(spikes); fill(cap)
+            fill(spikes); capFill()
         }
         AnimeHair.MOHAWK -> {
             val ridge = Path()
@@ -324,21 +330,21 @@ private fun DrawScope.frontHair(look: AnimeLook, hair: Color) {
         AnimeHair.TOPKNOT -> {
             drawCircle(hair, 14f, Offset(100f, 30f)); drawCircle(INK, 14f, Offset(100f, 30f), style = ink(2.2f))
             drawRect(look.primary.let { Color(it.toInt()) }, Offset(93f, 40f), Size(14f, 5f))
-            fill(cap)
+            capFill()
         }
         AnimeHair.SWEPT -> {
-            fill(cap)
+            capFill()
             val bang = Path().apply { moveTo(64f, 72f); cubicTo(90f, 56f, 130f, 60f, 146f, 96f); cubicTo(126f, 80f, 104f, 78f, 84f, 100f); cubicTo(80f, 90f, 72f, 84f, 64f, 72f); close() }
             fill(bang)
         }
         AnimeHair.FLOWING -> {
-            fill(cap)
+            capFill()
             for (s in listOf(-1f, 1f)) {
                 val lock = Path().apply { moveTo(100f + s * 40f, 70f); cubicTo(100f + s * 52f, 120f, 100f + s * 48f, 160f, 100f + s * 54f, 190f); lineTo(100f + s * 38f, 170f); cubicTo(100f + s * 40f, 140f, 100f + s * 36f, 110f, 100f + s * 32f, 86f); close() }
                 fill(lock)
             }
         }
-        AnimeHair.SHORT -> fill(cap)
+        AnimeHair.SHORT -> capFill()
     }
     // Shine band: the anime "halo" highlight.
     drawPath(Path().apply { moveTo(74f, 58f); cubicTo(88f, 48f, 112f, 48f, 126f, 58f); cubicTo(112f, 54f, 88f, 54f, 74f, 62f); close() }, light.copy(alpha = 0.8f))

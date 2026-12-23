@@ -20,6 +20,11 @@ done
 timeout 300 adb shell monkey -p "$PKG" -s 42 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 200 > smoke/monkey.txt 2>&1 || echo "monkey ended with code $? (124 = timed out after 5 min)"
 sleep 5
 timeout 30 adb exec-out screencap -p > smoke/screen_after_monkey.png || true
+# A tidy status bar, so the screenshots can be used for the store.
+adb shell settings put global sysui_demo_allowed 1 || true
+for c in "enter" "clock -e hhmm 0941" "notifications -e visible false" "battery -e level 100 -e plugged false" "network -e wifi show -e level 4 -e mobile hide"; do
+  adb shell am broadcast -a com.android.systemui.demo -e command $c > /dev/null || true
+done
 # Daily quest and case of the week, with a seeded athlete: the taps above rarely get past onboarding.
 seed() { timeout 30 adb shell "run-as $PKG sh -c 'mkdir -p files && cat > files/$1'"; }
 open_route() {  # route, screenshot name
@@ -61,6 +66,14 @@ python3 .github/scripts/elite-athlete.py | seed athlete.json
 open_route hub_profile story_elite_profile
 open_route hub_levels story_elite_levels
 open_route hub story_elite_hub
+adb shell am force-stop "$PKG"
+timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 || true
+sleep 50
+timeout 30 adb exec-out screencap -p > smoke/story_win.png || true
+open_route skills_path story_elite_path
+open_route hub_gates story_elite_gates
+open_route train_session story_elite_session
+open_route compete story_elite_compete
 # Settings: health notice, privacy, delete my data.
 open_route hub_settings free_settings
 # The release build: R8 can break what works in debug. A new athlete only, because Home kills this emulator (see above).

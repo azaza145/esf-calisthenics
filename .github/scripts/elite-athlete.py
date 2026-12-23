@@ -15,7 +15,7 @@ def workout(ago):
 
 
 a.update(
-    name="CI Elite", tier="ADVANCED", rating=1720, peakRating=1720, totalXp=9000,
+    name="Kai", tier="ADVANCED", rating=1720, peakRating=1720, totalXp=9000,
     unlockedSkills=[{"skillId": "muscle_up", "value": 3, "atMillis": 0}],
     customExercises=[{"id": "own_move", "name": "Comet dip", "domain": "PUSH", "unit": "REPS", "cue": "Dip, turn the hips and press out", "custom": True}],
     workouts=[workout(d) for d in range(28) if d % 7 < 4],

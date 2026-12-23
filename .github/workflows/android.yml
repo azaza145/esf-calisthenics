@@ -25,7 +25,8 @@ jobs:
       - name: Unit tests
         run: ./gradlew --stacktrace :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest
       - name: Debug APK
-        run: ./gradlew --stacktrace :app:assembleDebug
+        # The screens people will see in the first public version, which sells nothing.
+        run: ./gradlew --stacktrace :app:assembleDebug -PfreeEdition
       - name: Release bundle (unsigned)
         run: ./gradlew --stacktrace :app:bundleRelease
       - name: Release APK, signed with the throwaway debug key so the emulator can run what R8 produced

@@ -170,6 +170,26 @@ object ExerciseCatalog {
         e("shadow_boxing", "Shadow boxing", Domain.ENDURANCE, Tier.BEGINNER, Equipment.NONE, listOf(M.SHOULDERS, M.FULL_BODY), "Guard up, keep moving", MeasureUnit.SECONDS),
         e("jump_rope", "Jump rope", Domain.ENDURANCE, Tier.BEGINNER, Equipment.NONE, listOf(M.CALVES, M.FULL_BODY), "Small jumps, wrists turn the rope"),
         e("sprint_in_place", "Sprint in place", Domain.ENDURANCE, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.FULL_BODY), "Max pace, arms drive", MeasureUnit.SECONDS),
+        // Tendon holds
+        e("pushup_hold", "Half push-up hold", Domain.PUSH, Tier.BEGINNER, Equipment.NONE, listOf(M.CHEST, M.TRICEPS), "Stop halfway down and stay there", MeasureUnit.SECONDS),
+        e("planche_lean", "Planche lean", Domain.PUSH, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.SHOULDERS, M.CHEST), "Arms locked, shoulders in front of your hands", MeasureUnit.SECONDS),
+        e("split_squat_hold", "Split squat hold", Domain.LEGS, Tier.BEGINNER, Equipment.NONE, listOf(M.QUADS, M.GLUTES), "Stay low, change legs every set", MeasureUnit.SECONDS),
+        e("calf_raise_hold", "Single-leg calf hold", Domain.LEGS, Tier.BEGINNER, Equipment.NONE, listOf(M.CALVES), "High on one foot, change legs every set", MeasureUnit.SECONDS),
+        // Coordination
+        e("single_leg_reach", "Single-leg reach", Domain.LEGS, Tier.BEGINNER, Equipment.NONE, listOf(M.HAMSTRINGS, M.GLUTES), "Stand on one leg, reach forward, come back"),
+        e("crab_toe_touch", "Crab toe touch", Domain.CORE, Tier.BEGINNER, Equipment.NONE, listOf(M.ABS, M.SHOULDERS), "Opposite hand to opposite foot"),
+        e("sit_through", "Sit-through", Domain.CORE, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.OBLIQUES, M.SHOULDERS), "From all fours, kick one leg through under you"),
+        e("cartwheel", "Cartwheel", Domain.PUSH, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.SHOULDERS, M.OBLIQUES), "Hand, hand, foot, foot on one line"),
+        e("jump_180", "180 jump turn", Domain.LEGS, Tier.BEGINNER, Equipment.NONE, listOf(M.QUADS, M.CALVES), "Half a turn, land soft and still"),
+        e("jump_360", "360 jump turn", Domain.LEGS, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.QUADS, M.CALVES), "A full turn, arms close, land soft and still"),
+        // Freestyle on the bar
+        e("bar_swing", "Bar swing", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK, M.FOREARMS), "Swing from the shoulders, body long"),
+        e("swing_lift", "Swing and lift", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.ABS), "At the top of the swing, lift your knees and float"),
+        e("swing_90", "Swing 90", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Float, then turn a quarter from the hips"),
+        e("swing_180", "Swing 180", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Half a turn, catch the bar facing the other way", skill = true),
+        e("swing_270", "Swing 270", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Three quarters, hands close to your chest", skill = true),
+        e("swing_360", "Swing 360", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Let go, turn fully, catch the bar", skill = true),
+        e("pullup_360", "360 pull-up", Domain.PULL, Tier.LEGEND, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Explode from a still hang, turn fully, catch", skill = true),
     )
 
     private val byId: Map<String, Exercise> = builtIn.associateBy { it.id }

@@ -31,6 +31,13 @@ data class SkillPath(val skillId: String, val steps: List<PathStep>, val workout
 object SkillPaths {
     private const val DAY_MS = 86_400_000L
 
+    /** A path without a skill card: from a swing to a full turn on the bar. */
+    const val FREESTYLE = "freestyle_360"
+
+    /** The turns, in order, with the clean repetitions that open the next one. */
+    val freestyleMoves: Map<String, Int> =
+        linkedMapOf("bar_swing" to 10, "swing_lift" to 6, "swing_90" to 5, "swing_180" to 5, "swing_270" to 3, "swing_360" to 3, "pullup_360" to 1)
+
     /** [steps]: exercise id to goal. [support]: variants of one supporting move, easiest first. */
     private class Plan(val steps: List<Pair<String, Int>>, vararg val support: List<String>)
 
@@ -67,9 +74,10 @@ object SkillPaths {
         ),
         "full_planche" to Plan(listOf("adv_tuck_planche" to 20, "straddle_planche" to 10, "full_planche" to 5), push, hollow),
         "maltese" to Plan(listOf("straddle_planche" to 15, "full_planche" to 10, "maltese" to 3), push, listOf("support_hold", "ring_support_hold")),
+        FREESTYLE to Plan(listOf("pullup" to 6) + freestyleMoves.toList(), listOf("jump_180", "jump_360"), listOf("dead_hang", "flexed_arm_hang")),
     )
 
-    fun name(skillId: String) = "Path to ${SkillCatalog.byId(skillId).name}"
+    fun name(skillId: String) = if (skillId == FREESTYLE) "Freestyle 360" else "Path to ${SkillCatalog.byId(skillId).name}"
 
     fun of(a: Athlete, skillId: String, nowMillis: Long): SkillPath {
         val plan = plans.getValue(skillId)
@@ -86,7 +94,7 @@ object SkillPaths {
     private fun exercise(id: String) = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
 
     /** Best single round from the log and the tests; an unlocked skill proves its own move. */
-    private fun best(a: Athlete, exerciseId: String): Int? = listOfNotNull(
+    internal fun best(a: Athlete, exerciseId: String): Int? = listOfNotNull(
         ExerciseProgress.stats(a, exerciseId).overallBest?.takeIf { it > 0 },
         plans.entries.firstOrNull { it.value.steps.last().first == exerciseId }?.let { (skill, _) ->
             a.unlockedSkills.filter { it.skillId == skill }.maxOfOrNull { it.value }

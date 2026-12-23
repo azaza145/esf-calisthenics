@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.training.BlockResult
+import com.esf.calisthenics.core.domain.training.FocusPlan
+import com.esf.calisthenics.core.domain.training.FocusTraining
 import com.esf.calisthenics.core.domain.training.SessionScore
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
@@ -54,6 +56,8 @@ data class TrainingUiState(
     val run: SessionRun? = null,
     val submitting: Boolean = false,
     val outcome: WorkoutOutcome? = null,
+    /** Tendons, explosive power, coordination and freestyle, for today. */
+    val focus: List<FocusPlan> = emptyList(),
 ) {
     val inSession: Boolean get() = phase != Phase.PLAN
 }
@@ -78,6 +82,7 @@ class TrainingViewModel(
                     val tier = s.tier?.takeIf { it in tiers } ?: a.tier
                     s.copy(
                         athlete = a,
+                        focus = FocusTraining.all(a, now()),
                         tiers = tiers,
                         tier = tier,
                         // Don't swap the circuit under an athlete who is mid-session.

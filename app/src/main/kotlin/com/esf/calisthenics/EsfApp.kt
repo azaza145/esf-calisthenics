@@ -334,7 +334,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(
-            when { debugRoute.startsWith("train_") -> Dest.TRAIN.route; debugRoute == "skills_path" -> Dest.SKILLS.route; else -> debugRoute },
+            when { debugRoute.startsWith("train_") -> Dest.TRAIN.route; debugRoute.startsWith("skills_") -> Dest.SKILLS.route; else -> debugRoute },
         )
     }
     // A challenge link opened the app: show it on the Hub.

@@ -59,6 +59,14 @@ for sex, m in BODIES.items():
                     if l.to_socket.name == "Alpha": nt2.links.remove(l)
                 for nd in nt2.nodes:
                     if nd.type == "BSDF_PRINCIPLED": nd.inputs["Alpha"].default_value = 1.0
+    # Richer iris: boost the eye texture's saturation and contrast (the stock brown reads grey on phones).
+    for s in eyes.material_slots:
+        for nd in (s.material.node_tree.nodes if s.material and s.material.node_tree else []):
+            if nd.type == "TEX_IMAGE" and nd.image:
+                px = np.array(nd.image.pixels[:], np.float32).reshape(-1, 4)
+                g = px[:, :3].mean(1, keepdims=True)
+                px[:, :3] = np.clip((g + (px[:, :3] - g) * 1.15 - 0.5) * 1.2 + 0.46, 0, 1) * np.array([0.92, 0.95, 1.0], np.float32)
+                nd.image.pixels[:] = px.ravel().tolist(); nd.image.update(); nd.image.pack()
     add_hair_shell(body, sex)
     bpy.ops.object.select_all(action='DESELECT')
     for o in [root, body, eyes]: o.select_set(True)

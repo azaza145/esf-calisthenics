@@ -422,7 +422,8 @@ private class AthleteBuilder(
         body: (Double) -> Unit,
     ): Built {
         val (lo, hi0) = AvatarRig.bounds(k)
-        val hi = if (topY != null) V3(hi0.x, topY, hi0.z) else hi0
+        // Crowns float 0.12 above hi; on a real head (with hair) 0.06 is enough to clear it without drifting off.
+        val hi = if (topY != null) V3(hi0.x, topY - 0.06f, hi0.z) else hi0
         val crowns = mutableListOf<Node>()
         val n = s.crowns.coerceAtMost(3)
         repeat(n) { i ->

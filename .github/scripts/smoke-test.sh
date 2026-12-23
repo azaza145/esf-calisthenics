@@ -67,17 +67,20 @@ open_route hub_profile story_elite_profile
 open_route hub_levels story_elite_levels
 open_route hub story_elite_hub
 adb shell am force-stop "$PKG"
-timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 180 || true
-sleep 50
+timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 || true
+sleep 65
 timeout 30 adb exec-out screencap -p > smoke/story_win.png || true
 open_route skills_path story_elite_path
 open_route hub_gates story_elite_gates
 open_route train_session story_elite_session
-open_route compete story_elite_compete
+# Not Compete: its leaderboard draws an athlete per row, and the software GPU can die on it like on Home.
 # Settings: health notice, privacy, delete my data.
 open_route hub_settings free_settings
 # The release build: R8 can break what works in debug. A new athlete only, because Home kills this emulator (see above).
 adb shell am force-stop "$PKG"
+if [ "$(timeout 20 adb get-state 2>/dev/null)" != "device" ]; then
+  echo "The emulator died before the release test. Last log lines:"; tail -40 smoke/logcat.txt; exit 1
+fi
 adb uninstall "$PKG" > /dev/null || true  # signed with another key than the debug build
 adb install release-apk/*.apk || { echo "The release build could not be installed"; exit 1; }
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1

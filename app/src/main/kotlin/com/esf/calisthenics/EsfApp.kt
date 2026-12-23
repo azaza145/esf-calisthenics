@@ -285,14 +285,14 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     vm.start(); vm.startBlock()
                     if (debugRoute == "train_result") { vm.logRound(); vm.finishEarly(); vm.submit() }
                 }
-                // The whole session, done as planned. Run it with a fast clock, or the pace check flags it as rushed.
+                // The whole session, done as planned. Run it at timescale 60 (the maximum), or the pace check flags it as rushed.
                 if (debugRoute == "train_win") androidx.compose.runtime.LaunchedEffect(Unit) {
                     vm.state.first { it.circuit != null }
                     vm.start()
                     while (true) {
                         val run = vm.state.value.run?.takeIf { it.endedAt == null } ?: break
                         if (!run.blockStarted(run.block)) vm.startBlock()
-                        kotlinx.coroutines.delay(1_500)
+                        kotlinx.coroutines.delay(4_600) // 7 rounds at 60x: about 32 of the 34 planned minutes
                         vm.logRound()
                     }
                     vm.submit()

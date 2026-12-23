@@ -23,7 +23,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew --stacktrace :core:domain:test :core:data:test :core:designsystem:testDebugUnitTest
+        run: ./gradlew --stacktrace :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest
       - name: Debug APK
         run: ./gradlew --stacktrace :app:assembleDebug
       - name: Release bundle (unsigned)

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.AppContainer
+import com.esf.calisthenics.BuildConfig
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.EsfThemeState
@@ -151,11 +152,11 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
     var toast by remember { mutableStateOf<String?>(null) }
     val incoming by c.incomingChallenge.collectAsState()
 
-    Screen("Arena hub", if (pro) "ESF Pro" else "Your athlete", null) {
+    Screen("Arena hub", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill("💎 ${g.gems}", EsfColors.Cyan)
             Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
-            if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted)
+            if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
         }
         incoming?.let { p ->
             Spacer(Modifier.height(12.dp))
@@ -227,7 +228,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         val wk = Weekly.current(now)
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
         val sxp = Season.xp(athlete, now)
-        HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · free + Pro reward tracks", EsfColors.Sakura) { go(HubRoutes.SEASON) }
+        HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
         HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
         if (g.inbox.isNotEmpty()) {
             SectionHeader("Challenges received")
@@ -251,9 +252,9 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
             }
         }
         SectionHeader("Go further")
-        if (!pro) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
-        HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro) "" else " (Pro)", EsfColors.Accent) { go(if (pro) HubRoutes.RECORD else HubRoutes.PRO) }
-        HubTile("⚙ Settings", "Theme, privacy choices, subscription, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
+        if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
+        HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(if (pro || !c.money.selling) HubRoutes.RECORD else HubRoutes.PRO) }
+        HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }
 }
 
@@ -362,24 +363,24 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.name, fontWeight = FontWeight.Bold)
-                        Text(when { owned -> "Owned"; item.proOnly -> "Pro season reward"; item.level != null -> "Level ${item.level} reward"; else -> "💎 ${Cosmetics.price(item, discount)}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+                        Text(when { owned -> "Owned"; item.proOnly -> if (c.money.selling) "Pro season reward" else "Season reward"; item.level != null -> "Level ${item.level} reward"; else -> "💎 ${Cosmetics.price(item, discount)}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
                     }
                     when {
                         owned && kind != CosmeticKind.TITLE -> TextButton(onClick = { scope.launch { c.growth.update { Cosmetics.equip(it, item) } } }, enabled = !equipped) { Text(if (equipped) "Equipped" else "Equip") }
-                        owned || item.level != null -> Unit
+                        owned || item.level != null || item.proOnly -> Unit
                         else -> OutlinedButton(onClick = {
                             scope.launch {
                                 var ok = false
                                 c.growth.update { cur -> Cosmetics.buy(cur, item, pro, discount)?.also { ok = true } ?: cur }
-                                msg = if (ok) "${item.name} unlocked!" else if (item.proOnly) "Earn it on the Pro season track." else "Not enough gems yet."
+                                msg = if (ok) "${item.name} unlocked!" else "Not enough gems yet."
                             }
                         }) { Text("Get") }
                     }
                 }
             }
         }
-        SectionHeader("Packs (one-time)")
-        Cosmetics.packs.forEach { p ->
+        if (c.money.selling) SectionHeader("Packs (one-time)")
+        if (c.money.selling) Cosmetics.packs.forEach { p ->
             val price = offers.firstOrNull { it.productId == p.productId }?.price ?: p.fallbackPrice
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -422,9 +423,9 @@ fun SeasonScreen(c: AppContainer, onBack: () -> Unit, onPro: () -> Unit) {
         Text("Level $level / ${Season.LEVELS}", fontWeight = FontWeight.Black, fontSize = 20.sp)
         ProgressBar(((xp % Season.XP_PER_LEVEL) / Season.XP_PER_LEVEL.toFloat()).let { if (level >= Season.LEVELS) 1f else it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), brush = EsfColors.energyBrush)
         Text("Season XP comes from your workouts this month ($xp XP). ${Season.XP_PER_LEVEL} XP per level.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        if (!pro) TextButton(onClick = onPro) { Text("Unlock the Pro track (exclusive auras & frames) →", color = EsfColors.Gold) }
+        if (!pro && c.money.selling) TextButton(onClick = onPro) { Text("Unlock the Pro track (exclusive auras & frames) →", color = EsfColors.Gold) }
         Spacer(Modifier.height(8.dp))
-        Row { Text("LVL", Modifier.width(44.dp), color = EsfColors.TextMuted, fontSize = 12.sp); Text("FREE", Modifier.weight(1f), color = EsfColors.TextMuted, fontSize = 12.sp); Text("PRO ★", Modifier.weight(1f), color = EsfColors.Gold, fontSize = 12.sp) }
+        Row { Text("LVL", Modifier.width(44.dp), color = EsfColors.TextMuted, fontSize = 12.sp); Text(if (c.money.selling) "FREE" else "MAIN", Modifier.weight(1f), color = EsfColors.TextMuted, fontSize = 12.sp); Text(if (c.money.selling) "PRO ★" else "BONUS ★", Modifier.weight(1f), color = EsfColors.Gold, fontSize = 12.sp) }
         Season.rewards().groupBy { it.level }.forEach { (l, pair) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("$l", Modifier.width(44.dp), fontWeight = FontWeight.Black, color = if (l <= level) EsfColors.Accent else EsfColors.TextMuted)
@@ -555,7 +556,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Invite to crew"))
             }, modifier = Modifier.padding(top = 8.dp)) { Text("Invite friends") }
             TextButton(onClick = { scope.launch { c.growth.update { it.copy(crew = null) } } }) { Text("Leave crew", color = EsfColors.Loss) }
-            Text("Crews are kept on this phone for now; live online crews come with the backend (see docs/ROADMAP.md).", fontSize = 12.sp, color = EsfColors.TextMuted)
+            Text("Crews are kept on this phone for now; live online crews come later.", fontSize = 12.sp, color = EsfColors.TextMuted)
         }
     }
 }
@@ -571,18 +572,25 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { m -> FilterChip(EsfThemeState.mode == m, { EsfThemeState.save(context, m) }, label = { Text(m.title) }) }
         }
-        SectionHeader("Purchases")
-        TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
-        TextButton(onClick = {
+        if (c.money.selling) SectionHeader("Purchases")
+        if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
+        if (c.money.selling) TextButton(onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?sku=${Products.PRO}&package=${context.packageName}")))
         }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
+        SectionHeader("Your health")
+        Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
         SectionHeader("Privacy")
-        Text("Everything you do stays on this phone: profile, videos, camera tracking. Ads (optional videos) and Google Play are the only outside services; see the privacy policy.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        Text(
+            "We have no servers: your profile, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos." +
+                (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
+            color = EsfColors.TextMuted, fontSize = 13.sp,
+        )
+        if (BuildConfig.PRIVACY_URL.isNotEmpty()) TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }) { Text("Privacy policy", color = EsfColors.Cyan) }
         if (c.money.ads.enabled) TextButton(onClick = { context.findActivity()?.let { c.money.ads.showPrivacyOptions(it) } }) { Text("Ad privacy choices", color = EsfColors.Cyan) }
         msg?.let { Text(it, color = EsfColors.Accent) }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, history, videos, evidence packs, gems and crews from this phone. Subscriptions are managed (and cancelled) in Google Play.", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Text("Deletes your athlete, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -595,6 +603,8 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
                     c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear()
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
+                    listOfNotNull(context.filesDir, context.getExternalFilesDir(null)).forEach { java.io.File(it, "sensor_logs").deleteRecursively() }
+                    c.money.refresh()
                     onDeleted()
                 }
             }) { Text("Delete", color = EsfColors.Loss) }

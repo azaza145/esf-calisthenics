@@ -7,6 +7,11 @@ val secrets = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+// The first public version is free: no ESF Pro, no paid packs. Set selling=true once the Play account can sell.
+// -PfreeEdition shows a debug build the way that release looks.
+val sellInRelease = secrets.getProperty("selling") == "true"
+val adsInRelease = secrets.getProperty("admobAppId") != null && secrets.getProperty("admobRewardedId") != null
+val freeDebug = providers.gradleProperty("freeEdition").isPresent
 // Google's public test ids (safe to commit; they only ever show test ads).
 val testAdMobApp = "ca-app-pub-3940256099942544~3347511713"
 val testRewarded = "ca-app-pub-3940256099942544/5224354917"
@@ -27,8 +32,10 @@ android {
         applicationId = "com.esf.calisthenics"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
+        // Public address of docs/PRIVACY_POLICY.md. The Settings link is hidden while it is empty.
+        buildConfigField("String", "PRIVACY_URL", "\"\"")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -44,7 +51,8 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "FAKE_STORE", "true")
-            buildConfigField("boolean", "ADS_ENABLED", "true")
+            buildConfigField("boolean", "SELLING", (!freeDebug).toString())
+            buildConfigField("boolean", "ADS_ENABLED", (!freeDebug).toString())
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"$testRewarded\"")
             manifestPlaceholders["admobAppId"] = testAdMobApp
         }
@@ -57,11 +65,13 @@ android {
             val rewarded = secrets.getProperty("admobRewardedId")
             buildConfigField("boolean", "FAKE_STORE", "false")
             // Ads only once real ids are configured; otherwise the "watch a video" option is hidden.
-            buildConfigField("boolean", "ADS_ENABLED", (app != null && rewarded != null).toString())
+            buildConfigField("boolean", "SELLING", sellInRelease.toString())
+            buildConfigField("boolean", "ADS_ENABLED", adsInRelease.toString())
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"${rewarded ?: testRewarded}\"")
             manifestPlaceholders["admobAppId"] = app ?: testAdMobApp
         }
     }
+    if (!sellInRelease && !adsInRelease) sourceSets.getByName("release").manifest.srcFile("src/free/AndroidManifest.xml")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

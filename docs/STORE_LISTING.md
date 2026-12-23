@@ -17,12 +17,14 @@ ESF Calisthenics tests your bodyweight strength, places you as Beginner, Interme
 
 **TRAINING THAT ADAPTS**
 • Strength, Endurance and Hybrid circuits built for your level and your weak points.
+• 157 movements, each shown by a moving figure while you train.
+• Special training for tendons, explosive power, coordination and freestyle 360s.
 • Timed sessions with rest timers, EMOM and AMRAP clocks.
 • Targets adjust to what you actually did.
 
 **COMPETE**
-• Elo ranking and head-to-head duels.
-• Weekly tournaments with 8-athlete brackets and champion badges.
+• Elo ranking and head-to-head duels against simulated rivals.
+• Weekly 8-athlete tournaments against simulated rivals, with champion badges.
 • World ladder: see how close you are to 24 calisthenics world records.
 
 **SKILLS AND YOUR ANIME ATHLETE**
@@ -34,10 +36,8 @@ ESF Calisthenics tests your bodyweight strength, places you as Beginner, Interme
 • Athlete cards and 9:16 clips for TikTok, Reels and WhatsApp.
 • Challenge friends with a link.
 
-**ESF PRO** (optional subscription, 7-day free trial)
-Camera-verified tests, AI coach plans, advanced stats, Official Record Attempt evidence packs, Pro season rewards, no ads.
-
-Works offline. Your data stays on your phone.
+**FREE, NO ADS**
+Everything is included. No account needed, works offline, and your data stays on your phone.
 
 _Not medical advice. Stop if you feel pain. Not affiliated with Guinness World Records._
 

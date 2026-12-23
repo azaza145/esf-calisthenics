@@ -33,7 +33,7 @@ class RewardedAds(private val context: Context) {
     private var ad: RewardedAd? = null
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready
-    private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
+    private val consent: ConsentInformation by lazy { UserMessagingPlatform.getConsentInformation(context) }
 
     val privacyOptionsRequired: Boolean
         get() = consent.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED

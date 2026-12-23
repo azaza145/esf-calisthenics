@@ -14,6 +14,8 @@ storeFile=C:/Users/HP/esf-upload.jks
 storePassword=…
 keyAlias=esf-upload
 keyPassword=…
+# Optional: ESF Pro and paid packs. Leave it out for the free version, which includes everything.
+selling=true
 # Optional, turns on rewarded video in release (see MONETIZATION.md)
 admobAppId=ca-app-pub-…~…
 admobRewardedId=ca-app-pub-…/…
@@ -26,9 +28,9 @@ $env:JAVA_HOME="C:\Program Files\Java\jdk-17"; .\gradlew bundleRelease
 The output is `app/build/outputs/bundle/release/app-release.aab`, shrunk with R8 and with shrunk resources. Without `keystore.properties` the bundle is unsigned: fine for checking, but Play won't accept it.
 
 ## 4. Versions
-`versionCode` must go up on every upload (`app/build.gradle.kts`). v8 is `versionCode 8`, `versionName 0.8.0`. Target SDK 36 (Android 16), min SDK 26 (Android 8.0).
+`versionCode` must go up on every upload (`app/build.gradle.kts`). The first Play version is `versionCode 9`, `versionName 0.9.0`. Target SDK 36 (Android 16), min SDK 26 (Android 8.0).
 
 ## 5. Play Console facts for a new personal account
 - One-time registration fee: $25, plus identity verification.
 - New personal accounts must run a **closed test with at least 12 testers for 14 days** in a row before applying for production.
-- Fill in Data safety, content rating, target audience, ads declaration ("contains ads": yes, if AdMob ids are set), the privacy policy URL, and financial features (none).
+- Fill in Data safety, content rating, target audience, ads declaration ("contains ads": no for the free version, yes if AdMob ids are set), the privacy policy URL, and financial features (none).

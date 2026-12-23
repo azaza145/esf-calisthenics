@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.esf.calisthenics.BuildConfig
 import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
@@ -53,8 +54,9 @@ internal fun LevelContent(a: Athlete, g: GrowthState, onBack: () -> Unit, onClai
                 }
                 Text(
                     if (s.index == 0) "Daily quest sized from your tests, for ${s.questGems} gems."
-                    else "Harder: daily quest +${s.questLoadPercent}%. More back: ${s.questGems} gems a quest, ${s.discountPercent}% off gem prices, " +
-                        "${s.freeTests} free camera test${if (s.freeTests == 1) "" else "s"} a week.",
+                    else "Harder: daily quest +${s.questLoadPercent}%. More back: ${s.questGems} gems a quest, ${s.discountPercent}% off gem prices" +
+                        // Without Pro on sale, camera tests have no weekly limit.
+                        (if (BuildConfig.SELLING) ", ${s.freeTests} free camera test${if (s.freeTests == 1) "" else "s"} a week." else "."),
                     color = EsfColors.TextMuted, fontSize = 13.sp,
                 )
             }

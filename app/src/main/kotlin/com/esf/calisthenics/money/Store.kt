@@ -54,6 +54,15 @@ interface Store {
     suspend fun restore(): List<PurchaseResult.Success>
 }
 
+/** The free version: nothing to buy, and everything ESF Pro would add is included (see [Money.refresh]). */
+object NoStore : Store {
+    override val name = "No store"
+    override val offers: StateFlow<List<StoreOffer>> = MutableStateFlow(emptyList())
+    override suspend fun connect() = Unit
+    override suspend fun buy(activity: Activity, offer: StoreOffer): PurchaseResult = PurchaseResult.Failed("Nothing is for sale in this version")
+    override suspend fun restore(): List<PurchaseResult.Success> = emptyList()
+}
+
 /**
  * Debug-only store: no money, no Google account, every purchase succeeds instantly so the paywall,
  * trial, restore and pack flows can be tested on an emulator.

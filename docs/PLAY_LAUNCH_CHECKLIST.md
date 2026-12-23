@@ -1,6 +1,6 @@
 # Google Play launch checklist
 
-Status as of 22 Dec 2026. Items marked **(you)** can only be done by the account owner.
+Status as of 23 Dec 2026. **The first version is free**: no ESF Pro, no paid packs, no ads, and everything Pro would add is included. Google does not support merchant accounts in Morocco (checked 23 Dec 2026: https://support.google.com/googleplay/android-developer/answer/9306917), so selling needs an account in a supported country. To turn sales on later, set `selling=true` in `keystore.properties` and do section 6. Items marked **(you)** can only be done by the account owner.
 
 ## 1. Accounts and money
 - [ ] **(you)** Google Play developer account: one-time $25 fee, identity verification (ID + address). Takes a few days.
@@ -27,13 +27,13 @@ Status as of 22 Dec 2026. Items marked **(you)** can only be done by the account
 ## 5. App content forms in Play Console
 - [ ] Privacy policy URL.
 - [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers").
-- [ ] Ads: **Yes, the app contains ads** (rewarded video only, user-initiated).
+- [ ] Ads: **No** for the free version. Yes once the AdMob ids are set.
 - [ ] Content rating questionnaire (IARC): fitness, no violence/gambling/user chat → expected *Everyone / PEGI 3*.
 - [ ] Target audience: 13+ recommended (strength training and ads; avoids the Families policy requirements).
-- [ ] Health apps declaration: fitness tracking, not a medical device; add the in-app disclaimer "Not medical advice; stop if you feel pain".
-- [ ] Account deletion: the app has no online account today; Settings must offer **Delete all my data** (wipes local files). When a backend arrives, a web deletion link becomes mandatory.
+- [ ] Health apps declaration: fitness tracking, not a medical device; the notice is in the app (first screen and Settings).
+- [ ] Account deletion: the app has no online account today; Settings offers **Delete my data** (wipes local files). When a backend arrives, a web deletion link becomes mandatory.
 - [ ] Camera permission justification: rep counting and proof clips, processed on device.
-- [ ] Advertising ID declaration (Google Mobile Ads uses it); `com.google.android.gms.permission.AD_ID` is added by the ads SDK.
+- [ ] Advertising ID declaration: **No** for the free version, which removes the permission. Yes once ads are on.
 
 ## 6. Monetisation setup in Play Console
 - [ ] Subscription `esf_pro` with base plans `monthly` ($4.99) and `yearly` ($29.99), 7-day free trial offer for new subscribers.

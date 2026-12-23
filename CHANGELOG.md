@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 · First Play version
+- Free version: no ESF Pro, paid packs or ads; what Pro would add is included. Sales come back with `selling=true`.
+- Health notice on the first screen and in Settings; privacy text and a link to the policy; "Delete my data" also removes sensor logs.
+- Android backup keeps the profile and history, not the videos.
+- CI also starts the shrunk release build on the emulator.
+
 ## v8 · 2026-12-23 · Launch-ready: anime athlete, growth, ESF Pro
 ### Added
 - **Anime athlete:** custom Filament materials compiled with matc 1.56: 3-band cel shading with a tier-colour rim, inverted-hull ink outline, and a flickering ki-aura hull that follows the pose. A procedural anime face is painted on the body texture: mirror-symmetric big eyes with highlights, brows, mouth, blush, plus seeded one-sided marks (scar, stripes, beauty mark, bandage, star). Vivid archetype hair. "⚡ Power up" burst on tier up. Anime / Realistic toggle in Edit look.

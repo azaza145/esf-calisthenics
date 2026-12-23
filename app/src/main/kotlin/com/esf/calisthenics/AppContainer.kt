@@ -70,7 +70,11 @@ class AppContainer(context: Context) {
     val growth = com.esf.calisthenics.core.data.FileGrowthRepository(context.filesDir)
     val story = com.esf.calisthenics.core.domain.usecase.StoryUseCases(athletes, growth, clock)
     val money = com.esf.calisthenics.money.Money(
-        store = if (BuildConfig.FAKE_STORE) com.esf.calisthenics.money.FakeStore(clock::nowMillis) else com.esf.calisthenics.money.PlayStore(context),
+        store = when {
+            !BuildConfig.SELLING -> com.esf.calisthenics.money.NoStore
+            BuildConfig.FAKE_STORE -> com.esf.calisthenics.money.FakeStore(clock::nowMillis)
+            else -> com.esf.calisthenics.money.PlayStore(context)
+        },
         growth = growth,
         ads = com.esf.calisthenics.money.RewardedAds(context),
         clock = clock,

@@ -79,4 +79,7 @@ class AppContainer(context: Context) {
 
     /** Look chosen during onboarding, before the athlete exists; saved right after the self-report test. */
     @Volatile var pendingPrefs: com.esf.calisthenics.core.model.AvatarPrefs? = null
+
+    /** Name asked on the very first onboarding screen; used by the self-report test. */
+    @Volatile var pendingName: String = ""
 }

@@ -351,7 +351,7 @@ internal fun SquadContent(a: Athlete, onBack: () -> Unit) {
         }
         if (squad.isEmpty() && waiting.isEmpty()) {
             EsfCard(Modifier.fillMaxWidth()) {
-                Text("Your first workout sets the bests to beat.", fontWeight = FontWeight.Bold)
+                Text("Your ${if (a.workouts.isEmpty()) "first" else "next"} workout sets the bests to beat.", fontWeight = FontWeight.Bold)
                 Text("Finish one in the Train tab, then come back stronger.", color = EsfColors.TextMuted)
             }
         }

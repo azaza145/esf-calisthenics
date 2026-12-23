@@ -55,6 +55,12 @@ open_route hub_case story_case_solved
 # Home without the athlete drawing: with it, the software GPU of this emulator (SwiftShader) dies on Home,
 # also without the story cards. Check the full Home screen on a phone or an emulator with a real GPU.
 open_route home_no_athlete story_home
+# The elite look: the same screens with an athlete who earned it.
+adb shell am force-stop "$PKG"
+python3 .github/scripts/elite-athlete.py | seed athlete.json
+open_route hub_profile story_elite_profile
+open_route hub_levels story_elite_levels
+open_route hub story_elite_hub
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then

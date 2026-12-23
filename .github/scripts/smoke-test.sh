@@ -5,6 +5,9 @@ PKG=com.esf.calisthenics
 mkdir -p smoke
 adb install -r apk/*.apk
 adb logcat -c
+# Streamed to the host, so the log survives even if the emulator itself dies.
+adb logcat > smoke/logcat.txt 2>/dev/null &
+LOGCAT=$!
 # System dialogs from the emulator itself (e.g. "Pixel Launcher isn't responding" on the slow software GPU)
 # would cover the app in the screenshots; the crash checks below still read logcat.
 adb shell settings put global hide_error_dialogs 1 || true
@@ -31,13 +34,13 @@ day=$(( $(date +%s) / 86400 )); week=$(( (day + 3) / 7 ))
 adb shell am force-stop "$PKG"
 seed athlete.json < .github/fixtures/athlete.json
 echo "{\"story\":{\"questStreak\":2,\"questsCleared\":2,\"clearedDays\":[$((day - 2)),$((day - 1))]}}" | seed growth.json
-open_route home story_home
 open_route hub_quest story_quest
 open_route hub_case story_case
 adb shell am force-stop "$PKG"
 echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
 open_route hub_case story_case_solved
-timeout 60 adb logcat -d > smoke/logcat.txt || true
+open_route home story_home
+sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then
   echo "App crashed or froze:"
@@ -52,4 +55,9 @@ if grep -q "CRASH: $PKG" smoke/monkey.txt; then
   grep -n -E "ActivityTaskManager: (START|Displayed)|Filament|SceneView|libfilament" smoke/logcat.txt | tail -40
   exit 1
 fi
+# No emulator or no screenshots means nothing was checked: that is a failure, not a pass.
+if [ "$(timeout 20 adb get-state 2>/dev/null)" != "device" ]; then
+  echo "The emulator died during the test. Last log lines:"; tail -60 smoke/logcat.txt; exit 1
+fi
+for f in smoke/story_*.png; do [ -s "$f" ] || { echo "Empty screenshot: $f"; exit 1; }; done
 echo "Smoke test passed: no crash or ANR."

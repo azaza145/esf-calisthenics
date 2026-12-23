@@ -132,13 +132,14 @@ fun Avatar3DView(
     val animeMats = remember(engine) { AnimeMaterials.get(context, engine) }
     val humans = remember(spec, rival, materialLoader, lifelike) { mutableListOf<HumanAthlete>() }
     val built = remember(spec, rival, materialLoader, lifelike) {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
             val human = if (lifelike) runCatching { HumanAthlete.create(context, engine, modelLoader, s, x, animeMats).also { humans += it } }
                 .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
                 .getOrNull() else null
             AthleteBuilder(engine, materialLoader, s).build(x, human)
-        }
+        }.also { android.util.Log.i("Avatar3D", "Athlete built in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms") }
     }
     val rim = remember(spec.tier, spec.verified) {
         LightNode(engine, LightManager.Type.DIRECTIONAL) {

@@ -104,10 +104,11 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(12.dp))
+    // A gate or a self-built circuit has its own level, so no generated mode or tier is highlighted.
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         CircuitMode.entries.forEachIndexed { i, mode ->
             SegmentedButton(
-                selected = state.mode == mode,
+                selected = !circuit.custom && state.mode == mode,
                 onClick = { vm.selectMode(mode) },
                 shape = SegmentedButtonDefaults.itemShape(i, CircuitMode.entries.size),
             ) { Text(mode.displayName) }
@@ -121,7 +122,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                 t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
                 else -> "${t.displayName} ↓"
             }
-            FilterChip(selected = state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
+            FilterChip(selected = !circuit.custom && state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
         }
     }
     if (state.athlete?.verified == false) {

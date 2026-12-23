@@ -3,8 +3,8 @@ package com.esf.calisthenics.core.avatar3d
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,7 +29,6 @@ import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.Quaternion
 import io.github.sceneview.Scene
 import io.github.sceneview.SceneView
-import io.github.sceneview.loaders.MaterialLoader
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Scale
 import io.github.sceneview.node.CylinderNode
@@ -37,10 +36,6 @@ import io.github.sceneview.node.LightNode
 import io.github.sceneview.node.Node
 import io.github.sceneview.node.SphereNode
 import io.github.sceneview.rememberCameraNode
-import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberEnvironment
-import io.github.sceneview.rememberEnvironmentLoader
-import io.github.sceneview.rememberMaterialLoader
 import io.github.sceneview.rememberNode
 import io.github.sceneview.rememberView
 import kotlin.math.PI
@@ -97,13 +92,15 @@ fun Avatar3DView(
         GpuProbe.markStarted(guardContext)
     }
     val createdAt = remember { android.os.SystemClock.elapsedRealtime() }
-    val engine = rememberEngine()
+    // The engine outlives this view, so everything made below is either freed by its own remember function or handed to
+    // an AthleteResources.
+    val stage = remember { Stage3D.Lease(guardContext) }.stage
+    val engine = stage.engine
     val firstFrame = remember(engine) { FirstFrame(engine) }
-    val materialLoader = rememberMaterialLoader(engine)
-    val environmentLoader = rememberEnvironmentLoader(engine)
-    val environment = rememberEnvironment(environmentLoader) {
-        SceneView.createEnvironment(environmentLoader).copy(
-            skybox = Skybox.Builder().color(lin(background.red), lin(background.green), lin(background.blue), 1f).build(engine),
+    val skyResources = remember(background) { Stage3D.AthleteResources(stage) }
+    val environment = remember(background) {
+        stage.environment.copy(
+            skybox = skyResources.skybox(Skybox.Builder().color(lin(background.red), lin(background.green), lin(background.blue), 1f).build(engine)),
         )
     }
     val view = rememberView(engine).also { v ->
@@ -138,30 +135,30 @@ fun Avatar3DView(
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val modelLoader = io.github.sceneview.rememberModelLoader(engine)
     val athletes = listOfNotNull(spec to (if (rival != null) -0.55f else 0f), rival?.let { it to 0.75f })
-    val animeMats = remember(engine) { AnimeMaterials.get(context, engine) }
-    val humans = remember(spec, rival, materialLoader, lifelike) { mutableListOf<HumanAthlete>() }
-    val built = remember(spec, rival, materialLoader, lifelike) {
+    val athleteResources = remember(spec, rival, lifelike) { Stage3D.AthleteResources(stage) }
+    val humans = remember(spec, rival, lifelike) { mutableListOf<HumanAthlete>() }
+    val built = remember(spec, rival, lifelike) {
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
-            val human = if (lifelike) runCatching { HumanAthlete.create(context, engine, modelLoader, s, x, animeMats).also { humans += it } }
+            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { humans += it } }
                 .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
                 .getOrNull() else null
-            AthleteBuilder(engine, materialLoader, s).build(x, human)
+            AthleteBuilder(stage, athleteResources, s).build(x, human)
         }.also { android.util.Log.i("Avatar3D", "Athlete built in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms") }
     }
+    val rimResources = remember(spec.tier, spec.verified) { Stage3D.AthleteResources(stage) }
     val rim = remember(spec.tier, spec.verified) {
-        LightNode(engine, LightManager.Type.DIRECTIONAL) {
+        rimResources.node(LightNode(engine, LightManager.Type.DIRECTIONAL) {
             val c = rimColor(spec)
             color(c.red, c.green, c.blue)
             intensity(70_000f)
             direction(-0.35f, -0.25f, 1.0f) // from behind, toward the camera
             castShadows(false)
-        }
+        })
     }
-    val fill = remember {
+    val fill = rememberNode {
         LightNode(engine, LightManager.Type.DIRECTIONAL) {
             color(0.75f, 0.82f, 1.0f)
             intensity(18_000f)
@@ -169,8 +166,8 @@ fun Avatar3DView(
             castShadows(false)
         }
     }
-    val floor = remember(materialLoader) { floorNodes(engine, materialLoader, spec) }
-    DisposableEffect(built) { onDispose { built.forEach { it.root.destroy() } } }
+    val floorResources = remember { Stage3D.AthleteResources(stage) }
+    val floor = remember { floorNodes(stage, floorResources, spec) }
 
     // Frame everything that is drawn.
     val bounds = remember(built) {
@@ -202,9 +199,9 @@ fun Avatar3DView(
         modifier = modifier.semantics { contentDescription = description },
         engine = engine,
         view = view,
-        modelLoader = modelLoader,
-        materialLoader = materialLoader,
-        environmentLoader = environmentLoader,
+        modelLoader = stage.modelLoader,
+        materialLoader = stage.materialLoader,
+        environmentLoader = stage.environmentLoader,
         environment = environment,
         mainLightNode = keyLight,
         cameraNode = cameraNode,
@@ -243,7 +240,7 @@ fun Avatar3DView(
  * Tells when the first frames have really been drawn. Compiling the shaders happens on Filament's own thread and can take
  * seconds, and until then the view is black. A fence passes only once that thread has finished everything before it.
  */
-private class FirstFrame(private val engine: com.google.android.filament.Engine) {
+private class FirstFrame(private val engine: com.google.android.filament.Engine) : RememberObserver {
     private var frames = 0
     private var fence: com.google.android.filament.Fence? = null
     private var done = false
@@ -261,6 +258,16 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
         done = true
         return true
     }
+
+    override fun onRemembered() = Unit
+    override fun onAbandoned() = onForgotten()
+
+    /** The view closed before its first picture was ready. */
+    override fun onForgotten() {
+        done = true
+        fence?.let { engine.destroyFence(it) }
+        fence = null
+    }
 }
 
 private fun rimColor(s: AvatarSpec): Color =
@@ -271,7 +278,9 @@ private fun rainbow(t: Double): Color {
     return Color.hsv(h, 0.75f, 1f)
 }
 
-private fun floorNodes(engine: com.google.android.filament.Engine, ml: MaterialLoader, s: AvatarSpec): List<Node> {
+private fun floorNodes(stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec): List<Node> {
+    val engine = stage.engine
+    val ml = stage.materialLoader
     val floorMat = ml.createColorInstance(Color(0xFF15151F), metallic = 0f, roughness = 0.92f, reflectance = 0.2f)
     val podiumMat = ml.createColorInstance(Color(0xFF22222E), metallic = 0.6f, roughness = 0.35f, reflectance = 0.5f)
     val ringMat = ml.createColorInstance(rimColor(s), metallic = 0.2f, roughness = 0.3f, reflectance = 0.6f)
@@ -288,28 +297,31 @@ private fun floorNodes(engine: com.google.android.filament.Engine, ml: MaterialL
     val ring = CylinderNode(engine, radius = 0.64f, height = 0.012f, materialInstance = ringMat).apply {
         position = Position(0f, -0.034f, 0f)
     }
-    return listOf(plane, ring, podium)
+    listOf(floorMat, podiumMat, ringMat).forEach { res.material(it) }
+    return listOf(plane, ring, podium).onEach { res.node(it) }
 }
 
 /** Builds one athlete as a tree of PBR primitives (capsules and ellipsoids). */
 private class AthleteBuilder(
-    val engine: com.google.android.filament.Engine,
-    val ml: MaterialLoader,
+    stage: Stage3D,
+    private val res: Stage3D.AthleteResources,
     val s: AvatarSpec,
 ) {
     class Built(val root: Node, val bounds: Pair<V3, V3>, val animate: (Double) -> Unit)
 
-    private val root = Node(engine)
+    private val engine = stage.engine
+    private val ml = stage.materialLoader
+    private val root = res.node(Node(engine))
     private val cache = HashMap<String, MaterialInstance>()
 
     private fun mat(c: Color, metallic: Float = 0f, roughness: Float = 0.6f, reflectance: Float = 0.4f): MaterialInstance =
-        cache.getOrPut("${c.value}-$metallic-$roughness-$reflectance") { ml.createColorInstance(c, metallic, roughness, reflectance) }
+        cache.getOrPut("${c.value}-$metallic-$roughness-$reflectance") { res.material(ml.createColorInstance(c, metallic, roughness, reflectance)) }
 
     private fun p(v: V3, dx: Float) = Position(v.x + dx, v.y, v.z)
 
     private fun <T : Node> add(n: T): T = n.also {
         if (it is io.github.sceneview.node.RenderableNode) { it.isShadowCaster = true; it.isShadowReceiver = true }
-        root.addChildNode(it)
+        root.addChildNode(res.node(it))
     }
 
     private fun ball(at: V3, r: Float, m: MaterialInstance, dx: Float, scale: Scale? = null, q: Quaternion? = null) =

@@ -1,6 +1,9 @@
 package com.esf.calisthenics.core.avatar3d
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
+import android.os.Build
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
@@ -18,6 +21,9 @@ internal object GpuProbe {
     private const val PREFS = "avatar3d"
     private const val KEY_STARTING = "starting"
     private const val KEY_DISABLED = "disabled"
+    private const val KEY_STARTED_AT = "started_at"
+    private const val KEY_STRIKES = "strikes"
+    private const val KEY_VERSION = "version"
 
     data class Gpu(val renderer: String, val maxVertexUniformVectors: Int)
 
@@ -33,21 +39,53 @@ internal object GpuProbe {
 
     fun gpuOk(g: Gpu?): Boolean = g != null && !softwareRenderer(g.renderer) && g.maxVertexUniformVectors >= 256
 
+    /**
+     * True only when the 3D view really crashed the app before. A force-stop, a reinstall or swiping the app away
+     * while the 3D view was starting must not switch the realistic athlete off for good:
+     * - Android 11+: the system's exit record must say the last process died of a native crash after the 3D start.
+     * - Older Android: two unfinished starts in a row are needed.
+     * Every new app version gets a fresh chance, since an update may contain the fix.
+     */
     fun crashedBefore(context: Context): Boolean {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val version = runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        }.getOrDefault(0L)
+        if (p.getLong(KEY_VERSION, -1L) != version) {
+            p.edit().clear().putLong(KEY_VERSION, version).apply()
+            return false
+        }
         if (p.getBoolean(KEY_STARTING, false)) {
-            // The process ended while the 3D view was still starting: assume a native crash and stop trying.
-            Log.w("Avatar3D", "3D view did not finish starting last time; using the 2D avatar")
-            p.edit().putBoolean(KEY_STARTING, false).putBoolean(KEY_DISABLED, true).apply()
+            val startedAt = p.getLong(KEY_STARTED_AT, 0L)
+            val nativeCrash = if (Build.VERSION.SDK_INT >= 30) {
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                runCatching {
+                    am?.getHistoricalProcessExitReasons(context.packageName, 0, 1)?.firstOrNull()
+                        ?.let { it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE && it.timestamp >= startedAt }
+                }.getOrNull() ?: false
+            } else {
+                p.getInt(KEY_STRIKES, 0) + 1 >= 2
+            }
+            val e = p.edit().putBoolean(KEY_STARTING, false)
+            if (nativeCrash) {
+                Log.w("Avatar3D", "The 3D view crashed the app last time; using the 2D avatar on this device")
+                e.putBoolean(KEY_DISABLED, true)
+            } else if (Build.VERSION.SDK_INT < 30) {
+                e.putInt(KEY_STRIKES, p.getInt(KEY_STRIKES, 0) + 1)
+            }
+            e.apply()
         }
         return p.getBoolean(KEY_DISABLED, false)
     }
 
     fun markStarting(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STARTING, true).commit()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_STARTING, true).putLong(KEY_STARTED_AT, System.currentTimeMillis()).commit()
 
     fun markStarted(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STARTING, false).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_STARTING, false).putInt(KEY_STRIKES, 0).apply()
 
     private fun query(): Gpu? {
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)

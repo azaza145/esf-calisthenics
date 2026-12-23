@@ -31,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
+import com.esf.calisthenics.core.designsystem.challenge.MoveGuideCard
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
 import com.esf.calisthenics.core.domain.story.Gates
@@ -233,6 +235,7 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
     }
     SectionHeader("Block ${run.block + 1} of ${c.blocks.size} · ${block.name}")
 
+    val moves = remember(block) { block.items.map { it.exercise }.distinctBy { it.id } }
     val start = run.blockStartedAt[run.block]
     if (start == null) {
         EsfCard(Modifier.fillMaxWidth()) {
@@ -250,6 +253,8 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
                 )
             }
         }
+        Spacer(Modifier.height(12.dp))
+        MoveGuideCard("GET READY", moves)
         SessionFooter(vm)
         return
     }
@@ -271,6 +276,8 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        MoveGuideCard("COMING NEXT", moves)
         SessionFooter(vm)
         return
     }
@@ -300,6 +307,8 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
         BlockFormat.SETS -> BigTimer("SET ${logged + 1} OF ${block.rounds}", formatClock(blockElapsed), "block time (not scored)")
     }
 
+    Spacer(Modifier.height(12.dp))
+    MoveGuideCard("DO IT LIKE THIS", moves)
     Spacer(Modifier.height(12.dp))
     EsfCard(Modifier.fillMaxWidth()) {
         Text("Log this round (prefilled with the targets)", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)

@@ -14,7 +14,14 @@ import kotlin.math.hypot
 
 /** Black athlete silhouette of a skill, drawn as vectors so it stays sharp at any size. */
 @Composable
-fun SkillSilhouette(pic: Pictogram, modifier: Modifier = Modifier, color: Color = Color.Black, propColor: Color = color.copy(alpha = 0.55f)) {
+fun SkillSilhouette(
+    pic: Pictogram,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Black,
+    propColor: Color = color.copy(alpha = 0.55f),
+    /** Colour of the arms and legs, so that they stay readable in front of the body. */
+    limbColor: Color = color,
+) {
     Canvas(modifier) {
         val s = size.minDimension / 100f
         val ox = (size.width - 100f * s) / 2
@@ -23,7 +30,8 @@ fun SkillSilhouette(pic: Pictogram, modifier: Modifier = Modifier, color: Color 
         pic.props.forEach { pr ->
             drawLine(propColor, o(pr.a.x, pr.a.y), o(pr.b.x, pr.b.y), strokeWidth = pr.width * s, cap = StrokeCap.Round)
         }
-        pic.limbs.forEach { drawLimb(it, s, ::o, color) }
+        // Limbs 0 and 1 are the neck and the torso.
+        pic.limbs.forEachIndexed { i, l -> drawLimb(l, s, ::o, if (i < 2) color else limbColor) }
         drawCircle(color, pic.headRadius * s, o(pic.head.x, pic.head.y))
     }
 }

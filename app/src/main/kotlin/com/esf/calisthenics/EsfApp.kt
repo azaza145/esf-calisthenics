@@ -46,6 +46,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.model.Athlete
@@ -276,6 +277,12 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
                     )
                 }
+                // Debug builds only (see MainActivity): opens a running session or a finished one for the CI screenshots.
+                if (debugRoute == "train_session" || debugRoute == "train_result") androidx.compose.runtime.LaunchedEffect(Unit) {
+                    vm.state.first { it.circuit != null }
+                    vm.start(); vm.startBlock()
+                    if (debugRoute == "train_result") { vm.logRound(); vm.finishEarly(); vm.submit() }
+                }
                 TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null })
             }
             composable(Dest.COMPETE.route) {
@@ -318,7 +325,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(debugRoute)
+        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(if (debugRoute.startsWith("train_")) Dest.TRAIN.route else debugRoute)
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

@@ -67,7 +67,7 @@ open_route hub_profile story_elite_profile
 open_route hub_levels story_elite_levels
 open_route hub story_elite_hub
 adb shell am force-stop "$PKG"
-timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 || true
+timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 180 || true
 sleep 50
 timeout 30 adb exec-out screencap -p > smoke/story_win.png || true
 open_route skills_path story_elite_path

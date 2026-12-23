@@ -29,6 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -142,6 +146,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         c.money.refresh()
     }
     val wide = LocalConfiguration.current.screenWidthDp >= 600
+    // Edge to edge, the app itself has to stay clear of the keyboard. The bottom bar gives its place to the text being typed.
+    val ime = WindowInsets.ime
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val typing by remember(ime, density) { androidx.compose.runtime.derivedStateOf { ime.getBottom(density) > 0 } }
     val showNav = route != null && route !in NO_BAR
     val navTo: (Dest) -> Unit = { d ->
         nav.navigate(d.route) {
@@ -150,7 +158,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             restoreState = true
         }
     }
-    Row(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().imePadding()) {
     if (wide && showNav) {
         NavigationRail(containerColor = EsfColors.Surface, modifier = Modifier.fillMaxHeight()) {
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -170,7 +178,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         containerColor = EsfColors.Background,
         modifier = Modifier.weight(1f),
         bottomBar = {
-            if (showNav && !wide) {
+            if (showNav && !wide && !typing) {
                 NavigationBar(containerColor = EsfColors.Surface) {
                     Dest.entries.forEach { d ->
                         NavigationBarItem(
@@ -197,7 +205,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         NavHost(
             navController = nav,
             startDestination = start,
-            modifier = Modifier.padding(padding),
+            // Consumed, so that screens with their own statusBarsPadding don't leave the gap twice.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(WELCOME) {
                 OnboardingScreen(onStart = { prefs, name ->

@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +71,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -153,6 +158,10 @@ fun OnboardingScreen(onStart: (AvatarPrefs, String) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var prefs by remember { mutableStateOf(AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    // Only the first page has a text box: close the keyboard as soon as the athlete moves on.
+    LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) { focus.clearFocus(); keyboard?.hide() } }
     LaunchedEffect(pager.currentPage) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
     Box(
@@ -166,9 +175,11 @@ fun OnboardingScreen(onStart: (AvatarPrefs, String) -> Unit) {
                 val offset = (pager.currentPage - page + pager.currentPageOffsetFraction)
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
-                        // depth: the page content drifts slower than the swipe and fades at the edges
-                        translationX = offset * size.width * 0.25f
-                        alpha = 1f - offset.absoluteValue.coerceIn(0f, 1f) * 0.6f
+                        // depth: the page content drifts slower than the swipe and fades at the edges. The drift ends at
+                        // zero, or the pages beside the current one would stay a quarter in view behind it.
+                        val away = offset.absoluteValue.coerceIn(0f, 1f)
+                        translationX = offset * (1f - away) * size.width * 0.25f
+                        alpha = 1f - away
                     },
                 ) {
                     when (page) {
@@ -266,13 +277,17 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
 private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        // Scrolls, because a small screen has little room left above the keyboard.
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AnimatedLogo()
-        Spacer(Modifier.height(24.dp))
+        if (!typing) {
+            AnimatedLogo()
+            Spacer(Modifier.height(24.dp))
+        }
         Text(
             "What should we call you?", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },

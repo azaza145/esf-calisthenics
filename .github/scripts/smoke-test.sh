@@ -89,6 +89,7 @@ timeout 30 adb exec-out screencap -p > smoke/release_start.png || true
 adb shell pidof "$PKG" > /dev/null || { echo "The release build is not running 20 s after its start"; tail -80 smoke/logcat.txt; exit 1; }
 timeout 300 adb shell monkey -p "$PKG" -s 7 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 150 >> smoke/monkey.txt 2>&1 || echo "release monkey ended with code $?"
 timeout 30 adb exec-out screencap -p > smoke/release_after_monkey.png || true
+timeout 600 python3 .github/scripts/release-camera.py || { grep -iE "mediapipe|esf.calisthenics|AndroidRuntime" smoke/logcat.txt | tail -60; exit 1; }
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then

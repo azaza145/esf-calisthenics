@@ -17,6 +17,7 @@ import io.github.sceneview.model.ModelInstance
 import io.github.sceneview.model.model
 import io.github.sceneview.node.Node
 import io.github.sceneview.safeDestroy
+import io.github.sceneview.safeDestroyMaterialInstance
 import io.github.sceneview.safeDestroyMaterialLoader
 import io.github.sceneview.safeDestroyModelLoader
 import io.github.sceneview.safeDestroySkybox
@@ -148,7 +149,12 @@ internal class Stage3D private constructor(context: Context) {
             val engine = stage.engine
             nodes.asReversed().forEach { it.destroy() }
             models.forEach { stage.modelLoader.destroyModel(it) }
-            materials.forEach { stage.materialLoader.destroyMaterialInstance(it) }
+            // The loader ignores materials it did not make itself (the anime ones), so the engine frees those. One that is
+            // left alive still points at its texture, and Filament aborts the app when that texture is gone.
+            materials.forEach {
+                stage.materialLoader.destroyMaterialInstance(it)
+                engine.safeDestroyMaterialInstance(it)
+            }
             textures.forEach { engine.safeDestroyTexture(it) }
             skyboxes.forEach { engine.safeDestroySkybox(it) }
             nodes.clear(); models.clear(); materials.clear(); textures.clear(); skyboxes.clear()

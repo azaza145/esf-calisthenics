@@ -54,7 +54,9 @@ internal object GpuProbe {
         if (display == EGL14.EGL_NO_DISPLAY) return null
         val version = IntArray(2)
         if (!EGL14.eglInitialize(display, version, 0, version, 1)) return null
-        try {
+        // Never eglTerminate here: the default display is shared with the UI renderer (HWUI) and Filament in this
+        // process, and terminating it can stall every window. We only create and destroy our own context.
+        run {
             val attribs = intArrayOf(
                 EGL14.EGL_RENDERABLE_TYPE, 0x40 /* EGL_OPENGL_ES3_BIT_KHR */,
                 EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
@@ -79,8 +81,6 @@ internal object GpuProbe {
                 if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
                 EGL14.eglDestroyContext(display, ctx)
             }
-        } finally {
-            EGL14.eglTerminate(display)
         }
     }
 }

@@ -8,13 +8,14 @@ adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 for i in 1 2 3 4 5 6; do
   sleep 10
-  adb exec-out screencap -p > "smoke/screen_${i}0s.png" || true
+  timeout 30 adb exec-out screencap -p > "smoke/screen_${i}0s.png" || true
 done
 # A few random taps to exercise navigation (fixed seed so runs are repeatable).
-adb shell monkey -p "$PKG" -s 42 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 200 > smoke/monkey.txt 2>&1 || true
+timeout 300 adb shell monkey -p "$PKG" -s 42 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 200 > smoke/monkey.txt 2>&1 || echo "monkey ended with code $? (124 = timed out after 5 min)"
 sleep 5
-adb exec-out screencap -p > smoke/screen_after_monkey.png || true
-adb logcat -d > smoke/logcat.txt
+timeout 30 adb exec-out screencap -p > smoke/screen_after_monkey.png || true
+timeout 60 adb logcat -d > smoke/logcat.txt || true
+timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then
   echo "App crashed or froze:"
   grep -n -A 20 -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | head -80

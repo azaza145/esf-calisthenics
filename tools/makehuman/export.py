@@ -18,7 +18,7 @@ def add_hair_shell(body, sex):
     bm.normal_update()
     for v0, w in vw.items():
         v1 = vmap[v0]
-        v1.co = v1.co + v0.normal * (0.0065 * min(1.0, w * 1.3))
+        v1.co = v1.co + v0.normal * (0.011 * min(1.0, w) ** 2)
     bm.to_mesh(me); bm.free(); me.update()
     print("hair shell faces", len(faces))
 

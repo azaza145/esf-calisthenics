@@ -89,7 +89,9 @@ for sex in ["male", "female"]:
     skin = tint(skin, brow * strokes, (62, 48, 40), 1.0)
     # Hair: short strands, soft hairline.
     hm = smooth(hair.astype(np.float32), 4)
-    strand = (0.27 + 0.14 * noise(3, 0.6)) * shade
+    # Strands: fine noise stretched along one axis, plus darker roots near the hairline.
+    st = np.asarray(Image.fromarray((noise(3, 0) * 255).astype(np.uint8)).resize((RES // 6, RES)).resize((RES, RES), Image.BILINEAR), np.float32) / 255
+    strand = (0.2 + 0.22 * st + 0.06 * noise(4, 0.6)) * (0.55 + 0.45 * shade) * (0.8 + 0.2 * hm)
     skin = skin * (1 - hm[..., None]) + strand[..., None] * hm[..., None]
     # Cloth: neutral grey fabric, soft hem shading.
     cm = smooth(cloth.astype(np.float32), 1.2)
@@ -103,5 +105,6 @@ for sex in ["male", "female"]:
     mk[cloth] = 1.0; mk[hair & ~cloth] = (0, 1, 0)
     mk = pad(mk, cov, 12)
     Image.fromarray((mk.round() * 255).astype(np.uint8)).resize((512, 512), Image.NEAREST).save(f"{OUT}/real_{sex}_mask.png")
-    np.save(f"{OUT}/{sex}_hair.npy", hm)  # for the hair shell in export.py
+    # Hair shell thickness: a wide fade so the volume tapers off over ~1.5 cm at the hairline.
+    np.save(f"{OUT}/{sex}_hair.npy", smooth(hair.astype(np.float32), 4) * smooth(smooth(hair.astype(np.float32), 4) > 0.97, 10))
     print(sex, "done")

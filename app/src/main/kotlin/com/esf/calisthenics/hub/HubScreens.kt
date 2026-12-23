@@ -100,17 +100,19 @@ object HubRoutes {
     const val WEEKLY = "hub_weekly"
     const val RECORD = "hub_record"
     const val SETTINGS = "hub_settings"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS)
+    const val QUEST = "hub_quest"
+    const val CASE = "hub_case"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, RECORD, SETTINGS, QUEST, CASE)
 }
 
 @Composable
-private fun growthOf(c: AppContainer): GrowthState = c.growth.growth.collectAsState(GrowthState()).value
+internal fun growthOf(c: AppContainer): GrowthState = c.growth.growth.collectAsState(GrowthState()).value
 
 @Composable
-private fun athleteOf(c: AppContainer): Athlete? = c.observeAthlete().collectAsState(null).value
+internal fun athleteOf(c: AppContainer): Athlete? = c.observeAthlete().collectAsState(null).value
 
 @Composable
-private fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
         if (onBack != null) TextButton(onClick = onBack, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("← Back", color = EsfColors.Cyan) }
         Text(kicker.uppercase(), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
@@ -208,6 +210,18 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
 
         SectionHeader("This week")
         val wk = Weekly.current(now)
+        val quest = com.esf.calisthenics.core.domain.story.DailyQuest.today(athlete, g, now / DAY_MS)
+        HubTile(
+            com.esf.calisthenics.core.domain.story.DailyQuest.kind(g, now / DAY_MS).title,
+            if (quest.cleared) "Cleared today ✓ · see your status" else "Four moves sized for you · +${com.esf.calisthenics.core.domain.story.DailyQuest.XP} XP",
+            EsfColors.Cyan,
+        ) { go(HubRoutes.QUEST) }
+        HubTile(
+            "Case files: ${com.esf.calisthenics.core.domain.story.CaseFiles.forWeek(wk.week).title}",
+            if (com.esf.calisthenics.core.domain.story.CaseFiles.progress(g, wk.week).solved) "Solved ✓ · read what happened and why"
+            else "${com.esf.calisthenics.core.domain.story.CaseFiles.cluesFound(athlete, g, wk.week)} of ${com.esf.calisthenics.core.domain.story.CaseFiles.CLUES} clues found · train to find more",
+            EsfColors.Gold,
+        ) { go(HubRoutes.CASE) }
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
         val sxp = Season.xp(athlete, now)
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · free + Pro reward tracks", EsfColors.Sakura) { go(HubRoutes.SEASON) }

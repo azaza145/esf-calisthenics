@@ -85,6 +85,8 @@ fun HomeScreen(
     onEditAvatar: () -> Unit = {},
     onWorld: () -> Unit = {},
     onMyAthlete: () -> Unit = {},
+    /** Daily quest and case of the week (owned by the app module). */
+    story: @Composable () -> Unit = {},
 ) {
     val athlete by viewModel.athlete.collectAsStateWithLifecycle()
     val a = athlete ?: return
@@ -137,6 +139,7 @@ fun HomeScreen(
                 StatTile("XP", a.totalXp.toString(), Modifier.weight(1f), sub = "${a.workouts.size} workouts")
             }
         }
+        item { story() }
         if (!a.verified) item {
             Spacer(Modifier.height(12.dp))
             EsfCard(Modifier.fillMaxWidth()) {

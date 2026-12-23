@@ -257,6 +257,7 @@ fun EsfApp(c: AppContainer) {
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
+                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
                         competeTab = CompeteTab.WORLD
                         nav.navigate(Dest.COMPETE.route) {
@@ -296,6 +297,8 @@ fun EsfApp(c: AppContainer) {
             composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.SETTINGS) {
                 SettingsScreen(c, onBack = { nav.popBackStack() }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })

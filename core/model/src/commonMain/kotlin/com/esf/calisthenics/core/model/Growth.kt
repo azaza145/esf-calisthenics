@@ -31,6 +31,7 @@ data class GrowthState(
     val verifyWeek: Long = 0,
     val verifiesThisWeek: Int = 0,
     val attempts: List<OfficialAttempt> = emptyList(),
+    val story: StoryState = StoryState(),
 )
 
 @Serializable

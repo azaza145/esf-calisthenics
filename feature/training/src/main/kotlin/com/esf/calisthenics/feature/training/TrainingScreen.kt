@@ -444,7 +444,12 @@ private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
         confirmButton = { Button(onClick = onDismiss) { Text("Nice") } },
         title = { Text("+${o.xp.total} XP") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(o.message.fact, color = EsfColors.Cyan, fontWeight = FontWeight.Bold)
+                Text(
+                    "“${o.message.quote}”", style = MaterialTheme.typography.titleMedium,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                )
                 o.gateCleared?.let {
                     Text(
                         if (it) "Gate cleared! Collect your gems on the Gates page."

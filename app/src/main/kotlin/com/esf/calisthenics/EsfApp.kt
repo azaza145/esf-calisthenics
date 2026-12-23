@@ -258,7 +258,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
-                    story = { if (debugRoute != "home_plain") com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
+                    showAthlete = debugRoute != "home_no_athlete",
+                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
                         competeTab = CompeteTab.WORLD
                         nav.navigate(Dest.COMPETE.route) {

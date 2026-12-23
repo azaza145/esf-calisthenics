@@ -87,6 +87,8 @@ fun HomeScreen(
     onMyAthlete: () -> Unit = {},
     /** Daily quest and case of the week (owned by the app module). */
     story: @Composable () -> Unit = {},
+    /** False only in the emulator check, whose software GPU can't draw the athlete. */
+    showAthlete: Boolean = true,
 ) {
     val athlete by viewModel.athlete.collectAsStateWithLifecycle()
     val a = athlete ?: return
@@ -102,10 +104,10 @@ fun HomeScreen(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
     ) {
-        item { WelcomeBack(a, spec, onTrain) }
+        if (showAthlete) item { WelcomeBack(a, spec, onTrain) }
         item {
             EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierBrush(a.tier)) {
-                AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
+                if (showAthlete) AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

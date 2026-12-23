@@ -43,8 +43,9 @@ open_route hub story_hub
 adb shell am force-stop "$PKG"
 echo "{\"story\":{\"cases\":{\"$week\":{\"solved\":true,\"xp\":80}}}}" | seed growth.json
 open_route hub_case story_case_solved
-open_route home_plain story_home_plain
-open_route home story_home
+# Home without the athlete drawing: with it, the software GPU of this emulator (SwiftShader) dies on Home,
+# also without the story cards. Check the full Home screen on a phone or an emulator with a real GPU.
+open_route home_no_athlete story_home
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then

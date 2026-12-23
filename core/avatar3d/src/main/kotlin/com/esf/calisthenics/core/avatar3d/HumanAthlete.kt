@@ -16,7 +16,6 @@ import com.google.android.filament.Engine
 import com.google.android.filament.Texture
 import com.google.android.filament.TextureSampler
 import com.google.android.filament.android.TextureHelper
-import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Scale
 import io.github.sceneview.node.ModelNode
@@ -89,8 +88,6 @@ internal class HumanAthlete private constructor(
         }
     }
 
-    fun destroy() = node.destroy()
-
     companion object {
         private const val DIR = "athlete"
         // Filled by [prepare] on a background thread, read on the main thread.
@@ -121,14 +118,18 @@ internal class HumanAthlete private constructor(
             }
         }
 
-        fun create(context: Context, engine: Engine, loader: ModelLoader, s: AvatarSpec, dx: Float, mats: AnimeMaterials? = null): HumanAthlete {
+        /** Everything it makes is handed to [res], which frees it when the athlete leaves the screen. */
+        fun create(context: Context, stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec, dx: Float): HumanAthlete {
+            val engine = stage.engine
+            val loader = stage.modelLoader
+            val mats = stage.animeMaterials
             val look = if (mats != null) lookOf(s) else null
             val female = isFemale(s)
             // Realistic look: MakeHuman (CC0) body with a sculpted face, painted brows and short hair.
             // Anime look: the Quaternius body, whose UV layout the anime face painter and the hair models expect.
             val real = look == null
             val prefix = if (real) "real_" else "athlete_"
-            val bodyInstance = loader.createModelInstance("$DIR/$prefix${if (female) "female" else "male"}.glb")
+            val bodyInstance = res.model(loader.createModelInstance("$DIR/$prefix${if (female) "female" else "male"}.glb"))
             val body = ModelNode(bodyInstance, autoAnimate = false)
             val tm = engine.transformManager
 
@@ -166,8 +167,10 @@ internal class HumanAthlete private constructor(
             body.isShadowReceiver = true
 
             val bmp = bodyTexture(context, s, look, female)
-            val tex = Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
-                .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine)
+            val tex = res.texture(
+                Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
+                    .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine),
+            )
             TextureHelper.setBitmap(engine, tex, 0, bmp)
             tex.generateMipmaps(engine)
             val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
@@ -183,9 +186,9 @@ internal class HumanAthlete private constructor(
             val glowMis = mutableListOf<com.google.android.filament.MaterialInstance>()
             if (look != null && mats != null) AnimeMaterials.apply(engine, bodyInstance) { n ->
                 when {
-                    n.startsWith("MI_Superhero") -> mats.toon(tex, sampler, floatArrayOf(1f, 1f, 1f), rim, FLIP_V)
-                    n.startsWith("MI_Hair") -> mats.toon(null, null, animeHair, rim, false).also { glowMis += it }
-                    else -> mats.toon(null, null, floatArrayOf(0.85f, 0.85f, 0.88f), rim, false)
+                    n.startsWith("MI_Superhero") -> res.material(mats.toon(tex, sampler, floatArrayOf(1f, 1f, 1f), rim, FLIP_V))
+                    n.startsWith("MI_Hair") -> res.material(mats.toon(null, null, animeHair, rim, false)).also { glowMis += it }
+                    else -> res.material(mats.toon(null, null, floatArrayOf(0.85f, 0.85f, 0.88f), rim, false))
                 }
             } else bodyInstance.materialInstances.forEach { mi ->
                 val n = mi.name ?: ""
@@ -200,16 +203,16 @@ internal class HumanAthlete private constructor(
             val headFollow = Mat4.mul(result.world[head], Mat4.inverse(rest[head]))
             // The realistic body has its hair painted on (the hair models are shaped for the anime body's head).
             if (!real) hairFiles(s, female).forEach { file ->
-                val hi = loader.createModelInstance("$DIR/$file")
+                val hi = res.model(loader.createModelInstance("$DIR/$file"))
                 val hn = ModelNode(hi, autoAnimate = false)
-                if (look != null && mats != null) AnimeMaterials.apply(engine, hi) { mats.toon(null, null, animeHair, rim, false).also { glowMis += it } }
+                if (look != null && mats != null) AnimeMaterials.apply(engine, hi) { res.material(mats.toon(null, null, animeHair, rim, false)).also { glowMis += it } }
                 else hi.materialInstances.forEach { mi -> mi.setParameter("baseColorFactor", lin(hairC.red) * 3.5f, lin(hairC.green) * 3.5f, lin(hairC.blue) * 3.5f, 1f) }
                 body.addChildNode(hn)
                 tm.setTransform(tm.getInstance(hi.root), headFollow)
                 hn.isShadowCaster = true
             }
 
-            val holder = Node(engine)
+            val holder = res.node(Node(engine))
             holder.addChildNode(body)
             if (look == null || mats == null) return HumanAthlete(holder, body, engine, joints, poser, result, scales, s)
 
@@ -221,7 +224,7 @@ internal class HumanAthlete private constructor(
             val auraW = rigH * (0.018f + 0.008f * look.aura)
             val auraBase = when (look.aura) { 0 -> 0f; 1 -> 0.35f; 2 -> 0.6f; else -> 0.9f }
             fun hull(mi: () -> com.google.android.filament.MaterialInstance) {
-                val inst = loader.createModelInstance(file)
+                val inst = res.model(loader.createModelInstance(file))
                 val node = ModelNode(inst, autoAnimate = false)
                 val hj = inst.getJointsAt(0)
                 result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(hj[i]), m) }
@@ -231,7 +234,7 @@ internal class HumanAthlete private constructor(
                 node.isShadowCaster = false
                 node.isShadowReceiver = false
                 hairFiles(s, female).forEach { f ->
-                    val h = loader.createModelInstance("$DIR/$f")
+                    val h = res.model(loader.createModelInstance("$DIR/$f"))
                     val hn = ModelNode(h, autoAnimate = false)
                     AnimeMaterials.apply(engine, h) { mi() }
                     node.addChildNode(hn)
@@ -241,8 +244,8 @@ internal class HumanAthlete private constructor(
                 holder.addChildNode(node)
                 hulls += hj
             }
-            hull { mats.outline(outlineW) }
-            hull { mats.aura(rim, auraBase, auraW).also { auraMis += it } }
+            hull { res.material(mats.outline(outlineW)) }
+            hull { res.material(mats.aura(rim, auraBase, auraW)).also { auraMis += it } }
             return HumanAthlete(holder, body, engine, joints, poser, result, scales, s, hulls, auraMis, glowMis, auraBase, auraW)
         }
 

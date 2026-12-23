@@ -51,9 +51,8 @@ internal class AnimeMaterials private constructor(val toon: Material, val outlin
         private set
 
     companion object {
-        private val cache = HashMap<Engine, AnimeMaterials?>()
-
-        fun get(context: Context, engine: Engine): AnimeMaterials? = cache.getOrPut(engine) {
+        /** Null when they cannot be loaded. Kept by [Stage3D], one set per engine. */
+        fun load(context: Context, engine: Engine): AnimeMaterials? =
             runCatching {
                 fun load(name: String): Material {
                     val bytes = context.assets.open("materials/$name.filamat").use { it.readBytes() }
@@ -68,7 +67,6 @@ internal class AnimeMaterials private constructor(val toon: Material, val outlin
                     m.placeholder = t
                 }
             }.onFailure { android.util.Log.w("AnimeMaterials", "Anime materials unavailable, realistic look", it) }.getOrNull()
-        }
 
         /** Every primitive of every renderable in [instance] gets [pick]'s material instance. */
         fun apply(engine: Engine, instance: ModelInstance, pick: (oldName: String) -> MaterialInstance?) {

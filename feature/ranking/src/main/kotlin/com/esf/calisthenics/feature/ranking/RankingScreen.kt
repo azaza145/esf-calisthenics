@@ -66,6 +66,9 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
                     color = EsfColors.TextMuted,
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            ExerciseRanksCard(me)
+            Spacer(Modifier.height(16.dp))
             Text("Tap an athlete to challenge them to a duel.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,5 +148,43 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
             },
             confirmButton = { Button(onClick = viewModel::dismissResult) { Text("OK") } },
         )
+    }
+}
+
+/** Ranks I..V per exercise: best result next to the target for the next rank. */
+@Composable
+private fun ExerciseRanksCard(me: com.esf.calisthenics.core.model.Athlete) {
+    val rows = com.esf.calisthenics.core.domain.ranks.ExerciseRanks.table(me)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EsfColors.Surface).padding(14.dp),
+    ) {
+        Text("EXERCISE RANKS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+        Text("Best result / next target", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        Spacer(Modifier.height(8.dp))
+        rows.forEach { r ->
+            val unit = if (r.test.unit == com.esf.calisthenics.core.model.MeasureUnit.SECONDS) "s" else ""
+            fun n(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else ((v * 10).toInt() / 10.0).toString()
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.test.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    (r.best?.let { n(it) + unit } ?: "–") + " / " + (r.nextTarget?.let { n(it) + unit } ?: "MAX"),
+                    style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+                )
+                Spacer(Modifier.width(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(5) { i ->
+                        Spacer(
+                            Modifier.width(7.dp).height(14.dp).clip(RoundedCornerShape(2.dp))
+                                .background(if (i < r.rank) EsfColors.Accent else EsfColors.TextMuted.copy(alpha = 0.25f)),
+                        )
+                    }
+                }
+                Text(
+                    r.roman, Modifier.width(40.dp), fontWeight = FontWeight.Black,
+                    color = if (r.rank == 5) Color(0xFFFFD54F) else if (r.rank == 0) EsfColors.TextMuted else EsfColors.OnBackground,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
+        }
     }
 }

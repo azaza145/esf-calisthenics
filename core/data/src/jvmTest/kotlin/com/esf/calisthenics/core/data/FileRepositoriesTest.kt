@@ -4,9 +4,14 @@ import com.esf.calisthenics.core.domain.assessment.AssessmentEngine
 import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.AvatarPrefs
 import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.Draft
 import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.SessionRun
+import com.esf.calisthenics.core.model.SignupDraft
+import com.esf.calisthenics.core.model.VerificationDraft
+import com.esf.calisthenics.core.model.VerifiedTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -70,5 +75,28 @@ class FileRepositoriesTest {
         assertTrue(session.resumable(now = 20_000, lastWorkoutAt = 9_000))
         assertFalse("already saved", session.resumable(now = 20_000, lastWorkoutAt = 15_000))
         assertFalse("yesterday's", session.resumable(now = 10_000 + OpenSession.KEEP_MS + 1, lastWorkoutAt = null))
+    }
+
+    @Test fun `registration and verification under way survive a restart`() = runTest {
+        val dir = Files.createTempDirectory("esf").toFile()
+        assertEquals(Draft(), FileDraftStore(dir).current())
+        val signup = SignupDraft("Kai", AvatarPrefs(skin = 3, anime = false), testing = true, step = 3, values = mapOf(AssessmentTest.PULL_UPS to 8))
+        val verification = VerificationDraft(1_000, listOf(VerifiedTest(AssessmentTest.entries.first(), 8.0, "TAP", listOf("REST_SKIPPED"))), 90_000)
+        FileDraftStore(dir).update { it.copy(signup = signup) }
+        FileDraftStore(dir).update { it.copy(verification = verification) }
+        assertEquals(Draft(signup, verification), FileDraftStore(dir).current())
+        FileDraftStore(dir).update { Draft() }
+        assertEquals(Draft(), FileDraftStore(dir).current())
+        assertFalse(java.io.File(dir, "draft.json").exists())
+    }
+
+    @Test fun `only recent live tests in the right order go on`() {
+        fun draft(vararg t: AssessmentTest) = VerificationDraft(10_000, t.map { VerifiedTest(it, 5.0, "TAP") }, 20_000)
+        val all = AssessmentTest.entries
+        assertTrue(draft(all[0], all[1]).resumable(20_000))
+        assertFalse("nothing done", draft().resumable(20_000))
+        assertFalse("wrong order", draft(all[1]).resumable(20_000))
+        assertFalse("all done", draft(*all.toTypedArray()).resumable(20_000))
+        assertFalse("yesterday's", draft(all[0]).resumable(10_000 + OpenSession.KEEP_MS + 1))
     }
 }

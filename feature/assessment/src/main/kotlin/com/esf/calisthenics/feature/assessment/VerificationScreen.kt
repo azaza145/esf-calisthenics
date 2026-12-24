@@ -56,6 +56,7 @@ import com.esf.calisthenics.core.domain.challenge.Tempo
 import com.esf.calisthenics.core.domain.challenge.TreeRun
 import com.esf.calisthenics.core.domain.challenge.TreeStep
 import com.esf.calisthenics.core.domain.repository.Clock
+import com.esf.calisthenics.core.domain.repository.DraftStore
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.domain.usecase.TestEvidence
 import com.esf.calisthenics.core.domain.usecase.Verification
@@ -65,6 +66,8 @@ import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Tier
+import com.esf.calisthenics.core.model.VerificationDraft
+import com.esf.calisthenics.core.model.VerifiedTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -106,12 +109,35 @@ class VerificationViewModel(
     observeAthlete: ObserveAthleteUseCase,
     private val verify: VerifyLevelUseCase,
     private val clock: Clock,
+    private val drafts: DraftStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(VerificationUiState())
     val state: StateFlow<VerificationUiState> = _state
 
     init {
-        viewModelScope.launch { observeAthlete().collect { a -> _state.update { it.copy(athlete = a) } } }
+        viewModelScope.launch {
+            drafts.current().verification?.takeIf { it.resumable(now()) }?.let(::resume)
+            observeAthlete().collect { a -> _state.update { it.copy(athlete = a) } }
+        }
+    }
+
+    /** The app was closed during the tests: go on after the last one that was recorded, with what is left of its rest. */
+    private fun resume(d: VerificationDraft) = _state.update { s ->
+        s.copy(
+            step = d.tests.size,
+            results = d.tests.associate { it.test to it.value },
+            evidence = d.tests.associate { t ->
+                t.test to TestEvidence(SensorMode.valueOf(t.mode), t.flags.map { ReviewFlag.valueOf(it) })
+            },
+            restUntil = d.restUntil,
+        )
+    }
+
+    private suspend fun forget() = drafts.update { it.copy(verification = null) }
+
+    /** The athlete stops the circuit: the tests done so far are dropped. */
+    fun stop(then: () -> Unit) {
+        viewModelScope.launch { forget(); then() }
     }
 
     fun now(): Long = clock.nowMillis()
@@ -191,12 +217,19 @@ class VerificationViewModel(
             _state.update { it.copy(results = results, evidence = ev, submitting = true) }
             viewModelScope.launch {
                 val outcome = verify(results, ev)
+                forget()
                 _state.update { it.copy(outcome = outcome, submitting = false) }
             }
         } else {
             val next = s.tests[s.step]
             val rest = ChallengeRules.restBefore(next, test)
-            _state.update { it.copy(results = results, evidence = ev, restUntil = now() + rest * 1000L, restSkipped = false) }
+            val now = now()
+            val restUntil = now + rest * 1000L
+            _state.update { it.copy(results = results, evidence = ev, restUntil = restUntil, restSkipped = false) }
+            val tests = s.tests.take(s.step).map { t ->
+                VerifiedTest(t, results.getValue(t), ev.getValue(t).mode.name, ev.getValue(t).flags.map { it.name })
+            }
+            viewModelScope.launch { drafts.update { it.copy(verification = VerificationDraft(now, tests, restUntil)) } }
         }
     }
 
@@ -220,7 +253,7 @@ fun VerificationScreen(viewModel: VerificationViewModel, onDone: () -> Unit) {
         title = { Text("Stop the verification?") },
         text = { Text("The tests you have done so far won't be saved.") },
         confirmButton = { Button(onClick = { leaving = false }) { Text("Keep going") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Stop", color = EsfColors.Loss) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { viewModel.stop(onDone) }) { Text("Stop", color = EsfColors.Loss) } },
     )
     val scroll = rememberScrollState()
     LaunchedEffect(state.step, state.restUntil == null, state.phase, state.run?.level, state.firstSide == null) { scroll.scrollTo(0) }

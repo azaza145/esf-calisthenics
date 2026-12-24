@@ -2,10 +2,15 @@ package com.esf.calisthenics.feature.assessment
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.esf.calisthenics.core.domain.repository.DraftStore
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
+import com.esf.calisthenics.core.domain.usecase.SavePrefsUseCase
 import com.esf.calisthenics.core.domain.usecase.SubmitAssessmentUseCase
 import com.esf.calisthenics.core.model.AssessmentResult
 import com.esf.calisthenics.core.model.AssessmentTest
+import com.esf.calisthenics.core.model.SignupDraft
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -29,16 +34,32 @@ data class AssessmentUiState(
 class AssessmentViewModel(
     private val submit: SubmitAssessmentUseCase,
     observeAthlete: ObserveAthleteUseCase,
-    /** Name typed on the first onboarding screen, so the test doesn't ask again. */
-    initialName: String = "",
+    private val savePrefs: SavePrefsUseCase,
+    /** Name and look from the welcome pages, and the answers given before the app was closed. */
+    private val drafts: DraftStore,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(AssessmentUiState(name = initialName.trim().take(24)))
+    private val _state = MutableStateFlow(AssessmentUiState())
     val state: StateFlow<AssessmentUiState> = _state
+
+    /** Keeps a new athlete's answers on the phone. A re-test is not kept: the athlete's file already has everything. */
+    private var keeping: Job? = null
 
     init {
         viewModelScope.launch {
             val athlete = observeAthlete().first()
             if (athlete != null) _state.update { it.copy(name = it.name.ifBlank { athlete.name }, isRetake = athlete.isAssessed) }
+            else {
+                drafts.current().signup?.let { d ->
+                    _state.update {
+                        it.copy(name = d.name.trim().take(24), step = d.step.coerceIn(0, it.tests.size), values = it.values + d.values)
+                    }
+                }
+                keeping = viewModelScope.launch {
+                    _state.collect { s ->
+                        drafts.update { it.copy(signup = (it.signup ?: SignupDraft()).copy(name = s.name, testing = true, step = s.step, values = s.values)) }
+                    }
+                }
+            }
         }
     }
 
@@ -55,7 +76,10 @@ class AssessmentViewModel(
         if (s.submitting) return
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
+            keeping?.cancelAndJoin()
             val result = submit(s.name, s.values.mapValues { it.value.toDouble() })
+            drafts.current().signup?.prefs?.let { savePrefs(it) }
+            drafts.update { it.copy(signup = null) }
             _state.update { it.copy(result = result, submitting = false) }
         }
     }

@@ -94,12 +94,12 @@ private const val WELCOME = "welcome"
 private const val MY_ATHLETE = "my_athlete"
 private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD)
 
-private class Loaded(val athlete: Athlete?)
+private class Loaded(val athlete: Athlete?, val draft: com.esf.calisthenics.core.model.Draft)
 
 @Composable
 fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     // null until the athlete file has been read once.
-    val load by remember { c.observeAthlete().map { Loaded(it) } }.collectAsState(initial = null)
+    val load by remember { c.observeAthlete().map { Loaded(it, c.drafts.current()) } }.collectAsState(initial = null)
     val ready = load
     if (ready == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -107,9 +107,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     val start = remember {
         when {
-            ready.athlete == null -> WELCOME
+            ready.athlete == null -> if (ready.draft.signup?.testing == true) ASSESSMENT else WELCOME
             ready.athlete.isAssessed != true -> ASSESSMENT
             ready.athlete.prefs == null -> AVATAR_NEW_HOME // existing athletes design their character once
+            // Closed in the middle of the live tests: go on with the next one.
+            ready.draft.verification?.resumable(c.clock.nowMillis()) == true -> VERIFY
             else -> Dest.HOME.route
         }
     }
@@ -209,24 +211,29 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(WELCOME) {
-                OnboardingScreen(onStart = { prefs, name ->
-                    c.pendingPrefs = prefs
-                    c.pendingName = name
-                    nav.navigate(ASSESSMENT) { popUpTo(0) { inclusive = true } }
-                })
+                suspend fun keep(prefs: com.esf.calisthenics.core.model.AvatarPrefs, name: String, testing: Boolean) = c.drafts.update {
+                    it.copy(signup = (it.signup ?: com.esf.calisthenics.core.model.SignupDraft()).copy(name = name, prefs = prefs, testing = testing))
+                }
+                OnboardingScreen(
+                    initialName = ready.draft.signup?.name.orEmpty(),
+                    initialPrefs = ready.draft.signup?.prefs,
+                    onChange = { prefs, name -> keep(prefs, name, testing = false) },
+                    onStart = { prefs, name ->
+                        vscope.launch {
+                            keep(prefs, name, testing = true)
+                            nav.navigate(ASSESSMENT) { popUpTo(0) { inclusive = true } }
+                        }
+                    },
+                )
             }
             composable(ASSESSMENT) {
-                val vm = viewModel { AssessmentViewModel(c.submitAssessment, c.observeAthlete, c.pendingName) }
+                val vm = viewModel { AssessmentViewModel(c.submitAssessment, c.observeAthlete, c.savePrefs, c.drafts) }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
-                // Preferences picked during onboarding are saved as soon as the athlete exists.
+                // The look picked during onboarding is already saved with the athlete; without one, design it now.
                 fun next(withPrefs: String, without: String) {
-                    val pending = c.pendingPrefs
-                    if (pending == null) {
-                        nav.navigate(without) { popUpTo(0) { inclusive = true } }
-                    } else scope.launch {
-                        c.savePrefs(pending)
-                        c.pendingPrefs = null
-                        nav.navigate(withPrefs) { popUpTo(0) { inclusive = true } }
+                    scope.launch {
+                        val route = if (c.athleteRepo.current()?.prefs != null) withPrefs else without
+                        nav.navigate(route) { popUpTo(0) { inclusive = true } }
                     }
                 }
                 AssessmentScreen(
@@ -252,7 +259,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 }
             }
             composable(VERIFY) {
-                val vm = viewModel { VerificationViewModel(c.observeAthlete, c.verifyLevel, c.clock) }
+                val vm = viewModel { VerificationViewModel(c.observeAthlete, c.verifyLevel, c.clock, c.drafts) }
                 VerificationScreen(vm, onDone = {
                     nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
                 })
@@ -366,7 +373,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var sessionChecked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (sessionChecked || debugRoute != null || athlete == null) return@LaunchedEffect
+        if (sessionChecked || debugRoute != null || athlete == null || start == VERIFY) return@LaunchedEffect
         sessionChecked = true
         val open = c.sessions.load() ?: return@LaunchedEffect
         if (open.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis })) navTo(Dest.TRAIN)

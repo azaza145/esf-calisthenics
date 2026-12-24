@@ -254,7 +254,23 @@ def features():
         if "athlete.json" not in saved or "session.json" in saved:
             raise Missing(f"an abandoned workout is still on the phone: {saved.split()}")
 
+    def killed_in_verification():
+        done = [{"test": t, "value": 8.0, "mode": "TAP"} for t in ("PULL_UPS", "DIPS")]
+        now = int(time.time() * 1000)
+        stop()
+        seed("draft.json", json.dumps({"verification": {"savedAt": now - 60_000, "tests": done, "restUntil": now - 1_000}}))
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        shot("walk_verification_reopened")
+        expect("VERIFICATION · TEST 3 OF 7")
+        back()
+        tap("Stop")
+        saved = adb("shell", "run-as", PKG, "ls", "files").decode("utf-8", "replace")
+        if "athlete.json" not in saved or "draft.json" in saved:
+            raise Missing(f"a stopped verification is still on the phone: {saved.split()}")
+
     check("Back button during a workout", back_in_workout)
+    check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
     check("Duel", duel)
     check("Event match", event)

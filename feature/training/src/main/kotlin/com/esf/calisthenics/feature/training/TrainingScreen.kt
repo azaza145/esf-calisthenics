@@ -53,6 +53,7 @@ import com.esf.calisthenics.core.designsystem.challenge.MoveGuideCard
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
 import com.esf.calisthenics.core.domain.story.Gates
+import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.BlockFormat
@@ -168,6 +169,15 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         )
     }
     CircuitSummary(circuit)
+    Spacer(Modifier.height(12.dp))
+    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+    val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
+    if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
+        SectionHeader("Fitted to your body")
+        EsfCard(Modifier.fillMaxWidth()) {
+            fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
+        }
+    }
 
     circuit.blocks.forEach { block ->
         SectionHeader("${block.name} · ${block.format.displayName}")
@@ -183,6 +193,9 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                     Column(Modifier.weight(1f)) {
                         Text(item.exercise.name, fontWeight = FontWeight.SemiBold)
                         Text(item.exercise.cue, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+                        state.athlete?.let { BodyFit.tip(item.exercise.id, it) }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = EsfColors.Cyan)
+                        }
                     }
                     Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleMedium)
                 }

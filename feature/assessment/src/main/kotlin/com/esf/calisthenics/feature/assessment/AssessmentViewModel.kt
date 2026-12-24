@@ -78,7 +78,7 @@ class AssessmentViewModel(
         viewModelScope.launch {
             keeping?.cancelAndJoin()
             val result = submit(s.name, s.values.mapValues { it.value.toDouble() })
-            drafts.current().signup?.prefs?.let { savePrefs(it) }
+            drafts.current().signup?.let { d -> d.prefs?.let { savePrefs(it, d.body) } }
             drafts.update { it.copy(signup = null) }
             _state.update { it.copy(result = result, submitting = false) }
         }

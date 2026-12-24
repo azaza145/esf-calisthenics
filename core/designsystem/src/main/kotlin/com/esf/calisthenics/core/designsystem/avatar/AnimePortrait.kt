@@ -72,7 +72,7 @@ fun DrawScope.drawPortrait(spec: AvatarSpec, look: AnimeLook, auraColor: Color?,
     val primary = Color(look.primary.toInt())
     val secondary = Color(look.secondary.toInt())
     val aura = auraColor ?: AvatarPalette.tierColor(spec.tier)
-    val hair = lerp(AvatarPalette.hairColor(spec.seed), primary, 0.45f).let { if (it.luminanceApprox() < 0.06f) it.lighten(0.12f) else it }
+    val hair = lerp(AvatarPalette.hairColor(spec), primary, 0.45f).let { if (it.luminanceApprox() < 0.06f) it.lighten(0.12f) else it }
     val fem = spec.prefs.presentation == Presentation.FEM
     val p = 1f / 1f // design units
 

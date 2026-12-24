@@ -92,7 +92,7 @@ internal fun StoryHomeContent(a: Athlete, g: GrowthState, today: Long, onQuest: 
                     color = if (q.cleared) EsfColors.Win else EsfColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
-            Text(QuestMove.entries.joinToString(" · ") { "${q.targets[it.name]}${if (it.unit == "s") " s" else ""} ${it.displayName.lowercase()}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+            Text(QuestMove.entries.joinToString(" · ") { "${q.targets[it.name]}${if (it.unit == "s") " s" else ""} ${DailyQuest.title(a, it).lowercase()}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
             ProgressBar(DailyQuest.fraction(q), Modifier.padding(top = 8.dp), height = 8.dp)
         }
         Spacer(Modifier.height(10.dp))
@@ -137,7 +137,7 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
             val done = q.done[m.name] ?: 0
             EsfCard(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(m.displayName, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(DailyQuest.title(a, m), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Text("$done / $target ${m.unit}", fontWeight = FontWeight.Bold, color = if (done >= target) EsfColors.Win else EsfColors.OnBackground)
                 }
                 ProgressBar(done.toFloat() / target, Modifier.padding(vertical = 8.dp), height = 8.dp)

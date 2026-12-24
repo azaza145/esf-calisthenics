@@ -563,7 +563,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
+fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -573,6 +573,9 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { m -> FilterChip(EsfThemeState.mode == m, { EsfThemeState.save(context, m) }, label = { Text(m.title) }) }
         }
+        SectionHeader("Your body")
+        Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }
         if (c.money.selling) SectionHeader("Purchases")
         if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
         if (c.money.selling) TextButton(onClick = {
@@ -582,7 +585,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
         Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
         SectionHeader("Privacy")
         Text(
-            "We have no servers: your profile, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos." +
+            "We have no servers: your profile, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos." +
                 (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
             color = EsfColors.TextMuted, fontSize = 13.sp,
         )

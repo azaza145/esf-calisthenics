@@ -104,7 +104,6 @@ fun HomeScreen(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
     ) {
-        if (showAthlete) item { WelcomeBack(a, spec, onTrain) }
         item {
             EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierBrush(a.tier)) {
                 if (showAthlete) AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
@@ -128,6 +127,21 @@ fun HomeScreen(
                     "${level.xpIntoLevel} / ${level.xpForNextLevel} XP to level ${level.level + 1}",
                     style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f),
                 )
+            }
+        }
+        item {
+            Spacer(Modifier.height(12.dp))
+            TodayCard(a, now() / 86_400_000L, onTrain)
+        }
+        if (a.body == null) item {
+            Spacer(Modifier.height(12.dp))
+            EsfCard(Modifier.fillMaxWidth().clickable(onClick = onEditAvatar)) {
+                Text("Make your athlete look like you", fontWeight = FontWeight.Bold)
+                Text(
+                    "Add your age, height and weight. Your 3D athlete takes your build and your workouts fit your body.",
+                    style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+                )
+                Text("Add them →", color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
             }
         }
         item {
@@ -291,38 +305,20 @@ fun HomeScreen(
     }
 }
 
-/** Shown once per app start for returning athletes: a quick hello and today's recommended session. */
-private object Greeting { var shown = false }
-
+/** The one thing most people open the app for, in reach without scrolling. */
 @Composable
-private fun WelcomeBack(a: Athlete, spec: com.esf.calisthenics.core.domain.avatar.AvatarSpec, onTrain: (CircuitMode) -> Unit) {
-    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit) {
     val mode = a.prefs?.goal?.mode ?: if (a.assessment?.recommendHybrid == true) CircuitMode.HYBRID else CircuitMode.STRENGTH
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (!Greeting.shown) {
-            Greeting.shown = true
-            visible = true
-            kotlinx.coroutines.delay(6000)
-            visible = false
-        }
-    }
-    androidx.compose.animation.AnimatedVisibility(
-        visible,
-        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(com.esf.calisthenics.core.designsystem.Motion.bouncy()),
-        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
-    ) {
-        EsfCard(Modifier.fillMaxWidth().padding(bottom = 12.dp).clickable { visible = false }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AvatarView(spec, size = 64.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-                    val hello = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
-                    Text("$hello, ${a.name}", fontWeight = FontWeight.Black)
-                    Text("Today: ${a.tier.displayName} ${mode.displayName}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-                }
-                Button(onClick = { onTrain(mode) }) { Text("Go") }
-            }
-        }
+    val done = a.lastWorkoutEpochDay == today
+    val hello = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+    EsfCard(Modifier.fillMaxWidth()) {
+        Text(if (done) "Today's training is done" else "$hello, ${a.name}", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (done) "Rest counts too. Come back tomorrow, or go again if you feel fresh." else "Recommended today: ${a.tier.displayName} ${mode.displayName}",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+        )
+        Spacer(Modifier.height(10.dp))
+        if (done) androidx.compose.material3.OutlinedButton(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth()) { Text("Train again") }
+        else Button(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Train today", fontWeight = FontWeight.Black) }
     }
 }

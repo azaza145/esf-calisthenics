@@ -97,6 +97,8 @@ data class Athlete(
     val customExercises: List<Exercise> = emptyList(),
     /** Circuits the athlete built and saved. */
     val savedCircuits: List<Circuit> = emptyList(),
+    /** Age, height and weight, when the athlete gave them. */
+    val body: BodyProfile? = null,
 ) {
     val underReview: Boolean get() = reviewFlags.isNotEmpty()
     val isAssessed: Boolean get() = assessment != null

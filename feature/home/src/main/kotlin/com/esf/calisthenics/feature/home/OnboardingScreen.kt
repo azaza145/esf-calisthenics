@@ -94,14 +94,15 @@ import com.esf.calisthenics.core.domain.avatar.AvatarPose
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.AvatarPrefs
+import com.esf.calisthenics.core.model.BodyProfile
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
 /** A believable mid-level body for previews before the athlete has any scores. */
-fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier: Tier = Tier.INTERMEDIATE): AvatarSpec =
-    AvatarEngine.forAthlete(Athlete("preview", "", prefs = prefs)).copy(
+fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier: Tier = Tier.INTERMEDIATE, body: BodyProfile? = null): AvatarSpec =
+    AvatarEngine.forAthlete(Athlete("preview", "", prefs = prefs, body = body)).copy(
         shoulders = 1.08f, vTaper = 0.55f, arms = 1.06f, legs = 1.05f, abs = 0.55f, lean = 0.3f,
         tier = tier, verified = true, pose = pose,
     )
@@ -146,7 +147,7 @@ private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?, like3D: Boolean = fa
  * First launch: the athlete's name first, then three cinematic steps, then the self-report test.
  * 0. Name: "What should we call you?" Nothing else can be reached until a name is entered.
  * 1. Hero: animated logo, the promise, the athlete cycling through the skills it can earn.
- * 2. Create: the athlete builds itself live as preferences are picked.
+ * 2. Create: age, height, weight and look, and the athlete changes live with every choice.
  * 3. Prove: how the app keeps it honest (self-report → live verification → world ladder).
  */
 @Composable
@@ -154,9 +155,10 @@ fun OnboardingScreen(
     /** What was entered before the app was closed. */
     initialName: String,
     initialPrefs: AvatarPrefs?,
+    initialBody: BodyProfile?,
     /** Called on every change, to keep it on the phone. */
-    onChange: suspend (AvatarPrefs, String) -> Unit,
-    onStart: (AvatarPrefs, String) -> Unit,
+    onChange: suspend (AvatarPrefs, String, BodyProfile?) -> Unit,
+    onStart: (AvatarPrefs, String, BodyProfile?) -> Unit,
 ) {
     val pager = rememberPagerState { 4 }
     val backScope = rememberCoroutineScope()
@@ -167,7 +169,8 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var prefs by remember { mutableStateOf(initialPrefs ?: AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
-    LaunchedEffect(name, prefs) { if (hasName) onChange(prefs, name) }
+    var body by remember { mutableStateOf(initialBody) }
+    LaunchedEffect(name, prefs, body) { if (hasName) { delay(150); onChange(prefs, name, body) } }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     // Only the first page has a text box: close the keyboard as soon as the athlete moves on.
@@ -197,7 +200,7 @@ fun OnboardingScreen(
                             if (hasName) scope.launch { pager.animateScrollToPage(1) }
                         })
                         1 -> HeroPage(prefs, name.trim())
-                        2 -> CreatePage(prefs) { prefs = it }
+                        2 -> CreatePage(prefs, { prefs = it }, body) { body = it }
                         else -> ProvePage(pager.currentPage == last)
                     }
                 }
@@ -215,7 +218,7 @@ fun OnboardingScreen(
                         Text(if (pager.currentPage == 1) "Create my athlete" else "Next", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Button(onClick = { onStart(prefs, name.trim()) }, enabled = hasName, modifier = Modifier.height(52.dp)) {
+                    Button(onClick = { onStart(prefs, name.trim(), body) }, enabled = hasName, modifier = Modifier.height(52.dp)) {
                         Text("Start my test", fontWeight = FontWeight.Black)
                     }
                 }
@@ -356,15 +359,13 @@ fun poseName(p: AvatarPose) = when (p) {
 }
 
 @Composable
-private fun CreatePage(prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Text("CREATE YOUR ATHLETE", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-        Text("It builds itself as you choose", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(8.dp))
-        AvatarEditor(previewSpec(prefs), prefs, onChange, preview = { spec ->
-            AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
-        })
-        Spacer(Modifier.height(16.dp))
+private fun CreatePage(prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit, body: BodyProfile?, onBody: (BodyProfile) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Text("Create your athlete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 8.dp).semantics { heading() })
+        AvatarEditor(
+            previewSpec(prefs), prefs, onChange, body ?: BodyProfile(), onBody,
+            shape = { previewSpec(prefs, body = it).shape }, modifier = Modifier.weight(1f),
+        ) { spec, stage -> AthleteStage(spec, stage) }
     }
 }
 

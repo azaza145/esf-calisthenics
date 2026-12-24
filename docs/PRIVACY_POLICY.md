@@ -1,6 +1,6 @@
 # ESF Calisthenics: Privacy Policy (draft)
 
-_Last updated: 23 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
+_Last updated: 24 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
 
 ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains what the app does with your information.
 
@@ -11,6 +11,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 
 ## What the app stores on your phone
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
+- Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
 - Proof clips and record-attempt evidence that you record.
 - Optional sensor logs (off by default): motion readings during sets. You turn them on or off on the "Verify your level" screen.
@@ -28,7 +29,7 @@ If backup is turned on in your phone's settings, Android saves a copy of your pr
 The app is intended for people aged 13 and over and is not directed at children.
 
 ## Health information
-The app records exercise performance. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
+The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
 When you share an athlete card, a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. What happens then is covered by that app's policy.

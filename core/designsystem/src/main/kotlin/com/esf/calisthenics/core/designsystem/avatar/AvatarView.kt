@@ -49,7 +49,10 @@ object AvatarPalette {
     val skins = listOf(Color(0xFFF6D3B3), Color(0xFFE0AC85), Color(0xFFC08155), Color(0xFF8D5524), Color(0xFF5A3825))
     val hairNames = listOf("Buzz", "Crew", "Long", "Bun", "Mohawk")
     private val hairColors = listOf(Color(0xFF1B1B1B), Color(0xFF4E342E), Color(0xFFB8860B), Color(0xFF8E3B2F), Color(0xFF2B2B2B))
-    fun hairColor(seed: Int) = hairColors[Math.floorMod(seed, hairColors.size)]
+    private fun hairColor(seed: Int) = hairColors[Math.floorMod(seed, hairColors.size)]
+
+    /** The athlete's own hair colour, greyer with age. */
+    fun hairColor(s: AvatarSpec): Color = lerp(hairColor(s.seed), Color(0xFFB9BCC2), s.shape.grey)
 
     fun skin(spec: AvatarSpec) = skins[spec.prefs.skin.coerceIn(0, 4)]
 
@@ -90,7 +93,7 @@ object AvatarPalette {
 fun Color.darken(f: Float) = Color(red * f, green * f, blue * f, alpha)
 fun Color.lighten(f: Float) = lerp(this, Color.White, f)
 
-/** Debug builds only: athletes as plain circles. CI's software GPU dies when a list draws one athlete per row. */
+/** Debug builds and emulators only: athletes as plain circles. CI's software GPU can die when a screen draws them. */
 object AvatarDrawing { @Volatile var plain = false }
 
 /**
@@ -150,7 +153,8 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     val (lo, hi) = AvatarRig.bounds(k)
     val w = hi.x - lo.x
     val h = hi.y - lo.y
-    val scale = (r * 1.45f) / maxOf(w, h * 1.0f)
+    // A taller athlete fills more of the circle.
+    val scale = (r * 1.45f) / maxOf(w, h * 1.0f) * s.shape.height.coerceIn(0.85f, 1.1f)
     val pr = Projector(scale, c.x, c.y + r * 0.02f, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2)
     fun p(v: V3) = pr.p(v)
 
@@ -206,7 +210,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     shadedEllipsoid(p(torso.chestCenter), torso.chestHalf.x * scale * breathe, torso.chestHalf.y * scale, spineAngle, chestCol, rim)
     // shorts / belt line over the pelvis
     shadedEllipsoid(p(k[Joint.PELVIS]), AvatarRig.hipHalf(s) * 1.25f * scale, 0.09f * scale, spineAngle, legs, rim)
-    if (top == null && s.abs >= 0.35f && AvatarRig.upright(s.pose)) drawAbs(p(torso.absCenter), torso.absHalf.x * scale, spineAngle, skin, s.abs)
+    if (top == null && s.visibleAbs >= 0.35f && AvatarRig.upright(s.pose)) drawAbs(p(torso.absCenter), torso.absHalf.x * scale, spineAngle, skin, s.visibleAbs)
     // details by style
     if (!like3D) when (s.prefs.style) {
         AvatarStyle.WARRIOR -> drawLine(accent, p(k[Joint.SH_L]), p(k[Joint.PELVIS].lerp(k[Joint.HIP_R], 0.8f)), 0.035f * scale, StrokeCap.Round)
@@ -227,7 +231,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     val hr = AvatarRig.HEAD_RADIUS * scale
     val inverted = k[Joint.HEAD].y < k[Joint.NECK].y
     shadedBall(head, hr, skin, rim)
-    hair(s.prefs.hair, head, hr, AvatarPalette.hairColor(s.seed), inverted)
+    hair(s.prefs.hair, head, hr, AvatarPalette.hairColor(s), inverted)
     val up = if (inverted) -1f else 1f
     if (!like3D && s.prefs.style == AvatarStyle.NINJA) {
         drawRect(Color(0xFF1C1C26), Offset(head.x - hr, head.y - hr * 0.45f * up - hr * 0.22f), Size(2 * hr, hr * 0.44f))

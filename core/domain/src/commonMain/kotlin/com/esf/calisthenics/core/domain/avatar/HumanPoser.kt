@@ -146,8 +146,14 @@ class HumanPoser(
          * Bone (thickness, length) scales for an athlete: push widens chest and collarbones, pull the back
          * (V-taper), arm and leg scores thicken the limbs, endurance leans everything out. [seed] adds a small
          * personal variation so no two athletes are identical.
+         *
+         * [morphed]: the realistic body gets its weight and age from morph targets. The anime body has none, so there
+         * the bones carry the build too.
          */
-        fun bodyScales(s: AvatarSpec): Map<String, Pair<Float, Float>> {
+        fun bodyScales(s: AvatarSpec, morphed: Boolean = false): Map<String, Pair<Float, Float>> {
+            val limb = if (morphed) 1f else s.shape.limb
+            val waist = if (morphed) 1f else s.shape.waist
+            val chest = if (morphed) 1f else 1f + (s.shape.waist - 1f) * 0.4f
             fun n(v: Float) = ((v - 0.8f) / 0.5f).coerceIn(0f, 1f)
             val lean = 1f - 0.07f * s.lean
             val v = 1f + ((s.seed.mod(7) - 3) * 0.008f)
@@ -155,18 +161,18 @@ class HumanPoser(
             return mapOf(
                 "clavicle_l" to (1f to (0.92f + 0.22f * sh) * v),
                 "clavicle_r" to (1f to (0.92f + 0.22f * sh) * v),
-                "spine_03" to ((0.94f + 0.12f * sh + 0.06f * s.vTaper) * v to 1f),
-                "spine_02" to ((0.96f + 0.06f * s.vTaper) to 1f),
-                "spine_01" to ((1.04f - 0.1f * s.vTaper - 0.05f * s.abs) * lean to 1f),
-                "upperarm_l" to ((0.88f + 0.3f * ar) * lean to 1f),
-                "upperarm_r" to ((0.88f + 0.3f * ar) * lean to 1f),
-                "lowerarm_l" to ((0.92f + 0.2f * ar) * lean to 1f),
-                "lowerarm_r" to ((0.92f + 0.2f * ar) * lean to 1f),
-                "thigh_l" to ((0.9f + 0.26f * lg) * lean to 1f),
-                "thigh_r" to ((0.9f + 0.26f * lg) * lean to 1f),
-                "calf_l" to ((0.92f + 0.2f * lg) * lean to 1f),
-                "calf_r" to ((0.92f + 0.2f * lg) * lean to 1f),
-                "neck_01" to ((0.95f + 0.1f * sh) to 1f),
+                "spine_03" to ((0.94f + 0.12f * sh + 0.06f * s.vTaper) * v * chest to 1f),
+                "spine_02" to ((0.96f + 0.06f * s.vTaper) * (chest + waist) / 2f to 1f),
+                "spine_01" to ((1.04f - 0.1f * s.vTaper - 0.05f * s.abs) * lean * waist to 1f),
+                "upperarm_l" to ((0.88f + 0.3f * ar) * lean * limb to 1f),
+                "upperarm_r" to ((0.88f + 0.3f * ar) * lean * limb to 1f),
+                "lowerarm_l" to ((0.92f + 0.2f * ar) * lean * limb to 1f),
+                "lowerarm_r" to ((0.92f + 0.2f * ar) * lean * limb to 1f),
+                "thigh_l" to ((0.9f + 0.26f * lg) * lean * limb to 1f),
+                "thigh_r" to ((0.9f + 0.26f * lg) * lean * limb to 1f),
+                "calf_l" to ((0.92f + 0.2f * lg) * lean * limb to 1f),
+                "calf_r" to ((0.92f + 0.2f * lg) * lean * limb to 1f),
+                "neck_01" to ((0.95f + 0.1f * sh) * chest to 1f),
             )
         }
     }

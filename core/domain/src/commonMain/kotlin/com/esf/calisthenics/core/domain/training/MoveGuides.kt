@@ -514,6 +514,28 @@ object MoveGuides {
             listOf("Start in a straight-arm plank.", "Drive one knee toward your chest.", "Switch legs quickly. Keep your hips low."),
             listOf(380, 380),
         ))
+        put("march_in_place", MoveGuide(
+            listOf(run(kneeUp, down, back, front), run(down, kneeUp, front, back)),
+            listOf("Stand tall, stomach tight.", "Lift one knee to hip height, with the opposite arm.", "Put the foot down quietly and change. One foot is always on the floor."),
+            listOf(550, 550),
+        ))
+        put("step_jack", MoveGuide(
+            listOf(
+                jack(listOf(e(41, 51, 1), e(59, 51, -1)), listOf(e(48, 90), e(52, 90, -1))),
+                jack(listOf(e(39, 6, 1), e(61, 6, -1)), listOf(e(48, 90), e(67, 86, -1))),
+                jack(listOf(e(41, 51, 1), e(59, 51, -1)), listOf(e(48, 90), e(52, 90, -1))),
+                jack(listOf(e(39, 6, 1), e(61, 6, -1)), listOf(e(33, 86), e(52, 90, -1))),
+            ),
+            listOf("Stand tall, arms by your sides.", "Step one foot out and swing your arms overhead.", "Step back in and change sides. No jump."),
+            listOf(500, 500, 500, 500), "Seen from the front",
+        ))
+        put("step_back_burpee", MoveGuide(
+            burpee(), listOf(
+                "Squat, hands on the floor, and step back to a plank, one foot at a time.",
+                "Take your chest to the floor, then push up.",
+                "Step your feet in and stand up tall, arms loose. No jump.",
+            ), listOf(500, 500, 500, 600, 500, 500),
+        ))
         put("burpee", MoveGuide(burpee() + jump(), listOf(*burpeeSteps, "Jump up tall, arms overhead. Land softly."), burpeeTimes + listOf(350, 450)))
         val bar = listOf(floor(), rod(53, 5))
         put("burpee_pullup", MoveGuide(

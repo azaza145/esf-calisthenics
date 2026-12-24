@@ -1,0 +1,16 @@
+<canvas id=c width=1200 height=700></canvas><script src=glm.js></script><script>Object.assign(window,glMatrix)</script><script src=filament.js></script><script>
+window.ready=new Promise(r=>Filament.init(['neutral_ibl.ktx'],r)).then(()=>{
+ const F=Filament,E=window.E=F.Engine.create(c),S=window.S=E.createScene();
+ const ibl=E.createIblFromKtx1('neutral_ibl.ktx'); ibl.setIntensity(window.IBL||30000); S.setIndirectLight(ibl);
+ S.setSkybox(F.Skybox.Builder().color([.016,.016,.03,1]).build(E));
+ const L=(t,col,i,d,sh)=>{const e=F.EntityManager.get().create();let b=F.LightManager.Builder(t).color(col).intensity(i).direction(d).castShadows(sh);if(sh)b.sunAngularRadius(1.8);b.build(E,e);S.addEntity(e)};
+ L(F.LightManager$Type.SUN,[1,.96,.9],95000,[.55,-1,-.7],true);L(F.LightManager$Type.DIRECTIONAL,[.6,.65,.85],70000,[-.35,-.25,1],false);L(F.LightManager$Type.DIRECTIONAL,[.75,.82,1],18000,[-.8,-.2,-.4],false);
+ window.sw=E.createSwapChain();window.R=E.createRenderer();const V=window.V=E.createView();window.cam=E.createCamera(F.EntityManager.get().create());V.setScene(S);V.setCamera(cam);V.setViewport([0,0,c.width,c.height]);
+ V.setAmbientOcclusionOptions({enabled:true,radius:.25,intensity:1.1});V.setMultiSampleAntiAliasingOptions({enabled:true,sampleCount:4});
+ window.loader=E.createAssetLoader();
+});
+window.shot=async(url,eye,at,fov,grade)=>{const F=Filament;await new Promise(r=>F.fetch([url],r));const a=loader.createAsset(url);await new Promise(r=>a.loadResources(r,null,null,1));a.getInstance().getAnimator().updateBoneMatrices();
+ const rm=E.getRenderableManager();for(const n of ['MI_Brows','MI_Lashes'])for(const e of a.getEntitiesByName(n)){const i=rm.getInstance(e);rm.setCastShadows(i,false)} S.addEntities(a.getEntities());cam.setProjectionFov(fov,c.width/c.height,.05,50,F.Camera$Fov.VERTICAL);cam.lookAt(eye,at,[0,1,0]);cam.setExposure(16,1/125,100);
+ for(let i=0;i<3;i++){if(R.beginFrame(sw)){R.renderView(V);R.endFrame()}E.execute();await new Promise(requestAnimationFrame)}
+ if(R.beginFrame(sw)){R.renderView(V);R.endFrame()}E.execute();const u=c.toDataURL('image/png');S.removeEntities(a.getEntities());loader.destroyAsset(a);return u}
+</script>

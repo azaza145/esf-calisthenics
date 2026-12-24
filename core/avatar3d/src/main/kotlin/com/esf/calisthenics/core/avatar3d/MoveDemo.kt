@@ -42,7 +42,7 @@ fun MoveDemo(athlete: AvatarSpec?, exercise: Exercise, modifier: Modifier = Modi
     var prepared by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
     if (in3D) LaunchedEffect(Unit) {
-        Avatar3D.prepare(context, listOf(athlete!!))
+        Avatar3D.prepare(context, listOf(Avatar3D.training(athlete!!)))
         prepared = true
     }
     Box(

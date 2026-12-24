@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- **129 more moves** (289 in the library): parallel bars, parallettes, rings, pole, rope, wall bars, bands, belt or vest, barbell. Statics, dynamics and weighted lifts, each with a drawing, three steps and the key point. The 3D athlete performs 227 of the 285 drawn moves; moves whose equipment travels with the body stay drawn. Sources: `docs/MOVES_RESEARCH.md`.
+- **What do you train with?** On the Train plan: pick your equipment, bodyweight or added weight. Circuits and Gates only use what you have (`GearFit`). Added weight starts after 10 pull-ups or 12 dips, from 18, and climbs by 2.5 kg once all sets are done. The weight used is saved with each set. A circuit without a bar is rated 50 Elo lower; added weight does not change Elo.
+- **48 skills instead of 13**, with Static, Dynamic and Weighted filters, a training path for each and a new rarity, Elite. The 13 earlier ones are unchanged.
+- Your own circuits: added weight per exercise.
+- **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 11 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
+  - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.
+  - New athletes start realistic, with a face of their own. Rivals all look different, also in the 2D lists. Saved athletes keep their drawing style, skin tone and colour.
+  - Long hair is tied up in a bun for exercises and for poses such as the handstand, so it never points at the sky. The bun can also be chosen.
+  - Clothes stay visible in a handstand or lever: the engine now knows where they are when the body is not standing.
+  - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
+- Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.
   - `MoveMotion` (`core/domain`) turns the drawn guides into motion for the real skeleton: hands and feet that carry weight stay in place, palms lie flat or close around the bar, knees fold their own way, the trunk follows what holds it up. 81 exercises. `swing_90` and `swing_270` stay drawn, because their turn can't be shown truthfully yet.
   - Feet and hands no longer slide over the floor: they step, hop or stay. Turning jumps turn in the air, the toes stay put when a heel rises, and the cartwheel travels along a marked line, then back to the other side.

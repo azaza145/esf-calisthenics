@@ -55,7 +55,8 @@ data class BodyShape(
             if (body == null || !body.known || !body.onAthlete) return NEUTRAL
             val age = body.age(year)
             val growing = age != null && age < 18
-            val bmi = body.bmi
+            // Without a height the drawing assumes the reference one, so that the weight always shows.
+            val bmi = body.bmi ?: body.copy(heightCm = body.heightCm ?: BASE_CM.toInt()).bmi
             val strength = if (growing) 0.5f else 1f
             val heavy = if (bmi == null) 0f else ramp(bmi, 23.5, 37.0) * (1f - 0.55f * muscle) * strength
             val light = if (bmi == null) 0f else ramp(-bmi, -21.0, -16.0) * strength

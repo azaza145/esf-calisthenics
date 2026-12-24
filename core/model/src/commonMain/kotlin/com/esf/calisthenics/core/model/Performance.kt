@@ -69,6 +69,8 @@ data class AvatarPrefs(
     val archetype: Archetype? = null,
     /** Anime cel-shaded look (default) or the realistic 3D body. */
     val anime: Boolean = true,
+    /** Face, hair and clothes of the realistic athlete; null = worked out from the athlete's id. */
+    val look: AthleteLook? = null,
 )
 
 /** Original anime archetypes (our own characters, not based on any existing series). */

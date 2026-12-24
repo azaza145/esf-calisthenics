@@ -72,6 +72,8 @@ class MoveMotion private constructor(
         val rolls: Boolean = false,
         /** How much farther the bench stands than drawn, for real arms. */
         val bench: Float = 0f,
+        /** How far the weight stays under or over the hands that carry it. 0: the body swings. */
+        val balance: Float = 1f,
     )
 
     private class Limb(val mid: PictoPoint, val end: PictoPoint)
@@ -239,12 +241,18 @@ class MoveMotion private constructor(
         val (i, s) = positionAt(m)
         val t = s * s * (3 - 2 * s)
         var turned = 0f
+        var flying: Float? = null
         if (how.turn != 0) {
             val p = ((i + s - how.turnFrom) / (how.turnTo - how.turnFrom)).coerceIn(0f, 1f)
             val e = p * p * (3 - 2 * p)
             turned = how.turn * (if (round == 1) 1 - e else e)
+            if (p > 0f && p < 1f && holds.flatten().any { it == Hold.BAR }) {
+                fun side(degrees: Int, frame: Float) = x(barX()) + (bodyAt(frame.toInt()) - x(barX())) * cos(degrees * PI.toFloat() / 180f)
+                val from = side(if (round == 1) how.turn else 0, how.turnFrom); val to = side(if (round == 1) 0 else how.turn, how.turnTo)
+                flying = from + (to - from) * p
+            }
         }
-        return solve(i, (i + 1) % guide.frames.size, t, turned)
+        return solve(i, (i + 1) % guide.frames.size, t, turned, flying)
     }
 
     // --- reading the drawing ---
@@ -331,12 +339,18 @@ class MoveMotion private constructor(
 
     // --- solving one moment ---
 
+    private val bodyPlaces = arrayOfNulls<Float>(guide.frames.size)
+    /** How far along x the middle of the trunk is in drawn position [i]. */
+    private fun bodyAt(i: Int): Float = bodyPlaces[i] ?: solve(i, i, 0f, 0f).let { f ->
+        listOf("upperarm_l", "upperarm_r", "thigh_l", "thigh_r").map { at(f.world, it).x }.average().toFloat() + f.offset.x
+    }.also { bodyPlaces[i] = it }
+
     private var solvedHips = V3(0f, 0f)
     private val hipPlaces = arrayOfNulls<V3>(guide.frames.size)
     /** Where the hips are in drawn position [i], once its hands and feet are in place. */
     private fun hipsAt(i: Int): V3 = hipPlaces[i] ?: run { solve(i, i, 0f, 0f); solvedHips }.also { hipPlaces[i] = it }
 
-    private fun solve(i: Int, j: Int, t: Float, turned: Float): Frame {
+    private fun solve(i: Int, j: Int, t: Float, turned: Float, flying: Float? = null): Frame {
         val f = mix(figures[i], figures[j], t)
         val picA = guide.frames[i]; val picB = guide.frames[j]
         val dot = AvatarRig::dot; val cross = AvatarRig::cross; val norm = AvatarRig::norm
@@ -347,7 +361,15 @@ class MoveMotion private constructor(
         var sideShift = 0f
         when (view) {
             View.SIDE -> left = V3(0f, 0f, if (how.flip) 1f else -1f)
-            View.FRONT -> left = cross(up, V3(0f, 0f, 1f))
+            View.FRONT -> {
+                // Close to the bar the body leans back, so that the head passes behind it.
+                if (!how.pole && holds[i].all { it == Hold.BAR } && holds[j].all { it == Hold.BAR }) {
+                    val below = (f.neck.y - (f.arms[0].end.y + f.arms[1].end.y) / 2) * unit
+                    val near = ((0.5f - below) / 0.3f).coerceIn(0f, 1f)
+                    up = norm(up - V3(0f, 0f, 0.35f * near))
+                }
+                left = norm(cross(up, V3(0f, 0f, 1f)))
+            }
             View.ARCHER_PUSHUP -> {
                 sideShift = (f.neck.x - 50f) / 6f
                 val drop = abs(sideShift)
@@ -475,6 +497,27 @@ class MoveMotion private constructor(
         }
         fun hold(sd: Side) = if (sd.holdA == Hold.NONE || (t >= 0.5f && sd.holdB != Hold.NONE)) sd.holdB else sd.holdA
 
+        /**
+         * A hand closed around a bar can only roll around it. Hanging, the fingers point up over the bar; as the elbow
+         * comes up, the hand follows about two thirds of the way and the wrist bends for the rest, until the palm lies on
+         * top. [away]: level, square to the bar, where a palm faces when hanging. [side] −1: palms toward the face.
+         */
+        fun grip(arm: V3, away: V3, side: Float): Pair<V3, V3> {
+            var over = atan2(dot(arm, away), arm.y)
+            if (over < -PI.toFloat() / 2) over += TURN
+            val a = over * ROLL
+            val along = cross(away, V3(0f, 1f))
+            // Wide or narrow hands lie a little askew on the bar.
+            val d = norm(away * sin(a) + V3(0f, cos(a)) + along * (dot(arm, along) * 0.25f))
+            val pn = (away * cos(a) - V3(0f, sin(a))) * side
+            return d to norm(pn - d * dot(pn, d))
+        }
+        /** From the wrist to the middle of what the hand holds: in the finger crease when hanging, under the heel of the hand when leaning on it. */
+        fun toBar(d: V3, pn: V3): V3 {
+            val on = ((0.2f - d.y) / 0.6f).coerceIn(0f, 1f)
+            return d * (palm * (0.92f - 0.14f * on)) + pn * (0.032f + 0.006f * on)
+        }
+
         /** Fingers' direction and the way the palm faces for a hand that carries weight. */
         fun handFrame(r: Reach, h: Hold): Pair<V3, V3> {
             val arm = norm(r.end - r.mid)
@@ -487,13 +530,9 @@ class MoveMotion private constructor(
                 }
                 Hold.BAR -> {
                     val away = if (view == View.FRONT) V3(0f, 0f, 1f) else V3(if (how.flip && !how.barAcross) -1f else 1f, 0f)
-                    // From hanging under the bar to leaning on it, the hand rolls over the bar.
-                    val on = ((0.35f - arm.y) / 0.7f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-                    val hang = norm(arm.copy(y = maxOf(arm.y, 0.3f)) + V3(0f, 0.4f) + away * 0.12f)
-                    val palm = if (how.palmsToFace) away * -1f else away
-                    norm(hang * (1 - on) + norm(away + V3(0f, -0.55f)) * on) to norm(palm * (1 - on) + V3(-0.45f * away.x, -1f, -0.45f * away.z) * on)
+                    grip(arm, away, if (how.palmsToFace) -1f else 1f)
                 }
-                Hold.RAIL -> norm(V3(0.12f, -1f) + outward * 0.35f) to outward * -1f
+                Hold.RAIL -> grip(arm, V3(0f, 0f, outward.z), 1f)
                 Hold.POLE -> norm(V3(-1f, 0f, 0.35f)) to norm(V3(-0.35f, 0f, -1f))
                 Hold.NONE -> arm to forward
             }
@@ -510,11 +549,11 @@ class MoveMotion private constructor(
                 Hold.BAR -> {
                     val rod = pic.props.firstOrNull { isRod(it) && hypot(it.a.x - p.x, it.a.y - p.y) < 4.5f }?.a
                         ?: pic.props.first { isLevel(it) && !isFloor(it) }.let { PictoPoint(p.x, it.a.y) }
-                    V3(x(rod.x), y(rod.y) + lift) + spread(r.sd, half) - d * (palm * 0.92f) - norm(pn) * 0.032f
+                    V3(x(rod.x), y(rod.y) + lift) + spread(r.sd, half) - toBar(d, pn)
                 }
                 Hold.RAIL -> {
                     val rail = pic.props.first { isLevel(it) && !isFloor(it) }.a.y
-                    V3(x(p.x), y(rail) + lift) + spread(r.sd, half) - d * (palm * 0.75f) - norm(pn) * 0.03f
+                    V3(x(p.x), y(rail) + lift) + spread(r.sd, half) - toBar(d, pn)
                 }
                 Hold.POLE -> V3(x(pic.props[0].a.x), y(fig.neck.y) + (fig.neck.y - p.y) * unit * 1.7f + lift) - d * (palm * 0.9f) - norm(pn) * 0.045f
                 Hold.NONE -> r.end
@@ -531,7 +570,7 @@ class MoveMotion private constructor(
             else weight(it.sd.holdA != Hold.NONE, it.sd.holdB != Hold.NONE)
         }
         /** A hand or foot that goes from one place on the floor to another is lifted on the way: it steps, it doesn't slide. */
-        fun step(a: V3, b: V3) = if (how.rolls) 0f else (0.35f * hypot(a.x - b.x, a.z - b.z)).coerceAtMost(0.14f) * sin(PI.toFloat() * t)
+        fun step(a: V3, b: V3) = if (how.rolls) 0f else (0.35f * hypot(a.x - b.x, a.z - b.z)).coerceAtMost(0.2f) * sin(PI.toFloat() * t)
         fun footAim(r: Reach): V3 {
             val a = if (r.sd.standA) footTarget(r, picA, i) else null
             val b = if (r.sd.standB) footTarget(r, picB, j) else null
@@ -596,6 +635,35 @@ class MoveMotion private constructor(
             move += fix * (0.9f / maxOf(c, 1f))
         }
 
+        // A body carried by its hands alone, without a swing, hangs with its weight right below them or balances right above.
+        if (view != View.ARCHER_PUSHUP && !how.pole && how.balance > 0f && !onBack) {
+            val alone = holding.min() * (1 - standing.max()) * how.balance
+            if (alone > 0.01f && legs.all { surface(it.sd.leg.end, picA) == 0f }) {
+                val grips = arms.map { r -> handFrame(r, hold(r.sd)).let { (d, pn) -> handAim(r) + if (hold(r.sd) == Hold.FLOOR) d * (palm * 0.6f) else toBar(d, pn) } }
+                val held = (grips[0] + grips[1]) * 0.5f
+                val shoulder = shoulders + move
+                val far = hypot(held.x - shoulder.x, held.y - shoulder.y)
+                val off = held - move - balance(::pos, arms.map { Triple(pos(it.start), it.mid, it.end) }, legs.map { Triple(pos(it.start), it.mid, it.end) })
+                if (view == View.FRONT) { if (hold(arms[0].sd) == Hold.BAR) move += V3(0f, 0f, off.z * alone) } else {
+                    val dx = off.x * alone
+                    val across = held.x - shoulder.x - dx
+                    // Straight arms keep their length: the body goes around the bar, not along a level line.
+                    val straight = ((far / (upperArm + foreArm) - 0.8f) / 0.12f).coerceIn(0f, 1f)
+                    val rise = if (far > abs(across)) sqrt(far * far - across * across) else 0f
+                    move += V3(dx, (if (held.y > shoulder.y) held.y - rise - shoulder.y else held.y + rise - shoulder.y) * straight)
+                }
+            }
+        }
+
+        // On a pole both arms are straight: the lower one pushes, the upper one pulls.
+        if (how.pole) {
+            val reach = (upperArm + foreArm) * 0.995f
+            move += V3(arms.map { r ->
+                val d = handAim(r) - (pos(r.start) + move)
+                d.x + sqrt((reach * reach - d.y * d.y - d.z * d.z).coerceAtLeast(0f))
+            }.average().toFloat(), 0f)
+        }
+
         // Nothing swings through the floor.
         if (hasFloor(picA)) {
             val under = legs.mapIndexed { k, r -> (ankleHeight * 0.9f - (r.end.y + move.y)) * (1 - standing[k]) } +
@@ -650,7 +718,19 @@ class MoveMotion private constructor(
             val back = dot(drawn, front)
             val pole = (if (view == View.SIDE && back < 0f) drawn - front * (2 * back) else drawn) +
                 norm(front + left * (r.sd.sign * 0.2f)) * (0.1f * (1 - sure(drawn)) + 0.01f)
-            val (knee, foot) = bend(start, end, thigh, shin, pole)
+            var (knee, foot) = bend(start, end, thigh, shin, pole)
+            fun ballOf(knee: V3, foot: V3): Pair<V3, V3> {
+                val now = norm(pos(ix("ball_$s")) - pos(ix("foot_$s")))
+                val point = if (hasFloor(picA)) 0.55f else 0.7f
+                val free = norm(now * (1 - point) + norm(foot - knee) * point)
+                val stand = standingFoot(Reach(r.sd, r.start, knee, foot))
+                return stand to norm(free * (1 - standing[k]) + stand * standing[k])
+            }
+            // The real shin leans a little differently from the drawn one: the ankle rises until the ball of the foot is on the floor, not in it.
+            if (hasFloor(picA)) repeat(3) {
+                val sunk = 0.02f - (foot.y + ballOf(knee, foot).second.y * footLength)
+                if (sunk > 0f) bend(start, foot + V3(0f, sunk), thigh, shin, pole).let { knee = it.first; foot = it.second }
+            }
             // The thigh keeps its knee's axis across the body. In a deep crouch it folds right up against the trunk,
             // where the shortest turn could go around either way.
             val hip = ix("thigh_$s")
@@ -658,11 +738,8 @@ class MoveMotion private constructor(
             fun square(d: V3) = norm(left - d * dot(left, d))
             turn(hip, Mat4.basisAlign(was, square(was), will, square(will)))
             fold("calf_$s", "foot_$s", knee - start, foot - knee)
-            val shinD = norm(foot - knee)
-            val now = norm(pos(ix("ball_$s")) - pos(ix("foot_$s")))
-            val free = norm(now * 0.45f + shinD * 0.55f)
-            val stand = standingFoot(Reach(r.sd, r.start, knee, foot))
-            aim("foot_$s", "ball_$s", norm(free * (1 - standing[k]) + stand * standing[k]))
+            val (stand, way) = ballOf(knee, foot)
+            aim("foot_$s", "ball_$s", way)
             // On the ball of the foot, the toes stay flat on the floor.
             if (standing[k] > 0.5f && stand.y < -0.6f) {
                 val toe = ix("ball_$s")
@@ -687,7 +764,17 @@ class MoveMotion private constructor(
             // A nearly straight drawn arm says little about the elbow: it then points back, away from the chest.
             val sure = sure(drawn)
             val base = norm(drawn * (sure / maxOf(bent, 1e-3f)) + norm(forward * -1f + up * -0.3f) * (1 - sure))
-            val (elbow, hand) = bend(start, end, upperArm, foreArm, if (view == View.FRONT) norm(drawn + forward * -0.03f + left * (r.sd.sign * 0.02f)) else base + open)
+            val pole = if (view == View.FRONT) norm(drawn + forward * -0.03f + left * (r.sd.sign * 0.02f)) else base + open
+            var (elbow, hand) = bend(start, end, upperArm, foreArm, pole)
+            // The wrist depends on how the forearm comes to the bar, and the forearm on where the wrist is.
+            if ((h == Hold.BAR || h == Hold.RAIL) && holding[k] > 0.01f) {
+                val drawnGrip = handFrame(r, h).let { (d, pn) -> toBar(d, pn) }
+                repeat(6) {
+                    val real = handFrame(Reach(r.sd, r.start, elbow, hand), h).let { (d, pn) -> toBar(d, pn) }
+                    val next = bend(start, end + (drawnGrip - real) * holding[k], upperArm, foreArm, pole)
+                    elbow = next.first; hand = next.second
+                }
+            }
             aim("upperarm_$s", "lowerarm_$s", elbow - start)
             fold("lowerarm_$s", "hand_$s", elbow - start, hand - elbow)
             if (holding[k] > 0.01f) {
@@ -716,16 +803,33 @@ class MoveMotion private constructor(
         }
 
         // Turning in the air happens around the vertical through the bar, or through the feet that took off.
-        if (turned != 0f) {
+        if (turned != 0f || flying != null) {
             val q = Mat4.axisAngle(V3(0f, 1f), turned * PI.toFloat() / 180f)
-            val pivot = if (holds.flatten().any { it == Hold.BAR }) V3(x(barX()), 0f) else V3(x(feetAt[0].average().toFloat()) + footLength * 0.5f, 0f)
+            val onBar = holds.flatten().any { it == Hold.BAR }
+            val pivot = if (onBar) V3(x(barX()), 0f) else V3(x(feetAt[0].average().toFloat()) + footLength * 0.5f, 0f)
             val root = poser.parents.indexOfFirst { it < 0 }
             val o = pos(root) + move
             val was = currentTurn(delta[root], root, world)
             turn(root, Mat4.mul(q, was))
             move = Mat4.transformPoint(q, o - pivot) + pivot - pos(root)
+            if (onBar && flying != null) {
+                // Without the bar the body turns about itself, on its way from where it let go to where it catches.
+                val body = ((pos(ix("upperarm_l")) + pos(ix("upperarm_r")) + pos(ix("thigh_l")) + pos(ix("thigh_r"))) * 0.25f).x + move.x
+                val z = ((pos(ix("upperarm_l")) + pos(ix("upperarm_r")) + pos(ix("thigh_l")) + pos(ix("thigh_r"))) * 0.25f).z + move.z
+                move += V3(flying - body, 0f, -z)
+            }
         }
         return Frame(poser.locals(delta, scales), move, world)
+    }
+
+    /** The body's centre of mass, from the usual share of each part (Winter, Biomechanics of Human Movement). */
+    private fun balance(pos: (Int) -> V3, arms: List<Triple<V3, V3, V3>>, legs: List<Triple<V3, V3, V3>>): V3 {
+        val shoulders = (arms[0].first + arms[1].first) * 0.5f
+        val hips = (legs[0].first + legs[1].first) * 0.5f
+        var sum = pos(ix("Head")) * 0.081f + (shoulders + hips) * (0.5f * 0.497f)
+        arms.forEach { (a, b, c) -> sum += (a + b) * (0.5f * 0.028f) + (b + c) * (0.5f * 0.016f) + c * 0.006f }
+        legs.forEach { (a, b, c) -> sum += (a + b) * (0.5f * 0.1f) + (b + c) * (0.5f * 0.0465f) + c * 0.0145f }
+        return sum
     }
 
     private fun barX() = guide.frames[0].props.first(::isRod).a.x
@@ -812,9 +916,9 @@ class MoveMotion private constructor(
             when {
                 isFloor(p) -> Unit
                 how.pole -> out += MoveProp.Tube(V3(x(p.a.x), 0f), V3(x(p.a.x), 2.6f), 0.03f)
-                isRod(p) && how.rings -> for (side in listOf(-1f, 1f)) ring(V3(x(p.a.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out)
+                isRod(p) && how.rings -> for (side in listOf(-1f, 1f)) ring(V3(x(p.a.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out, facing = true)
                 isRod(p) -> if (p.width > 8f * 0.5f) bar(V3(x(p.a.x), y(p.a.y) + lift), alongX = false)
-                straps.isNotEmpty() && isLevel(p) -> for (side in listOf(-1f, 1f)) ring(V3(x(hand.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out)
+                straps.isNotEmpty() && isLevel(p) -> for (side in listOf(-1f, 1f)) ring(V3(x(hand.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out, facing = false)
                 p in straps -> Unit
                 isSeat(p, pic) -> {
                     val top = y(p.a.y) + 0.03f
@@ -847,10 +951,11 @@ class MoveMotion private constructor(
         listOf("index_03_l", "index_03_r", "foot_l", "foot_r", "ball_l", "ball_r").maxOf { at(f.world, it).x + f.offset.x }
     }
 
-    private fun ring(grip: V3, out: MutableList<MoveProp>) {
+    /** [facing]: the ring hangs square to the way the athlete looks, as in a pull-up; otherwise along it, as in a dip. */
+    private fun ring(grip: V3, out: MutableList<MoveProp>, facing: Boolean) {
         val r = 0.11f
         val c = grip + V3(0f, r)
-        fun on(k: Int) = (k * PI.toFloat() / 6).let { c + V3(r * sin(it), -r * cos(it)) }
+        fun on(k: Int) = (k * PI.toFloat() / 6).let { c + (if (facing) V3(0f, -r * cos(it), r * sin(it)) else V3(r * sin(it), -r * cos(it))) }
         for (k in 0 until 12) out += MoveProp.Tube(on(k), on(k + 1), 0.014f)
         out += MoveProp.Tube(c + V3(0f, r), V3(c.x, maxOf(c.y + 1.1f, 2.6f), c.z), 0.008f)
     }
@@ -891,6 +996,8 @@ class MoveMotion private constructor(
         /** From the hands to the toes of a push-up, in metres. */
         private const val ARCHER_LENGTH = 1.22f
         private const val RELAXED = 0.3f
+        /** How much of the forearm's way around the bar the hand follows. */
+        private const val ROLL = 0.64f
         /** A hand or foot that moves less than this from one drawing to the next has not moved, in metres. */
         private const val STEP = 0.2f
         private val SOFTEN = listOf(-50, -25, 0, 25, 50)
@@ -922,7 +1029,7 @@ class MoveMotion private constructor(
             put("australian_row", How(flip = true, hands = 1.2f))
             put("back_lever", How(flip = true, barAcross = true, hands = 1.1f))
             put("front_lever", How(barAcross = true, hands = 1.1f))
-            put("wall_handstand", How(flip = true, hands = 1.15f))
+            put("wall_handstand", How(flip = true, hands = 1.15f, balance = 0f))
             put("straddle_planche", How(flip = true, out = 45f, straddle = true))
             put("full_planche", How(flip = true, out = 45f))
             put("maltese", How(flip = true, hands = 2.6f, out = 70f))
@@ -938,9 +1045,10 @@ class MoveMotion private constructor(
             put("bench_dip", How(hands = 1.2f, flare = 0.1f))
             put("jump_180", How(turn = 180, turnFrom = 0.45f, turnTo = 1.55f))
             put("jump_360", How(turn = 360, turnFrom = 0.45f, turnTo = 1.55f))
-            put("pullup_360", How(turn = 360, turnFrom = 1f, turnTo = 3f))
-            put("swing_180", How(turn = 180, turnFrom = 3f, turnTo = 5f))
-            put("swing_360", How(turn = 360, turnFrom = 3f, turnTo = 5f))
+            put("pullup_360", How(turn = 360, turnFrom = 1f, turnTo = 3f, balance = 0f))
+            listOf("bar_swing", "swing_lift", "explosive_pullup", "bar_muscle_up", "muscle_up_burpee", "wall_hspu").forEach { put(it, How(balance = 0f)) }
+            put("swing_180", How(turn = 180, turnFrom = 3f, turnTo = 5f, balance = 0f))
+            put("swing_360", How(turn = 360, turnFrom = 3f, turnTo = 5f, balance = 0f))
             listOf("high_knees", "march_in_place").forEach { put(it, How(fists = true)) }
             listOf("air_squat", "squat_jump").forEach { put(it, How(feet = 1.7f)) }
         }

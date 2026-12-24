@@ -22,6 +22,8 @@ data class SessionRun(
     /** The exercise of the round the athlete is at: they are shown one at a time. */
     val item: Int = 0,
     val restUntil: Long? = null,
+    /** How the athlete chose to have the whole workout counted (a CountBy name). */
+    val countBy: String? = null,
     /** Set when the session moves to review: the total stopwatch stops here. */
     val endedAt: Long? = null,
 ) {

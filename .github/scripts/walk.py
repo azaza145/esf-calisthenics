@@ -272,6 +272,12 @@ def features():
         tap("Save & start", tries=20)
         expect("Morning")
         shot("walk_own_circuit")
+        # One choice for the whole workout, made before it starts.
+        tap("Pocket", tries=20)
+        shot("walk_count_choice")
+        expect("How to count this workout", "The others: touch-to-score.")
+        tap("Best for each", tries=20)
+        expect("Used for every exercise")
         tap("Start session", tries=20)
         shot("walk_own_session")
         expect("SESSION IN PROGRESS")

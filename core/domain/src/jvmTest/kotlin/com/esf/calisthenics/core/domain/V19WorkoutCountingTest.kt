@@ -1,5 +1,7 @@
 package com.esf.calisthenics.core.domain
 
+import com.esf.calisthenics.core.domain.challenge.CountBy
+import com.esf.calisthenics.core.domain.challenge.CountOutlook
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
@@ -53,5 +55,23 @@ class V19WorkoutCountingTest {
         assertEquals(SensorMode.POCKET, WorkoutCounting.startMode(plan("pullup"), SensorMode.CAMERA, cameraReady = false))
         assertEquals(SensorMode.TAP, WorkoutCounting.startMode(plan("burpee"), SensorMode.CAMERA, cameraReady = true))
         assertEquals(SensorMode.TOUCH_TO_SCORE, WorkoutCounting.startMode(plan("pushup"), null, cameraReady = true))
+    }
+
+    @Test fun `one choice counts the whole workout`() {
+        val all = listOf("pullup", "pushup", "burpee", "plank").map { ExerciseCatalog.find(it)!! }
+        fun modes(by: CountBy, camera: Boolean = true) = all.map { WorkoutCounting.modeFor(it, by, camera) }
+        assertEquals(listOf(SensorMode.CAMERA, SensorMode.CAMERA, SensorMode.TAP, SensorMode.CAMERA), modes(CountBy.CAMERA))
+        assertEquals("no camera on this phone", modes(CountBy.AUTO), modes(CountBy.CAMERA, camera = false))
+        assertEquals(listOf(SensorMode.POCKET, SensorMode.TOUCH_TO_SCORE, SensorMode.TAP, SensorMode.HOLD_TILT), modes(CountBy.POCKET))
+        assertEquals(List(4) { SensorMode.TAP }, modes(CountBy.TAP))
+        assertEquals(List(4) { null }, modes(CountBy.HAND))
+        assertEquals(CountOutlook(3, 4, listOf(SensorMode.TAP)), WorkoutCounting.outlook(all + all, CountBy.CAMERA, true))
+        assertEquals(CountOutlook(4, 4, emptyList()), WorkoutCounting.outlook(all, CountBy.AUTO, true))
+    }
+
+    @Test fun `a saved choice is read back, an old workout stays counted by hand`() {
+        CountBy.entries.forEach { assertEquals(it, CountBy.of(it.name)) }
+        assertEquals(CountBy.HAND, CountBy.of(null as String?))
+        assertEquals(CountBy.CAMERA, CountBy.of(SensorMode.CAMERA))
     }
 }

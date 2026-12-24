@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.domain.training.SessionScoring
@@ -110,7 +112,7 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel)
+                PlanContent(state, circuit, viewModel, camera.ready)
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
@@ -133,7 +135,7 @@ fun TrainingScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel) {
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, cameraReady: Boolean) {
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(12.dp))
@@ -174,6 +176,8 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         )
     }
     CircuitSummary(circuit)
+    Spacer(Modifier.height(12.dp))
+    CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
     Spacer(Modifier.height(12.dp))
     Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
@@ -255,7 +259,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     val block = c.blocks[run.block]
     val live = state.live
     val liveItem = live?.let { block.items.getOrNull(it.item) }
-    if (live != null && liveItem != null) return LiveSetContent(liveItem, live, run.roundsLogged(run.block) + 1, camera, vm)
+    if (live != null && liveItem != null) return LiveSetContent(liveItem, live, state.countBy, run.roundsLogged(run.block) + 1, camera, vm)
     val t = rememberTicker(vm::now)
     val estimated = SessionScoring.estimatedSeconds(c)
     val athlete = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
@@ -286,10 +290,6 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         EsfCard(Modifier.fillMaxWidth()) {
             Text(block.format.displayName, fontWeight = FontWeight.Bold)
             Text(blockRule(block), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
-            Text(
-                "The phone can count each exercise for you: camera, motion, face touch or taps. Start, then press Count live.",
-                style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent, modifier = Modifier.padding(top = 6.dp),
-            )
             Spacer(Modifier.height(12.dp))
             Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text(
@@ -302,6 +302,8 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 )
             }
         }
+        Spacer(Modifier.height(12.dp))
+        CountCard(state.countBy, moves, camera.ready, vm::countBy)
         Spacer(Modifier.height(12.dp))
         MovesPreview("GET READY", moves, athlete)
         SessionFooter(vm)
@@ -360,6 +362,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     val at = run.item.coerceIn(0, block.items.lastIndex)
     val item = block.items[at]
     val following = block.items.getOrNull(at + 1)
+    val counted = WorkoutCounting.modeFor(item.exercise, state.countBy, camera.ready)
     EsfCard(Modifier.fillMaxWidth()) {
         state.liveNote?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp)) }
         if (block.items.size > 1) {
@@ -374,10 +377,13 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         MoveDemo(athlete, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
-                onClick = { vm.openLive(at, camera.ready) },
-                modifier = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" },
-            ) { Text("Count live") }
+            val described = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" }
+            // The way chosen for the whole workout is one tap away; someone who counts by themself can still ask the phone.
+            if (counted == null || run.measured[at] != null) OutlinedButton(onClick = { vm.openLive(at, camera.ready) }, modifier = described) { Text("Count live") }
+            else Button(
+                onClick = { vm.openLive(at, camera.ready) }, modifier = described,
+                colors = ButtonDefaults.buttonColors(containerColor = EsfColors.Cyan, contentColor = EsfColors.Background),
+            ) { Text("Count live", fontWeight = FontWeight.Bold) }
             Spacer(Modifier.weight(1f))
             CompactStepper(
                 value = run.draft.getOrElse(at) { 0 },
@@ -386,7 +392,9 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 step = stepFor(item.exercise.unit),
             )
         }
-        run.measured[at]?.let { Text("✓ Measured · $it", style = MaterialTheme.typography.bodySmall, color = EsfColors.Win) }
+        val measured = run.measured[at]
+        if (measured != null) Text("✓ Measured · $measured", style = MaterialTheme.typography.bodySmall, color = EsfColors.Win)
+        else if (counted != null) Text("Counted by: ${counted.title}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     }
     Spacer(Modifier.height(16.dp))
     // One exercise after the other; the round is logged after the last one.

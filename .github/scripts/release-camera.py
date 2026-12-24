@@ -25,6 +25,15 @@ def tap(*labels):
         fail(str(e))
 
 
+def leave_name_page():
+    """The keyboard may slide over the button between finding it and tapping it. Look again before going on."""
+    for _ in range(4):
+        tap("Continue")
+        if "Athlete name" not in [t for t, _, _ in nodes()]:
+            return
+    fail("Continue doesn't leave the name page")
+
+
 def launch():
     """Athletes as plain circles: drawing them on the welcome pages freezes this emulator now and then."""
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
@@ -50,7 +59,7 @@ launch()
 time.sleep(15)
 adb("shell", "input", "text", "Kai")
 time.sleep(2)
-tap("Continue")
+leave_name_page()
 tap("Create my athlete")
 tap("Age up")
 shot("release_create")
@@ -63,7 +72,7 @@ shot("release_welcome_last")
 reopen()
 shot("release_name_kept")
 expect("the name was lost", "Kai")
-tap("Continue")
+leave_name_page()
 tap("Create my athlete")
 expect("the age was lost", "25 years")
 tap("Next")

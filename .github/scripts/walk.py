@@ -289,7 +289,7 @@ def features():
         tap("Replay: Clean reps", tries=20, wait=8)
         shot("walk_count_camera")
         for _ in range(12):
-            if find("Log round 1", "Log last round & review", "Log round & next block"):
+            if find("SESSION IN PROGRESS"):
                 break
             time.sleep(3)
         shot("walk_count_done")
@@ -305,6 +305,23 @@ def features():
         tap("Stop")
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
+
+    def one_at_a_time():
+        """A round shows its exercises one after the other, and is logged after the last one."""
+        open_route("train_session", timescale=1)
+        seen = []
+        for _ in range(8):
+            now = next((t for t in texts() if t.startswith("EXERCISE ")), None)
+            if now is None or now in seen:
+                raise Missing(f"no new exercise after {seen}: {texts()[:14]}")
+            seen.append(now)
+            position, count = now.removeprefix("EXERCISE ").split(" OF ")
+            shot(f"walk_exercise_{position}")
+            if position == count:
+                break
+            step = next((t for t in texts() if t.startswith("Next: ")), None)
+            tap(step or "Next: ")
+        tap("Log round 1", "Log last round & review", "Log round & next block")
 
     def back_in_workout():
         open_route("train_session", timescale=1)
@@ -437,6 +454,7 @@ def features():
     check("Back button on the big timer", big_timer)
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
+    check("One exercise at a time", one_at_a_time)
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",

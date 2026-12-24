@@ -19,6 +19,8 @@ data class SessionRun(
     val measured: Map<Int, String> = emptyMap(),
     /** The same for the logged rounds: block -> round -> items. */
     val measuredLogs: Map<Int, Map<Int, Map<Int, String>>> = emptyMap(),
+    /** The exercise of the round the athlete is at: they are shown one at a time. */
+    val item: Int = 0,
     val restUntil: Long? = null,
     /** Set when the session moves to review: the total stopwatch stops here. */
     val endedAt: Long? = null,

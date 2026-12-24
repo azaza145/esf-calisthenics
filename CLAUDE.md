@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `7493c83` (PR 24) · version 0.9.0 (code 9) · PR 25 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 25 · version 0.9.0 (code 9) · PR 26 ouverte
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 25 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 avec les PR 21 et 22, **sans** les PR 23 et 24 |
+| Tests automatiques | Tout est vert sur `main` ; PR 26 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 19 h 12 avec les PR 21 à 24, **sans** les PR 25 et 26 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -48,6 +48,15 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Page « Body » à l'inscription, dans « Edit look » et dans les réglages ; éditeur en 3 onglets ; bouton « Train today »
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
+
+### A ter. Demandes d'ANWAR du 24/12 au soir
+- [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
+- [x] Entraînements spéciaux différents chaque semaine
+- [ ] **(Claude)** Voir les mouvements dans l'application, sur l'émulateur du PC puis sur le Redmi (fluidité, chaleur, mémoire)
+- [ ] **(ANWAR)** Dire si les mouvements sont justes et assez professionnels
+- [ ] **(Claude)** Athlètes plus beaux et plus variés : visages et cheveux réalistes, 20 vêtements homme et femme (fil « athlètes »)
+- [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
+- [ ] **(Claude)** Page pour vendre l'« Event Organizer Pass », puis **(ANWAR)** ouvrir le compte Paddle
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -90,7 +99,6 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 6. **IA de reconnaissance des répétitions** : `docs/AI_PLAN.md`. Il faut d'abord des données d'utilisateurs volontaires.
 
 ### Idées proposées, pas encore acceptées par ANWAR
-- Changer chaque semaine les exercices des entraînements spéciaux
 - Plus de 4 thèmes de Gates et plus de 6 enquêtes, pour moins de répétition
 - Épreuve de classe et rival mystère (`docs/STORY_IDEAS.md`)
 - Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
@@ -109,7 +117,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), boutique, carte et vidéo à partager, tentative de record, réglages |
@@ -140,6 +148,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
 | 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
 | 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
+| 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -161,7 +170,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 
+- Mouvements 3D des exercices : vus en images de test avec le squelette de l'application (4 corps), pas encore dans l'application elle-même
+
 **Défauts connus**
+- `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D n'a pas exactement la peau, le short et le bandeau du 3D
@@ -181,6 +193,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - L'athlète doit être réaliste et unique pour chacun
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
 - 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
+- 24/12 : dans Train, l'athlète 3D exécute chaque exercice, « Next » passe au suivant.
+- 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
@@ -237,6 +251,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
+- **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).

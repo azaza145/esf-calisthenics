@@ -34,6 +34,8 @@ data class GrowthState(
     val story: StoryState = StoryState(),
     /** Days (epoch day) the app was opened, newest last. Kept on the phone, for the training personality. */
     val openDays: List<Long> = emptyList(),
+    /** Events made or joined by the athlete, newest first (see OwnEvents). */
+    val ownEvents: List<OwnEvent> = emptyList(),
 )
 
 @Serializable

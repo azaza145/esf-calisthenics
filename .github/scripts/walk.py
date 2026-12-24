@@ -80,6 +80,22 @@ def count_reps():
     tap("Confirm")
 
 
+def base36(n):
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    return base36(n // 36) + digits[n % 36] if n >= 36 else digits[n]
+
+
+def event_link():
+    """An event of another athlete with a result in it, signed as OwnEvents.link does."""
+    now = int(time.time())
+    query = (f"i=walk1&n=Beach%20battle&t=PUSH_UPS&o=Sara&s={base36(now - 3600)}&e={base36(now - 3600 + 7 * 86400)}"
+             f"&r=sara1.31.{base36(now - 600)}.1.Sara&m=1&b=&p=Casablanca%20beach")
+    h = 0x811C9DC5
+    for ch in f"esf-event|{query}":
+        h = ((h ^ ord(ch)) * 0x01000193) & 0xFFFFFFFF
+    return f"esf://event?{query}&k={base36(h >> 8)}"
+
+
 def features():
     def duel():
         open_route("compete")
@@ -142,6 +158,29 @@ def features():
         shot("walk_crew_invite")
         back()
         expect("Bar Wolves")
+
+    def own_events():
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Gym%snight")
+        back()  # the keyboard
+        tap("Create event")
+        expect("No results yet")
+        tap("Do the test")
+        count_reps()
+        expect("Ranking")
+        if not any("(you)" in t for t in texts()):
+            raise Missing(f"my result is not in the ranking: {texts()[:14]}")
+        shot("walk_own_event")
+        # A friend's message, opened as a link: same event format, another athlete.
+        adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{event_link()}'")
+        time.sleep(4)
+        shot("walk_own_event_link")
+        expect("Sara")
+        expect("📍 Casablanca beach")
+        back()
+        expect("Your events")
+        shot("walk_own_events")
 
     def weekly():
         open_route("hub_weekly")
@@ -307,6 +346,7 @@ def features():
     check("Event match", event)
     check("Back button in an event", event_back)
     check("World records and the back button", world)
+    check("Own events", own_events)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)

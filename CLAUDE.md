@@ -77,7 +77,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 ### F. Après le lancement
 1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : baseline profiles, transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
 2. **Liens de défi** : un domaine web pour que les liens s'ouvrent depuis WhatsApp, et un QR code sur la carte.
-3. **Serveur** : vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
+3. **Serveur** : chat des événements avec signalement, blocage et exclusion, carte publique des événements, vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
 4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Ensuite `selling=true`, voir `docs/MONETIZATION.md`.
 5. **iPhone** : `docs/IOS_PLAN.md`. Il faut un Mac et 99 $ par an.
 6. **IA de reconnaissance des répétitions** : `docs/AI_PLAN.md`. Il faut d'abord des données d'utilisateurs volontaires.
@@ -86,6 +86,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 - Changer chaque semaine les exercices des entraînements spéciaux
 - Plus de 4 thèmes de Gates et plus de 6 enquêtes, pour moins de répétition
 - Épreuve de classe et rival mystère (`docs/STORY_IDEAS.md`)
+- Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
 
 ### En pause
 - **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
@@ -104,7 +105,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 157 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -129,6 +130,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
 | 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22 |
 | 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
+| 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | à venir |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -146,6 +148,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
+- Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 
 **Défauts connus**
@@ -166,6 +169,9 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Marque « ESF World Records », jamais le nom Guinness dans l'application
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
+
+- 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
+- 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus

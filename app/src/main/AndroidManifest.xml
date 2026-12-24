@@ -51,6 +51,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="esf" android:host="challenge" />
+                <data android:scheme="esf" android:host="event" />
             </intent-filter>
         </activity>
     </application>

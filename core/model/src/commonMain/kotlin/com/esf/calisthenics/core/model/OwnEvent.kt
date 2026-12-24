@@ -1,0 +1,35 @@
+package com.esf.calisthenics.core.model
+
+import kotlinx.serialization.Serializable
+
+/** An event an athlete made for friends or a gym: one test, open for some days, with its own ranking. */
+@Serializable
+data class OwnEvent(
+    val id: String,
+    val name: String,
+    val test: AssessmentTest,
+    val organizer: String,
+    val startsAtMillis: Long,
+    val endsAtMillis: Long,
+    /** Made on this phone. */
+    val mine: Boolean = false,
+    /** Best result of each athlete. */
+    val results: List<OwnEventResult> = emptyList(),
+    /** Athletes the organizer took out: their results are refused. */
+    val banned: List<OwnEventResult> = emptyList(),
+    /** The group where they talk (WhatsApp, Telegram or Discord), if the organizer gave one. */
+    val chat: String? = null,
+    /** Where they meet, as one would type it in a map: "Parc de la Ligue Arabe, Casablanca". Empty: anywhere. */
+    val place: String = "",
+)
+
+@Serializable
+data class OwnEventResult(
+    /** Tells two athletes with the same name apart. */
+    val who: String,
+    val name: String,
+    val value: Int,
+    val atMillis: Long,
+    /** Counted by the camera, not by tapping. */
+    val measured: Boolean = false,
+)

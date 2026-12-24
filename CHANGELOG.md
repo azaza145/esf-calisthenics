@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Your events** (Hub): make an event with a test, an end date, a place and a group chat link; invite friends by message; each event has its own ranking. Results travel in the messages, without a server. The organizer can ban an athlete and let them back in. The place opens in the phone's map app. Never changes Elo.
 - **Count live in workouts:** every exercise of a round can be counted by the phone, as in the level test: camera, face touch, pocket motion, hold sensor, or taps. Each exercise offers only the modes that can judge it. The count goes into the round, the review shows which sets the phone measured, and moves done one leg at a time count both legs.
 - Registration is kept from the first letter of the name (look and test answers too), and so is every finished test of the live verification, for up to 6 hours. Before, both were lost when Android closed the app.
 - A workout under way survives the app being closed, which phones short of memory do seconds after you leave it. Opening the app goes straight back to it, for up to 6 hours.

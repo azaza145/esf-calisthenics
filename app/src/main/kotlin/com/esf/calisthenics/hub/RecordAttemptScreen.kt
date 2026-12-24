@@ -128,7 +128,9 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
         // Full-screen clock to keep in the frame (put this phone or a second one next to the athlete).
         Box(Modifier.fillMaxSize().background(Color.Black).clickable { bigTimer = false }, contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stamp(elapsed), fontSize = 96.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, color = Color(0xFFC6FF3D))
+                // As wide as the screen allows, whatever text size the phone is set to: it has to be readable in the video.
+                val wide = with(androidx.compose.ui.platform.LocalDensity.current) { (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.21f).dp.toSp() }
+                Text(stamp(elapsed), maxLines = 1, softWrap = false, fontSize = wide, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, color = Color(0xFFC6FF3D))
                 Text("${record.title} · ${athlete.name}", color = Color.White, fontSize = 18.sp)
                 Text(if (record.format == RecordFormat.MAX_HOLD_SECONDS) "HOLD" else "$count", color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Black)
                 Text("Tap to exit", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 24.dp))

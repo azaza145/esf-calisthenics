@@ -68,10 +68,10 @@ def check(name, steps):
 
 
 def count_reps():
-    """Start, a few taps on the big button, Stop, Confirm. The labels change while the clock runs, the button doesn't move."""
-    tap("Start")
-    x, y = next(((x, y) for t, x, y in nodes() if t.startswith("TAP")), (540, 1300))
-    for _ in range(12):
+    """Start, a few taps on the big button, Stop, Confirm. A hold has one button: STOP."""
+    hold = tap("Start hold", "Start") == "Start hold"
+    x, y = next(((x, y) for t, x, y in nodes() if t.startswith("STOP" if hold else "TAP")), (540, 1300))
+    for _ in range(1 if hold else 12):
         adb("shell", "input", "tap", str(x), str(y))
     time.sleep(1)
     if not find("Confirm"):
@@ -145,9 +145,10 @@ def features():
     def weekly():
         open_route("hub_weekly")
         tap("Start")
-        adb("shell", "settings", "put", "system", "user_rotation", "1")  # the phone falls over mid-set
+        adb("shell", "cmd", "window", "user-rotation", "lock", "1")  # the phone falls over mid-set
         time.sleep(4)
-        adb("shell", "settings", "put", "system", "user_rotation", "0")
+        shot("walk_weekly_turned")
+        adb("shell", "cmd", "window", "user-rotation", "lock", "0")
         time.sleep(4)
         shot("walk_weekly_running")
         if find("Start"):
@@ -205,6 +206,7 @@ def features():
         shot("walk_library")
         tap("Search a move or a muscle")
         type_text("push-up")
+        back()  # the keyboard covers the results
         tap("Push-up")
         shot("walk_exercise")
         expect("Push-up")

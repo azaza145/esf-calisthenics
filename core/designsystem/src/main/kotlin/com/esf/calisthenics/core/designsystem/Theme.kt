@@ -122,14 +122,19 @@ object EsfColors {
         Tier.LEGEND -> if (d) Palette.Gold else Palette.DayGold
     }
 
-    fun tierBrush(tier: Tier): Brush = Brush.linearGradient(
+    fun tierBrush(tier: Tier): Brush = Brush.linearGradient(tierColors(tier))
+
+    private fun tierColors(tier: Tier): List<Color> =
         when (tier) {
             Tier.BEGINNER -> listOf(Color(0xFF9BE15D), Color(0xFF2E8B3E))
             Tier.INTERMEDIATE -> listOf(Color(0xFF2BE4FF), Color(0xFF2A4BDB))
             Tier.ADVANCED -> listOf(Color(0xFFB98CFF), Color(0xFF6420C9), Color(0xFFFF6FB5))
             Tier.LEGEND -> listOf(Color(0xFFFFF0A0), Color(0xFFFFC94D), Color(0xFFFF7A00), Color(0xFFB8003D))
-        },
-    )
+        }
+
+    /** The tier's gradient, dark enough for white text on every part of it. */
+    fun tierCardBrush(tier: Tier): Brush = Brush.linearGradient(tierCardColors(tier))
+    internal fun tierCardColors(tier: Tier): List<Color> = tierColors(tier).map { lerp(it, Color.Black, 0.45f) }
 
     fun rarity(rarity: Rarity): Color = when (rarity) {
         Rarity.FOUNDATION -> if (d) Color(0xFFB8B6D4) else Color(0xFF5E5C7A)

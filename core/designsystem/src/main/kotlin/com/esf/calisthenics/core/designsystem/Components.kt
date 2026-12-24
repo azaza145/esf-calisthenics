@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -87,7 +88,7 @@ fun TierBadge(tier: Tier, modifier: Modifier = Modifier, large: Boolean = false,
             tier.displayName.uppercase() + if (unverified) " · UNVERIFIED" else "",
             color = if (unverified) Color.White.copy(alpha = 0.7f) else if (tier == Tier.LEGEND) Color.Black else Color.White,
             style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.Black, maxLines = 1, softWrap = false,
         )
     }
 }
@@ -127,9 +128,9 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, brush: Brush? = 
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: String? = null, accent: Color = EsfColors.OnBackground) {
     EsfCard(modifier) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
-        Text(value, style = MaterialTheme.typography.headlineMedium, color = accent)
-        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(11f), maxLines = 1, color = EsfColors.TextMuted)
+        Text(value, style = MaterialTheme.typography.headlineMedium, fontSize = cappedSp(28f), maxLines = 1, color = accent)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, fontSize = cappedSp(12f), color = EsfColors.TextMuted)
     }
 }
 
@@ -215,8 +216,8 @@ fun CompactStepper(value: Int, onValueChange: (Int) -> Unit, unit: String, modif
         Text(
             "$value $unit",
             style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(72.dp),
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            modifier = Modifier.widthIn(min = 72.dp),
         )
         FilledTonalIconButton(onClick = { onValueChange(value + step) }, modifier = Modifier.size(36.dp)) {
             Icon(Icons.Filled.Add, contentDescription = "More")

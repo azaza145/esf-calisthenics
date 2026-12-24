@@ -43,6 +43,10 @@ import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.KeepScreenOn
+import com.esf.calisthenics.core.designsystem.cappedSp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.challenge.MoveGuideCard
@@ -133,11 +137,11 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                 selected = !circuit.custom && state.mode == mode,
                 onClick = { vm.selectMode(mode) },
                 shape = SegmentedButtonDefaults.itemShape(i, CircuitMode.entries.size),
-            ) { Text(mode.displayName) }
+            ) { Text(mode.displayName, fontSize = cappedSp(14f, 1.1f), maxLines = 1, softWrap = false) }
         }
     }
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         state.tiers.forEach { t ->
             val label = when {
                 t == state.athlete?.tier -> t.displayName
@@ -198,7 +202,8 @@ private fun blockRule(block: CircuitBlock): String = when (block.format) {
 @Composable
 private fun CircuitSummary(c: Circuit) {
     Spacer(Modifier.height(16.dp))
-    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierBrush(c.tier)) {
+    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierCardBrush(c.tier)) {
+      CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TierBadge(c.tier)
             Spacer(Modifier.weight(1f))
@@ -220,6 +225,7 @@ private fun CircuitSummary(c: Circuit) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+      }
     }
 }
 

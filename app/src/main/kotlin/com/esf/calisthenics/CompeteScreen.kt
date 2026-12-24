@@ -39,7 +39,7 @@ fun CompeteScreen(
                         activeContainerColor = EsfColors.Accent, activeContentColor = EsfColors.OnAccent,
                         inactiveContainerColor = EsfColors.Surface, inactiveContentColor = EsfColors.OnBackground,
                     ),
-                    label = { Text(t.label) },
+                    label = { Text(t.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(14f), maxLines = 1, softWrap = false) },
                 )
             }
         }

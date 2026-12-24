@@ -107,7 +107,7 @@ private fun Board(state: EventsUiState, vm: EventsViewModel) {
     Text("BATTLE EVENTS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text("This week's battles", style = MaterialTheme.typography.headlineMedium)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("${week?.label ?: ""} · your division ", color = EsfColors.TextMuted)
+        Text("${week?.label ?: ""} · your division ", Modifier.weight(1f, fill = false), color = EsfColors.TextMuted)
         TierBadge(a.tier)
     }
     Text(

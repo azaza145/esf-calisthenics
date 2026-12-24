@@ -104,10 +104,11 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileTitles(r: ProfileReading) {
     val drive = r.personality.drive
-    Row {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
         if (r.elite) Title("ELITE", Brush.linearGradient(listOf(EliteColors.Ember, EliteColors.Blood)), Color.White)
         if (r.inventor) Title("INVENTOR", SolidColor(Color(0xFF123A55)), Color(0xFFBFE6FF))
         Title(drive.title.uppercase(), SolidColor(driveColor(drive).copy(alpha = 0.18f)), if (r.elite) Color.White else driveColor(drive))

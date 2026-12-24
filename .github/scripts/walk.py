@@ -264,8 +264,8 @@ def unlabelled(route):
     root = tree()
     for n in root.iter("node") if root is not None else []:
         box = bounds(n)
-        if n.get("clickable") != "true" or n.get("package") != PKG or not box or box[3] > 2200 or box[1] < 140:
-            continue
+        if n.get("clickable") != "true" or n.get("package") != PKG or not box or box[3] > 2090 or box[1] < 260 or box[2] > 1075:
+            continue  # another app, or cut off at the edge of the list
         w, h = box[2] - box[0], box[3] - box[1]
         if not spoken(n):
             problems.append(f"{route}: a button at {box} has no name for a screen reader")

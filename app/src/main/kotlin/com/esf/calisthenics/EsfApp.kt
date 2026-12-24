@@ -167,7 +167,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     selected = route == d.route || (d == Dest.HUB && route in HubRoutes.all),
                     onClick = { navTo(d) },
                     icon = { Icon(d.icon, contentDescription = d.label) },
-                    label = { Text(d.label) },
+                    label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
                     colors = NavigationRailItemDefaults.colors(selectedIconColor = EsfColors.OnAccent, indicatorColor = EsfColors.Accent),
                 )
             }
@@ -191,7 +191,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                                 }
                             },
                             icon = { Icon(d.icon, contentDescription = d.label) },
-                            label = { Text(d.label) },
+                            label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = EsfColors.OnAccent,
                                 indicatorColor = EsfColors.Accent,

@@ -9,3 +9,4 @@ fun FileAthleteRepository(directory: File) = FileAthleteRepository(FileSystem.SY
 fun FileRivalRepository(directory: File) = FileRivalRepository(FileSystem.SYSTEM, directory.toOkioPath())
 fun FileGrowthRepository(directory: File) = FileGrowthRepository(FileSystem.SYSTEM, directory.toOkioPath())
 fun FileSessionStore(directory: File) = FileSessionStore(FileSystem.SYSTEM, directory.toOkioPath())
+fun FileDraftStore(directory: File) = FileDraftStore(FileSystem.SYSTEM, directory.toOkioPath())

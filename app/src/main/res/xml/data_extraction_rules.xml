@@ -5,6 +5,7 @@
         <exclude domain="file" path="proof_clips/" />
         <exclude domain="file" path="evidence/" />
         <exclude domain="file" path="session.json" />
+        <exclude domain="file" path="draft.json" />
         <exclude domain="external" path="sensor_logs/" />
         <exclude domain="sharedpref" path="avatar3d.xml" />
     </cloud-backup>

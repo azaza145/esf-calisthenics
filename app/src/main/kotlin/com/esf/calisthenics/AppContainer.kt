@@ -49,6 +49,7 @@ class AppContainer(context: Context) {
     private val athletes = FileAthleteRepository(context.filesDir)
     private val rivals = FileRivalRepository(context.filesDir)
     val sessions: com.esf.calisthenics.core.domain.repository.SessionStore = FileSessionStore(context.filesDir)
+    val drafts: com.esf.calisthenics.core.domain.repository.DraftStore = com.esf.calisthenics.core.data.FileDraftStore(context.filesDir)
 
     val observeAthlete = ObserveAthleteUseCase(athletes)
     val submitAssessment = SubmitAssessmentUseCase(athletes, clock)
@@ -83,10 +84,4 @@ class AppContainer(context: Context) {
     )
     /** A challenge link that opened the app, shown once on Home. */
     val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)
-
-    /** Look chosen during onboarding, before the athlete exists; saved right after the self-report test. */
-    @Volatile var pendingPrefs: com.esf.calisthenics.core.model.AvatarPrefs? = null
-
-    /** Name asked on the very first onboarding screen; used by the self-report test. */
-    @Volatile var pendingName: String = ""
 }

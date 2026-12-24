@@ -150,16 +150,24 @@ private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?, like3D: Boolean = fa
  * 3. Prove: how the app keeps it honest (self-report → live verification → world ladder).
  */
 @Composable
-fun OnboardingScreen(onStart: (AvatarPrefs, String) -> Unit) {
+fun OnboardingScreen(
+    /** What was entered before the app was closed. */
+    initialName: String,
+    initialPrefs: AvatarPrefs?,
+    /** Called on every change, to keep it on the phone. */
+    onChange: suspend (AvatarPrefs, String) -> Unit,
+    onStart: (AvatarPrefs, String) -> Unit,
+) {
     val pager = rememberPagerState { 4 }
     val backScope = rememberCoroutineScope()
     androidx.activity.compose.BackHandler(enabled = pager.currentPage > 0) { backScope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(initialName) }
     val hasName = name.isNotBlank()
     val last = 3
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    var prefs by remember { mutableStateOf(AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
+    var prefs by remember { mutableStateOf(initialPrefs ?: AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
+    LaunchedEffect(name, prefs) { if (hasName) onChange(prefs, name) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     // Only the first page has a text box: close the keyboard as soon as the athlete moves on.

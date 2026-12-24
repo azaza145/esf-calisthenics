@@ -1,6 +1,7 @@
 package com.esf.calisthenics.core.domain.repository
 
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Draft
 import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.Rival
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,13 @@ interface SessionStore {
     suspend fun load(): OpenSession?
     suspend fun save(session: OpenSession)
     suspend fun clear()
+}
+
+/** Registration and verification under way, so that they survive the app being closed. */
+interface DraftStore {
+    suspend fun current(): Draft
+    /** Atomic read-modify-write. */
+    suspend fun update(transform: (Draft) -> Draft)
 }
 
 fun interface Clock {

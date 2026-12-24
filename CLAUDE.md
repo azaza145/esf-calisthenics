@@ -1,0 +1,245 @@
+# ESF Calisthenics : suivi du projet
+
+Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
+Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
+
+**Dernière mise à jour : 24 décembre 2026** · `main` = `ac78440` (PR 21) · version 0.9.0 (code 9) · PR 22 ouverte
+
+- [1. Où on en est](#1-où-on-en-est)
+- [2. Prochaines étapes](#2-prochaines-étapes)
+- [3. Ce qui est fait](#3-ce-qui-est-fait)
+- [4. Pas encore testé, défauts connus](#4-pas-encore-testé-défauts-connus)
+- [5. Décisions à respecter](#5-décisions-à-respecter)
+- [6. Comment travailler dans ce dépôt](#6-comment-travailler-dans-ce-dépôt)
+- [7. Tenir ce fichier à jour](#7-tenir-ce-fichier-à-jour)
+
+## 1. Où on en est
+
+| Sujet | État |
+|---|---|
+| Application | Complète pour une première version gratuite, sans serveur ni compte |
+| Tests automatiques | Tout est vert sur `main` ; PR 22 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12, **sans** les corrections des PR 21 et 22 |
+| Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
+| Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
+| iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
+
+**Ce qui bloque la publication :** le compte développeur, le nom public, l'e-mail public et la clé de signature. Tout dépend d'ANWAR (étape B).
+
+## 2. Prochaines étapes
+
+Dans l'ordre. **(ANWAR)** = lui seul peut le faire. **(Claude)** = faisable sans lui.
+
+### A. Ne plus rien perdre quand Android ferme l'application (PR 21 et 22)
+Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s après qu'on la quitte, et ce qui était en cours était perdu. ANWAR l'a signalé le 24/12 : ses informations n'étaient pas gardées après l'inscription.
+- [x] Sauvegarder chaque série dans `session.json` et reprendre pendant 6 h
+- [x] Sauvegarder l'inscription dès la première lettre du nom (nom, look, réponses aux 7 tests) dans `draft.json`
+- [x] Sauvegarder chaque test terminé de la vérification en direct et reprendre pendant 6 h
+- [x] Version personnelle « ESF Open » où rien n'est verrouillé
+- [ ] **(Claude)** Tests GitHub verts, puis fusion
+- [ ] **(Claude + ANWAR)** Réinstaller les deux versions sur le Redmi, téléphone branché et déverrouillé
+- [ ] **(ANWAR)** Quitter l'application en plein entraînement, la rouvrir : la séance doit revenir
+- [ ] **(ANWAR)** Quitter l'application pendant l'inscription, la rouvrir : le nom et les réponses doivent revenir. À faire dans chaque application, car la normale et ESF Open ont chacune leur profil.
+- [ ] **(ANWAR)** Parcourir ESF Open et signaler ce qui est encore verrouillé
+
+### B. Préparer Google Play
+- [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
+- [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
+- [ ] **(Claude)** Mettre ces deux informations dans `docs/PRIVACY_POLICY.md`
+- [ ] **(Claude)** Publier la politique à une adresse publique. Ce dépôt est privé, il faut donc un autre endroit.
+- [ ] **(Claude)** Mettre l'adresse dans `PRIVACY_URL` (`app/build.gradle.kts`). Vide, le lien est caché dans les réglages.
+- [ ] **(ANWAR)** Créer la clé de signature (`docs/RELEASE.md`, partie 1) et la garder aussi hors du PC
+- [ ] **(ANWAR)** Écouter la musique des vidéos et valider les 8 images
+- [ ] **(Claude)** Vérifier s'il faut des images pour tablette, car l'application les prend en charge
+
+### C. Vrais essais sur téléphone, avant l'envoi
+- [ ] **(ANWAR)** Mode caméra : faire quelques répétitions et vérifier le compte. **Le plus important : jamais essayé avec une vraie personne.**
+- [ ] **(ANWAR)** Pages d'accueil, puis un entraînement complet
+- [ ] **(ANWAR)** Enregistrer une vraie vidéo de preuve et la partager
+- [ ] **(ANWAR)** Capteurs : mode poche, tempo avec le téléphone au sol, maintien. Mode d'emploi : `docs/TESTING_ON_PHONE.md`.
+- [ ] **(ANWAR)** Jouer une Gate en entier et dire si elle est trop facile ou trop dure
+- [ ] **(Claude)** Corriger ce que ces essais révèlent
+
+### D. Test fermé, obligatoire pour un compte personnel neuf
+- [ ] **(Claude)** Construire le fichier signé `.aab` avec un `versionCode` jamais utilisé
+- [ ] **(ANWAR)** L'envoyer dans la Play Console, activer Play App Signing
+- [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
+- [ ] **(ANWAR)** Trouver **15 à 20 testeurs** Android. Google en demande au moins 12, inscrits **14 jours de suite**. Envoyer l'APK à un ami ne compte pas : il doit s'inscrire au test sur Google Play.
+- [ ] **(Claude)** Publier une ou deux mises à jour pendant ces 14 jours, selon les retours
+
+### E. Lancement public
+- [ ] **(ANWAR)** Demander l'accès à la production (réponse en 7 jours environ)
+- [ ] Ouvrir à 10-20 % des gens, surveiller les plantages (< 1,09 %) et les blocages (< 0,47 %), puis passer à 100 %
+- [ ] **(ANWAR)** Publier la vidéo et des vidéos courtes avec de vraies personnes sur TikTok, Reels et Shorts, dès le test fermé
+
+Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publique.
+
+### F. Après le lancement
+1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : baseline profiles, transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
+2. **Liens de défi** : un domaine web pour que les liens s'ouvrent depuis WhatsApp, et un QR code sur la carte.
+3. **Serveur** : vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
+4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Ensuite `selling=true`, voir `docs/MONETIZATION.md`.
+5. **iPhone** : `docs/IOS_PLAN.md`. Il faut un Mac et 99 $ par an.
+6. **IA de reconnaissance des répétitions** : `docs/AI_PLAN.md`. Il faut d'abord des données d'utilisateurs volontaires.
+
+### Idées proposées, pas encore acceptées par ANWAR
+- Changer chaque semaine les exercices des entraînements spéciaux
+- Plus de 4 thèmes de Gates et plus de 6 enquêtes, pour moins de répétition
+- Épreuve de classe et rival mystère (`docs/STORY_IDEAS.md`)
+
+### En pause
+- **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
+
+### Dette de documentation
+- `README.md` décrit encore la première version : versions des outils, Elo d'un entraînement terminé, modules manquants, stockage. En cas de désaccord, croire le code et ce fichier.
+- `docs/ROADMAP.md` s'arrête à la v10.
+
+## 3. Ce qui est fait
+
+### Fonctions, par onglet
+| Onglet | Contenu |
+|---|---|
+| **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
+| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 157 exercices ; exercices et circuits personnels |
+| **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
+| **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, boutique, carte et vidéo à partager, tentative de record, réglages |
+
+Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
+
+### Historique
+| Date | Étape | PR |
+|---|---|---|
+| 16/12 | v1 à v3 : test, XP, Elo, circuits, mouvements, vérification, tournois, records du monde | avant GitHub |
+| 22/12 | v4 à v7 : athlète 3D humain, nouvelle entrée, silhouettes, test de niveau fiable avec capteurs et caméra | avant GitHub |
+| 23/12 | Tests automatiques GitHub, documents Play Store | 1, 2 |
+| 23/12 | v8 : style anime, Hub, partage, ESF Pro, tentative de record, cœur prêt pour iOS | 3 |
+| 23/12 | Nom demandé en premier, cheveux du portrait, protection contre les plantages 3D | 4, 5, 6 |
+| 23/12 | Athlète réaliste fait avec MakeHuman et Blender | 7 |
+| 23/12 | Rangs I à V, bibliothèque, exercices personnels, créateur de circuits | 8, 9, 10 |
+| 23/12 | Idées inspirées de Solo Leveling et Detective Conan | 11, 12 |
+| 23/12 | Message après chaque entraînement, mouvement montré pendant l'effort | 13 |
+| 23/12 | Chemins vers chaque mouvement, entraînements spéciaux, personnalité, profil élite, niveaux | 14, 15 |
+| 23/12 | Moteur 3D gardé entre les écrans : retour en 1 s au lieu de 3 à 4 s | 16 |
+| 23/12 | Première version gratuite pour Google Play | 17 |
+| 23/12 | Un entraînement terminé ne fait jamais baisser l'Elo | 18 |
+| 23/12 | Caméra réparée dans la version finale, pages d'accueil, clavier | 19 |
+| 24/12 | Toutes les fonctions testées une par une : vidéo, bouton Retour, thème clair, grand texte | 20 |
+| 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
+| 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22, ouverte |
+
+Détail par version : `CHANGELOG.md`.
+
+### Demande d'ANWAR du 23/12 en 8 points
+Les points 1 à 7 sont faits (PR 13 à 15). Le 8, les sponsors, est en pause.
+
+### Fichiers hors du dépôt
+Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizontale de 32 s, 8 images, bannière, icône, et `film-source/` pour refaire les vidéos.
+
+## 4. Pas encore testé, défauts connus
+
+**Jamais testé en vrai**
+- Compte des répétitions d'une vraie personne à la caméra
+- Capteurs poche, proximité et inclinaison (testés seulement avec des signaux simulés)
+- Enregistrement et partage d'une vraie vidéo
+- TalkBack lu à voix haute
+- Une Gate jouée du début à la fin
+- Reprise de l'inscription et de la vérification sur le Redmi
+
+**Défauts connus**
+- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
+- Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
+- L'athlète 2D n'a pas exactement la peau, le short et le bandeau du 3D
+
+**Limites voulues tant qu'il n'y a pas de serveur**
+- Rivaux simulés, équipes et données locales au téléphone
+- Les Gates, enquêtes et défis changent chaque semaine selon la date, sans internet. Il y a 4 Gates et 6 enquêtes, ensuite elles reviennent.
+
+## 5. Décisions à respecter
+
+**Prises par ANWAR**
+- Personnages, noms et textes **originaux** : on s'inspire des animes, on ne copie rien
+- Rien qui s'achète ne donne d'avantage au classement. Pro prévu à 4,99 $/mois ou 29,99 $/an avec 7 jours d'essai.
+- Publicité : seulement des vidéos facultatives, jamais pendant l'effort
+- Marque « ESF World Records », jamais le nom Guinness dans l'application
+- Android d'abord, iPhone plus tard
+- L'athlète doit être réaliste et unique pour chacun
+
+**Choix de Claude, qu'ANWAR peut changer**
+- Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
+- Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
+- Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
+- Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
+
+**Règles de calcul** (source : `core/domain`)
+- Elo de départ = 600 + 12 × score du test. K = 40 pendant 30 parties, puis 20, puis 10 à partir de 2400.
+- Un circuit vaut 900, 1200, 1500 ou 1800 selon la catégorie, + 50 en Hybrid
+- Passer du niveau L au suivant coûte 100 + 40 × (L − 1) XP
+
+## 6. Comment travailler dans ce dépôt
+
+### Architecture
+`feature → domain → model` et `data → domain`. Le domaine ne contient aucun code Android.
+
+| Module | Rôle |
+|---|---|
+| `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
+| `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
+| `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
+| `core/avatar3d` | Athlète 3D (Filament, SceneView) |
+| `feature/*` | assessment, home, training, ranking, skills, events, records |
+
+- Une nouvelle règle va dans `core/domain/src/commonMain`, avec un test dans `src/jvmTest`. Pas de `java.*` dans `commonMain`.
+- Les données sont des fichiers JSON sur le téléphone (`athlete.json`, `growth.json`, `rivals.json`, `session.json`, `draft.json`). Ne jamais garder une saisie seulement en mémoire : le Redmi ferme l'application en quelques secondes. Tout nouveau champ doit avoir une valeur par défaut, sinon les anciens profils ne se lisent plus.
+- Les textes de l'application sont en anglais.
+
+### Commandes
+Java 17. Le Java 25 fourni avec Android Studio sur le PC est trop récent pour Gradle 8.14.3.
+```bash
+./gradlew :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest   # tests
+./gradlew :app:assembleDebug -PfreeEdition   # comme la première version publique
+./gradlew :app:assembleDebug                 # avec la fausse boutique Pro
+./gradlew :app:bundleRelease                 # fichier pour Google Play
+./gradlew :app:assembleOpen                  # ESF Open jamais sur Google Play
+```
+Ouvrir un écran précis, en version debug :
+```bash
+adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --ez plain_athletes true
+```
+`--ef timescale 10` accélère les chronomètres.
+
+### Tests GitHub (`.github/workflows/android.yml`, environ 30 min)
+1. Tests unitaires et construction
+2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
+3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne
+
+Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
+
+### Pièges déjà rencontrés
+- **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
+- **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes`. Le 3D se vérifie sur le PC ou un téléphone.
+- **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub.
+- **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
+- **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
+
+### Ne jamais mettre dans Git
+`keystore.properties`, `*.jks`, mots de passe, captures ou sauvegardes montrant le profil d'ANWAR.
+
+### Documents
+| Sujet | Fichier |
+|---|---|
+| Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |
+| Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |
+| Histoire et design | `docs/STORY_IDEAS.md`, `docs/DESIGN_RESEARCH.md` |
+| Licences des modèles 3D | `docs/ASSETS.md`, `tools/makehuman/README.md` |
+| Futur | `docs/ROADMAP.md`, `docs/IOS_PLAN.md`, `docs/AI_PLAN.md` |
+
+## 7. Tenir ce fichier à jour
+
+Dans **chaque PR** qui change l'application ou l'avancement :
+1. Changer la date et l'état en haut, puis la partie 1.
+2. Cocher ce qui est fini dans la partie 2. Quand une étape est entièrement finie, la retirer et ajouter une ligne à l'historique.
+3. Noter dans la partie 4 ce qui n'a pas été testé. Ne jamais écrire « testé » sans l'avoir vu marcher, et dire où : GitHub, PC ou téléphone.
+4. Noter toute décision d'ANWAR dans la partie 5.
+5. Garder le détail technique dans `CHANGELOG.md` et `docs/`, pas ici.

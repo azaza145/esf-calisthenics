@@ -36,8 +36,34 @@ tap("Continue")
 tap("Skip")
 time.sleep(2)
 shot("release_welcome_last")
+
+
+def reopen():
+    """Closes the app as Android does when it needs the memory, and opens it again."""
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(12)
+
+
+def expect(what, text):
+    seen = [t for t, _, _ in nodes()]
+    if text not in seen:
+        fail(f"{what}: expected {text!r}")
+
+
+# Registration survives the app being closed, on the welcome pages and in the middle of the test.
+reopen()
+shot("release_name_kept")
+expect("the name was lost", "Kai")
+tap("Continue")
+tap("Skip")
 tap("Start my test")
 tap("Start the test")
+tap("Next")
+tap("Next")
+reopen()
+shot("release_test_kept")
+expect("the test started again", "Test 3 of 7")
 for _ in range(10):
     if tap("Next", "See my category") == "See my category":
         break

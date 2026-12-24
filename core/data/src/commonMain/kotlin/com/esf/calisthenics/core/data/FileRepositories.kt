@@ -1,10 +1,12 @@
 package com.esf.calisthenics.core.data
 
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
+import com.esf.calisthenics.core.domain.repository.DraftStore
 import com.esf.calisthenics.core.domain.repository.RivalRepository
 import com.esf.calisthenics.core.domain.repository.SessionStore
 import com.esf.calisthenics.core.domain.rivals.RivalSimulator
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Draft
 import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.Rival
 import kotlinx.coroutines.flow.Flow
@@ -119,6 +121,23 @@ class FileSessionStore(fs: FileSystem, directory: Path) : SessionStore {
     override suspend fun load(): OpenSession? = store.read()
     override suspend fun save(session: OpenSession) = store.write(session)
     override suspend fun clear() = store.delete()
+}
+
+class FileDraftStore(fs: FileSystem, directory: Path) : DraftStore {
+    private val store = JsonStore(fs, directory / "draft.json", Draft.serializer())
+    private val lock = kotlinx.coroutines.sync.Mutex()
+
+    override suspend fun current(): Draft = store.read() ?: Draft()
+
+    override suspend fun update(transform: (Draft) -> Draft) = lock.withLockCompat {
+        val before = current()
+        val next = transform(before)
+        when (next) {
+            before -> Unit
+            Draft() -> store.delete()
+            else -> store.write(next)
+        }
+    }
 }
 
 private suspend fun <T> kotlinx.coroutines.sync.Mutex.withLockCompat(block: suspend () -> T): T {

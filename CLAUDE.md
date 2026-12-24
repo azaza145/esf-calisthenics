@@ -64,8 +64,10 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
 - [x] **(ANWAR)** Dire si les mouvements sont justes : « adjust the hands in the bar », « the position of the body also » (24/12)
 - [x] **(Claude)** Premières corrections vues de près sur l'émulateur du PC (22 exercices, 24/12) : prise fermée juste en haut et en bas, mais mains décalées pendant les mouvements rapides, barre à travers le corps (chest-to-bar, straight-bar dip), ancienne pose sur Home
-- [ ] **(Claude)** Revoir ces points corrigés sur le PC, puis sur le Redmi (PR 30)
-- [ ] **(Claude)** Vérifier sur le PC : choix du comptage au début, couleurs, voix (PR 30)
+- [x] **(Claude)** Points corrigés revus sur l'émulateur du PC (24/12, commit 8e0ba08) : les mains restent sur la barre pendant tout le mouvement
+- [ ] **(Claude + ANWAR)** Les voir sur le Redmi
+- [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
+- [ ] **(Claude)** Vérifier sur le PC : couleurs, voix (PR 30)
 - [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
@@ -189,7 +191,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
-- Voix d'accueil, nouvelles couleurs et choix du comptage : pas encore vus dans l'application (contraste et règles testés automatiquement).
+- Voix d'accueil et nouvelles couleurs : pas encore vues dans l'application (contraste et règles testés automatiquement).
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 **Défauts connus**

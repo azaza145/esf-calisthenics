@@ -299,7 +299,10 @@ class MoveMotion private constructor(
             if (p > 0f && p < 1f && holds.flatten().any { it == Hold.BAR }) {
                 fun side(degrees: Int, frame: Float) = x(barX()) + (bodyAt(frame.toInt()) - x(barX())) * cos(degrees * PI.toFloat() / 180f)
                 val from = side(if (round == 1) how.turn else 0, how.turnFrom); val to = side(if (round == 1) 0 else how.turn, how.turnTo)
-                flying = from + (to - from) * p
+                // Turning all the way around next to the bar takes room: the body flies a little away from it, then back.
+                val bar = x(barX())
+                val room = if ((from - bar) * (to - bar) > 0f) (sin(PI.toFloat() * p) * 2f).coerceAtMost(1f) * TURNING_ROOM else 0f
+                flying = from + (to - from) * p + (if (from < bar) -room else room)
             }
         }
         return solve(i, (i + 1) % guide.frames.size, t, turned, flying)
@@ -1132,6 +1135,8 @@ class MoveMotion private constructor(
         const val CHEST = 0.15f
         const val BELLY = 0.13f
         const val THIGH = 0.11f
+        /** Extra distance from the bar during a full turn, in metres. */
+        private const val TURNING_ROOM = 0.2f
         /** A bench that a hand can hold by its edge, in metres. */
         private const val NARROW_BENCH = 0.34f
         private val SOFTEN = listOf(-50, -25, 0, 25, 50)

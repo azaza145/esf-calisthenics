@@ -246,7 +246,7 @@ internal class HumanAthlete private constructor(
             val morphs = bodyInstance.entities
                 .filter { rm.hasComponent(it) && rm.getMorphTargetCount(rm.getInstance(it)) == s.shape.weights().size }.toIntArray()
             val scales = HumanPoser.bodyScales(s, morphed = morphs.isNotEmpty())
-            // On a bar or a pole the athlete holds on the way they do in Train.
+            // Skills are held the way they are in Train.
             val held = HeldPose.of(s.pose, poser, scales)
             val result = held?.result ?: poser.solve(rig, scales)
             result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(joints[i]), m) }
@@ -262,8 +262,12 @@ internal class HumanAthlete private constructor(
             val onHands = s.pose != AvatarPose.STANDING
             val modelAnchor = if (held != null) held.hold else if (onHands) (mp(result.world, "hand_l") + mp(result.world, "hand_r")) * 0.5f
             else (mp(result.world, "foot_l") + mp(result.world, "foot_r")) * 0.5f
-            // The drawn bar or pole: its middle, or its height between the hands.
-            val drawn = if (held == null) null else rig.props.first().let { val c = (it.a + it.b) * 0.5f; if (s.pose == AvatarPose.HUMAN_FLAG) V3(c.x, (rig[Joint.HA_L].y + rig[Joint.HA_R].y) / 2, c.z) else c }
+            // The middle of the drawn bar, or the point of the pole or the floor between the hands.
+            val drawn = if (held == null) null else {
+                val hands = (rig[Joint.HA_L] + rig[Joint.HA_R]) * 0.5f
+                val bar = rig.props.firstOrNull()?.let { (it.a + it.b) * 0.5f }
+                if (bar == null) V3(hands.x, 0f, hands.z) else if (s.pose == AvatarPose.HUMAN_FLAG) V3(bar.x, hands.y, bar.z) else bar
+            }
             val rigAnchor = if (drawn != null) drawn else if (onHands) (rig[Joint.HA_L] + rig[Joint.HA_R]) * 0.5f else (rig[Joint.FT_L] + rig[Joint.FT_R]) * 0.5f
             val anchor = V3(rigAnchor.x + dx, rigAnchor.y, rigAnchor.z)
             body.isShadowCaster = true

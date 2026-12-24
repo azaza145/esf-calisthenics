@@ -6,8 +6,6 @@ import com.esf.calisthenics.core.domain.avatar.HumanPoser
 import com.esf.calisthenics.core.domain.avatar.Mat4
 import com.esf.calisthenics.core.domain.avatar.V3
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
@@ -65,9 +63,22 @@ class V23HeldPoseTest {
         p.names.indices.forEach { i -> assertEquals(p.names[i], 0f, (Mat4.translation(world[i]) - r.position(i)).length(), 0.01f) }
     }
 
-    @Test fun otherPosesStayAsTheyAre() {
+    @Test fun onlyStandingHasNothingToHold() {
         val p = skeleton("real_male")
-        listOf(AvatarPose.STANDING, AvatarPose.HANDSTAND, AvatarPose.PLANCHE).forEach { assertNull(HeldPose.of(it, p, emptyMap())) }
-        assertNotNull(HeldPose.of(AvatarPose.FRONT_LEVER, p, emptyMap()))
+        AvatarPose.entries.forEach { assertEquals("$it", it == AvatarPose.STANDING, HeldPose.of(it, p, emptyMap()) == null) }
+    }
+
+    @Test fun handsLieOnTheFloorNotInIt() = bodies.forEach { body ->
+        val p = skeleton(body)
+        listOf(AvatarPose.HANDSTAND, AvatarPose.PLANCHE).forEach { pose ->
+            val held = HeldPose.of(pose, p, emptyMap())!!
+            fun at(n: String) = held.result.position(p.indexOf(n))
+            listOf("hand_l", "hand_r", "middle_01_l", "middle_01_r").forEach {
+                assertTrue("$body $pose: $it is ${at(it).y - held.hold.y} m above the floor", at(it).y - held.hold.y in 0.01f..0.06f)
+            }
+            if (pose == AvatarPose.HANDSTAND) {
+                assertTrue("$body faces the viewer upside down", at("upperarm_l").x < at("upperarm_r").x - 0.2f && at("ball_l").z > at("foot_l").z - 0.05f)
+            } else assertTrue("$body: head on the left", at("Head").x < at("foot_l").x - 0.8f)
+        }
     }
 }

@@ -6,6 +6,9 @@
   - `MoveMotion` (`core/domain`) turns the drawn guides into motion for the real skeleton: hands and feet that carry weight stay in place, palms lie flat or close around the bar, knees fold their own way, the trunk follows what holds it up. 81 exercises. `swing_90` and `swing_270` stay drawn, because their turn can't be shown truthfully yet.
   - Feet and hands no longer slide over the floor: they step, hop or stay. Turning jumps turn in the air, the toes stay put when a heel rises, and the cartwheel travels along a marked line, then back to the other side.
   - `Avatar3DView(move = ...)` plays it; the drawn figure stands in where 3D isn't possible. With reduced motion, the positions follow each other as still pictures.
+  - Closer to real: thumbs close around the bar, the posts stand clear of the body and bar exercises are seen more from the front.
+  - The Next button fits on the first page (one-line timer), the page stays in place from one exercise to the next, and the exercise row follows along. The drawn figure has the same dark ground as the 3D.
+- Library search: results replace the filters while the keyboard is open.
 - **Special training changes every Monday:** four different weeks of tendon, explosive and coordination sessions for each level, chosen by the date, without internet. Freestyle still climbs its ladder.
 - Fixed: the app could close by itself right after being reopened, when Android had closed it in the background and showed the start screen without the logo.
 - Fixed: leaving or changing the camera mode while a frame was being read could close the whole app. The pose model now closes after its last frame.

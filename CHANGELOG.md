@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 10 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
+  - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.
+  - New athletes start realistic, with a face of their own. Rivals all look different, also in the 2D lists. Saved athletes keep their drawing style, skin tone and colour.
+  - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
+- Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - Fixed: leaving or changing the camera mode while a frame was being read could close the whole app. The pose model now closes after its last frame.
 - **Your events** (Hub): make an event with a test, an end date, a place and a group chat link; invite friends by message; each event has its own ranking. Results travel in the messages, without a server. The organizer can ban an athlete and let them back in. The place opens in the phone's map app. Never changes Elo.
 - **Count live in workouts:** every exercise of a round can be counted by the phone, as in the level test: camera, face touch, pocket motion, hold sensor, or taps. Each exercise offers only the modes that can judge it. The count goes into the round, the review shows which sets the phone measured, and moves done one leg at a time count both legs.

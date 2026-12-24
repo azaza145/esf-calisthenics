@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Color
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
+import com.esf.calisthenics.core.domain.avatar.AthleteAssembler
 import com.esf.calisthenics.core.domain.avatar.AvatarPose
 import com.esf.calisthenics.core.domain.avatar.AvatarRig
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
@@ -24,8 +25,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * A lifelike athlete: Quaternius "Universal Base Characters" (CC0), male or female, skinned to a 65-joint
- * humanoid skeleton. The skeleton is posed into the athlete's best skill and reshaped from their scores by
+ * A lifelike athlete on a humanoid skeleton: the realistic one is put together by [RealAthlete], the anime one is a
+ * Quaternius "Universal Base Character" (CC0). The skeleton is posed into the athlete's best skill and reshaped from their scores by
  * [HumanPoser]; skin tone, shorts/top colour and hair come from their look.
  */
 internal class HumanAthlete private constructor(
@@ -98,6 +99,15 @@ internal class HumanAthlete private constructor(
         return body.position.y + top * sc
     }
 
+    /** Middle of the face in scene units, for close-ups. */
+    val face: V3? get() {
+        val head = poser.indexOf("Head"); val neck = poser.indexOf("neck_01")
+        if (head < 0 || neck < 0) return null
+        val at = result.position(head) + (result.position(head) - result.position(neck)) * 0.45f
+        val at0 = body.position
+        return V3(at0.x + at.x * body.scale.x, at0.y + at.y * body.scale.y, at0.z + at.z * body.scale.z)
+    }
+
     /** Idle breathing: the chest swells a little. */
     fun animate(t: Double) {
         if (auraMis.isNotEmpty()) {
@@ -130,23 +140,22 @@ internal class HumanAthlete private constructor(
 
         /** Everything about the look that is plain image work. Call it off the main thread before [create] to avoid a freeze. */
         fun prepare(context: Context, s: AvatarSpec) {
-            bodyTexture(context, s, lookOf(s), isFemale(s))
+            val look = lookOf(s)
+            if (look == null) RealAthlete.prepare(context, s) else bodyTexture(context, s, look, isFemale(s))
         }
 
         private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
 
         private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)
 
-        private fun bodyTexture(context: Context, s: AvatarSpec, look: com.esf.calisthenics.core.domain.avatar.AnimeLook?, female: Boolean): Bitmap {
+        private fun bodyTexture(context: Context, s: AvatarSpec, look: com.esf.calisthenics.core.domain.avatar.AnimeLook, female: Boolean): Bitmap {
             // Skin tone and outfit colour: recolour the body texture (grey cloth areas take the outfit colour).
             val skinTone = AvatarPalette.skin(s)
             val outfit = AvatarPalette.outfit3D(s)
             val sex = if (female) "female" else "male"
             val key = "$sex-${skinTone.value}-${outfit.value}"
-            val hairTone = AvatarPalette.hairColor(s)
-            val plain = if (look == null) bitmapCache.getOrPut("real-$key-${hairTone.value}") { recolour(context, "real_$sex", skinTone, outfit, hairTone) }
-            else bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
-            return if (look == null) plain else bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
+            val plain = bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
+            return bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
                 AnimeFace.paint(plain, look, android.graphics.Color.rgb(skinTone.red, skinTone.green, skinTone.blue), female)
             }
         }
@@ -158,11 +167,13 @@ internal class HumanAthlete private constructor(
             val mats = stage.animeMaterials
             val look = if (mats != null) lookOf(s) else null
             val female = isFemale(s)
-            // Realistic look: MakeHuman (CC0) body with a sculpted face, painted brows and short hair.
+            // Realistic look: MakeHuman (CC0) body, face, hair and clothes, put together for this athlete.
             // Anime look: the Quaternius body, whose UV layout the anime face painter and the hair models expect.
-            val real = look == null
-            val prefix = if (real) "real_" else "athlete_"
-            val bodyInstance = res.model(loader.createModelInstance("$DIR/$prefix${if (female) "female" else "male"}.glb"))
+            val real = if (look == null) RealAthlete.prepare(context, s) else null
+            val bodyInstance = res.model(
+                if (real != null) loader.createModelInstance(real.model())
+                else loader.createModelInstance("$DIR/athlete_${if (female) "female" else "male"}.glb"),
+            )
             val body = ModelNode(bodyInstance, autoAnimate = false)
             val tm = engine.transformManager
 
@@ -202,25 +213,51 @@ internal class HumanAthlete private constructor(
             body.isShadowCaster = true
             body.isShadowReceiver = true
 
-            val bmp = bodyTexture(context, s, look, female)
-            val tex = res.texture(
-                Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
-                    .sampler(Texture.Sampler.SAMPLER_2D).format(Texture.InternalFormat.SRGB8_A8).build(engine),
-            )
-            TextureHelper.setBitmap(engine, tex, 0, bmp)
-            tex.generateMipmaps(engine)
             val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
+                .apply { anisotropy = 4f }
+            fun texture(bmp: Bitmap, format: Texture.InternalFormat = Texture.InternalFormat.SRGB8_A8): Texture {
+                val tex = res.texture(
+                    Texture.Builder().width(bmp.width).height(bmp.height).levels(0xff)
+                        .sampler(Texture.Sampler.SAMPLER_2D).format(format).build(engine),
+                )
+                TextureHelper.setBitmap(engine, tex, 0, bmp)
+                tex.generateMipmaps(engine)
+                return tex
+            }
+            val holder = res.node(Node(engine))
+            if (real != null) {
+                // Everything sits on the skeleton of the body, so there is nothing else to pose.
+                val made = real.pictures.mapValues { (_, p) -> texture(p) }
+                val pores = texture(real.pores, Texture.InternalFormat.RGBA8)
+                val shine = texture(real.shine, Texture.InternalFormat.RGBA8)
+                bodyInstance.materialInstances.forEach { mi ->
+                    made[mi.name]?.let { mi.setParameter("baseColorMap", it, sampler) }
+                    if (mi.name == AthleteAssembler.FACE) {
+                        mi.setParameter("normalMap", pores, sampler)
+                        mi.setParameter("metallicRoughnessMap", shine, sampler)
+                    }
+                    real.tints[mi.name]?.let { mi.setParameter("baseColorFactor", it[0], it[1], it[2], 1f) }
+                }
+                // Brows and lashes are see-through sheets, but their shadow would be the whole sheet.
+                bodyInstance.entities.filter { asset.getName(it) == AthleteAssembler.BROWS || asset.getName(it) == AthleteAssembler.LASHES }
+                    .forEach { if (rm.hasComponent(it)) rm.setCastShadows(rm.getInstance(it), false) }
+                holder.addChildNode(body)
+                return HumanAthlete(
+                    holder, body, engine, joints, poser, result, scales, s, morphs = morphs, size = sc, anchor = anchor, modelAnchor = modelAnchor,
+                )
+            }
+            val tex = texture(bodyTexture(context, s, look!!, female))
             val hairC = AvatarPalette.hairColor(s)
             val tierC = AvatarPalette.tierColor(s.tier)
             val rim = floatArrayOf(lin(tierC.red), lin(tierC.green), lin(tierC.blue))
             // Anime hair is vivid: the natural colour pushed toward the archetype colour.
-            val animeHair = look?.let { l ->
+            val animeHair = look.let { l ->
                 val p = Color(l.primary.toInt())
                 fun m(a: Float, b: Float) = lin(a * 0.55f + b * 0.45f).coerceAtLeast(0.03f)
                 floatArrayOf(m(hairC.red, p.red), m(hairC.green, p.green), m(hairC.blue, p.blue))
-            } ?: floatArrayOf(0.2f, 0.2f, 0.2f)
+            }
             val glowMis = mutableListOf<com.google.android.filament.MaterialInstance>()
-            if (look != null && mats != null) AnimeMaterials.apply(engine, bodyInstance) { n ->
+            if (mats != null) AnimeMaterials.apply(engine, bodyInstance) { n ->
                 when {
                     n.startsWith("MI_Superhero") -> res.material(mats.toon(tex, sampler, floatArrayOf(1f, 1f, 1f), rim, FLIP_V))
                     n.startsWith("MI_Hair") -> res.material(mats.toon(null, null, animeHair, rim, false)).also { glowMis += it }
@@ -237,20 +274,18 @@ internal class HumanAthlete private constructor(
             // Hair (and sometimes a beard) follow the posed head.
             val head = poser.indexOf("Head")
             val headFollow = Mat4.mul(result.world[head], Mat4.inverse(rest[head]))
-            // The realistic body has its hair painted on (the hair models are shaped for the anime body's head).
-            if (!real) hairFiles(s, female).forEach { file ->
+            hairFiles(s, female).forEach { file ->
                 val hi = res.model(loader.createModelInstance("$DIR/$file"))
                 val hn = ModelNode(hi, autoAnimate = false)
-                if (look != null && mats != null) AnimeMaterials.apply(engine, hi) { res.material(mats.toon(null, null, animeHair, rim, false)).also { glowMis += it } }
+                if (mats != null) AnimeMaterials.apply(engine, hi) { res.material(mats.toon(null, null, animeHair, rim, false)).also { glowMis += it } }
                 else hi.materialInstances.forEach { mi -> mi.setParameter("baseColorFactor", lin(hairC.red) * 3.5f, lin(hairC.green) * 3.5f, lin(hairC.blue) * 3.5f, 1f) }
                 body.addChildNode(hn)
                 tm.setTransform(tm.getInstance(hi.root), headFollow)
                 hn.isShadowCaster = true
             }
 
-            val holder = res.node(Node(engine))
             holder.addChildNode(body)
-            if (look == null || mats == null) return HumanAthlete(
+            if (mats == null) return HumanAthlete(
                 holder, body, engine, joints, poser, result, scales, s, morphs = morphs, size = sc, anchor = anchor, modelAnchor = modelAnchor,
             )
 
@@ -310,10 +345,10 @@ internal class HumanAthlete private constructor(
         }
 
         /**
-         * Tints the body texture: skin to the athlete's tone, cloth to the outfit colour and, when the mask marks
-         * it (green without blue), painted hair to the hair colour. Shading comes from each pixel's luminance.
+         * Tints the body texture: skin to the athlete's tone, cloth to the outfit colour. Shading comes from each
+         * pixel's luminance.
          */
-        private fun recolour(context: Context, sex: String, skin: Color, outfit: Color, hairTone: Color? = null): Bitmap {
+        private fun recolour(context: Context, sex: String, skin: Color, outfit: Color): Bitmap {
             val base = context.assets.open("$DIR/${sex}_skin.jpg").use { BitmapFactory.decodeStream(it) }
             val maskBmp = context.assets.open("$DIR/${sex}_mask.png").use { BitmapFactory.decodeStream(it) }
             val w = base.width; val h = base.height
@@ -322,25 +357,21 @@ internal class HumanAthlete private constructor(
             val mask = IntArray(mw * mh).also { maskBmp.getPixels(it, 0, mw, 0, 0, mw, mh) }
             fun maskAt(i: Int): Int { val x = (i % w) * mw / w; val y = (i / w) * mh / h; return mask[y * mw + x] }
             fun isCloth(i: Int): Boolean = (maskAt(i) and 0xff) > 127
-            fun isHair(i: Int): Boolean = hairTone != null && !isCloth(i) && ((maskAt(i) shr 8) and 0xff) > 127
             fun lum(c: Int) = (0.2126f * ((c shr 16) and 0xff) + 0.7152f * ((c shr 8) and 0xff) + 0.0722f * (c and 0xff)) / 255f
-            var sumS = 0f; var nS = 0; var sumC = 0f; var nC = 0; var sumH = 0f; var nH = 0
+            var sumS = 0f; var nS = 0; var sumC = 0f; var nC = 0
             for (i in px.indices step 7) when {
                 isCloth(i) -> { sumC += lum(px[i]); nC++ }
-                isHair(i) -> { sumH += lum(px[i]); nH++ }
                 else -> { sumS += lum(px[i]); nS++ }
             }
             val meanS = if (nS > 0) sumS / nS else 0.5f
             val meanC = if (nC > 0) sumC / nC else 0.5f
-            val meanH = if (nH > 0) sumH / nH else 0.5f
             for (i in px.indices) {
                 val c = px[i]
                 val cloth = isCloth(i)
-                val hair = !cloth && isHair(i)
-                val tint = when { cloth -> outfit; hair -> hairTone!!; else -> skin }
-                val k = (lum(c) / when { cloth -> meanC; hair -> meanH; else -> meanS }).coerceIn(0f, 1.8f)
-                // Keep a little of the painted hue on skin (lips, cheeks, brows), none on cloth or hair.
-                val keep = if (cloth || hair) 0f else 0.18f
+                val tint = if (cloth) outfit else skin
+                val k = (lum(c) / if (cloth) meanC else meanS).coerceIn(0f, 1.8f)
+                // Keep a little of the painted hue on skin (lips, cheeks, brows), none on cloth.
+                val keep = if (cloth) 0f else 0.18f
                 fun ch(t: Float, o: Int) = ((t * k * (1 - keep) + o / 255f * (t / 0.62f) * keep) * 255f).coerceIn(0f, 255f).toInt()
                 px[i] = (0xff shl 24) or (ch(tint.red, (c shr 16) and 0xff) shl 16) or (ch(tint.green, (c shr 8) and 0xff) shl 8) or ch(tint.blue, c and 0xff)
             }

@@ -402,7 +402,7 @@ def features():
         expect("25 years")
         tap("ft · lb")
         expect("5 ft 9 in")
-        for tab in ("Look", "Style"):
+        for tab in ("Look", "Clothes"):
             tap(tab)
             shot(f"walk_editor_{tab.lower()}")
         tap("Done")

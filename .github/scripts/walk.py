@@ -31,6 +31,9 @@ def open_route(route, timescale=None, wait=9):
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)
+    # A slow emulator can report that its own home app hangs, and that question covers our app.
+    if any("isn't responding" in t and "ESF" not in t for t in texts()):
+        tap("Wait")
 
 
 def back(wait=2):
@@ -172,7 +175,7 @@ def features():
         expect("No results yet")
         tap("Do the test")
         count_reps()
-        expect("Ranking")
+        expect("RANKING")
         if not any("(you)" in t for t in texts()):
             raise Missing(f"my result is not in the ranking: {texts()[:14]}")
         shot("walk_own_event")

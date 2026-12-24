@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `ac78440` (PR 21) · version 0.9.0 (code 9) · PR 22 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = `fb5535d` (PR 22) · version 0.9.0 (code 9) · PR 23 et 24 ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 22 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12, **sans** les corrections des PR 21 et 22 |
+| Tests automatiques | Tout est vert sur `main` ; PR 23 et 24 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 avec les PR 21 et 22, **sans** le comptage en direct (PR 24) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -36,8 +36,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Sauvegarder l'inscription dès la première lettre du nom (nom, look, réponses aux 7 tests) dans `draft.json`
 - [x] Sauvegarder chaque test terminé de la vérification en direct et reprendre pendant 6 h
 - [x] Version personnelle « ESF Open » où rien n'est verrouillé
-- [ ] **(Claude)** Tests GitHub verts, puis fusion
-- [ ] **(Claude + ANWAR)** Réinstaller les deux versions sur le Redmi, téléphone branché et déverrouillé
+- [x] **(Claude)** Tests GitHub verts, puis fusion
+- [x] **(Claude + ANWAR)** Réinstaller les deux versions sur le Redmi, téléphone branché et déverrouillé
 - [ ] **(ANWAR)** Quitter l'application en plein entraînement, la rouvrir : la séance doit revenir
 - [ ] **(ANWAR)** Quitter l'application pendant l'inscription, la rouvrir : le nom et les réponses doivent revenir. À faire dans chaque application, car la normale et ESF Open ont chacune leur profil.
 - [ ] **(ANWAR)** Parcourir ESF Open et signaler ce qui est encore verrouillé
@@ -130,7 +130,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
 | 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22 |
 | 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
-| 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | à venir |
+| 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -225,6 +225,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
+- **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes`. Le 3D se vérifie sur le PC ou un téléphone.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.

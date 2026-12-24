@@ -62,6 +62,10 @@ def check(name, steps):
     crash = re.search(r"FATAL EXCEPTION.*(?:\n.*AndroidRuntime.*){0,14}", log)
     if crash and PKG in crash.group(0):
         error = f"{error or 'crash'}\n{crash.group(0)}"
+    # Crashes in native code (camera model, 3D) and apps ended by Android leave no FATAL EXCEPTION.
+    ended = [line for line in log.splitlines() if re.search(rf"Fatal signal|ANR in {PKG}|Process {PKG} .*has died|F DEBUG +: +(#0[0-9]|Abort|signal)", line)]
+    if error and ended:
+        error += "\n" + "\n".join(ended[:16])
     if error:
         shot(f"walk_problem_{re.sub('[^a-z]+', '_', name.lower())}")
         problems.append(f"{name}: {error}")

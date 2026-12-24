@@ -122,14 +122,18 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
     DisposableEffect(Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        var frames: ImageAnalysis? = null
+        var gone = false
         future.addListener({
-            runCatching {
+            // The camera can answer after the athlete has already left this screen.
+            if (!gone) runCatching {
                 val p = future.get(); provider = p
                 val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .build()
+                frames = analysis
                 analysis.setAnalyzer(executor) { proxy ->
                     val lm = landmarker
                     if (lm == null) { proxy.close(); return@setAnalyzer }
@@ -146,9 +150,13 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
             }.onFailure { err("Camera unavailable: ${it.message}") }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
+            gone = true
+            frames?.clearAnalyzer()
             provider?.unbindAll()
+            // The model is closed after the frame it is working on: closing it from here, in the middle of a
+            // frame, ends the whole app in native code, without a Java error.
+            executor.execute { runCatching { landmarker?.close() } }
             executor.shutdown()
-            landmarker?.close()
         }
     }
     AndroidView({ previewView }, modifier)

@@ -101,7 +101,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 157 exercices ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 157 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, boutique, carte et vidéo à partager, tentative de record, réglages |
@@ -127,7 +127,8 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 23/12 | Caméra réparée dans la version finale, pages d'accueil, clavier | 19 |
 | 24/12 | Toutes les fonctions testées une par une : vidéo, bouton Retour, thème clair, grand texte | 20 |
 | 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
-| 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22, ouverte |
+| 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22 |
+| 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -140,7 +141,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 ## 4. Pas encore testé, défauts connus
 
 **Jamais testé en vrai**
-- Compte des répétitions d'une vraie personne à la caméra
+- Compte des répétitions d'une vraie personne à la caméra, au test de niveau comme en entraînement (sur GitHub, seulement avec un athlète simulé)
 - Capteurs poche, proximité et inclinaison (testés seulement avec des signaux simulés)
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute

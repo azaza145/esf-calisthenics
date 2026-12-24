@@ -307,7 +307,7 @@ private fun TestStep(state: VerificationUiState, test: AssessmentTest, vm: Verif
             val countdown = if (test == AssessmentTest.BURPEES_3MIN) Verification.BURPEE_SECONDS else null
             val key = "${test.name}-${run?.level}-$side-${state.mode}"
             if (state.mode == SensorMode.CAMERA) {
-                CameraVerifiedPanel(key, test, cap, countdown, vm::liveDone, onCancel = vm::backToGate)
+                CameraVerifiedPanel(key, poseExerciseFor(test), cap, countdown, vm::liveDone, onCancel = vm::backToGate)
             } else {
                 val logger = remember(key) { if (SensorLogger.enabled(context) && com.esf.calisthenics.core.designsystem.challenge.SensorSimulator.scriptFor(state.mode) == null) SensorLogger(context, test.name) else null }
                 LiveChallengePanel(

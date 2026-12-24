@@ -313,7 +313,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     }
                     vm.submit()
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null })
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val camera = remember {
+                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, cap, onDone, onCancel ->
+                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
+                    }
+                }
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null }, camera = camera)
             }
             composable(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }

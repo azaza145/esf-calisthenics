@@ -2,6 +2,10 @@ package com.esf.calisthenics.feature.training
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.esf.calisthenics.core.designsystem.challenge.LiveResult
+import com.esf.calisthenics.core.domain.challenge.ChallengeRules
+import com.esf.calisthenics.core.domain.challenge.SensorMode
+import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.repository.SessionStore
 import com.esf.calisthenics.core.domain.training.BlockResult
@@ -16,6 +20,7 @@ import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.model.CircuitItem
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.SessionRun
@@ -45,6 +50,10 @@ data class TrainingUiState(
     val outcome: WorkoutOutcome? = null,
     /** Tendons, explosive power, coordination and freestyle, for today. */
     val focus: List<FocusPlan> = emptyList(),
+    /** The exercise being counted live, in place of the round. */
+    val live: LiveSet? = null,
+    /** What the last live count gave, shown on the round. */
+    val liveNote: String? = null,
     /** "Abandon this workout?" is open. */
     val leaving: Boolean = false,
 ) {
@@ -137,7 +146,60 @@ class TrainingViewModel(
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */
     fun startBlock() = updateRun { r -> r.copy(blockStartedAt = r.blockStartedAt + (r.block to now())) }
 
-    fun setDraft(item: Int, value: Int) = updateRun { r -> r.copy(draft = r.draft.mapIndexed { i, v -> if (i == item) value else v }) }
+    fun setDraft(item: Int, value: Int) = updateRun { r -> r.withDraft(item, value).copy(measured = r.measured - item) }
+
+    private fun SessionRun.withDraft(item: Int, value: Int) = copy(draft = draft.mapIndexed { i, v -> if (i == item) value else v })
+
+    // --- counting an exercise live ----------------------------------------------------------
+
+    private var lastMode: SensorMode? = null
+
+    fun openLive(item: Int, cameraReady: Boolean) {
+        val x = currentItem(item)?.exercise ?: return
+        _state.update { it.copy(live = LiveSet(item, WorkoutCounting.startMode(WorkoutCounting.plan(x), lastMode, cameraReady)), liveNote = null) }
+    }
+
+    fun setLiveMode(mode: SensorMode) {
+        lastMode = mode
+        _state.update { it.copy(live = it.live?.copy(mode = mode)) }
+    }
+
+    fun closeLive() = _state.update { it.copy(live = null) }
+
+    fun liveDone(r: LiveResult) {
+        val live = _state.value.live ?: return
+        val item = currentItem(live.item) ?: return closeLive()
+        val first = live.firstSide
+        if (WorkoutCounting.plan(item.exercise).perSide && first == null && !r.stoppedForPain) {
+            _state.update { it.copy(live = live.copy(firstSide = r)) }
+            return
+        }
+        // One leg at a time: the weaker side is what counts, as in the level test. Stopped before the second side: that side has none.
+        val weaker = if (first != null && first.value < r.value) first else r
+        val value = weaker.value.toInt()
+        val byPhone = r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true
+        val noReps = (first?.events.orEmpty() + r.events).count { !it.counted }
+        val note = buildString {
+            append("${item.exercise.name}: $value ${item.exercise.unit.short} · ${r.mode.title}")
+            if (r.simulated) append(" (simulated)")
+            if (noReps > 0) append(" · $noReps not counted")
+            if (r.stoppedForPain) append(". ${ChallengeRules.SAFETY}")
+        }
+        _state.update { s ->
+            s.copy(
+                live = null, liveNote = note,
+                run = s.run?.let { run ->
+                    run.withDraft(live.item, value)
+                        .copy(measured = if (byPhone) run.measured + (live.item to r.mode.title) else run.measured - live.item)
+                },
+            )
+        }
+    }
+
+    private fun currentItem(item: Int): CircuitItem? {
+        val s = _state.value
+        return s.run?.let { s.circuit?.blocks?.getOrNull(it.block)?.items?.getOrNull(item) }
+    }
 
     fun logRound() {
         val c = _state.value.circuit ?: return
@@ -147,10 +209,12 @@ class TrainingViewModel(
         val t = now()
         val start = r.blockStartedAt[b] ?: t
         val logs = r.logs + (b to (r.logs[b].orEmpty() + listOf(r.draft)))
+        val round = logs.getValue(b).lastIndex
+        val measured = if (r.measured.isEmpty()) r.measuredLogs else r.measuredLogs + (b to (r.measuredLogs[b].orEmpty() + (round to r.measured)))
         val logged = logs.getValue(b).size
         // EMOM: a round "ends" on its minute even if the reps were done early.
         val endedAt = if (block.format == BlockFormat.EMOM) maxOf(t, start + logged * 60_000L) else t
-        var next = r.copy(logs = logs, blockEndedAt = r.blockEndedAt + (b to endedAt), draft = targets(c, b))
+        var next = r.copy(logs = logs, measured = emptyMap(), measuredLogs = measured, blockEndedAt = r.blockEndedAt + (b to endedAt), draft = targets(c, b))
         val blockDone = block.format != BlockFormat.AMRAP && logged >= block.rounds
         next = if (blockDone) {
             advance(c, next)
@@ -163,7 +227,7 @@ class TrainingViewModel(
                 },
             )
         }
-        _state.update { it.copy(run = next, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
+        _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
 
     fun endRest() = updateRun { it.copy(restUntil = null) }
@@ -176,28 +240,28 @@ class TrainingViewModel(
         val start = r.blockStartedAt[r.block] ?: now()
         val end = minOf(now(), start + SessionScoring.AMRAP_SECONDS * 1000L)
         val next = advance(c, r.copy(blockEndedAt = r.blockEndedAt + (r.block to end)))
-        _state.update { it.copy(run = next, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
+        _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
 
     private fun advance(c: Circuit, r: SessionRun): SessionRun =
-        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), restUntil = null)
+        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), restUntil = null)
         else r.copy(restUntil = null, endedAt = now())
 
     /** Stop now and review what has been logged (unlogged rounds count as 0). */
     fun finishEarly() {
         val r = _state.value.run ?: return
-        _state.update { it.copy(phase = Phase.REVIEW, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
+        _state.update { it.copy(phase = Phase.REVIEW, live = null, liveNote = null, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
     }
 
     fun askToLeave(ask: Boolean) = _state.update { it.copy(leaving = ask) }
-    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null, leaving = false) }
+    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null, live = null, liveNote = null, leaving = false) }
 
     // --- review ---------------------------------------------------------------------------
 
     fun setLogged(block: Int, round: Int, item: Int, value: Int) = updateRun { r ->
         val rounds = r.logs[block] ?: return@updateRun r
         val edited = rounds.mapIndexed { ri, row -> if (ri == round) row.mapIndexed { ii, v -> if (ii == item) value else v } else row }
-        r.copy(logs = r.logs + (block to edited))
+        r.copy(logs = r.logs + (block to edited)).unmeasure(block, round, item)
     }
 
     fun elapsedSeconds(r: SessionRun): Int = (((r.endedAt ?: now()) - r.startedAt) / 1000).toInt()

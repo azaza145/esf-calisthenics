@@ -229,6 +229,36 @@ def features():
         tap("Start session", tries=20)
         shot("walk_own_session")
         expect("SESSION IN PROGRESS")
+        # Every exercise can be counted by the phone. Here a replayed athlete does 5 push-ups for the camera rules.
+        start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
+        if not start:
+            raise Missing(f"no button to start the block: {texts()[:14]}")
+        adb("shell", "input", "tap", str(start[0]), str(start[1]))
+        time.sleep(2)
+        shot("walk_count_round")
+        tap("Count live, Push-up")
+        expect("Counted by")
+        tap("Camera verified")
+        shot("walk_count_live")
+        tap("Replay: Clean reps", tries=20, wait=8)
+        shot("walk_count_camera")
+        for _ in range(12):
+            if find("Log round 1", "Log last round & review", "Log round & next block"):
+                break
+            time.sleep(3)
+        shot("walk_count_done")
+        expect("Push-up: 5 reps · Camera verified (simulated)")
+        # The same by hand: one tap on the button is one rep.
+        tap("Count live, Push-up")
+        tap("Tap to count")
+        tap("Start")
+        x, y = next(((x, y) for t, x, y in nodes() if t.startswith("TAP")), (540, 1300))
+        for _ in range(2):
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(1.5)
+        tap("Stop")
+        shot("walk_count_taps")
+        expect("Push-up: 2 reps · Tap to count")
 
     def back_in_workout():
         open_route("train_session", timescale=1)

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Count live in workouts:** every exercise of a round can be counted by the phone, as in the level test: camera, face touch, pocket motion, hold sensor, or taps. Each exercise offers only the modes that can judge it. The count goes into the round, the review shows which sets the phone measured, and moves done one leg at a time count both legs.
 - Registration is kept from the first letter of the name (look and test answers too), and so is every finished test of the live verification, for up to 6 hours. Before, both were lost when Android closed the app.
 - A workout under way survives the app being closed, which phones short of memory do seconds after you leave it. Opening the app goes straight back to it, for up to 6 hours.
 - **ESF Open** (`:app:assembleOpen`): the owner's personal copy with every skill, shop item, season reward, duel, event and the elite look open. Own app id, so it sits next to the normal app; tier, Elo and results stay real. Not for Google Play.

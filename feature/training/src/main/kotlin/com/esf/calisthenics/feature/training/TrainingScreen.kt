@@ -35,6 +35,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +75,7 @@ fun TrainingScreen(
     /** A circuit picked elsewhere (a gate): loaded once, then [onLoaded]. */
     initialCircuit: Circuit? = null,
     onLoaded: () -> Unit = {},
+    camera: CameraCounter,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -97,7 +100,7 @@ fun TrainingScreen(
     val scroll = rememberScrollState()
     // Always open (and move between steps) at the top of the page.
     LaunchedEffect(Unit) { scroll.scrollTo(0) }
-    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null) {
+    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null, state.live) {
         scroll.scrollTo(0)
     }
 
@@ -108,7 +111,7 @@ fun TrainingScreen(
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
-            state.phase == Phase.ACTIVE -> ActiveContent(circuit, run, viewModel)
+            state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera)
             else -> ReviewContent(state, circuit, run, viewModel)
         }
     }
@@ -233,9 +236,12 @@ private fun CircuitSummary(c: Circuit) {
 // --- active session ---------------------------------------------------------------------------
 
 @Composable
-private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
-    val t = rememberTicker(vm::now)
+private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel, camera: CameraCounter) {
     val block = c.blocks[run.block]
+    val live = state.live
+    val liveItem = live?.let { block.items.getOrNull(it.item) }
+    if (live != null && liveItem != null) return LiveSetContent(liveItem, live, run.roundsLogged(run.block) + 1, camera, vm)
+    val t = rememberTicker(vm::now)
     val estimated = SessionScoring.estimatedSeconds(c)
 
     Text("SESSION IN PROGRESS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
@@ -268,6 +274,10 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
         EsfCard(Modifier.fillMaxWidth()) {
             Text(block.format.displayName, fontWeight = FontWeight.Bold)
             Text(blockRule(block), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
+            Text(
+                "The phone can count each exercise for you: camera, motion, face touch or taps. Start, then press Count live.",
+                style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent, modifier = Modifier.padding(top = 6.dp),
+            )
             Spacer(Modifier.height(12.dp))
             Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text(
@@ -335,10 +345,9 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
     }
 
     Spacer(Modifier.height(12.dp))
-    MoveGuideCard("DO IT LIKE THIS", moves)
-    Spacer(Modifier.height(12.dp))
     EsfCard(Modifier.fillMaxWidth()) {
-        Text("Log this round (prefilled with the targets)", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        state.liveNote?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp)) }
+        Text("Let the phone count, or set the numbers yourself (prefilled with the targets)", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         block.items.forEachIndexed { i, item ->
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,6 +361,15 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
                     unit = item.exercise.unit.short,
                     step = stepFor(item.exercise.unit),
                 )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = { vm.openLive(i, camera.ready) },
+                    modifier = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" },
+                ) { Text("Count live") }
+                run.measured[i]?.let {
+                    Text("✓ Measured · $it", style = MaterialTheme.typography.bodySmall, color = EsfColors.Win, modifier = Modifier.padding(start = 10.dp))
+                }
             }
         }
     }
@@ -370,6 +388,8 @@ private fun ActiveContent(c: Circuit, run: SessionRun, vm: TrainingViewModel) {
     if (block.format == BlockFormat.AMRAP) {
         OutlinedButton(onClick = vm::endAmrap, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("End AMRAP now") }
     }
+    Spacer(Modifier.height(12.dp))
+    MoveGuideCard("DO IT LIKE THIS", moves)
     SessionFooter(vm)
 }
 
@@ -442,7 +462,10 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 )
                 rounds.forEachIndexed { r, row ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Round ${r + 1}", Modifier.weight(1f), color = EsfColors.TextMuted)
+                        Text(
+                            "Round ${r + 1}" + run.measuredIn(b, r)[i]?.let { " · ✓ $it" }.orEmpty(),
+                            Modifier.weight(1f), color = EsfColors.TextMuted,
+                        )
                         CompactStepper(row.getOrElse(i) { 0 }, { vm.setLogged(b, r, i, it) }, item.exercise.unit.short, step = stepFor(item.exercise.unit))
                     }
                 }

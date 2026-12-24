@@ -15,11 +15,21 @@ data class SessionRun(
     val logs: Map<Int, List<List<Int>>> = emptyMap(),
     /** The round being done now, prefilled with the targets. */
     val draft: List<Int> = emptyList(),
+    /** Items of the round being done now that the phone counted itself: item -> how (a sensor mode). */
+    val measured: Map<Int, String> = emptyMap(),
+    /** The same for the logged rounds: block -> round -> items. */
+    val measuredLogs: Map<Int, Map<Int, Map<Int, String>>> = emptyMap(),
     val restUntil: Long? = null,
     /** Set when the session moves to review: the total stopwatch stops here. */
     val endedAt: Long? = null,
 ) {
     fun roundsLogged(block: Int) = logs[block]?.size ?: 0
+    fun measuredIn(block: Int, round: Int): Map<Int, String> = measuredLogs[block]?.get(round).orEmpty()
+
+    /** An item typed in by hand is not measured any more. */
+    fun unmeasure(block: Int, round: Int, item: Int): SessionRun =
+        copy(measuredLogs = measuredLogs + (block to (measuredLogs[block].orEmpty() + (round to (measuredIn(block, round) - item)))))
+
     fun blockStarted(block: Int) = blockStartedAt.containsKey(block)
 }
 

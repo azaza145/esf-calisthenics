@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.training
 
+import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.domain.skills.SkillPath
 import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.model.Athlete
@@ -36,35 +37,100 @@ enum class Focus(val title: String, val why: String, val how: String, val restDa
 data class FocusPlan(val focus: Focus, val workout: Circuit, val restDaysLeft: Int, val path: SkillPath? = null)
 
 /**
- * Four special sessions beside the rated circuits. Like any self-chosen circuit they earn XP and never move Elo.
+ * Four special sessions beside the rated circuits, with other exercises every week (freestyle climbs its ladder instead). Like any self-chosen circuit they earn XP and never move Elo.
  * Tendon sessions are hard holds: reviews find that the load on the tendon drives its adaptation, not the
  * type of contraction (for example PMC9474511, on leg tendons). The holds, times and rest days are our own choice.
  */
 object FocusTraining {
     private const val DAY_MS = 86_400_000L
 
-    private class Session(val name: String, val sets: Int, val rest: Int, val items: Map<Tier, List<Pair<String, Int>>>)
+    /** [weeks]: the exercises with their usual target, one list a week, then from the start again. */
+    private class Session(val name: String, val sets: Int, val rest: Int, val weeks: Map<Tier, List<List<Pair<String, Int>>>>)
 
     private val sessions = mapOf(
         Focus.TENDONS to Session("Hard holds", 4, 90, mapOf(
-            Tier.BEGINNER to listOf("pushup_hold" to 20, "dead_hang" to 20, "split_squat_hold" to 20, "calf_raise_hold" to 25),
-            Tier.INTERMEDIATE to listOf("planche_lean" to 15, "flexed_arm_hang" to 15, "split_squat_hold" to 35, "calf_raise_hold" to 40),
-            Tier.ADVANCED to listOf("planche_lean" to 25, "flexed_arm_hang" to 25, "ring_support_hold" to 20, "calf_raise_hold" to 45),
-            Tier.LEGEND to listOf("planche_lean" to 40, "flexed_arm_hang" to 40, "ring_support_hold" to 35, "calf_raise_hold" to 45),
+            Tier.BEGINNER to listOf(
+                listOf("pushup_hold" to 20, "dead_hang" to 20, "split_squat_hold" to 20, "calf_raise_hold" to 25),
+                listOf("flexed_arm_hang" to 8, "wall_handstand" to 15, "calf_raise_hold" to 30, "plank" to 30),
+                listOf("dead_hang" to 25, "crow_pose" to 10, "split_squat_hold" to 25, "pushup_hold" to 20),
+                listOf("wall_handstand" to 20, "flexed_arm_hang" to 10, "split_squat_hold" to 25, "calf_raise_hold" to 30),
+            ),
+            Tier.INTERMEDIATE to listOf(
+                listOf("planche_lean" to 15, "flexed_arm_hang" to 15, "split_squat_hold" to 35, "calf_raise_hold" to 40),
+                listOf("ring_support_hold" to 15, "dead_hang" to 45, "l_sit" to 10, "calf_raise_hold" to 40),
+                listOf("planche_lean" to 18, "dead_hang" to 40, "hollow_hold" to 30, "split_squat_hold" to 35),
+                listOf("wall_handstand" to 40, "flexed_arm_hang" to 18, "pushup_hold" to 35, "calf_raise_hold" to 45),
+            ),
+            Tier.ADVANCED to listOf(
+                listOf("planche_lean" to 25, "flexed_arm_hang" to 25, "ring_support_hold" to 20, "calf_raise_hold" to 45),
+                listOf("back_lever" to 8, "planche_lean" to 25, "l_sit" to 20, "split_squat_hold" to 45),
+                listOf("ring_support_hold" to 25, "v_sit" to 6, "flexed_arm_hang" to 28, "calf_raise_hold" to 45),
+                listOf("back_lever" to 10, "pushup_hold" to 45, "dead_hang" to 60, "split_squat_hold" to 45),
+            ),
+            Tier.LEGEND to listOf(
+                listOf("planche_lean" to 40, "flexed_arm_hang" to 40, "ring_support_hold" to 35, "calf_raise_hold" to 45),
+                listOf("front_lever" to 10, "planche_lean" to 40, "v_sit" to 12, "calf_raise_hold" to 45),
+                listOf("straddle_planche" to 6, "back_lever" to 15, "ring_support_hold" to 40, "split_squat_hold" to 60),
+                listOf("front_lever" to 12, "straddle_planche" to 6, "flexed_arm_hang" to 45, "calf_raise_hold" to 45),
+            ),
         )),
         Focus.EXPLOSIVE to Session("Fast and fresh", 5, 120, mapOf(
-            Tier.BEGINNER to listOf("skater_jump" to 6, "incline_pushup" to 6, "jump_180" to 4),
-            Tier.INTERMEDIATE to listOf("box_jump" to 5, "clap_pushup" to 4, "squat_jump" to 5),
-            Tier.ADVANCED to listOf("explosive_pullup" to 4, "clap_pushup" to 6, "box_jump" to 6),
-            Tier.LEGEND to listOf("clap_pullup" to 3, "superman_pushup" to 3, "box_jump" to 8),
+            Tier.BEGINNER to listOf(
+                listOf("skater_jump" to 6, "incline_pushup" to 6, "jump_180" to 4),
+                listOf("jump_180" to 4, "wide_pushup" to 5, "high_knees" to 20),
+                listOf("skater_jump" to 8, "pushup" to 5, "jumping_jack" to 15),
+                listOf("air_squat" to 8, "incline_pushup" to 8, "jump_180" to 5),
+            ),
+            Tier.INTERMEDIATE to listOf(
+                listOf("box_jump" to 5, "clap_pushup" to 4, "squat_jump" to 5),
+                listOf("jump_360" to 3, "clap_pushup" to 4, "pullup" to 4),
+                listOf("squat_jump" to 6, "chinup" to 4, "decline_pushup" to 6),
+                listOf("box_jump" to 6, "burpee" to 5, "clap_pushup" to 5),
+            ),
+            Tier.ADVANCED to listOf(
+                listOf("explosive_pullup" to 4, "clap_pushup" to 6, "box_jump" to 6),
+                listOf("chest_to_bar" to 4, "tuck_jump" to 6, "clap_pushup" to 7),
+                listOf("bar_muscle_up" to 2, "jump_360" to 4, "clap_pushup" to 6),
+                listOf("explosive_pullup" to 5, "tuck_jump" to 6, "straight_bar_dip" to 6),
+            ),
+            Tier.LEGEND to listOf(
+                listOf("clap_pullup" to 3, "superman_pushup" to 3, "box_jump" to 8),
+                listOf("bar_muscle_up" to 4, "tuck_jump" to 8, "clap_pushup" to 10),
+                listOf("explosive_pullup" to 6, "superman_pushup" to 3, "jump_360" to 6),
+                listOf("muscle_up_burpee" to 2, "clap_pushup" to 10, "box_jump" to 8),
+            ),
         )),
         Focus.COORDINATION to Session("Control", 3, 45, mapOf(
-            Tier.BEGINNER to listOf("single_leg_reach" to 8, "crab_toe_touch" to 10, "dead_bug" to 10, "jump_180" to 4),
-            Tier.INTERMEDIATE to listOf("single_leg_reach" to 12, "sit_through" to 8, "cartwheel" to 4, "jump_360" to 3),
-            Tier.ADVANCED to listOf("handstand" to 15, "sit_through" to 14, "cartwheel" to 6, "jump_360" to 5),
-            Tier.LEGEND to listOf("handstand" to 30, "sit_through" to 20, "cartwheel" to 10, "jump_360" to 8),
+            Tier.BEGINNER to listOf(
+                listOf("single_leg_reach" to 8, "crab_toe_touch" to 10, "dead_bug" to 10, "jump_180" to 4),
+                listOf("crow_pose" to 8, "mountain_climber" to 16, "single_leg_reach" to 8, "crab_toe_touch" to 10),
+                listOf("dead_bug" to 12, "reverse_lunge" to 10, "wall_handstand" to 15, "jump_180" to 4),
+                listOf("crab_toe_touch" to 12, "single_leg_reach" to 10, "step_jack" to 16, "crow_pose" to 10),
+            ),
+            Tier.INTERMEDIATE to listOf(
+                listOf("single_leg_reach" to 12, "sit_through" to 8, "cartwheel" to 4, "jump_360" to 3),
+                listOf("handstand" to 8, "crab_toe_touch" to 16, "archer_pushup" to 6, "jump_180" to 6),
+                listOf("cartwheel" to 5, "dead_bug" to 16, "crow_pose" to 20, "jump_360" to 3),
+                listOf("sit_through" to 10, "single_leg_reach" to 12, "handstand" to 10, "mountain_climber" to 24),
+            ),
+            Tier.ADVANCED to listOf(
+                listOf("handstand" to 15, "sit_through" to 14, "cartwheel" to 6, "jump_360" to 5),
+                listOf("pistol_squat" to 5, "handstand" to 18, "typewriter_pushup" to 5, "jump_360" to 5),
+                listOf("shrimp_squat" to 5, "cartwheel" to 8, "crab_toe_touch" to 20, "handstand" to 15),
+                listOf("sit_through" to 16, "pistol_squat" to 6, "crow_pose" to 30, "jump_360" to 5),
+            ),
+            Tier.LEGEND to listOf(
+                listOf("handstand" to 30, "sit_through" to 20, "cartwheel" to 10, "jump_360" to 8),
+                listOf("freestanding_hspu" to 3, "pistol_squat" to 8, "cartwheel" to 10, "jump_360" to 8),
+                listOf("handstand" to 35, "shrimp_squat" to 8, "typewriter_pushup" to 8, "sit_through" to 20),
+                listOf("pistol_squat" to 10, "handstand" to 30, "crab_toe_touch" to 24, "jump_360" to 8),
+            ),
         )),
     )
+
+    /** The exercises of the week of [nowMillis]. They change on Monday, without internet. */
+    private fun Session.items(tier: Tier, nowMillis: Long): List<Pair<String, Int>> =
+        weeks.getValue(tier).let { it[Weekly.weekIndex(nowMillis / DAY_MS).mod(it.size)] }
 
     fun plan(a: Athlete, focus: Focus, nowMillis: Long): FocusPlan {
         val path = if (focus == Focus.FREESTYLE) SkillPaths.of(a, SkillPaths.FREESTYLE, nowMillis) else null
@@ -72,7 +138,7 @@ object FocusTraining {
         val workout = path?.workout ?: sessions.getValue(focus).let { s ->
             CircuitBuilder.build(
                 "focus-${focus.name.lowercase()}", focus.title,
-                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, s.items.getValue(a.tier).mapNotNull { (id, usual) ->
+                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, s.items(a.tier, nowMillis).mapNotNull { (id, usual) ->
                     val listed = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
                     val x = (if (quiet) BodyFit.withoutJump(listed) else listed) ?: return@mapNotNull null
                     x to target(usual, ExerciseProgress.stats(a, x.id).overallBest, x.unit)

@@ -53,6 +53,15 @@ class HumanPoser(
 
     private data class Aim(val bone: String, val child: String, val from: Joint, val to: Joint)
 
+    /** Rest local transform of joint [i], moved out when its parent bone is made longer. */
+    internal fun restScaled(i: Int, scales: Map<String, Pair<Float, Float>>): FloatArray {
+        val p = parents[i]
+        val s = if (p < 0) null else scales[names[p]]
+        if (s == null || (s.first == 1f && s.second == 1f)) return restLocal[i]
+        val t = Mat4.transformPoint(boneScale(p, s), Mat4.translation(restLocal[i]))
+        return restLocal[i].copyOf().also { it[12] = t.x; it[13] = t.y; it[14] = t.z }
+    }
+
     /** Rest world transforms. */
     fun rest(): List<FloatArray> = solve(null, emptyMap()).world
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
@@ -51,9 +52,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
-import com.esf.calisthenics.core.designsystem.challenge.MoveGuideCard
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
+import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.domain.training.SessionScoring
@@ -101,7 +102,7 @@ fun TrainingScreen(
     val scroll = rememberScrollState()
     // Always open (and move between steps) at the top of the page.
     LaunchedEffect(Unit) { scroll.scrollTo(0) }
-    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null, state.live) {
+    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null, run?.item, state.live) {
         scroll.scrollTo(0)
     }
 
@@ -256,13 +257,10 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     if (live != null && liveItem != null) return LiveSetContent(liveItem, live, run.roundsLogged(run.block) + 1, camera, vm)
     val t = rememberTicker(vm::now)
     val estimated = SessionScoring.estimatedSeconds(c)
+    val athlete = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
 
     Text("SESSION IN PROGRESS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(formatClock((t - run.startedAt) / 1000), fontSize = 48.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.width(10.dp))
-        Text("total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 10.dp))
-    }
+    Text("${formatClock((t - run.startedAt) / 1000)} total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted)
     Text(c.name, style = MaterialTheme.typography.titleMedium)
     if (Gates.isGate(c.id)) {
         val left = Gates.TIME_LIMIT_SECONDS - (t - run.startedAt) / 1000
@@ -304,7 +302,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             }
         }
         Spacer(Modifier.height(12.dp))
-        MoveGuideCard("GET READY", moves)
+        MovesPreview("GET READY", moves, athlete)
         SessionFooter(vm)
         return
     }
@@ -327,7 +325,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             }
         }
         Spacer(Modifier.height(12.dp))
-        MoveGuideCard("COMING NEXT", moves)
+        MovesPreview("COMING NEXT", moves, athlete)
         SessionFooter(vm)
         return
     }
@@ -358,36 +356,44 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     }
 
     Spacer(Modifier.height(12.dp))
+    val at = run.item.coerceIn(0, block.items.lastIndex)
+    val item = block.items[at]
+    val following = block.items.getOrNull(at + 1)
     EsfCard(Modifier.fillMaxWidth()) {
         state.liveNote?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp)) }
-        Text("Let the phone count, or set the numbers yourself (prefilled with the targets)", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-        block.items.forEachIndexed { i, item ->
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.exercise.name, fontWeight = FontWeight.SemiBold)
-                    Text("target ${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-                }
-                CompactStepper(
-                    value = run.draft.getOrElse(i) { 0 },
-                    onValueChange = { vm.setDraft(i, it) },
-                    unit = item.exercise.unit.short,
-                    step = stepFor(item.exercise.unit),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = { vm.openLive(i, camera.ready) },
-                    modifier = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" },
-                ) { Text("Count live") }
-                run.measured[i]?.let {
-                    Text("✓ Measured · $it", style = MaterialTheme.typography.bodySmall, color = EsfColors.Win, modifier = Modifier.padding(start = 10.dp))
-                }
-            }
+        if (block.items.size > 1) {
+            Text("EXERCISE ${at + 1} OF ${block.items.size}", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+            MoveChips(block.items.map { it.exercise.name }, at, vm::showItem)
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item.exercise.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleLarge, color = EsfColors.Accent, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(8.dp))
+        MoveDemo(athlete, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = { vm.openLive(at, camera.ready) },
+                modifier = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" },
+            ) { Text("Count live") }
+            Spacer(Modifier.weight(1f))
+            CompactStepper(
+                value = run.draft.getOrElse(at) { 0 },
+                onValueChange = { vm.setDraft(at, it) },
+                unit = item.exercise.unit.short,
+                step = stepFor(item.exercise.unit),
+            )
+        }
+        run.measured[at]?.let { Text("✓ Measured · $it", style = MaterialTheme.typography.bodySmall, color = EsfColors.Win) }
     }
     Spacer(Modifier.height(16.dp))
-    Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+    // One exercise after the other; the round is logged after the last one.
+    if (following != null) {
+        Button(onClick = { vm.showItem(at + 1) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Next: ${following.exercise.name}", fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    } else Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().height(56.dp)) {
         Text(
             when {
                 block.format == BlockFormat.AMRAP -> "Log round ${logged + 1}"
@@ -402,7 +408,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         OutlinedButton(onClick = vm::endAmrap, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("End AMRAP now") }
     }
     Spacer(Modifier.height(12.dp))
-    MoveGuideCard("DO IT LIKE THIS", moves)
+    HowToCard(item.exercise)
     SessionFooter(vm)
 }
 
@@ -411,7 +417,7 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
     EsfCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-            Text(value, fontSize = 56.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
+            Text(value, fontSize = 44.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         }
     }

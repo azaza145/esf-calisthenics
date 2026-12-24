@@ -38,3 +38,8 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 - **MakeHuman system assets pack** (`makehuman_system_assets_cc0`, files.makehumancommunity.org, **CC0**, 267 MB, 2026-12-24): photo skins, hair, eyebrows, eyelashes, eye textures, and the shape of one pair of shoes. Its shoe textures and suit T-shirts show brand logos and are not used.
 - **Clothes** (tank tops, T-shirt, hoodies, jacket, shorts, joggers, leggings, skirt, headband, headscarf): made for this project from the body surface (`tools/makehuman/looks/clothes.py`). Project's own.
 - **Looked at and not used** (2026-12-24, sent by ANWAR): Humanoit (Unreal Engine terms on its characters), Mesh2Hair (single strands are too heavy for a phone), charbaby (built on the same MakeHuman base).
+
+## Exercise movements
+
+- **Movements:** computed in code (`MoveMotion.kt`) from the app's own drawn guides (`MoveGuides.kt`). No recorded or downloaded motion.
+- **Finger positions around a bar:** the bend angles of the "Rail" clip of Handcraft by Kevin Ngo, **MIT licence** (keep this credit). Only these 30 numbers are used, no model and no code.

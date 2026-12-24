@@ -17,11 +17,14 @@ import androidx.compose.ui.semantics.semantics
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.avatar.AvatarPose
 import com.esf.calisthenics.core.domain.avatar.AvatarRig
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.BodyShape
 import com.esf.calisthenics.core.domain.avatar.BodyPart
 import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.MoveMotion
+import com.esf.calisthenics.core.domain.avatar.MoveProp
 import com.esf.calisthenics.core.domain.avatar.V3
 import com.esf.calisthenics.core.model.AvatarStyle
 import com.esf.calisthenics.core.model.Presentation
@@ -34,8 +37,11 @@ import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.Quaternion
 import io.github.sceneview.Scene
 import io.github.sceneview.SceneView
+import io.github.sceneview.geometries.Cube
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Scale
+import io.github.sceneview.math.Size
+import io.github.sceneview.node.CubeNode
 import io.github.sceneview.node.CylinderNode
 import io.github.sceneview.node.LightNode
 import io.github.sceneview.node.Node
@@ -44,6 +50,8 @@ import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberNode
 import io.github.sceneview.rememberView
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -74,10 +82,13 @@ object Avatar3D {
  * proportions follow the athlete's real scores. Drag to orbit, pinch to zoom.
  *
  * [rival], when given, stands next to the athlete for a side-by-side comparison.
+ *
+ * [move], the id of an exercise, makes the athlete perform it on a loop with the bar or bench it needs. Changing it
+ * keeps the athlete and goes straight to the next movement.
  */
 @Composable
 fun Avatar3DView(
-    spec: AvatarSpec,
+    athlete: AvatarSpec,
     modifier: Modifier = Modifier,
     rival: AvatarSpec? = null,
     background: Color = Color(0xFF0E0E16),
@@ -89,7 +100,10 @@ fun Avatar3DView(
     closeUp: Boolean = false,
     /** Called once, when the graphics driver has finished drawing the athlete for the first time. */
     onVisible: () -> Unit = {},
+    move: String? = null,
 ) {
+    // An exercise starts from the plain standing body, without the crowns that float above it.
+    val spec = remember(athlete, move != null) { if (move == null) athlete else athlete.copy(pose = AvatarPose.STANDING, crowns = 0) }
     val reducedMotion = LocalReducedMotion.current
     val guardContext = androidx.compose.ui.platform.LocalContext.current
     // Crash guard: if Filament aborts the process while compiling shaders, the next launch shows the 2D avatar.
@@ -190,21 +204,30 @@ fun Avatar3DView(
             castShadows(false)
         }
     }
-    val floorResources = remember { Stage3D.AthleteResources(stage) }
-    val floor = remember { floorNodes(stage, floorResources, spec) }
+    val motion = remember(built, move) { move?.let { humans.firstOrNull()?.motion(it) } }
+    val floorResources = remember(motion == null) { Stage3D.AthleteResources(stage) }
+    val floor = remember(motion == null) { floorNodes(stage, floorResources, spec, podium = motion == null) }
+    val equipmentResources = remember(motion) { Stage3D.AthleteResources(stage) }
+    val equipment = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.props, humans.first().metre) }.orEmpty() }
+    // The clock of the movement starts again with each exercise.
+    val moveStart = remember(motion) { longArrayOf(0L) }
+    val momentShown = remember(motion) { intArrayOf(-1) }
 
     // Frame everything that is drawn.
     val bounds = remember(built) {
         val b = built.map { it.bounds }
         V3(b.minOf { it.first.x }, b.minOf { it.first.y }, 0f) to V3(b.maxOf { it.second.x }, b.maxOf { it.second.y }, 0f)
     }
-    val face = if (closeUp) remember(built) { humans.firstOrNull()?.face } else null
-    val center = if (face != null) Position(face.x, face.y, face.z) else Position((bounds.first.x + bounds.second.x) / 2, (bounds.first.y + bounds.second.y) / 2, 0f)
+    val face = if (closeUp && motion == null) remember(built) { humans.firstOrNull()?.face } else null
+    val stand = Position((bounds.first.x + bounds.second.x) / 2, (bounds.first.y + bounds.second.y) / 2, 0f)
     // The frame has some room above the head; only a very tall athlete needs more.
     val tall = maxOf(1f, spec.shape.height / 1.06f)
     val extent = maxOf(bounds.second.x - bounds.first.x, (bounds.second.y - bounds.first.y) * 1.05f) * tall
-    val home = if (face != null) Position(face.x + 0.22f, face.y + 0.04f, face.z + 1.05f)
-    else Position(center.x + extent * 0.18f, center.y + extent * 0.12f, extent * 1.55f + 0.4f)
+    val (home, center) = remember(motion, stand, extent, face) {
+        if (face != null) Position(face.x + 0.22f, face.y + 0.04f, face.z + 1.05f) to Position(face.x, face.y, face.z)
+        else if (motion == null) Position(stand.x + extent * 0.18f, stand.y + extent * 0.12f, extent * 1.55f + 0.4f) to stand
+        else watch(motion, humans.first().metre)
+    }
     // The manipulator only drives the camera after the first touch, so the camera starts at the same home pose.
     val cameraManipulator = remember(home, center) {
         SceneView.createDefaultCameraManipulator(orbitHomePosition = home, targetPosition = center)
@@ -236,6 +259,7 @@ fun Avatar3DView(
         cameraManipulator = cameraManipulator,
         childNodes = buildList {
             addAll(floor)
+            addAll(equipment)
             built.forEach { add(it.root) }
             add(rim)
             add(fill)
@@ -257,6 +281,21 @@ fun Avatar3DView(
             val p = when { since < 0.3f -> since / 0.3f; since < 1.4f -> 1f; since < 2.6f -> 1f - (since - 1.4f) / 1.2f; else -> 0f }
             humans.forEach { it.powerUp = if (reducedMotion) p * 0.5f else p }
             if (reducedMotion && humans.any { it.anime }) humans.forEach { it.animate(0.0) }
+            fun perform() {
+                val m = motion ?: return
+                if (moveStart[0] == 0L) moveStart[0] = nanos
+                val millis = ((nanos - moveStart[0]) / 1_000_000L).toInt()
+                // With reduced motion the positions follow each other as still pictures.
+                val moment = if (reducedMotion) m.positions[millis / STILL_MILLIS % m.positions.size] else millis % m.loopMillis
+                if (moment == momentShown[0] && reducedMotion) return
+                momentShown[0] = moment
+                humans.firstOrNull()?.show(m.at(moment))
+                // A cartwheel travels, but the athlete stays in view: the marks on the floor pass by.
+                if (m.travels) equipment.forEachIndexed { i, node ->
+                    val at = (m.props[i] as? MoveProp.Slab ?: return@forEachIndexed).center * humans.first().metre
+                    node.position = Position(at.x - m.travelled(moment) * humans.first().metre, at.y, at.z)
+                }
+            }
             if (!reducedMotion) {
                 val t = t0
                 built.forEach { it.animate(t) }
@@ -265,6 +304,7 @@ fun Avatar3DView(
                     rim.color = dev.romainguy.kotlin.math.Float4(c.red, c.green, c.blue, 1f)
                 }
             }
+            perform()
         },
     )
 }
@@ -311,19 +351,64 @@ private fun rainbow(t: Double): Color {
     return Color.hsv(h, 0.75f, 1f)
 }
 
-private fun floorNodes(stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec): List<Node> {
+private const val STILL_MILLIS = 1600
+
+/** Where the camera stands and looks to see a whole movement, with [metre] scene units to a model metre. */
+private fun watch(m: MoveMotion, metre: Float): Pair<Position, Position> {
+    val (lo, hi) = m.space
+    val size = (hi - lo) * metre
+    val c = (lo + hi) * (0.5f * metre)
+    val sine = sin(m.lookFrom); val cosine = cos(m.lookFrom)
+    val wide = size.x * cosine + size.z * abs(sine)
+    // The view is about 46 degrees high; the page shows it a little wider than high.
+    val away = maxOf(size.y, wide / 1.1f) / 0.857f * 1.04f + (size.x * abs(sine) + size.z * cosine) * 0.3f
+    return Position(c.x + sine * away, c.y + away * 0.16f, c.z + cosine * away) to Position(c.x, c.y, c.z)
+}
+
+/** The bar, rings, bench or wall of an exercise. */
+private fun equipmentNodes(stage: Stage3D, res: Stage3D.AthleteResources, props: List<MoveProp>, metre: Float): List<Node> {
+    if (props.isEmpty()) return emptyList()
+    val engine = stage.engine
+    val steel = res.material(stage.materialLoader.createColorInstance(Color(0xFFB9C3CC), metallic = 1f, roughness = 0.3f, reflectance = 0.8f))
+    val board = res.material(stage.materialLoader.createColorInstance(Color(0xFF3A4152), metallic = 0f, roughness = 0.75f, reflectance = 0.35f))
+    return props.map { p ->
+        val node = when (p) {
+            is MoveProp.Tube -> {
+                val along = p.b - p.a
+                CylinderNode(engine, radius = p.radius * metre, height = along.length() * metre, sideCount = 20, materialInstance = steel).apply {
+                    val mid = p.a.lerp(p.b, 0.5f) * metre
+                    position = Position(mid.x, mid.y, mid.z)
+                    quaternion = alignY(AvatarRig.norm(along))
+                }
+            }
+            is MoveProp.Slab -> CubeNode(
+                engine, Cube.Builder().size(Size(p.size.x * metre, p.size.y * metre, p.size.z * metre)).build(engine), board,
+            ).apply { position = Position(p.center.x * metre, p.center.y * metre, p.center.z * metre) }
+        }
+        node.isShadowCaster = true
+        node.isShadowReceiver = true
+        res.node(node)
+    }
+}
+
+private fun floorNodes(stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec, podium: Boolean): List<Node> {
     val engine = stage.engine
     val ml = stage.materialLoader
-    val floorMat = ml.createColorInstance(Color(0xFF15151F), metallic = 0f, roughness = 0.92f, reflectance = 0.2f)
-    val podiumMat = ml.createColorInstance(Color(0xFF22222E), metallic = 0.6f, roughness = 0.35f, reflectance = 0.5f)
-    val ringMat = ml.createColorInstance(rimColor(s), metallic = 0.2f, roughness = 0.3f, reflectance = 0.6f)
+    val floorMat = ml.createColorInstance(Color(if (podium) 0xFF15151F else 0xFF262838), metallic = 0f, roughness = 0.92f, reflectance = 0.2f)
     // A thin slab rather than a plane: SceneView's plane geometry lies in XY, so it would stand up as a wall.
-    val plane = io.github.sceneview.node.CubeNode(engine, io.github.sceneview.geometries.Cube.Builder().size(io.github.sceneview.math.Size(30f, 0.02f, 30f)).build(engine), floorMat).apply {
-        position = Position(0f, -0.05f, 0f)
+    val plane = CubeNode(engine, Cube.Builder().size(Size(30f, 0.02f, 30f)).build(engine), floorMat).apply {
+        // Under the podium, or right under the hands and feet of an exercise.
+        position = Position(0f, if (podium) -0.05f else -0.01f, 0f)
         isShadowReceiver = true
         isShadowCaster = false
     }
-    val podium = CylinderNode(engine, radius = 0.62f, height = 0.04f, materialInstance = podiumMat).apply {
+    if (!podium) {
+        res.material(floorMat)
+        return listOf(res.node(plane))
+    }
+    val podiumMat = ml.createColorInstance(Color(0xFF22222E), metallic = 0.6f, roughness = 0.35f, reflectance = 0.5f)
+    val ringMat = ml.createColorInstance(rimColor(s), metallic = 0.2f, roughness = 0.3f, reflectance = 0.6f)
+    val stand = CylinderNode(engine, radius = 0.62f, height = 0.04f, materialInstance = podiumMat).apply {
         position = Position(0f, -0.02f, 0f)
         isShadowReceiver = true
     }
@@ -331,7 +416,7 @@ private fun floorNodes(stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarS
         position = Position(0f, -0.034f, 0f)
     }
     listOf(floorMat, podiumMat, ringMat).forEach { res.material(it) }
-    return listOf(plane, ring, podium).onEach { res.node(it) }
+    return listOf(plane, ring, stand).onEach { res.node(it) }
 }
 
 /** Builds one athlete as a tree of PBR primitives (capsules and ellipsoids). */

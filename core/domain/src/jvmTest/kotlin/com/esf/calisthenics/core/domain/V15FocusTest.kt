@@ -29,13 +29,26 @@ class V15FocusTest {
 
     @Test fun every_focus_is_playable_unrated_and_fits_every_tier() {
         Tier.entries.forEach { t ->
-            FocusTraining.all(athlete(tier = t), 0).forEach { p ->
-                val label = "${p.focus} $t"
+            (0L..3L).flatMap { week -> FocusTraining.all(athlete(tier = t), week * 7 * DAY_MS).map { week to it } }.forEach { (week, p) ->
+                val label = "${p.focus} $t week $week"
                 assertTrue(label, p.workout.custom)
                 assertTrue("$label ${p.workout.estimatedMinutes}", p.workout.estimatedMinutes in 8..45)
                 val moves = p.workout.blocks.flatMap { it.items }
                 if (p.focus != Focus.FREESTYLE) moves.forEach { assertTrue("$label ${it.exercise.id}", it.exercise.level <= t) }
                 if (p.focus == Focus.TENDONS) moves.forEach { assertEquals(it.exercise.id, MeasureUnit.SECONDS, it.exercise.unit) }
+            }
+        }
+    }
+
+    @Test fun the_exercises_change_every_monday_and_come_back_after_four_weeks() {
+        fun ids(focus: Focus, tier: Tier, day: Long) = FocusTraining.plan(athlete(tier = tier), focus, day * DAY_MS).workout.blocks.flatMap { b -> b.items.map { it.exercise.id } }
+        val monday = 20_444L // 22 December 2025
+        Focus.entries.filter { it != Focus.FREESTYLE }.forEach { f ->
+            Tier.entries.forEach { t ->
+                val weeks = (0L..3L).map { ids(f, t, monday + it * 7).toSet() }
+                assertEquals("$f $t", 4, weeks.distinct().size)
+                assertEquals("$f $t stays the same until Sunday", ids(f, t, monday), ids(f, t, monday + 6))
+                assertEquals("$f $t", ids(f, t, monday), ids(f, t, monday + 28))
             }
         }
     }

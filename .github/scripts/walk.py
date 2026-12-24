@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from phone import PKG, Missing, adb, bounds, find, nodes, running, shot, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, shot, tap, texts, tree
 
 problems = []
 
@@ -31,9 +31,7 @@ def open_route(route, timescale=None, wait=9):
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)
-    # A slow emulator can report that its own home app hangs, and that question covers our app.
-    if any("isn't responding" in t and "ESF" not in t for t in texts()):
-        tap("Wait")
+    clear_other_apps()
 
 
 def back(wait=2):
@@ -369,13 +367,14 @@ def features():
             stop()
             adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
             time.sleep(9)
+            clear_other_apps()
 
         stop()
         adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
         adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
         try:
             start()
-            type_text("Kai")
+            enter_name("Kai")
             tap("Continue")
             shot("walk_register_hero")
             tap("Create my athlete")
@@ -419,10 +418,39 @@ def features():
         expect("25 years")
         tap("ft · lb")
         expect("5 ft 9 in")
-        for tab in ("Look", "Style"):
+        for tab in ("Look", "Clothes"):
             tap(tab)
             shot(f"walk_editor_{tab.lower()}")
         tap("Done")
+
+    def wardrobe():
+        """A ready-made athlete, a surprise taken back, and a hoodie that is still there afterwards."""
+        def look():
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["prefs"].get("look") or {}
+
+        open_route("avatar_edit")
+        tap("Look")
+        tap("Realistic")
+        tap("Ready-made athlete 2")
+        shot("walk_look")
+        time.sleep(1)
+        chosen = look()
+        if not chosen.get("face"):
+            raise Missing(f"the ready-made athlete was not kept: {chosen}")
+        tap("Surprise me")
+        time.sleep(1)
+        if look() == chosen:
+            raise Missing("Surprise me changed nothing")
+        tap("Undo")
+        time.sleep(1)
+        if look() != chosen:
+            raise Missing(f"Undo did not bring the athlete back: {look()}")
+        tap("Clothes")
+        tap("Sleeveless hoodie")
+        shot("walk_clothes")
+        tap("Done")
+        if look().get("top") != "SLEEVELESS_HOODIE":
+            raise Missing(f"the hoodie was not kept: {look()}")
 
     def fitted_workout():
         open_route("avatar_edit")
@@ -439,6 +467,7 @@ def features():
 
     check("Registration with age and weight, when Android closes the app", register)
     check("Age, height and weight", body)
+    check("Look and clothes", wardrobe)
     check("Workout fitted to the body", fitted_workout)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)

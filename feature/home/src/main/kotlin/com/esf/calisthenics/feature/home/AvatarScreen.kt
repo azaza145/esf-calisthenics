@@ -76,9 +76,9 @@ fun AvatarScreen(viewModel: AvatarViewModel, onboarding: Boolean, onDone: () -> 
         AvatarEditor(
             spec, prefs, { prefs = it; touched = true }, body, { body = it; touched = true },
             shape = { AvatarEngine.shape(a, it) }, modifier = Modifier.weight(1f),
-        ) { shown, stage ->
+        ) { shown, stage, closeUp ->
             Box {
-                AthleteStage(shown, stage, powerUpKey = powerUps)
+                AthleteStage(shown, stage, powerUpKey = powerUps, closeUp = closeUp)
                 if (prefs.anime) {
                     androidx.compose.material3.FilledTonalButton(
                         onClick = { powerUps++ },

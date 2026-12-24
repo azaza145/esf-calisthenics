@@ -318,6 +318,9 @@ def features():
         gear = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get("gear")
         if not gear or not gear["addWeight"] or not {"WEIGHT", "ROPE", "RINGS"} <= set(gear["owned"]):
             raise Missing(f"the equipment was not kept: {gear}")
+        open_route("train_plan")
+        tap("Change", tries=20)
+        expect("Climbing rope")
 
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""

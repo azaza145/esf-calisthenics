@@ -199,7 +199,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 - Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
-- Choix du matériel et du lest : règles testées, écran vu seulement sur GitHub
+- Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
 - 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`

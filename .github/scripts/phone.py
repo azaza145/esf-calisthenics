@@ -57,6 +57,17 @@ class Missing(Exception):
     pass
 
 
+def clear_other_apps():
+    """A slow emulator can report that its own home app hangs, and that question covers our app. One about ours stays."""
+    seen = nodes()
+    if any("isn't responding" in t and "ESF" not in t for t, _, _ in seen):
+        for text, x, y in seen:
+            if text == "Wait":
+                adb("shell", "input", "tap", str(x), str(y))
+                time.sleep(2)
+                return
+
+
 def tap(*labels, tries=12, wait=2.0):
     """Taps the first of these labels, scrolling down for it if needed. Returns the label it tapped."""
     for attempt in range(tries):
@@ -65,6 +76,7 @@ def tap(*labels, tries=12, wait=2.0):
             adb("shell", "input", "tap", str(hit[1]), str(hit[2]))
             time.sleep(wait)
             return hit[0]
+        clear_other_apps()
         if attempt >= 2:
             adb("shell", "input", "swipe", "540", "1700", "540", "900", "300")
         time.sleep(1.5)

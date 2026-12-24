@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- A workout under way survives the app being closed, which phones short of memory do seconds after you leave it. Opening the app goes straight back to it, for up to 6 hours.
 - **ESF Open** (`:app:assembleOpen`): the owner's personal copy with every skill, shop item, season reward, duel, event and the elite look open. Own app id, so it sits next to the normal app; tier, Elo and results stay real. Not for Google Play.
 
 ## 0.9.0 · First Play version

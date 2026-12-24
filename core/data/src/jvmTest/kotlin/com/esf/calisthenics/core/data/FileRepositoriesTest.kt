@@ -1,12 +1,18 @@
 package com.esf.calisthenics.core.data
 
 import com.esf.calisthenics.core.domain.assessment.AssessmentEngine
+import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.OpenSession
+import com.esf.calisthenics.core.model.SessionRun
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
 
@@ -41,5 +47,28 @@ class FileRepositoriesTest {
         val first = FileRivalRepository(dir).current()
         assertEquals(40, first.size)
         assertEquals(first, FileRivalRepository(dir).rivals.first())
+    }
+
+    @Test fun `a workout under way survives a restart`() = runTest {
+        val dir = Files.createTempDirectory("esf").toFile()
+        val assessment = AssessmentEngine.evaluate(AssessmentTest.entries.associateWith { 10.0 }, 0)
+        val athlete = Athlete("1", "Anwar", assessment = assessment, rating = 1000)
+        val circuit = GenerateCircuitUseCase()(athlete, athlete.tier, CircuitMode.STRENGTH)
+        val run = SessionRun(startedAt = 1_000, blockStartedAt = mapOf(0 to 2_000L), logs = mapOf(0 to listOf(listOf(8, 12))), draft = listOf(9, 12), restUntil = 90_000)
+        val session = OpenSession(circuit, run, rpe = 7)
+        FileSessionStore(dir).save(session)
+        assertEquals(session, FileSessionStore(dir).load())
+        FileSessionStore(dir).clear()
+        assertNull(FileSessionStore(dir).load())
+    }
+
+    @Test fun `only a recent workout that was not saved yet goes on`() {
+        val assessment = AssessmentEngine.evaluate(AssessmentTest.entries.associateWith { 10.0 }, 0)
+        val athlete = Athlete("1", "Anwar", assessment = assessment, rating = 1000)
+        val session = OpenSession(GenerateCircuitUseCase()(athlete, athlete.tier, CircuitMode.STRENGTH), SessionRun(startedAt = 10_000))
+        assertTrue(session.resumable(now = 20_000, lastWorkoutAt = null))
+        assertTrue(session.resumable(now = 20_000, lastWorkoutAt = 9_000))
+        assertFalse("already saved", session.resumable(now = 20_000, lastWorkoutAt = 15_000))
+        assertFalse("yesterday's", session.resumable(now = 10_000 + OpenSession.KEEP_MS + 1, lastWorkoutAt = null))
     }
 }

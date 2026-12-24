@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `962e7cf` (PR 23) · version 0.9.0 (code 9) · PR 24 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = `10ac206` (PR 25) · version 0.9.0 (code 9) · PR 26 et 27 ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 24 en cours de test |
+| Tests automatiques | Tout est vert sur `main` ; PR 26 et 27 en cours de test |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 avec les PR 21 et 22, **sans** les PR 23 et 24 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
@@ -48,6 +48,14 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Page « Body » à l'inscription, dans « Edit look » et dans les réglages ; éditeur en 3 onglets ; bouton « Train today »
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
+
+### A ter. Athlètes variés et vêtements (demandes d'ANWAR du 24/12)
+- [x] Visages, peaux, cheveux, barbes, yeux et 20 vêtements qui se combinent : des milliers d'athlètes différents
+- [x] Visage en gros plan proche de l'image envoyée par ANWAR (pores, taches de rousseur, yeux brillants, poils de barbe un par un)
+- [x] « Edit look » : 24 athlètes tout prêts, « Surprise me », « Undo », garde-robe ; rivaux tous différents
+- [ ] **(Claude)** Tests GitHub verts, puis fusion
+- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -139,6 +147,8 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Âge, taille et poids : corps 3D et entraînements ; écrans plus simples | 23 |
 | 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
 | 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
+| 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
+| 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27, ouverte |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -159,11 +169,14 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application. Vitesse et mémoire sur le Redmi inconnues.
+- Galerie et garde-robe avec le 3D à l'écran : seulement les captures GitHub sans athlète
 
 **Défauts connus**
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
-- L'athlète 2D n'a pas exactement la peau, le short et le bandeau du 3D
+- L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
+- Un bandeau peut laisser passer quelques mèches dans les cheveux
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone
@@ -179,6 +192,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
+- 24/12 : athlètes plus beaux et très variés, avec de vrais vêtements d'homme et de femme ; visages proches de l'image envoyée (réalistes)
 - 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
@@ -188,6 +202,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
+- Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
+- Un foulard (hijab de sport) fait partie de la garde-robe
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 
 **Règles de calcul** (source : `core/domain`)
@@ -236,6 +252,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
+- **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.

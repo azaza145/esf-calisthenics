@@ -23,8 +23,9 @@ class MainActivity : ComponentActivity() {
                 contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
             ) == 0f
             if (reduced) { provider.remove(); styleSystemBars(); return@setOnExitAnimationListener }
-            provider.iconView.animate().scaleX(1.6f).scaleY(1.6f).alpha(0f).setDuration(380L)
-                .setInterpolator(android.view.animation.AnticipateInterpolator()).start()
+            // Android can show the splash without its icon, when the app is reopened after being closed in the background: reading it then throws.
+            runCatching { provider.iconView }.getOrNull()?.animate()?.scaleX(1.6f)?.scaleY(1.6f)?.alpha(0f)?.setDuration(380L)
+                ?.setInterpolator(android.view.animation.AnticipateInterpolator())?.start()
             provider.view.animate().alpha(0f).setStartDelay(120L).setDuration(380L).withEndAction { provider.remove(); styleSystemBars() }.start()
         }
         enableEdgeToEdge()

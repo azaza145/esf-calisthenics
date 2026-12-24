@@ -58,6 +58,8 @@ data class TrainingUiState(
     val outcome: WorkoutOutcome? = null,
     /** Tendons, explosive power, coordination and freestyle, for today. */
     val focus: List<FocusPlan> = emptyList(),
+    /** "Abandon this workout?" is open. */
+    val leaving: Boolean = false,
 ) {
     val inSession: Boolean get() = phase != Phase.PLAN
 }
@@ -98,8 +100,9 @@ class TrainingViewModel(
     fun selectTier(tier: Tier) = regenerate(tier = tier)
 
     private fun regenerate(mode: CircuitMode = _state.value.mode, tier: Tier? = _state.value.tier) {
-        val a = _state.value.athlete ?: return
         if (_state.value.inSession) return
+        // The athlete is still being read: remember the choice, the circuit follows with them.
+        val a = _state.value.athlete ?: return _state.update { it.copy(mode = mode, tier = tier) }
         val t = tier ?: a.tier
         _state.update { it.copy(mode = mode, tier = t, circuit = generate(a, t, mode)) }
     }
@@ -178,7 +181,8 @@ class TrainingViewModel(
         _state.update { it.copy(phase = Phase.REVIEW, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
     }
 
-    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null) }
+    fun askToLeave(ask: Boolean) = _state.update { it.copy(leaving = ask) }
+    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null, leaving = false) }
 
     // --- review ---------------------------------------------------------------------------
 

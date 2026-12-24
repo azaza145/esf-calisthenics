@@ -247,7 +247,7 @@ private fun SkillTile(row: SkillRow, onClick: () -> Unit) {
     }
 }
 
-fun gradeColor(g: MasteryGrade): Color = when (g) {
+fun gradeColor(g: MasteryGrade): Color = EsfColors.readable(when (g) {
     MasteryGrade.NONE -> Color(0xFF5A5A6A)
     MasteryGrade.UNLOCKED -> Color(0xFF8BC34A)
     MasteryGrade.BRONZE -> Color(0xFFCD7F32)
@@ -255,7 +255,7 @@ fun gradeColor(g: MasteryGrade): Color = when (g) {
     MasteryGrade.GOLD -> Color(0xFFFFD54F)
     MasteryGrade.WORLD_CLASS -> Color(0xFFFF7043)
     MasteryGrade.LEGENDARY -> Color(0xFFE040FB)
-}
+})
 
 /** Ring filled to the progress toward the next grade, in the current grade's colour. */
 @Composable
@@ -265,7 +265,7 @@ private fun GradeRing(m: SkillMasteryState, size: Dp) {
         Canvas(Modifier.size(size)) {
             val stroke = 4.dp.toPx()
             val box = Size(this.size.width - stroke, this.size.height - stroke)
-            drawArc(Color(0xFF2E2E3A), 0f, 360f, false, topLeft = Offset(stroke / 2, stroke / 2), size = box, style = Stroke(stroke))
+            drawArc(EsfColors.OnBackground.copy(alpha = 0.15f), 0f, 360f, false, topLeft = Offset(stroke / 2, stroke / 2), size = box, style = Stroke(stroke))
             drawArc(color, -90f, 360f * m.progress, false, topLeft = Offset(stroke / 2, stroke / 2), size = box, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Text(m.grade.displayName.take(1), color = color, fontWeight = FontWeight.Black)
@@ -293,7 +293,7 @@ private fun MasteryPanel(row: SkillRow, attempting: Boolean, vm: SkillsViewModel
             } else {
                 Text("Top grade reached", style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
             }
-            m.recordValue?.let { Text("World record: ${it.toInt()} $u", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFD54F)) }
+            m.recordValue?.let { Text("World record: ${it.toInt()} $u", style = MaterialTheme.typography.bodySmall, color = EsfColors.Gold) }
         }
     }
     Spacer(Modifier.height(4.dp))

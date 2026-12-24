@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -90,7 +91,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
             ) {
                 Text(
                     "#${e.rank}", modifier = Modifier.width(48.dp), fontWeight = FontWeight.Black,
-                    color = when (e.rank) { 1 -> Color(0xFFFFD54F); 2 -> Color(0xFFCFD8DC); 3 -> Color(0xFFFFAB76); else -> EsfColors.TextMuted },
+                    color = when (e.rank) { 1 -> EsfColors.Gold; 2 -> EsfColors.readable(Color(0xFFCFD8DC)); 3 -> EsfColors.readable(Color(0xFFFFAB76)); else -> EsfColors.TextMuted },
                 )
                 com.esf.calisthenics.core.designsystem.avatar.AvatarView(
                     if (e.isYou) com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(me)
@@ -112,7 +113,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
             onDismissRequest = viewModel::closeDuel,
             title = { Text("Duel ${d.rival.name}") },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Their Elo ${d.rival.rating}. Your win chance ${(d.expectedWin * 100).toInt()}%.", color = EsfColors.TextMuted)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -125,7 +126,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
                     NumberStepper(d.yourResult, viewModel::setResult, d.test.unit.short)
                 }
             },
-            confirmButton = { Button(onClick = viewModel::fight) { Text("Submit") } },
+            confirmButton = { Button(onClick = viewModel::fight, enabled = d.yourResult > 0 && !state.fighting) { Text("Submit") } },
             dismissButton = { TextButton(onClick = viewModel::closeDuel) { Text("Cancel") } },
         )
     }
@@ -181,7 +182,7 @@ private fun ExerciseRanksCard(me: com.esf.calisthenics.core.model.Athlete) {
                 }
                 Text(
                     r.roman, Modifier.width(40.dp), fontWeight = FontWeight.Black,
-                    color = if (r.rank == 5) Color(0xFFFFD54F) else if (r.rank == 0) EsfColors.TextMuted else EsfColors.OnBackground,
+                    color = if (r.rank == 5) EsfColors.Gold else if (r.rank == 0) EsfColors.TextMuted else EsfColors.OnBackground,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 )
             }

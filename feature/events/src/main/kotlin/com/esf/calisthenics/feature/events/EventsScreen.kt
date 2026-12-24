@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.events
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,8 +53,8 @@ import com.esf.calisthenics.core.model.EventRun
 import com.esf.calisthenics.core.model.EventStatus
 
 private fun statusColor(s: EventStatus) = when (s) {
-    EventStatus.CHAMPION -> Color(0xFFFFD54F)
-    EventStatus.RUNNER_UP -> Color(0xFFCFD8DC)
+    EventStatus.CHAMPION -> EsfColors.Gold
+    EventStatus.RUNNER_UP -> EsfColors.readable(Color(0xFFCFD8DC))
     EventStatus.ELIMINATED -> EsfColors.Loss
     EventStatus.IN_PROGRESS -> EsfColors.Accent
     EventStatus.OPEN -> EsfColors.TextMuted
@@ -88,6 +89,7 @@ private fun EventsContent(viewModel: EventsViewModel, onVerify: () -> Unit) {
         VerifyGate("Battle events", "Weekly battle events", onVerify, Modifier.fillMaxSize().statusBarsPadding())
         return
     }
+    BackHandler(enabled = state.selected != null) { if (state.testIndex != null) viewModel.abortMatch() else viewModel.back() }
     val scroll = rememberScrollState()
     LaunchedEffect(state.selectedKey, state.testIndex) { scroll.scrollTo(0) }
 
@@ -105,7 +107,7 @@ private fun Board(state: EventsUiState, vm: EventsViewModel) {
     Text("BATTLE EVENTS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text("This week's battles", style = MaterialTheme.typography.headlineMedium)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("${week?.label ?: ""} · your division ", color = EsfColors.TextMuted)
+        Text("${week?.label ?: ""} · your division ", Modifier.weight(1f, fill = false), color = EsfColors.TextMuted)
         TierBadge(a.tier)
     }
     Text(
@@ -296,7 +298,7 @@ private fun OutcomeDialog(o: EventMatchOutcome, onDismiss: () -> Unit) {
             )
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (r.run.status == EventStatus.CHAMPION) {
                     LocalMe.current?.let { me ->
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -309,7 +311,7 @@ private fun OutcomeDialog(o: EventMatchOutcome, onDismiss: () -> Unit) {
                 Text("${BattleEvents.roundName(m.round)}: you ${fmtScore(r.run.kind, you)} vs $rivalName ${fmtScore(r.run.kind, rival)}")
                 Text("Elo ${o.ratingBefore} → ${o.ratingAfter} (${signed(o.ratingAfter - o.ratingBefore)})", fontWeight = FontWeight.Bold)
                 if (r.xp > 0) Text("+${r.xp} XP", color = EsfColors.Accent)
-                o.badge?.let { Text("Badge unlocked: $it", color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold) }
+                o.badge?.let { Text("Badge unlocked: $it", color = EsfColors.Gold, fontWeight = FontWeight.Bold) }
                 if (r.won && r.run.status == EventStatus.IN_PROGRESS) Text("Next: ${BattleEvents.roundName(m.round + 1)}", color = EsfColors.TextMuted)
             }
         },

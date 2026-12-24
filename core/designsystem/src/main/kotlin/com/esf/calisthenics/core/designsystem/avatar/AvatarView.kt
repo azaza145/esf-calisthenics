@@ -90,6 +90,9 @@ object AvatarPalette {
 fun Color.darken(f: Float) = Color(red * f, green * f, blue * f, alpha)
 fun Color.lighten(f: Float) = lerp(this, Color.White, f)
 
+/** Debug builds only: athletes as plain circles. CI's software GPU dies when a list draws one athlete per row. */
+object AvatarDrawing { @Volatile var plain = false }
+
 /**
  * The athlete's character in 2.5D: the same skeleton as the 3D view, shaded with a key light from the upper left,
  * a tier-coloured rim light on the right, contact (ambient-occlusion) outlines and a soft floor shadow.
@@ -103,6 +106,7 @@ fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.d
     if (motion) LaunchedEffect(Unit) { while (true) { delay(80); tick += 80 } }
     val description = remember(spec) { AvatarEngine.describe(spec) }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
+        if (AvatarDrawing.plain) { drawCircle(AvatarPalette.accent(spec)); return@Canvas }
         val t = tick
         drawAvatar(spec, 0.5f + 0.5f * sin(t / 1800.0 * Math.PI).toFloat(), (t % 6000L) / 6000f * 360f, like3D)
     }

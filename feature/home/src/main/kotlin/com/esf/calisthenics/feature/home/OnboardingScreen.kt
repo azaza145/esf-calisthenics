@@ -152,6 +152,8 @@ private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?, like3D: Boolean = fa
 @Composable
 fun OnboardingScreen(onStart: (AvatarPrefs, String) -> Unit) {
     val pager = rememberPagerState { 4 }
+    val backScope = rememberCoroutineScope()
+    androidx.activity.compose.BackHandler(enabled = pager.currentPage > 0) { backScope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
     var name by rememberSaveable { mutableStateOf("") }
     val hasName = name.isNotBlank()
     val last = 3

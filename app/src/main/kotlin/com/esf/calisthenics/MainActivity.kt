@@ -22,10 +22,10 @@ class MainActivity : ComponentActivity() {
             val reduced = android.provider.Settings.Global.getFloat(
                 contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
             ) == 0f
-            if (reduced) { provider.remove(); return@setOnExitAnimationListener }
+            if (reduced) { provider.remove(); styleSystemBars(); return@setOnExitAnimationListener }
             provider.iconView.animate().scaleX(1.6f).scaleY(1.6f).alpha(0f).setDuration(380L)
                 .setInterpolator(android.view.animation.AnticipateInterpolator()).start()
-            provider.view.animate().alpha(0f).setStartDelay(120L).setDuration(380L).withEndAction { provider.remove() }.start()
+            provider.view.animate().alpha(0f).setStartDelay(120L).setDuration(380L).withEndAction { provider.remove(); styleSystemBars() }.start()
         }
         enableEdgeToEdge()
         applyDebugTimescale(intent)
@@ -35,16 +35,17 @@ class MainActivity : ComponentActivity() {
             EsfTheme {
                 // Status / navigation bar icons follow the app's own Night / Day theme, not the phone's.
                 val dark = com.esf.calisthenics.core.designsystem.EsfThemeState.dark
-                androidx.compose.runtime.LaunchedEffect(dark) {
-                    val t = android.graphics.Color.TRANSPARENT
-                    enableEdgeToEdge(
-                        statusBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t),
-                        navigationBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t),
-                    )
-                }
+                androidx.compose.runtime.LaunchedEffect(dark) { styleSystemBars() }
                 EsfApp(container, debugRoute = remember { debugRoute(intent) })
             }
         }
+    }
+
+    /** Also after the splash screen goes: removing it puts the theme's own bar colours back, white icons on a white page by day. */
+    private fun styleSystemBars() {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (com.esf.calisthenics.core.designsystem.EsfThemeState.dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -67,9 +68,10 @@ class MainActivity : ComponentActivity() {
     private fun debugRoute(intent: Intent?): String? =
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent?.getStringExtra("route") else null
 
-    /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing). */
+    /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing); `--ez plain_athletes true` for weak GPUs. */
     private fun applyDebugTimescale(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
         if (!debuggable || intent?.hasExtra("timescale") != true) return
         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
     }

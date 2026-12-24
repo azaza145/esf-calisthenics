@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.records
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
@@ -59,8 +61,7 @@ import com.esf.calisthenics.core.model.MeasureUnit
 import java.text.DateFormat
 import java.util.Date
 
-fun levelColor(l: LadderLevel?): Color = when (l) {
-    null -> EsfColors.TextMuted
+fun levelColor(l: LadderLevel?): Color = if (l == null) EsfColors.TextMuted else EsfColors.readable(when (l) {
     LadderLevel.ROOKIE -> Color(0xFF9E9E9E)
     LadderLevel.STREET -> Color(0xFF8BC34A)
     LadderLevel.CITY -> Color(0xFF29B6F6)
@@ -68,7 +69,7 @@ fun levelColor(l: LadderLevel?): Color = when (l) {
     LadderLevel.CONTINENTAL -> Color(0xFFAB47BC)
     LadderLevel.WORLD_CLASS -> Color(0xFFFF7043)
     LadderLevel.WORLD_RECORD -> Color(0xFFFFD54F)
-}
+})
 
 private fun fmt(v: Double, unit: MeasureUnit): String =
     if (unit == MeasureUnit.SECONDS && v >= 60) formatClock(v.toLong()) else "${v.toInt()} ${unit.short}"
@@ -89,6 +90,7 @@ private fun formatDuration(s: Int) = when {
 fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state.athlete ?: return
+    BackHandler(enabled = state.selectedId != null) { if (state.attempting) viewModel.cancelAttempt() else viewModel.open(null) }
     val scroll = rememberScrollState()
     LaunchedEffect(state.selectedId, state.attempting) { scroll.scrollTo(0) }
     Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
@@ -181,9 +183,9 @@ private fun Detail(row: LadderRow, vm: WorldViewModel) {
         IconButton(onClick = { vm.open(null) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
         Text(r.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
     }
-    EsfCard(Modifier.fillMaxWidth(), brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3A2A00), Color(0xFF15151E)))) {
+    EsfCard(Modifier.fillMaxWidth(), brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(EsfColors.Gold.copy(alpha = 0.22f).compositeOver(EsfColors.Surface), EsfColors.Surface))) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("WORLD RECORD", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFD54F))
+            Text("WORLD RECORD", style = MaterialTheme.typography.labelSmall, color = EsfColors.Gold)
             Spacer(Modifier.weight(1f)); SourceChip(r)
         }
         Text(fmt(r.value, r.unit), fontSize = 40.sp, fontWeight = FontWeight.Black)
@@ -236,7 +238,7 @@ private fun LadderBar(percent: Double) {
             if (x1 > x0) drawRect(levelColor(l).copy(alpha = 0.6f), Offset(x0, 0f), androidx.compose.ui.geometry.Size(x1 - x0 - 2f, size.height))
         }
         val x = (size.width * (percent / 100).coerceIn(0.0, 1.0)).toFloat()
-        drawLine(Color.White, Offset(x, -6f), Offset(x, size.height + 6f), 5f)
+        drawLine(EsfColors.OnBackground, Offset(x, -6f), Offset(x, size.height + 6f), 5f)
     }
 }
 
@@ -254,7 +256,7 @@ private fun ProgressChart(values: List<Double>, record: Double) {
         drawPath(path, EsfColors.Accent, style = Stroke(4f))
         if (record <= max) {
             val y = size.height - (record / max * size.height).toFloat()
-            drawLine(Color(0xFFFFD54F), Offset(0f, y), Offset(size.width, y), 2f)
+            drawLine(EsfColors.Gold, Offset(0f, y), Offset(size.width, y), 2f)
         }
     }
     Text("${values.size} personal bests · ${values.first().toInt()} → ${values.last().toInt()}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)

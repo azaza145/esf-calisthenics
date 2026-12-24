@@ -167,7 +167,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     selected = route == d.route || (d == Dest.HUB && route in HubRoutes.all),
                     onClick = { navTo(d) },
                     icon = { Icon(d.icon, contentDescription = d.label) },
-                    label = { Text(d.label) },
+                    label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
                     colors = NavigationRailItemDefaults.colors(selectedIconColor = EsfColors.OnAccent, indicatorColor = EsfColors.Accent),
                 )
             }
@@ -191,7 +191,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                                 }
                             },
                             icon = { Icon(d.icon, contentDescription = d.label) },
-                            label = { Text(d.label) },
+                            label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = EsfColors.OnAccent,
                                 indicatorColor = EsfColors.Accent,
@@ -263,7 +263,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     vm,
                     onTrain = { mode ->
                         pendingMode = mode
-                        nav.navigate(Dest.TRAIN.route) { launchSingleTop = true }
+                        navTo(Dest.TRAIN)
                     },
                     onRetest = { nav.navigate(ASSESSMENT) },
                     onVerify = { verify() },
@@ -306,7 +306,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     }
                     vm.submit()
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null })
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null })
             }
             composable(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -328,7 +328,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 SkillsScreen(vm, onTrain = { circuit ->
                     pendingMode = null
                     pendingCircuit = circuit
-                    nav.navigate(Dest.TRAIN.route) { popUpTo(Dest.HOME.route) { saveState = true }; launchSingleTop = true }
+                    navTo(Dest.TRAIN)
                 })
             }
             composable(Dest.HUB.route) { HubScreen(c, go = { nav.navigate(it) }) }
@@ -345,7 +345,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { circuit ->
                     pendingMode = null
                     pendingCircuit = circuit
-                    nav.navigate(Dest.TRAIN.route) { popUpTo(Dest.HOME.route) { saveState = true }; launchSingleTop = true }
+                    navTo(Dest.TRAIN)
                 })
             }
             composable(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }

@@ -59,7 +59,7 @@ fun driveColor(d: TrainingDrive): Color = when (d) {
     TrainingDrive.READING -> EsfColors.TextMuted
     TrainingDrive.MOTIVATION -> EsfColors.Gold
     TrainingDrive.CONSISTENCY -> EsfColors.Cyan
-    TrainingDrive.OBSESSION -> Color(0xFFE0354B)
+    TrainingDrive.OBSESSION -> EsfColors.readable(Color(0xFFE0354B))
 }
 
 /**

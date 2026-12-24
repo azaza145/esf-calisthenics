@@ -5,37 +5,11 @@ R8 once removed fields that MediaPipe reads by reflection: the debug build worke
 Taps are found by their text, so the script also notices when a button on this path goes missing.
 """
 import re
-import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
 
-PKG = "com.esf.calisthenics"
-
-
-def adb(*args, timeout=60):
-    return subprocess.run(["adb", *args], capture_output=True, timeout=timeout).stdout
-
-
-def shot(name):
-    with open(f"smoke/{name}.png", "wb") as f:
-        f.write(adb("exec-out", "screencap", "-p"))
-
-
-def nodes():
-    """Every text on the screen with the middle of its box."""
-    adb("shell", "rm", "-f", "/sdcard/ui.xml")
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-    xml = adb("exec-out", "cat", "/sdcard/ui.xml").decode("utf-8", "replace")
-    if "<hierarchy" not in xml:
-        return []
-    found = []
-    for n in ET.fromstring(xml[xml.index("<"):]).iter("node"):
-        text = n.get("text") or ""
-        box = [int(v) for v in re.findall(r"-?\d+", n.get("bounds", ""))]
-        if text and len(box) == 4 and box[3] > box[1]:
-            found.append((text, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2))
-    return found
+from phone import PKG, Missing, adb, nodes, shot
+from phone import tap as tap_or_raise
 
 
 def fail(why):
@@ -45,18 +19,10 @@ def fail(why):
 
 
 def tap(*labels):
-    """Taps the first of these labels, scrolling down for it if needed. Returns the label it tapped."""
-    for attempt in range(12):
-        for text, x, y in nodes():
-            label = next((l for l in labels if text == l or text.startswith(l + ",")), None)
-            if label:
-                adb("shell", "input", "tap", str(x), str(y))
-                time.sleep(2)
-                return label
-        if attempt >= 2:
-            adb("shell", "input", "swipe", "540", "1700", "540", "900", "300")
-        time.sleep(1.5)
-    fail(f"no button {' / '.join(labels)}")
+    try:
+        return tap_or_raise(*labels)
+    except Missing as e:
+        fail(str(e))
 
 
 adb("shell", "pm", "clear", PKG)

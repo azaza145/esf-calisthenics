@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `20a628d` (PR 20) · version 0.9.0 (code 9) · PR 21 et 22 ouvertes
+**Dernière mise à jour : 24 décembre 2026** · `main` = `ac78440` (PR 21) · version 0.9.0 (code 9) · PR 22 ouverte
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 21 et 22 en cours de test |
+| Tests automatiques | Tout est vert sur `main` ; PR 22 en cours de test |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12, **sans** les corrections des PR 21 et 22 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
@@ -126,7 +126,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 23/12 | Un entraînement terminé ne fait jamais baisser l'Elo | 18 |
 | 23/12 | Caméra réparée dans la version finale, pages d'accueil, clavier | 19 |
 | 24/12 | Toutes les fonctions testées une par une : vidéo, bouton Retour, thème clair, grand texte | 20 |
-| 24/12 | ESF Open, entraînement qui survit à la fermeture | 21, ouverte |
+| 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
 | 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22, ouverte |
 
 Détail par version : `CHANGELOG.md`.
@@ -201,7 +201,7 @@ Java 17. Le Java 25 fourni avec Android Studio sur le PC est trop récent pour G
 ./gradlew :app:assembleDebug -PfreeEdition   # comme la première version publique
 ./gradlew :app:assembleDebug                 # avec la fausse boutique Pro
 ./gradlew :app:bundleRelease                 # fichier pour Google Play
-./gradlew :app:assembleOpen                  # ESF Open (PR 21), jamais sur Google Play
+./gradlew :app:assembleOpen                  # ESF Open jamais sur Google Play
 ```
 Ouvrir un écran précis, en version debug :
 ```bash

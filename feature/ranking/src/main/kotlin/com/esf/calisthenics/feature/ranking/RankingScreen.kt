@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.ranking
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -48,7 +49,7 @@ import com.esf.calisthenics.core.model.Tier
 fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me = state.me ?: return
-    if (!me.verified) {
+    if (!OpenEdition.canCompete(me)) {
         com.esf.calisthenics.core.designsystem.VerifyGate(
             "Elo ranking", "The leaderboard and head-to-head duels", onVerify,
             Modifier.fillMaxSize().statusBarsPadding(),

@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.story
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.MovementMastery
@@ -17,8 +18,8 @@ data class Invention(val exercise: Exercise, val daysTrained: Int, val named: Bo
 }
 
 data class ProfileReading(val personality: Personality, val conditions: List<EliteCondition>, val inventions: List<Invention>) {
-    val elite: Boolean get() = conditions.all { it.done }
-    val inventor: Boolean get() = inventions.any { it.proven }
+    val elite: Boolean get() = OpenEdition.on || conditions.all { it.done }
+    val inventor: Boolean get() = OpenEdition.on || inventions.any { it.proven }
 }
 
 /**

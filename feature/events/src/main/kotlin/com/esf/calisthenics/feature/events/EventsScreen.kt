@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.events
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,7 +86,7 @@ private fun participantAvatar(p: EventParticipant) =
 private fun EventsContent(viewModel: EventsViewModel, onVerify: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val athlete = state.athlete ?: return
-    if (!athlete.verified) {
+    if (!OpenEdition.canCompete(athlete)) {
         VerifyGate("Battle events", "Weekly battle events", onVerify, Modifier.fillMaxSize().statusBarsPadding())
         return
     }

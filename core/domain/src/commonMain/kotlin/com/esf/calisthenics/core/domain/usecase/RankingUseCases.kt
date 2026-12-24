@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.usecase
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.elo.EloEngine
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.domain.repository.Clock
@@ -21,7 +22,7 @@ class ObserveLeaderboardUseCase(
     operator fun invoke(): Flow<List<LeaderboardEntry>> =
         combine(athletes.athlete, rivals.rivals) { me, others ->
             val rows = others.map { LeaderboardEntry(0, it.id, it.name, it.country, it.rating, it.tier, false) } +
-                listOfNotNull(me?.takeIf { it.verified && !it.underReview }?.let { LeaderboardEntry(0, it.id, it.name, "YOU", it.rating, it.tier, true) })
+                listOfNotNull(me?.takeIf { OpenEdition.on || (it.verified && !it.underReview) }?.let { LeaderboardEntry(0, it.id, it.name, "YOU", it.rating, it.tier, true) })
             rows.sortedByDescending { it.rating }.mapIndexed { i, e -> e.copy(rank = i + 1) }
         }
 }
@@ -38,7 +39,7 @@ class ChallengeRivalUseCase(
 ) {
     suspend operator fun invoke(rivalId: String, test: AssessmentTest, yourResult: Double): DuelRecord {
         val me = requireNotNull(athletes.current()) { "No athlete" }
-        check(me.verified) { "Verify your level before you duel" }
+        check(OpenEdition.canCompete(me)) { "Verify your level before you duel" }
         val all = rivals.current()
         val rival = all.first { it.id == rivalId }
         val theirs = RivalSimulator.simulateResult(rival, test, random)

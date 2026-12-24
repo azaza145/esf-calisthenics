@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **ESF Open** (`:app:assembleOpen`): the owner's personal copy with every skill, shop item, season reward, duel, event and the elite look open. Own app id, so it sits next to the normal app; tier, Elo and results stay real. Not for Google Play.
+
 ## 0.9.0 · First Play version
 - Free version: no ESF Pro, paid packs or ads; what Pro would add is included. Sales come back with `selling=true`.
 - Health notice on the first screen and in Settings; privacy text and a link to the policy; "Delete my data" also removes sensor logs.

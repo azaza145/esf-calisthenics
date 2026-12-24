@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.avatar
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.model.Archetype
 import com.esf.calisthenics.core.model.Tier
 
@@ -83,6 +84,7 @@ object AnimeEngine {
         val hair = hairFor(archetype, s.prefs.hair + next(3))
         val spikes = 5 + next(7)
         val aura = when {
+            OpenEdition.on -> 3
             !s.verified -> 0
             s.tier == Tier.LEGEND -> 3
             s.tier == Tier.ADVANCED -> 2
@@ -92,7 +94,7 @@ object AnimeEngine {
         return AnimeLook(
             archetype = archetype, eyes = eyes, iris = iris, browAngle = brow.coerceIn(-1f, 1f), mark = mark, markLeft = markLeft,
             hair = hair, spikes = spikes, accessory = accessoryFor(archetype), aura = aura,
-            speedLines = s.verified && s.tier >= Tier.ADVANCED, primary = p, secondary = q,
+            speedLines = OpenEdition.on || (s.verified && s.tier >= Tier.ADVANCED), primary = p, secondary = q,
         )
     }
 }

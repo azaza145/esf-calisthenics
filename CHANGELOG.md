@@ -1,9 +1,11 @@
 # Changelog
 
 ## Unreleased
-- **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 10 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
+- **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 11 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
   - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.
   - New athletes start realistic, with a face of their own. Rivals all look different, also in the 2D lists. Saved athletes keep their drawing style, skin tone and colour.
+  - Long hair is tied up in a bun for exercises and for poses such as the handstand, so it never points at the sky. The bun can also be chosen.
+  - Clothes stay visible in a handstand or lever: the engine now knows where they are when the body is not standing.
   - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
 - Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.

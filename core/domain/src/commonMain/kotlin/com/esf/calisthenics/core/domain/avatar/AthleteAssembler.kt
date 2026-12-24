@@ -1,12 +1,15 @@
 package com.esf.calisthenics.core.domain.avatar
 
 import com.esf.calisthenics.core.model.AthleteLook
+import com.esf.calisthenics.core.model.HairCut
 import com.esf.calisthenics.core.model.Headwear
 import com.esf.calisthenics.core.model.Top
 import kotlin.math.PI
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -51,7 +54,7 @@ class AthleteAssembler(private val p: AthleteParts) {
         }
         add(BROWS, p.parts[browPart(look)], listOf(g.textured(BROWS, 0.8f, "BLEND")))
         add(LASHES, p.parts[lashPart(female)], listOf(g.textured(LASHES, 0.8f, "BLEND")))
-        hairPart(look)?.let { p.parts[it] }?.let { part ->
+        hairPart(look)?.let { if (look.hair == HairCut.BUN) bun else p.parts[it] }?.let { part ->
             add(HAIR, part, listOf(g.textured(HAIR, 0.62f, "MASK")), underBand(overClothes(position(part, moved, part.position), look.top), head.takeIf { look.head == Headwear.HEADBAND }, moved))
         }
 
@@ -104,6 +107,48 @@ class AthleteAssembler(private val p: AthleteParts) {
             if (at[i + 2] < 0.02f) at[i + 2] -= top.thick * t * t * (3 - 2 * t)
         }
         return at
+    }
+
+    /** The ponytail coiled into a knot that stays on the head in every position. */
+    private val bun: AthleteParts.Part? by lazy { p.parts[HairCut.PONYTAIL.part]?.let(::coil) }
+
+    private fun coil(hair: AthleteParts.Part): AthleteParts.Part {
+        val at = hair.position.copyOf()
+        // The tail is every piece of the hair that reaches far below the top of the head.
+        val piece = IntArray(hair.points) { it }
+        fun root(i: Int): Int { var r = i; while (piece[r] != r) { piece[r] = piece[piece[r]]; r = piece[r] }; return r }
+        hair.zones.forEach { z -> for (i in z.triangles.indices step 3) for (k in 1..2) piece[root(z.triangles[i + k])] = root(z.triangles[i]) }
+        val top = at.indices.filter { it % 3 == 1 }.maxOf { at[it] }
+        val lowest = FloatArray(hair.points) { Float.MAX_VALUE }
+        for (i in 0 until hair.points) root(i).let { lowest[it] = minOf(lowest[it], at[i * 3 + 1]) }
+        val tail = (0 until hair.points).filter { lowest[root(it)] < top - 0.24f }
+        if (tail.isEmpty()) return hair
+        val tie = tail.maxBy { at[it * 3 + 1] }
+        val high = at[tie * 3 + 1]; val length = high - tail.minOf { at[it * 3 + 1] }
+        fun along(i: Int) = ((high - at[i * 3 + 1]) / length).coerceIn(0f, 1f)
+        // Middle of the tail at each height.
+        val steps = 12
+        val middle = Array(steps + 1) { k ->
+            val near = tail.filter { kotlin.math.abs(along(it) * steps - k) <= 1f }
+            near.map { at[it * 3] }.average().toFloat() to near.map { at[it * 3 + 2] }.average().toFloat()
+        }
+        val start = middle[0]
+        val ref = hair.ref.copyOf(); val weight = hair.weight.copyOf()
+        tail.forEach { i ->
+            val t = along(i); val v = i * 3
+            val k = (t * steps).toInt().coerceAtMost(steps - 1); val f = t * steps - k
+            val u = (at[v] - (middle[k].first + (middle[k + 1].first - middle[k].first) * f)) * 0.5f
+            val w = (at[v + 2] - (middle[k].second + (middle[k + 1].second - middle[k].second) * f)) * 0.5f
+            val turn = 2 * PI.toFloat() * 1.7f * t
+            val r = 0.036f - 0.027f * t + u
+            val x = start.first + sin(turn) * r
+            val y = high - 0.034f + cos(turn) * r
+            val z = start.second + 0.002f - 0.014f * t + w
+            val s = (t / 0.08f).coerceIn(0f, 1f)
+            at[v] += (x - at[v]) * s; at[v + 1] += (y - at[v + 1]) * s; at[v + 2] += (z - at[v + 2]) * s
+            for (n in 0..2) { ref[v + n] = hair.ref[tie * 3 + n]; weight[v + n] = hair.weight[tie * 3 + n] }
+        }
+        return AthleteParts.Part(hair.name, at, ref, weight, hair.uv, hair.shade, hair.zones, hair.hides, hair.hidesLow, hair.own)
     }
 
     /** A headband presses the hair under it flat, or strands would stick out through it. */

@@ -195,12 +195,17 @@ object LookEngine {
         anime = false,
     )
 
+    /** The athlete ready to train: long hair is tied up, as it can't fall to the floor when they are upside down. */
+    fun tiedUp(look: AthleteLook): AthleteLook = if (look.hair in FALLS) look.copy(hair = HairCut.BUN) else look
+
+    private val FALLS = setOf(HairCut.PONYTAIL, HairCut.BRAID, HairCut.LONG)
+
     /** The hair of the 2D athlete that comes closest. */
     fun simpleHair(cut: HairCut): Int = when (cut) {
         HairCut.SHAVED, HairCut.BUZZ, HairCut.FADE -> 0
         HairCut.TEXTURED, HairCut.SLICK, HairCut.AFRO -> 1
         HairCut.LONG, HairCut.BOB -> 2
-        HairCut.PONYTAIL, HairCut.BRAID -> 3
+        HairCut.PONYTAIL, HairCut.BRAID, HairCut.BUN -> 3
     }
 
     const val BROWS = 12

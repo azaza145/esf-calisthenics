@@ -8,6 +8,8 @@ enum class HairCut(val displayName: String, val part: String?) {
     TEXTURED("Textured", "short01"), SLICK("Slicked back", "short04"),
     AFRO("Afro", "afro01"), PONYTAIL("Ponytail", "ponytail01"), BRAID("Side braid", "braid01"),
     LONG("Long", "long01"), BOB("Bob", "bob02"),
+    /** The ponytail, coiled up. */
+    BUN("Bun", "ponytail01"),
 }
 
 enum class Beard(val displayName: String) {

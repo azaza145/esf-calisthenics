@@ -38,11 +38,23 @@ class V22LookTest {
         assertEquals(LookEngine.face(42, false), LookEngine.face(42, false))
     }
 
+    @Test fun `long hair is tied up for training`() {
+        assertEquals(HairCut.BUN, LookEngine.tiedUp(AthleteLook(hair = HairCut.LONG)).hair)
+        assertEquals(HairCut.FADE, LookEngine.tiedUp(AthleteLook(hair = HairCut.FADE)).hair)
+        // The knot is a ponytail that no longer hangs down.
+        for (p in listOf(men, women)) {
+            fun lowest(cut: HairCut) = AthleteAssembler(p).build(AthleteLook(hair = cut), p === women).decodeToString(20, 20 + 200_000)
+                .let { json -> """"min":\[([^]]*)]""".toRegex().findAll(json).map { it.groupValues[1].split(",")[1].toFloat() }.toList() }
+            val higher = lowest(HairCut.PONYTAIL).zip(lowest(HairCut.BUN)).filter { (tail, bun) -> tail != bun }
+            assertTrue("$higher", higher.any { (tail, bun) -> bun > tail + 0.1f })
+        }
+    }
+
     @Test fun `thousands of numbers give thousands of different athletes`() {
         val all = (0 until 4000).map { LookEngine.random(it, it % 2 == 1) }
         assertTrue(all.map { it.copy(face = 0) }.toSet().size > 3500)
         assertEquals(4000, (0 until 4000).map { LookEngine.face(it, false) }.toSet().size)
-        assertTrue(all.map { it.hair }.toSet().containsAll(HairCut.entries))
+        assertTrue(all.map { it.hair }.toSet().containsAll(HairCut.entries - HairCut.BUN))
         assertTrue(all.map { it.top }.toSet().containsAll(Top.entries))
         assertTrue(all.map { it.bottom }.toSet().containsAll(Bottom.entries))
         assertEquals(LookEngine.skins.indices.toSet(), all.map { it.skin }.toSet())

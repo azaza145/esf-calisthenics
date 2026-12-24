@@ -177,7 +177,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application. Vitesse et mémoire sur le Redmi inconnues.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
 - Galerie et garde-robe avec le 3D à l'écran : seulement les captures GitHub sans athlète
 
 - Mouvements 3D des exercices : vus en images de test avec le squelette de l'application (4 corps), pas encore dans l'application elle-même

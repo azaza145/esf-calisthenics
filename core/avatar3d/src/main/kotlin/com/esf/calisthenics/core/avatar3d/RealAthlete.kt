@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import com.esf.calisthenics.core.domain.avatar.AthleteAssembler
 import com.esf.calisthenics.core.domain.avatar.AthleteParts
+import com.esf.calisthenics.core.domain.avatar.AvatarPose
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.avatar.SkinPainter
@@ -46,7 +47,7 @@ internal class RealAthlete private constructor(
         /** One at a time, so that a screen that asks while it is still being prepared waits instead of doing it twice. */
         @Synchronized
         fun prepare(context: Context, s: AvatarSpec): RealAthlete {
-            val look = s.look
+            val look = if (s.pose == AvatarPose.STANDING) s.look else LookEngine.tiedUp(s.look)
             val female = LookEngine.isFemale(s.prefs, s.seed)
             val key = Key(look, female, LookEngine.hairRgb(look, s.shape.grey), LookEngine.beardRgb(look, s.shape.grey), s.shape.grey)
             return ready.get(key) ?: make(context, key).also { ready.put(key, it) }

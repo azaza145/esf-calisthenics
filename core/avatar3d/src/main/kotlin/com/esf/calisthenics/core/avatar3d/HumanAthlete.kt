@@ -56,7 +56,16 @@ internal class HumanAthlete private constructor(
 ) {
     private var shown: com.esf.calisthenics.core.domain.avatar.BodyShape? = null
 
-    init { reshape(spec.shape) }
+    init {
+        reshape(spec.shape)
+        // Upside down or stretched out, a shirt is far from where it is on the standing body the engine knows.
+        if (spec.pose != AvatarPose.STANDING) {
+            val at = result.world.indices.map { result.position(it) }
+            val low = V3(at.minOf { it.x }, at.minOf { it.y }, at.minOf { it.z })
+            val high = V3(at.maxOf { it.x }, at.maxOf { it.y }, at.maxOf { it.z })
+            makeRoom((low + high) * 0.5f, (high - low) * 0.5f + V3(REACH, REACH, REACH))
+        }
+    }
 
     /** Gives the body another build without loading anything, so that it can follow a slider. */
     fun reshape(shape: com.esf.calisthenics.core.domain.avatar.BodyShape) {
@@ -85,9 +94,14 @@ internal class HumanAthlete private constructor(
     /** The movement of an exercise for this body, or null when it can only be drawn. */
     fun motion(exerciseId: String): MoveMotion? = MoveMotion.of(exerciseId, poser, scales)?.also {
         // The engine only knows the size of the standing body: without more room, a jump or a plank could lose its shadow.
+        makeRoom(V3(0f, 0f, 0f), V3(ROOM, ROOM, ROOM))
+    }
+
+    /** Tells the engine where the body, hair and clothes can be. What it believes to be out of view is not drawn. */
+    private fun makeRoom(center: V3, half: V3) {
         val rm = engine.renderableManager
-        body.modelInstance.entities.filter { rm.hasComponent(it) }
-            .forEach { rm.setAxisAlignedBoundingBox(rm.getInstance(it), com.google.android.filament.Box(0f, 0f, 0f, ROOM, ROOM, ROOM)) }
+        val box = com.google.android.filament.Box(center.x, center.y, center.z, half.x, half.y, half.z)
+        body.modelInstance.entities.filter { rm.hasComponent(it) }.forEach { rm.setAxisAlignedBoundingBox(rm.getInstance(it), box) }
     }
 
     private val head = poser.indexOf("Head")
@@ -166,6 +180,8 @@ internal class HumanAthlete private constructor(
         private const val DIR = "athlete"
         /** Half the space a moving body may take up, in model metres. */
         private const val ROOM = 2.8f
+        /** How far skin, hair and cloth can be from the nearest joint, in model metres. */
+        private const val REACH = 0.5f
         // Filled by [prepare] on a background thread, read on the main thread.
         private val bitmapCache = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
         /** Whether the toon shader must flip V for this asset's UVs (gltfio convention). */

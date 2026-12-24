@@ -23,6 +23,7 @@ import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.BodyShape
 import com.esf.calisthenics.core.domain.avatar.BodyPart
 import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.avatar.MoveMotion
 import com.esf.calisthenics.core.domain.avatar.MoveProp
 import com.esf.calisthenics.core.domain.avatar.V3
@@ -67,6 +68,10 @@ object Avatar3D {
         return GpuProbe.gpuOk(GpuProbe.gpu())
     }
 
+    /** The athlete who performs exercises: the plain standing body to start from, without floating crowns, hair tied up. */
+    internal fun training(s: AvatarSpec): AvatarSpec =
+        s.copy(pose = AvatarPose.STANDING, crowns = 0, prefs = s.prefs.copy(look = LookEngine.tiedUp(s.look)))
+
     /** Paints the athlete's skin and outfit ahead of time, off the main thread. A failure here is retried by the view itself. */
     suspend fun prepare(context: Context, specs: List<AvatarSpec>) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         specs.forEach { s ->
@@ -103,7 +108,7 @@ fun Avatar3DView(
     move: String? = null,
 ) {
     // An exercise starts from the plain standing body, without the crowns that float above it.
-    val spec = remember(athlete, move != null) { if (move == null) athlete else athlete.copy(pose = AvatarPose.STANDING, crowns = 0) }
+    val spec = remember(athlete, move != null) { if (move == null) athlete else Avatar3D.training(athlete) }
     val reducedMotion = LocalReducedMotion.current
     val guardContext = androidx.compose.ui.platform.LocalContext.current
     // Crash guard: if Filament aborts the process while compiling shaders, the next launch shows the 2D avatar.

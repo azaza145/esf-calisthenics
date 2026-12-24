@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = PR 27 et 28 · version 0.9.0 (code 9) · PR 29 (près de toi), 30 (mains et poids) et 31 (mouvements et matériel) ouvertes
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 29 · version 0.9.0 (code 9) · PR 30 (mains et poids) et 31 (mouvements et matériel) ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 29 et 31 en cours de test |
+| Tests automatiques | Tout est vert sur `main` ; PR 30 et 31 en cours de test |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 et 28 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
@@ -65,6 +65,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(ANWAR)** Dire si les mouvements sont justes : « adjust the hands in the bar », « the position of the body also » (24/12)
 - [ ] **(Claude)** Vérifier sur le PC puis le Redmi les mains fermées et les positions corrigées (PR 30)
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
+- [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
+- [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
 - [ ] **(Claude)** Code de déblocage du Pass dans l'application, et adresse web de la page
@@ -140,7 +142,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -171,6 +173,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
 | 24/12 | Mains fermées sur la barre, poteaux à l'écart du corps, bouton Next visible sans défiler, recherche de la bibliothèque | 28 |
 | 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27 |
+| 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés | 30 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 
@@ -192,6 +195,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Une Gate jouée du début à la fin
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
+- « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
@@ -237,6 +241,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
+- « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins

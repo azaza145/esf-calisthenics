@@ -36,6 +36,10 @@ data class GrowthState(
     val openDays: List<Long> = emptyList(),
     /** Events made or joined by the athlete, newest first (see OwnEvents). */
     val ownEvents: List<OwnEvent> = emptyList(),
+    /** Where the athlete looks for places and groups, typed by them. Empty: around the phone (see NearYou). */
+    val city: String = "",
+    /** Places to train they saved, newest first. */
+    val spots: List<Spot> = emptyList(),
 )
 
 @Serializable

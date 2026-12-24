@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = PR 28 · version 0.9.0 (code 9) · PR 27 (athlètes), 29 (près de toi) et 30 ouvertes
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 27 · version 0.9.0 (code 9) · PR 29 (près de toi) et 30 (mouvements, comptage, couleurs, voix) ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 27, 29 et 30 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26 |
+| Tests automatiques | Tout est vert sur `main` ; PR 29 et 30 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 et 28 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -49,14 +49,24 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
 
-### A ter. Demandes d'ANWAR du 24/12 au soir
+### A ter. Athlètes variés et vêtements (demandes d'ANWAR du 24/12)
+- [x] Visages, peaux, cheveux, barbes, yeux et 20 vêtements qui se combinent : des milliers d'athlètes différents
+- [x] Visage en gros plan proche de l'image envoyée par ANWAR (pores, taches de rousseur, yeux brillants, poils de barbe un par un)
+- [x] « Edit look » : 24 athlètes tout prêts, « Surprise me », « Undo », garde-robe ; rivaux tous différents
+- [x] **(Claude)** Tests GitHub verts, puis fusion
+- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
+
+### A quater. Demandes d'ANWAR du 24/12 au soir
 - [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
 - [x] Entraînements spéciaux différents chaque semaine
 - [x] **(Claude)** Voir les mouvements dans l'application sur l'émulateur du PC : 14 exercices justes, 60 images/s, sans plantage
 - [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
 - [x] **(ANWAR)** Dire si les mouvements sont justes : « adjust the hands in the bar », « the position of the body also » (24/12)
-- [ ] **(Claude)** Vérifier sur le PC puis le Redmi les mains fermées et les positions corrigées (PR 30)
-- [ ] **(Claude)** Athlètes plus beaux et plus variés : visages et cheveux réalistes, 20 vêtements homme et femme (fil « athlètes »)
+- [x] **(Claude)** Premières corrections vues de près sur l'émulateur du PC (22 exercices, 24/12) : prise fermée juste en haut et en bas, mais mains décalées pendant les mouvements rapides, barre à travers le corps (chest-to-bar, straight-bar dip), ancienne pose sur Home
+- [ ] **(Claude)** Revoir ces points corrigés sur le PC, puis sur le Redmi (PR 30)
+- [ ] **(Claude)** Vérifier sur le PC : choix du comptage au début, couleurs, voix (PR 30)
+- [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
@@ -154,7 +164,8 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
 | 24/12 | Mains fermées sur la barre, poteaux à l'écart du corps, bouton Next visible sans défiler, recherche de la bibliothèque | 28 |
-| 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés | 30 |
+| 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27 |
+| 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -175,14 +186,18 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
+- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
+- Voix d'accueil, nouvelles couleurs et choix du comptage : pas encore vus dans l'application (contraste et règles testés automatiquement).
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 **Défauts connus**
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
-- L'athlète 2D n'a pas exactement la peau, le short et le bandeau du 3D
+- L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
+- Un bandeau peut laisser passer quelques mèches dans les cheveux
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone
@@ -198,9 +213,13 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
+- 24/12 : athlètes plus beaux et très variés, avec de vrais vêtements d'homme et de femme ; visages proches de l'image envoyée (réalistes)
 - 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
 - 24/12 : dans Train, l'athlète 3D exécute chaque exercice, « Next » passe au suivant.
 - 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
+- 24/12 : les chaînes YouTube Andry Strong et Bruno Žgela servent de référence pour les positions et les mouvements. On regarde la technique, on ne copie ni image ni personne.
+- 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
+- 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
@@ -209,6 +228,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
+- Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
+- Un foulard (hijab de sport) fait partie de la garde-robe
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 
 **Règles de calcul** (source : `core/domain`)
@@ -259,6 +280,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 ### Pièges déjà rencontrés
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
+- **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).

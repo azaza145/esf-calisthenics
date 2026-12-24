@@ -30,12 +30,14 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 
 ## Realistic athlete bodies (MakeHuman, CC0)
 
-- **Files:** `core/avatar3d/src/main/assets/athlete/real_male.glb`, `real_female.glb`, `real_*_skin.jpg`, `real_*_mask.png`
+- **Files:** `core/avatar3d/src/main/assets/athlete/look/` (parts, skins, hair, eyes) and `core/designsystem/src/main/assets/gallery/` (pictures of ready-made athletes)
 - **Made from:** the MakeHuman base mesh, body/face targets, game-engine rig and region masks bundled with MPFB 2 (https://github.com/makehumancommunity/mpfb2, `src/mpfb/data`, LICENSE.ASSETS.md: **CC0 1.0**), and the MakeHuman low-poly eye mesh and brown eye texture (https://github.com/makehumancommunity/makehuman, `makehuman/data/eyes`, **CC0**).
 - **Tools (not shipped):** Blender 5.3 `bpy` from PyPI (GPL) and MPFB 2 code (GPL). Only their output is in the app. CC0 output has no licence obligations.
 - **Our work:** the athletic body settings, baked ambient occlusion, painted skin details, brows, short hair and sports-wear mask (`tools/makehuman/`).
 - **Downloaded:** 2026-12-23, approved by ANWAR in chat ("use blender resources").
-
+- **MakeHuman system assets pack** (`makehuman_system_assets_cc0`, files.makehumancommunity.org, **CC0**, 267 MB, 2026-12-24): photo skins, hair, eyebrows, eyelashes, eye textures, and the shape of one pair of shoes. Its shoe textures and suit T-shirts show brand logos and are not used.
+- **Clothes** (tank tops, T-shirt, hoodies, jacket, shorts, joggers, leggings, skirt, headband, headscarf): made for this project from the body surface (`tools/makehuman/looks/clothes.py`). Project's own.
+- **Looked at and not used** (2026-12-24, sent by ANWAR): Humanoit (Unreal Engine terms on its characters), Mesh2Hair (single strands are too heavy for a phone), charbaby (built on the same MakeHuman base).
 
 ## Exercise movements
 

@@ -240,7 +240,7 @@ object MoveGuides {
         put("straight_bar_dip", reps(
             1300, 1000,
             man(p(63, 29), p(51, 54), e(55, 52, -1), e(50, 88), listOf(rod(55, 52))),
-            man(p(64, 42), p(47, 64), e(55, 52, -1), e(40, 96), listOf(rod(55, 52))),
+            man(p(66, 43), p(48, 64), e(55, 52, -1), e(42, 96), listOf(rod(55, 52))),
             "Bar at your hips, arms locked, legs slightly in front.",
             "Lean your chest over the bar as your elbows bend back.",
             "Press to a full lockout and bring your hips back to the bar.",
@@ -259,7 +259,7 @@ object MoveGuides {
         put("chest_to_bar", reps(
             900, 1500,
             man(p(53, 41), p(53, 69), e(54, 16, -1), e(57, 99), listOf(rod(54, 16))),
-            man(p(44, 9), p(56, 34), e(54, 16, -1), e(70, 65), listOf(rod(54, 16))),
+            man(p(44, 11), p(56, 36), e(54, 16, -1), e(70, 67), listOf(rod(54, 16))),
             "Full hang, shoulders pulled down.",
             "Pull fast and lean back a little so the bar meets your chest.",
             "Lower slowly to straight arms.",

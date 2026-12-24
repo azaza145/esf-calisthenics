@@ -91,6 +91,7 @@ import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
 import com.esf.calisthenics.core.designsystem.avatar.AvatarView
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.avatar.AvatarPose
+import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.AvatarPrefs
@@ -112,7 +113,7 @@ fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier
  * start and is black until then, so the 2D athlete stands in front of it until the first 3D picture is ready.
  */
 @Composable
-fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null) {
+fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null, closeUp: Boolean = false) {
     val context = LocalContext.current
     val use3D = remember { Avatar3D.isSupported(context) } && !force2D
     if (use3D) {
@@ -123,7 +124,7 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
             prepared = true
         }
         Box(modifier.clip(RoundedCornerShape(24.dp))) {
-            if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, onVisible = { visible = true })
+            if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, closeUp = closeUp, onVisible = { visible = true })
             AnimatedVisibility(!visible, Modifier.fillMaxSize(), exit = androidx.compose.animation.fadeOut()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E16)), contentAlignment = Alignment.Center) { Athlete2D(spec, rival, like3D = true) }
             }
@@ -168,7 +169,7 @@ fun OnboardingScreen(
     val last = 3
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    var prefs by remember { mutableStateOf(initialPrefs ?: AvatarEngine.defaultPrefs(System.nanoTime().toInt())) }
+    var prefs by remember { mutableStateOf(initialPrefs ?: LookEngine.newcomer(System.nanoTime().toInt())) }
     var body by remember { mutableStateOf(initialBody) }
     LaunchedEffect(name, prefs, body) { if (hasName) { delay(150); onChange(prefs, name, body) } }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -365,7 +366,7 @@ private fun CreatePage(prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit, body
         AvatarEditor(
             previewSpec(prefs), prefs, onChange, body ?: BodyProfile(), onBody,
             shape = { previewSpec(prefs, body = it).shape }, modifier = Modifier.weight(1f),
-        ) { spec, stage -> AthleteStage(spec, stage) }
+        ) { spec, stage, closeUp -> AthleteStage(spec, stage, closeUp = closeUp) }
     }
 }
 

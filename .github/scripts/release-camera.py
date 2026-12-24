@@ -8,7 +8,7 @@ import re
 import sys
 import time
 
-from phone import PKG, Missing, adb, nodes, shot
+from phone import PKG, Missing, adb, enter_name, nodes, shot
 from phone import tap as tap_or_raise
 
 
@@ -57,8 +57,10 @@ adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
 adb("logcat", "-c")
 launch()
 time.sleep(15)
-adb("shell", "input", "text", "Kai")
-time.sleep(2)
+try:
+    enter_name("Kai")
+except Missing as e:
+    fail(str(e))
 leave_name_page()
 tap("Create my athlete")
 tap("Age up")

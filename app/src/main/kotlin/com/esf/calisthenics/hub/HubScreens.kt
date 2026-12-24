@@ -65,7 +65,6 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
-import com.esf.calisthenics.core.designsystem.ThemeMode
 import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink

@@ -49,6 +49,9 @@ data class AvatarSpec(
     /** Age, height and weight, when known. Not part of [signature]: it is typed in, not trained for. */
     val shape: BodyShape = BodyShape.NEUTRAL,
 ) {
+    /** Face, hair and clothes of the realistic body. */
+    val look: com.esf.calisthenics.core.model.AthleteLook by lazy { LookEngine.of(prefs, seed) }
+
     /** Abs that can be seen on this build. */
     val visibleAbs: Float get() = abs * (1f - shape.heavy) * (1f - 0.6f * shape.soft)
 
@@ -77,6 +80,7 @@ object AvatarEngine {
             goal = TrainingGoal.entries[r.nextInt(TrainingGoal.entries.size)],
             color = r.nextInt(6), skin = r.nextInt(5), hair = r.nextInt(5),
             presentation = Presentation.entries[r.nextInt(Presentation.entries.size)],
+            anime = false,
         )
     }
 

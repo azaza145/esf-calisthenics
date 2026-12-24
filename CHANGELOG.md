@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 11 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
+  - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.
+  - New athletes start realistic, with a face of their own. Rivals all look different, also in the 2D lists. Saved athletes keep their drawing style, skin tone and colour.
+  - Long hair is tied up in a bun for exercises and for poses such as the handstand, so it never points at the sky. The bun can also be chosen.
+  - Clothes stay visible in a handstand or lever: the engine now knows where they are when the body is not standing.
+  - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
+- Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.
   - `MoveMotion` (`core/domain`) turns the drawn guides into motion for the real skeleton: hands and feet that carry weight stay in place, palms lie flat or close around the bar, knees fold their own way, the trunk follows what holds it up. 81 exercises. `swing_90` and `swing_270` stay drawn, because their turn can't be shown truthfully yet.
   - Feet and hands no longer slide over the floor: they step, hop or stay. Turning jumps turn in the air, the toes stay put when a heel rises, and the cartwheel travels along a marked line, then back to the other side.
@@ -10,6 +17,11 @@
   - The body carries its weight: held by the hands alone, its centre of mass stays under the bar or above the hands. Planches lean forward, levers hang behind the bar, the chin goes over the bar, the chest meets it, a flag has straight arms. Muscle-up, swing 180 and the 360s are redrawn: the body turns about itself and goes over the bar instead of floating around it. Feet no longer sink into the floor.
   - Posture, compared with calisthenics tutorials (Andry Strong, Bruno Žgela; watched for technique only): push-ups, plank and planche lean are one straight line instead of sagging at the hips, the upper back rounds and the hips tuck under when straight arms push, dips and rings are done with straight legs, the dragon flag holds the edges of a real bench, the pike push-up has straight legs, and the archer pull-up and push-up go right over to one hand.
   - The Next button fits on the first page (one-line timer), the page stays in place from one exercise to the next, and the exercise row follows along. The drawn figure has the same dark ground as the 3D.
+  - Hands stay on the bar while the body moves: the skin followed the joints one picture late. The bar touches the chest or the thighs instead of passing through them, and the chin clears it in a pull-up.
+  - Home and "Edit look" show the muscle-up, flag and front lever with the same closed hands as Train.
+- **One counting method for the whole workout:** chosen on the plan before "Start session" (best for each exercise, camera, pocket, taps, or counting yourself), used for every exercise, remembered for next time and changeable at any moment. Where the method can't judge a movement, the card says so and the best other one is used.
+- **Colours that fit the moment:** Settings has the theme (phone, light, dark, or by the hour) and colour sets, with an automatic one that follows the time of day. Every set passes the contrast test.
+- **A welcome voice:** a few words when the app opens, chosen for the hour, the streak and the time away. At most every four hours; silent when the phone is, during music, a call or a screen reader. Recordings go in `assets/voice`; without one, the phone's own offline voice speaks. Can be turned off in Settings.
 - Library search: results replace the filters while the keyboard is open.
 - **Special training changes every Monday:** four different weeks of tendon, explosive and coordination sessions for each level, chosen by the date, without internet. Freestyle still climbs its ladder.
 - Fixed: the app could close by itself right after being reopened, when Android had closed it in the background and showed the start screen without the logo.

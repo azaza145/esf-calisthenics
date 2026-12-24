@@ -30,11 +30,12 @@ import com.esf.calisthenics.core.domain.avatar.AvatarRig
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.BodyPart
 import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.avatar.Segment
 import com.esf.calisthenics.core.domain.avatar.V3
 import com.esf.calisthenics.core.model.AvatarStyle
-import com.esf.calisthenics.core.model.Presentation
 import com.esf.calisthenics.core.model.Tier
+import com.esf.calisthenics.core.model.Top
 import kotlinx.coroutines.delay
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -52,18 +53,17 @@ object AvatarPalette {
     private fun hairColor(seed: Int) = hairColors[Math.floorMod(seed, hairColors.size)]
 
     /** The athlete's own hair colour, greyer with age. */
-    fun hairColor(s: AvatarSpec): Color = lerp(hairColor(s.seed), Color(0xFFB9BCC2), s.shape.grey)
+    fun hairColor(s: AvatarSpec): Color = if (!s.prefs.anime) rgb(LookEngine.hairRgb(s.look, s.shape.grey)) else lerp(hairColor(s.seed), Color(0xFFB9BCC2), s.shape.grey)
 
-    fun skin(spec: AvatarSpec) = skins[spec.prefs.skin.coerceIn(0, 4)]
+    fun rgb(c: Int) = Color(0xFF000000 or c.toLong())
 
-    fun isFemale(s: AvatarSpec) = when (s.prefs.presentation) {
-        Presentation.FEM -> true
-        Presentation.MASC -> false
-        else -> Math.floorMod(s.seed, 2) == 1
-    }
+    fun skin(spec: AvatarSpec) = if (!spec.prefs.anime) rgb(LookEngine.skins[spec.look.skin.coerceIn(LookEngine.skins.indices)].rgb) else skins[spec.prefs.skin.coerceIn(0, 4)]
+
+    fun isFemale(s: AvatarSpec) = LookEngine.isFemale(s.prefs, s.seed)
 
     /** Clothes of the 3D body: the style's legwear colour, or the favourite colour when that would blend into the skin. */
     fun outfit3D(s: AvatarSpec): Color {
+        if (!s.prefs.anime) return outfit(s).second
         val skin = skin(s)
         val c = outfit(s).second
         val d = kotlin.math.abs(c.red - skin.red) + kotlin.math.abs(c.green - skin.green) + kotlin.math.abs(c.blue - skin.blue)
@@ -73,6 +73,11 @@ object AvatarPalette {
 
     /** Outfit colours by style: top (null = bare), legwear, shoes. */
     fun outfit(spec: AvatarSpec): Triple<Color?, Color, Color> {
+        if (!spec.prefs.anime) {
+            val l = spec.look
+            fun cloth(i: Int) = rgb(LookEngine.clothColors[i.coerceIn(LookEngine.clothColors.indices)])
+            return Triple(if (l.top == Top.NONE) null else cloth(l.topColor), cloth(l.bottomColor), if (l.shoes) cloth(l.shoeColor) else skin(spec))
+        }
         val main = accent(spec)
         return when (spec.prefs.style) {
             AvatarStyle.STREET -> Triple(main, Color(0xFF263238), Color(0xFFF5F5F5))
@@ -124,6 +129,8 @@ private class Projector(val scale: Float, val cx: Float, val cy: Float, val midX
     fun p(v: V3) = Offset(cx + (v.x - midX) * scale, cy - (v.y - midY) * scale + v.z * scale * 0.18f)
 }
 
+private val SLEEVES = listOf(Top.LONG_SLEEVE, Top.HOODIE, Top.JACKET)
+
 private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like3D: Boolean) {
     val c = Offset(size.width / 2, size.height / 2)
     val r = size.minDimension / 2
@@ -163,8 +170,11 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     val accent = AvatarPalette.accent(s)
     val shoes = outfit.third
     // The 3D body wears shorts, and a top of the same colour on the female one (see HumanAthlete).
+    val real = !s.prefs.anime
+    // The clothes of the realistic athlete are the same in 2D and 3D; the styles below belong to the anime one.
+    val plain = like3D || real
     val legs = if (like3D) AvatarPalette.outfit3D(s) else outfit.second
-    val top = if (!like3D) outfit.first else if (AvatarPalette.isFemale(s)) legs else null
+    val top = if (!like3D || real) outfit.first else if (AvatarPalette.isFemale(s)) legs else null
 
     // floor contact shadow
     val floorY = p(V3(0f, 0f)).y
@@ -187,10 +197,11 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     val torso = AvatarRig.torso(s, k)
     val torsoZ = torso.chestCenter.z
     fun colorFor(seg: Segment): Color = when (seg.part) {
-        BodyPart.UPPER_ARM -> if (!like3D && s.prefs.style == AvatarStyle.NINJA) top ?: skin else skin
-        BodyPart.FOREARM, BodyPart.HAND, BodyPart.NECK, BodyPart.HEAD -> skin
+        BodyPart.UPPER_ARM -> if (if (real) s.look.top in SLEEVES || s.look.top == Top.TEE else !like3D && s.prefs.style == AvatarStyle.NINJA) top ?: skin else skin
+        BodyPart.FOREARM -> if (real && s.look.top in SLEEVES) top ?: skin else skin
+        BodyPart.HAND, BodyPart.NECK, BodyPart.HEAD -> skin
         BodyPart.THIGH -> legs
-        BodyPart.SHIN -> if (like3D || s.prefs.style == AvatarStyle.GYMNAST || s.prefs.style == AvatarStyle.STREET) skin else legs
+        BodyPart.SHIN -> if (real) (if (s.look.bottom.long) legs else skin) else if (like3D || s.prefs.style == AvatarStyle.GYMNAST || s.prefs.style == AvatarStyle.STREET) skin else legs
         else -> skin
     }
     // back limbs (further from camera than the torso) first
@@ -212,7 +223,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     shadedEllipsoid(p(k[Joint.PELVIS]), AvatarRig.hipHalf(s) * 1.25f * scale, 0.09f * scale, spineAngle, legs, rim)
     if (top == null && s.visibleAbs >= 0.35f && AvatarRig.upright(s.pose)) drawAbs(p(torso.absCenter), torso.absHalf.x * scale, spineAngle, skin, s.visibleAbs)
     // details by style
-    if (!like3D) when (s.prefs.style) {
+    if (!plain) when (s.prefs.style) {
         AvatarStyle.WARRIOR -> drawLine(accent, p(k[Joint.SH_L]), p(k[Joint.PELVIS].lerp(k[Joint.HIP_R], 0.8f)), 0.035f * scale, StrokeCap.Round)
         AvatarStyle.NINJA -> drawLine(accent, p(k[Joint.HIP_L].lerp(k[Joint.PELVIS], 0.1f)), p(k[Joint.HIP_R].lerp(k[Joint.PELVIS], 0.1f)), 0.03f * scale, StrokeCap.Round)
         AvatarStyle.GYMNAST -> drawCircle(Color.White.copy(alpha = 0.85f), 0.02f * scale, p(k[Joint.NECK].lerp(k[Joint.PELVIS], 0.28f)))
@@ -231,9 +242,9 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
     val hr = AvatarRig.HEAD_RADIUS * scale
     val inverted = k[Joint.HEAD].y < k[Joint.NECK].y
     shadedBall(head, hr, skin, rim)
-    hair(s.prefs.hair, head, hr, AvatarPalette.hairColor(s), inverted)
+    hair(if (s.prefs.anime) s.prefs.hair else LookEngine.simpleHair(s.look.hair), head, hr, AvatarPalette.hairColor(s), inverted)
     val up = if (inverted) -1f else 1f
-    if (!like3D && s.prefs.style == AvatarStyle.NINJA) {
+    if (!plain && s.prefs.style == AvatarStyle.NINJA) {
         drawRect(Color(0xFF1C1C26), Offset(head.x - hr, head.y - hr * 0.45f * up - hr * 0.22f), Size(2 * hr, hr * 0.44f))
     }
     listOf(-1f, 1f).forEach { side ->
@@ -241,7 +252,7 @@ private fun DrawScope.drawAvatar(s: AvatarSpec, breath: Float, spin: Float, like
         drawCircle(Color.White, hr * 0.15f, e)
         drawCircle(Color(0xFF2B1D14), hr * 0.08f, e + Offset(0f, hr * 0.02f))
     }
-    if (s.prefs.style == AvatarStyle.WARRIOR) {
+    if (!real && s.prefs.style == AvatarStyle.WARRIOR) {
         drawLine(accent, head + Offset(-hr, -hr * 0.45f * up), head + Offset(hr, -hr * 0.45f * up), hr * 0.22f)
     }
     // champion crowns, always upright, above the highest point

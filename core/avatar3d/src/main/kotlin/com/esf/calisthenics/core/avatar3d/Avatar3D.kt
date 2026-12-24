@@ -5,7 +5,11 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -19,6 +23,7 @@ import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.BodyShape
 import com.esf.calisthenics.core.domain.avatar.BodyPart
 import com.esf.calisthenics.core.domain.avatar.Joint
+import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.avatar.MoveMotion
 import com.esf.calisthenics.core.domain.avatar.MoveProp
 import com.esf.calisthenics.core.domain.avatar.V3
@@ -63,6 +68,10 @@ object Avatar3D {
         return GpuProbe.gpuOk(GpuProbe.gpu())
     }
 
+    /** The athlete who performs exercises: the plain standing body to start from, without floating crowns, hair tied up. */
+    internal fun training(s: AvatarSpec): AvatarSpec =
+        s.copy(pose = AvatarPose.STANDING, crowns = 0, prefs = s.prefs.copy(look = LookEngine.tiedUp(s.look)))
+
     /** Paints the athlete's skin and outfit ahead of time, off the main thread. A failure here is retried by the view itself. */
     suspend fun prepare(context: Context, specs: List<AvatarSpec>) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
         specs.forEach { s ->
@@ -92,12 +101,14 @@ fun Avatar3DView(
     lifelike: Boolean = true,
     /** Change this value to play the anime "power-up" burst (tier up, skill grade-up). */
     powerUpKey: Any? = null,
+    /** Shows the head large, to choose a face, hair and beard. */
+    closeUp: Boolean = false,
     /** Called once, when the graphics driver has finished drawing the athlete for the first time. */
     onVisible: () -> Unit = {},
     move: String? = null,
 ) {
     // An exercise starts from the plain standing body, without the crowns that float above it.
-    val spec = remember(athlete, move != null) { if (move == null) athlete else athlete.copy(pose = AvatarPose.STANDING, crowns = 0) }
+    val spec = remember(athlete, move != null) { if (move == null) athlete else Avatar3D.training(athlete) }
     val reducedMotion = LocalReducedMotion.current
     val guardContext = androidx.compose.ui.platform.LocalContext.current
     // Crash guard: if Filament aborts the process while compiling shaders, the next launch shows the 2D avatar.
@@ -150,12 +161,24 @@ fun Avatar3DView(
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val athletes = listOfNotNull(spec to (if (rival != null) -0.55f else 0f), rival?.let { it to 0.75f })
     // Height, weight and age change the body that is already there (see [HumanAthlete.reshape]); only new hair colour needs a new one.
-    val look = spec.copy(shape = BodyShape(grey = spec.shape.grey))
-    val athleteResources = remember(look, rival, lifelike) { Stage3D.AthleteResources(stage) }
-    val humans = remember(look, rival, lifelike) { mutableListOf<HumanAthlete>() }
-    val built = remember(look, rival, lifelike) {
+    // Hair is dyed once the age has settled, or a drag along the slider would build an athlete for every shade.
+    var grey by remember { mutableFloatStateOf(spec.shape.grey) }
+    LaunchedEffect(spec.shape.grey) {
+        if (grey != spec.shape.grey) kotlinx.coroutines.delay(450)
+        grey = spec.shape.grey
+    }
+    // A new look is made in the background, and the athlete on screen stays until it is ready.
+    val wanted = spec.copy(shape = BodyShape(grey = grey)) to rival
+    var ready by remember { mutableStateOf(wanted) }
+    LaunchedEffect(wanted) {
+        if (ready != wanted) { Avatar3D.prepare(context, listOfNotNull(wanted.first, wanted.second)); ready = wanted }
+    }
+    val (look, other) = ready
+    val athletes = listOfNotNull(look.copy(shape = spec.shape) to (if (other != null) -0.55f else 0f), other?.let { it to 0.75f })
+    val athleteResources = remember(look, other, lifelike) { Stage3D.AthleteResources(stage) }
+    val humans = remember(look, other, lifelike) { mutableListOf<HumanAthlete>() }
+    val built = remember(look, other, lifelike) {
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
@@ -200,12 +223,14 @@ fun Avatar3DView(
         val b = built.map { it.bounds }
         V3(b.minOf { it.first.x }, b.minOf { it.first.y }, 0f) to V3(b.maxOf { it.second.x }, b.maxOf { it.second.y }, 0f)
     }
+    val face = if (closeUp && motion == null) remember(built) { humans.firstOrNull()?.face } else null
     val stand = Position((bounds.first.x + bounds.second.x) / 2, (bounds.first.y + bounds.second.y) / 2, 0f)
     // The frame has some room above the head; only a very tall athlete needs more.
     val tall = maxOf(1f, spec.shape.height / 1.06f)
     val extent = maxOf(bounds.second.x - bounds.first.x, (bounds.second.y - bounds.first.y) * 1.05f) * tall
-    val (home, center) = remember(motion, stand, extent) {
-        if (motion == null) Position(stand.x + extent * 0.18f, stand.y + extent * 0.12f, extent * 1.55f + 0.4f) to stand
+    val (home, center) = remember(motion, stand, extent, face) {
+        if (face != null) Position(face.x + 0.22f, face.y + 0.04f, face.z + 1.05f) to Position(face.x, face.y, face.z)
+        else if (motion == null) Position(stand.x + extent * 0.18f, stand.y + extent * 0.12f, extent * 1.55f + 0.4f) to stand
         else watch(motion, humans.first().metre)
     }
     // The manipulator only drives the camera after the first touch, so the camera starts at the same home pose.

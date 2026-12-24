@@ -85,5 +85,7 @@ class AppContainer(context: Context) {
     /** A challenge link that opened the app, shown once on Home. */
     /** Id of an event whose link was just opened, already saved in growth. */
     val incomingEvent = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** A saved spot the athlete wants to make an event at, until Your events has read it. */
+    val newEventPlace = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)
 }

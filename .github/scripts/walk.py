@@ -187,6 +187,31 @@ def features():
         expect("Your events")
         shot("walk_own_events")
 
+    def near_you():
+        open_route("hub_near")
+        tap("City or area (optional)")
+        type_text("Casablanca")
+        back()  # the keyboard
+        shot("walk_near")
+        tap("Place name, or what you copied")
+        type_text("Beach%sbars")
+        back()
+        tap("Save spot")
+        expect("📍 Beach bars, Casablanca")
+        shot("walk_near_spot")
+        tap("Make an event here")
+        tap("Event name")
+        type_text("Bar%snight")
+        back()
+        tap("Create event")
+        expect("📍 Beach bars, Casablanca")
+        # The spot and the city are still there when Android closes the app.
+        open_route("hub_near")
+        expect("Casablanca")
+        tap("Workout park", wait=6)
+        shot("walk_near_map")
+        back()  # from the map app, or from this screen when no app can open a map
+
     def weekly():
         open_route("hub_weekly")
         tap("Start")
@@ -477,6 +502,7 @@ def features():
     check("Back button in an event", event_back)
     check("World records and the back button", world)
     check("Own events", own_events)
+    check("Near you", near_you)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
@@ -487,7 +513,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 

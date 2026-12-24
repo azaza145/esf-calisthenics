@@ -25,6 +25,9 @@ def fail(why):
     print("\n".join([l for l in log if "ANR in" in l or "Displayed" in l or PKG in l and "ActivityManager" in l][-20:]))
     if pid:
         print("\n".join([l for l in log if f"({pid:>5})" in l][-40:]))
+        # Where every thread stands: a frozen launch shows here. Only works on an emulator, which allows root.
+        print(ask("shell", "su", "0", "debuggerd", "-b", pid)[:12000])
+        print("\n".join([l for l in log if "ActivityTaskManager" in l or "WindowManager" in l or " am_" in l or " wm_" in l][-30:]))
     print(f"Release camera check failed: {why}\nOn screen: {[t for t, _, _ in nodes()]}")
     sys.exit(1)
 

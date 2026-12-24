@@ -27,7 +27,7 @@ def stop():
 
 def open_route(route, timescale=None, wait=9):
     stop()
-    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")  # or the app goes on with the workout of the check before
+    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")  # or the app goes on with the workout or test of the check before
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)

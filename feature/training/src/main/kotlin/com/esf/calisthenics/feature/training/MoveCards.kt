@@ -1,6 +1,5 @@
 package com.esf.calisthenics.feature.training
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,12 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -30,13 +32,15 @@ import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.model.Exercise
 
-internal val DEMO_HEIGHT = 260.dp
+internal val DEMO_HEIGHT = 250.dp
 
 /** The exercises in their order; tap one to go straight to it. */
 @Composable
 internal fun MoveChips(names: List<String>, picked: Int, onPick: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        names.forEachIndexed { i, name -> FilterChip(selected = i == picked, onClick = { onPick(i) }, label = { Text(name) }) }
+    val row = rememberLazyListState()
+    LaunchedEffect(picked) { row.animateScrollToItem(picked) }
+    LazyRow(Modifier.fillMaxWidth(), row, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(names) { i, name -> FilterChip(selected = i == picked, onClick = { onPick(i) }, label = { Text(name) }) }
     }
 }
 

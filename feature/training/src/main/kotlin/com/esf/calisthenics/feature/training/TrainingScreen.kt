@@ -100,9 +100,10 @@ fun TrainingScreen(
     val circuit = state.circuit ?: return
     val run = state.run
     val scroll = rememberScrollState()
-    // Always open (and move between steps) at the top of the page.
+    // Always open (and move between steps) at the top of the page. From one exercise of a round to the next the page
+    // stays where it is, with the athlete and the Next button in view.
     LaunchedEffect(Unit) { scroll.scrollTo(0) }
-    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null, run?.item, state.live) {
+    LaunchedEffect(state.phase, circuit.id, run?.block, run?.blockStarted(run.block), run?.roundsLogged(run.block), run?.restUntil == null, state.live) {
         scroll.scrollTo(0)
     }
 
@@ -415,10 +416,13 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 @Composable
 private fun BigTimer(label: String, value: String, sub: String, late: Boolean = false) {
     EsfCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-            Text(value, fontSize = 44.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        // One line, so that the athlete and the Next button fit under it.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+            Text(value, fontSize = 36.sp, fontWeight = FontWeight.Black, maxLines = 1, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
         }
     }
 }

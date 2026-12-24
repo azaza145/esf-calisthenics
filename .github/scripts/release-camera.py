@@ -14,6 +14,17 @@ from phone import tap as tap_or_raise
 
 def fail(why):
     shot("release_camera_failed")
+    # A screen that stays empty says nothing by itself: is the app running, did Android give up on it, what did it log last?
+    def ask(*args):
+        return adb(*args).decode("utf-8", "replace")
+
+    pid = ask("shell", "pidof", PKG).strip()
+    print(f"Process: {pid or 'not running'}")
+    print("\n".join(l for l in ask("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in l or "mFocusedApp" in l))
+    log = ask("logcat", "-d", "-v", "time").splitlines()
+    print("\n".join([l for l in log if "ANR in" in l or "Displayed" in l or PKG in l and "ActivityManager" in l][-20:]))
+    if pid:
+        print("\n".join([l for l in log if f"({pid:>5})" in l][-40:]))
     print(f"Release camera check failed: {why}\nOn screen: {[t for t, _, _ in nodes()]}")
     sys.exit(1)
 

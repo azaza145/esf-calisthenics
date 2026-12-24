@@ -302,6 +302,7 @@ def features():
             stop()
             adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
             adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
+            start()  # check() wants the app running, now with the usual athlete
 
     def body():
         open_route("avatar_edit")

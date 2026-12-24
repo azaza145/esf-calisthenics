@@ -94,7 +94,7 @@ class Tones(
 /**
  * Three sets. Neon: deep navy-violet with electric lime, cyan and sakura pink. Calm: warm grey-green with mint and sky,
  * low contrast between areas, high for text. Sunset: warm dark brown with amber and rose, little blue light.
- * Day versions keep the hues, darkened until text passes WCAG AA (checked in ColorContrastTest).
+ * Day versions keep the hues, darkened until text passes WCAG AA, except Neon, whose lime becomes electric violet by day (checked in ColorContrastTest).
  */
 object Palette {
     val NeonNight = Tones(
@@ -104,7 +104,7 @@ object Palette {
     )
     val NeonDay = Tones(
         background = Color(0xFFF6F4FF), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFECE8FB), on = Color(0xFF16142C), muted = Color(0xFF55527A),
-        accent = Color(0xFF3B6600), accentDeep = Color(0xFF2C4D00), onAccent = Color(0xFFFFFFFF),
+        accent = Color(0xFF5B2BE0), accentDeep = Color(0xFF4318B8), onAccent = Color(0xFFFFFFFF),
         cyan = Color(0xFF00687A), sakura = Color(0xFFB0145A), gold = Color(0xFF7A4F00), win = Color(0xFF17703A), loss = Color(0xFFB3203A), outline = Color(0xFF8E8AB0),
     )
     val CalmNight = Tones(

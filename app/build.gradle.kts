@@ -36,6 +36,7 @@ android {
         versionName = "0.9.0"
         // Public address of docs/PRIVACY_POLICY.md. The Settings link is hidden while it is empty.
         buildConfigField("String", "PRIVACY_URL", "\"\"")
+        buildConfigField("boolean", "OPEN_EDITION", "false")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -70,8 +71,21 @@ android {
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"${rewarded ?: testRewarded}\"")
             manifestPlaceholders["admobAppId"] = app ?: testAdMobApp
         }
+        // "ESF Open", the owner's personal copy with nothing locked (see OpenEdition). It installs next to the normal
+        // app, is signed with the local debug key and never goes to Google Play. Build: ./gradlew :app:assembleOpen
+        create("open") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".open"
+            versionNameSuffix = "-open"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "OPEN_EDITION", "true")
+            buildConfigField("boolean", "SELLING", "false")
+            buildConfigField("boolean", "ADS_ENABLED", "false")
+        }
     }
     if (!sellInRelease && !adsInRelease) sourceSets.getByName("release").manifest.srcFile("src/free/AndroidManifest.xml")
+    sourceSets.getByName("open").manifest.srcFile("src/free/AndroidManifest.xml")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

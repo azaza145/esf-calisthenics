@@ -282,7 +282,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 )
             }
             composable(Dest.TRAIN.route) {
-                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock) }
+                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions) }
                 val lib = viewModel {
                     com.esf.calisthenics.feature.training.LibraryViewModel(
                         c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
@@ -361,6 +361,15 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(
             when { debugRoute.startsWith("train_") -> Dest.TRAIN.route; debugRoute.startsWith("skills_") -> Dest.SKILLS.route; else -> debugRoute },
         )
+    }
+    // The app was closed in the middle of a workout: go straight back to it. Once, or turning the phone would do it again.
+    var sessionChecked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val athlete = ready.athlete
+        if (sessionChecked || debugRoute != null || athlete == null) return@LaunchedEffect
+        sessionChecked = true
+        val open = c.sessions.load() ?: return@LaunchedEffect
+        if (open.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis })) navTo(Dest.TRAIN)
     }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

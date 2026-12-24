@@ -1,5 +1,6 @@
 package com.esf.calisthenics.hub
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,7 +68,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
             skill?.let { Text("Best skill: ${it.name}", color = if (r.elite) Color(0xFFD9B8BC) else EsfColors.TextMuted, fontSize = 13.sp) }
         }
         PersonalityCard(r.personality)
-        SectionHeader(if (r.elite) "Elite, and why" else "The way to an elite profile")
+        SectionHeader(if (OpenEdition.on) "How it is earned in the normal version" else if (r.elite) "Elite, and why" else "The way to an elite profile")
         EsfCard(Modifier.fillMaxWidth()) {
             r.conditions.forEach {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -99,7 +100,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
                     )
                 }
             }
-            if (r.inventor) Text("The app compares names with its own library only. It can't tell if someone did it before you.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            if (r.inventions.any { it.proven }) Text("The app compares names with its own library only. It can't tell if someone did it before you.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

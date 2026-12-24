@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.usecase
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.systemMillis
 import com.esf.calisthenics.core.domain.elo.EloEngine
 import com.esf.calisthenics.core.domain.events.BattleEvents
@@ -28,8 +29,8 @@ class EnterEventUseCase(
 ) {
     suspend operator fun invoke(kind: EventKind): String {
         val athlete = requireNotNull(athletes.current()) { "No athlete" }
-        check(athlete.verified) { "Verify your level to enter battle events" }
-        check(!athlete.underReview) { "A result is under review: redo it in a sensor or camera mode to enter events" }
+        check(OpenEdition.canCompete(athlete)) { "Verify your level to enter battle events" }
+        check(OpenEdition.on || !athlete.underReview) { "A result is under review: redo it in a sensor or camera mode to enter events" }
         val now = clock.nowMillis()
         val week = BattleEvents.weekOf(now)
         require(kind in BattleEvents.kindsFor(week)) { "${kind.title} is not running this week" }
@@ -56,8 +57,8 @@ class PlayEventMatchUseCase(
 ) {
     suspend operator fun invoke(key: String, raws: Map<AssessmentTest, Double>): EventMatchOutcome {
         val athlete = requireNotNull(athletes.current()) { "No athlete" }
-        check(athlete.verified) { "Verify your level to enter battle events" }
-        check(!athlete.underReview) { "A result is under review: redo it in a sensor or camera mode to enter events" }
+        check(OpenEdition.canCompete(athlete)) { "Verify your level to enter battle events" }
+        check(OpenEdition.on || !athlete.underReview) { "A result is under review: redo it in a sensor or camera mode to enter events" }
         val run = athlete.events.first { it.key == key }
         val result = BattleEvents.playRound(run, BattleEvents.score(run.kind, raws), random)
         val newRating = EloEngine.newRating(athlete.rating, athlete.ratedGames, result.rivalRating, if (result.won) 1.0 else 0.0)

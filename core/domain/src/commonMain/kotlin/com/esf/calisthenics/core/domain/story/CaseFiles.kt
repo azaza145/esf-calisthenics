@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.story
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.model.Athlete
@@ -157,6 +158,7 @@ object CaseFiles {
 
     /** One clue per training day this week: a cleared Daily Quest or a workout that was not flagged. */
     fun cluesFound(a: Athlete, g: GrowthState, week: Long): Int {
+        if (OpenEdition.on) return CLUES
         val workouts = a.workouts.filterNot { it.suspicious }.map { it.atMillis / DAY_MS }.filter { Weekly.weekIndex(it) == week }
         return (DailyQuest.clearedThisWeek(g, week) + workouts).size.coerceAtMost(CLUES)
     }

@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.skills
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Skill
 
@@ -15,6 +16,7 @@ object SkillEngine {
 
     fun status(skill: Skill, athlete: Athlete): SkillStatus {
         if (athlete.hasSkill(skill.id)) return SkillStatus.Unlocked
+        if (OpenEdition.on) return SkillStatus.Available
         if (skill.hiddenUntilEligible && athlete.tier < skill.minTier) return SkillStatus.Hidden
         val reasons = buildList {
             if (athlete.tier < skill.minTier) add("Reach ${skill.minTier.displayName} tier")

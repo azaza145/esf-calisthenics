@@ -60,6 +60,7 @@ import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitBlock
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.SessionRun
 
 private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1

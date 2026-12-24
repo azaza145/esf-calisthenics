@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.growth
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.ChallengeInvite
 import com.esf.calisthenics.core.model.Crew
@@ -170,7 +171,7 @@ object Season {
         return a.workouts.filter { it.atMillis >= start }.sumOf { it.xpGained }
     }
 
-    fun level(xp: Int): Int = (xp / XP_PER_LEVEL).coerceAtMost(LEVELS)
+    fun level(xp: Int): Int = if (OpenEdition.on) LEVELS else (xp / XP_PER_LEVEL).coerceAtMost(LEVELS)
 
     fun rewards(): List<Reward> = (1..LEVELS).flatMap { l ->
         listOf(

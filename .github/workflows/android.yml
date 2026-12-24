@@ -38,6 +38,10 @@ jobs:
             -alias ci -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI test"
           "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
             --out release-apk/app-release-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Personal build with nothing locked (signed with this machine's debug key)
+        run: |
+          ./gradlew --stacktrace :app:assembleOpen
+          cp app/build/outputs/apk/open/app-open.apk release-apk/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

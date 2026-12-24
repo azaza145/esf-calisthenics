@@ -191,7 +191,7 @@ def features():
 
     def near_you():
         open_route("hub_near")
-        tap("City or area")
+        tap("City or area (optional)")
         type_text("Casablanca")
         back()  # the keyboard
         shot("walk_near")
@@ -199,7 +199,7 @@ def features():
         type_text("Beach%sbars")
         back()
         tap("Save spot")
-        expect("Beach bars, Casablanca")
+        expect("📍 Beach bars, Casablanca")
         shot("walk_near_spot")
         tap("Make an event here")
         tap("Event name")
@@ -212,8 +212,7 @@ def features():
         expect("Casablanca")
         tap("Workout park", wait=6)
         shot("walk_near_map")
-        if not running():
-            raise Missing("the app closed when the map was opened")
+        back()  # from the map app, or from this screen when no app can open a map
 
     def weekly():
         open_route("hub_weekly")

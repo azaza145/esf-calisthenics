@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `999b63d` (PR 26) · version 0.9.0 (code 9) · PR 27 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 27 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 27 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 19 h 12 avec les PR 21 à 24, **sans** les PR 25 et 26 |
+| Tests automatiques | Tout est vert sur `main` |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 19 h 12 avec les PR 21 à 24, **sans** les PR 25 à 27 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -53,7 +53,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Visages, peaux, cheveux, barbes, yeux et 20 vêtements qui se combinent : des milliers d'athlètes différents
 - [x] Visage en gros plan proche de l'image envoyée par ANWAR (pores, taches de rousseur, yeux brillants, poils de barbe un par un)
 - [x] « Edit look » : 24 athlètes tout prêts, « Surprise me », « Undo », garde-robe ; rivaux tous différents
-- [ ] **(Claude)** Tests GitHub verts, puis fusion
+- [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
 - [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
 
@@ -156,7 +156,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
 | 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
-| 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27, ouverte |
+| 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -178,7 +178,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
-- Galerie et garde-robe avec le 3D à l'écran : seulement les captures GitHub sans athlète
+- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Mouvements 3D des exercices : vus en images de test avec le squelette de l'application (4 corps), pas encore dans l'application elle-même
 

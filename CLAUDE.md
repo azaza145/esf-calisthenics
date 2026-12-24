@@ -231,7 +231,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
-- **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes`. Le 3D se vérifie sur le PC ou un téléphone.
+- **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.

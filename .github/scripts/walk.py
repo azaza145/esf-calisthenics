@@ -271,7 +271,7 @@ def features():
             raise Missing(f"a stopped verification is still on the phone: {saved.split()}")
 
     def register():
-        """The welcome pages of a new athlete. Here and not in release-camera.py: the release build always draws the athlete, which kills this emulator."""
+        """The welcome pages of a new athlete, closed and opened again in the middle."""
         def start():
             stop()
             adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")

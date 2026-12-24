@@ -93,7 +93,7 @@ object AvatarPalette {
 fun Color.darken(f: Float) = Color(red * f, green * f, blue * f, alpha)
 fun Color.lighten(f: Float) = lerp(this, Color.White, f)
 
-/** Debug builds only: athletes as plain circles. CI's software GPU dies when a list draws one athlete per row. */
+/** Debug builds and emulators only: athletes as plain circles. CI's software GPU can die when a screen draws them. */
 object AvatarDrawing { @Volatile var plain = false }
 
 /**

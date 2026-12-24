@@ -35,3 +35,9 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 - **Tools (not shipped):** Blender 5.3 `bpy` from PyPI (GPL) and MPFB 2 code (GPL). Only their output is in the app. CC0 output has no licence obligations.
 - **Our work:** the athletic body settings, baked ambient occlusion, painted skin details, brows, short hair and sports-wear mask (`tools/makehuman/`).
 - **Downloaded:** 2026-12-23, approved by ANWAR in chat ("use blender resources").
+
+
+## Exercise movements
+
+- **Movements:** computed in code (`MoveMotion.kt`) from the app's own drawn guides (`MoveGuides.kt`). No recorded or downloaded motion.
+- **Finger positions around a bar:** the bend angles of the "Rail" clip of Handcraft by Kevin Ngo, **MIT licence** (keep this credit). Only these 30 numbers are used, no model and no code.

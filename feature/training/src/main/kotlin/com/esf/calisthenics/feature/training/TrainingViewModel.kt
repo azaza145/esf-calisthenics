@@ -146,6 +146,12 @@ class TrainingViewModel(
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */
     fun startBlock() = updateRun { r -> r.copy(blockStartedAt = r.blockStartedAt + (r.block to now())) }
 
+    /** Shows another exercise of the round. Its number stays as it was left. */
+    fun showItem(item: Int) {
+        _state.update { it.copy(liveNote = null) }
+        updateRun { it.copy(item = item) }
+    }
+
     fun setDraft(item: Int, value: Int) = updateRun { r -> r.withDraft(item, value).copy(measured = r.measured - item) }
 
     private fun SessionRun.withDraft(item: Int, value: Int) = copy(draft = draft.mapIndexed { i, v -> if (i == item) value else v })
@@ -214,7 +220,7 @@ class TrainingViewModel(
         val logged = logs.getValue(b).size
         // EMOM: a round "ends" on its minute even if the reps were done early.
         val endedAt = if (block.format == BlockFormat.EMOM) maxOf(t, start + logged * 60_000L) else t
-        var next = r.copy(logs = logs, measured = emptyMap(), measuredLogs = measured, blockEndedAt = r.blockEndedAt + (b to endedAt), draft = targets(c, b))
+        var next = r.copy(logs = logs, measured = emptyMap(), measuredLogs = measured, blockEndedAt = r.blockEndedAt + (b to endedAt), draft = targets(c, b), item = 0)
         val blockDone = block.format != BlockFormat.AMRAP && logged >= block.rounds
         next = if (blockDone) {
             advance(c, next)
@@ -244,7 +250,7 @@ class TrainingViewModel(
     }
 
     private fun advance(c: Circuit, r: SessionRun): SessionRun =
-        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), restUntil = null)
+        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), item = 0, restUntil = null)
         else r.copy(restUntil = null, endedAt = now())
 
     /** Stop now and review what has been logged (unlogged rounds count as 0). */

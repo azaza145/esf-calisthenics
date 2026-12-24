@@ -11,6 +11,7 @@ import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.avatar.HumanPoser
 import com.esf.calisthenics.core.domain.avatar.Joint
 import com.esf.calisthenics.core.domain.avatar.Mat4
+import com.esf.calisthenics.core.domain.avatar.MoveMotion
 import com.esf.calisthenics.core.domain.avatar.V3
 import com.google.android.filament.Engine
 import com.google.android.filament.Texture
@@ -77,6 +78,36 @@ internal class HumanAthlete private constructor(
         }
     }
 
+    /** Size of one model metre in the scene. */
+    val metre: Float get() = body.scale.y
+
+    /** The movement of an exercise for this body, or null when it can only be drawn. */
+    fun motion(exerciseId: String): MoveMotion? = MoveMotion.of(exerciseId, poser, scales)?.also {
+        // The engine only knows the size of the standing body: without more room, a jump or a plank could lose its shadow.
+        val rm = engine.renderableManager
+        body.modelInstance.entities.filter { rm.hasComponent(it) }
+            .forEach { rm.setAxisAlignedBoundingBox(rm.getInstance(it), com.google.android.filament.Box(0f, 0f, 0f, ROOM, ROOM, ROOM)) }
+    }
+
+    private val head = poser.indexOf("Head")
+    private val headAtRest by lazy { Mat4.inverse(poser.rest()[head]) }
+
+    /** Puts the body in one moment of an exercise, on a floor at height 0. */
+    fun show(moment: MoveMotion.Frame) {
+        val tm = engine.transformManager
+        moment.local.forEachIndexed { i, m ->
+            tm.setTransform(tm.getInstance(joints[i]), m)
+            hulls.forEach { h -> tm.setTransform(tm.getInstance(h[i]), m) }
+        }
+        val at = moment.offset * metre
+        // The anime hair is a model of its own that follows the head.
+        val headFollow = Mat4.mul(moment.world[head], headAtRest)
+        (hullNodes + body).forEach { n ->
+            n.position = Position(at.x, at.y, at.z)
+            n.childNodes.filterIsInstance<ModelNode>().forEach { hair -> tm.setTransform(tm.getInstance(hair.modelInstance.root), headFollow) }
+        }
+    }
+
     private val chest = poser.indexOf("spine_03")
     /** 0..1 power-up burst (aura flare + hair glow), driven by [Avatar3DView]. */
     var powerUp = 0f
@@ -123,6 +154,8 @@ internal class HumanAthlete private constructor(
 
     companion object {
         private const val DIR = "athlete"
+        /** Half the space a moving body may take up, in model metres. */
+        private const val ROOM = 2.8f
         // Filled by [prepare] on a background thread, read on the main thread.
         private val bitmapCache = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
         /** Whether the toon shader must flip V for this asset's UVs (gltfio convention). */

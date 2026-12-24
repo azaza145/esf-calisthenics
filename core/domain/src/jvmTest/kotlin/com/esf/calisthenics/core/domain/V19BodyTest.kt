@@ -100,8 +100,10 @@ class V19BodyTest {
                 assertEquals("$t $m", if (usual.ids().any(BodyFit::jumps)) usual.rating - CircuitGenerator.LOW_IMPACT_RATING else usual.rating, c.rating)
             }
             Focus.entries.filter { it != Focus.FREESTYLE }.forEach { f ->
-                val ids = FocusTraining.plan(with(low = true).copy(tier = t), f, 0).workout.ids()
-                assertTrue("$t $f $ids", ids.isNotEmpty() && ids.none(BodyFit::jumps))
+                (0L..3L).forEach { week ->
+                    val ids = FocusTraining.plan(with(low = true).copy(tier = t), f, week * 7 * 86_400_000L).workout.ids()
+                    assertTrue("$t $f week $week $ids", ids.isNotEmpty() && ids.none(BodyFit::jumps))
+                }
             }
         }
         assertEquals("Step-back burpees", DailyQuest.title(with(low = true), QuestMove.BURPEES))

@@ -32,6 +32,8 @@ data class RankingUiState(
     val me: Athlete? = null,
     val draft: DuelDraft? = null,
     val lastDuel: DuelRecord? = null,
+    /** A result is being scored: a second tap must not play a second rated game. */
+    val fighting: Boolean = false,
 ) {
     val visible: List<LeaderboardEntry> get() = entries.filter { filter == null || it.tier == filter || it.isYou }
 }
@@ -62,9 +64,11 @@ class RankingViewModel(
 
     fun fight() {
         val d = local.value.draft ?: return
+        if (local.value.fighting || d.yourResult <= 0) return
+        local.update { it.copy(fighting = true) }
         viewModelScope.launch {
             val record = challenge(d.rival.id, d.test, d.yourResult.toDouble())
-            local.update { it.copy(draft = null, lastDuel = record) }
+            local.update { it.copy(draft = null, lastDuel = record, fighting = false) }
         }
     }
 }

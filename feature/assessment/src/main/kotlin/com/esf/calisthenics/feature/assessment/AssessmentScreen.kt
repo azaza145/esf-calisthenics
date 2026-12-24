@@ -43,6 +43,7 @@ import com.esf.calisthenics.core.model.Tier
 @Composable
 fun AssessmentScreen(viewModel: AssessmentViewModel, onFinished: () -> Unit, onVerify: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    androidx.activity.compose.BackHandler(enabled = state.step > 0 && state.result == null) { viewModel.back() }
     Column(
         Modifier
             .fillMaxSize()

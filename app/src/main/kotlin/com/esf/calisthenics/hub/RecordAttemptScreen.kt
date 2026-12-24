@@ -1,16 +1,13 @@
 package com.esf.calisthenics.hub
 
 import android.content.ClipData
-import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +41,10 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +61,8 @@ import androidx.core.content.FileProvider
 import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.KeepScreenOn
+import com.esf.calisthenics.core.designsystem.rememberVideoCapture
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.records.RecordFormat
 import com.esf.calisthenics.core.domain.records.WorldRecords
@@ -74,14 +77,11 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.MessageDigest
 
-/** Camera app, no time limit: one continuous, uncut take written into the app's private folder. */
-private class CaptureUncut : ActivityResultContract<Uri, Boolean>() {
-    override fun createIntent(context: Context, input: Uri) = Intent(MediaStore.ACTION_VIDEO_CAPTURE)
-        .putExtra(MediaStore.EXTRA_OUTPUT, input)
-        .putExtra(MediaStore.EXTRA_VIDEO_QUALITY, 1)
-        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    override fun parseResult(resultCode: Int, intent: Intent?) = resultCode == android.app.Activity.RESULT_OK
-}
+private val WitnessSaver = listSaver<SnapshotStateList<Witness>, String>(
+    save = { list -> list.flatMap { listOf(it.name, it.contact, it.role) } },
+    restore = { v -> v.chunked(3).map { Witness(it[0], it[1], it[2]) }.toMutableStateList() },
+)
+private val LogSaver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() })
 
 private val EvidenceJson = Json { prettyPrint = true; encodeDefaults = true }
 
@@ -97,26 +97,30 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val records = remember { WorldRecords.all }
-    var recordIdx by remember { mutableIntStateOf(0) }
+    // Saved, not only remembered: Android may close the app while the camera app is recording a long attempt.
+    var recordIdx by rememberSaveable { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     val record = records[recordIdx]
-    var location by remember { mutableStateOf("") }
-    val witnesses = remember { mutableStateListOf(Witness("", ""), Witness("", "")) }
-    var timekeeper by remember { mutableStateOf(Witness("", "", "Timekeeper")) }
-    val id = remember { "ORA-${c.clock.nowMillis()}" }
-    val dir = remember { File(context.filesDir, "evidence/$id").apply { mkdirs() } }
-    val video = remember { File(dir, "attempt_uncut.mp4") }
-    var hasVideo by remember { mutableStateOf(false) }
-    var running by remember { mutableStateOf(false) }
-    var startedAt by remember { mutableLongStateOf(0L) }
-    var elapsed by remember { mutableLongStateOf(0L) }
-    var count by remember { mutableIntStateOf(0) }
-    val log = remember { mutableStateListOf<String>() }
-    var bigTimer by remember { mutableStateOf(false) }
+    var location by rememberSaveable { mutableStateOf("") }
+    val witnesses = rememberSaveable(saver = WitnessSaver) { mutableStateListOf(Witness("", ""), Witness("", ""), Witness("", "", "Timekeeper")) }
+    val timekeeper = witnesses[2]
+    val id = rememberSaveable { "ORA-${c.clock.nowMillis()}" }
+    val dir = remember(id) { File(context.filesDir, "evidence/$id") }
+    val video = remember(dir) { File(dir, "attempt_uncut.mp4") }
+    var hasVideo by rememberSaveable { mutableStateOf(false) }
+    var videoProblem by remember { mutableStateOf<String?>(null) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var startedAt by rememberSaveable { mutableLongStateOf(0L) }
+    var elapsed by rememberSaveable { mutableLongStateOf(0L) }
+    var count by rememberSaveable { mutableIntStateOf(0) }
+    val log = rememberSaveable(saver = LogSaver) { mutableStateListOf<String>() }
+    var bigTimer by rememberSaveable { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var packUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
-    val capture = rememberLauncherForActivityResult(CaptureUncut()) { ok -> hasVideo = ok && video.length() > 0 }
+    val recordVideo = rememberVideoCapture(seconds = null) { _, problem -> hasVideo = video.length() > 0; videoProblem = problem }
+    if (running || bigTimer) KeepScreenOn()
+    BackHandler(enabled = bigTimer) { bigTimer = false }
     LaunchedEffect(running) { while (running) { elapsed = c.clock.nowMillis() - startedAt; delay(31) } }
     fun stamp(e: Long) = "%02d:%02d.%d".format(e / 60000, (e / 1000) % 60, (e / 100) % 10)
 
@@ -154,27 +158,25 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
         OutlinedTextField(location, { location = it }, label = { Text("Venue, city, country") }, modifier = Modifier.fillMaxWidth())
 
         SectionHeader("2 · Witnesses (2) and timekeeper")
-        witnesses.forEachIndexed { i, w ->
+        witnesses.take(2).forEachIndexed { i, w ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(w.name, { witnesses[i] = w.copy(name = it) }, label = { Text("Witness ${i + 1} name") }, singleLine = true, modifier = Modifier.weight(1f))
                 OutlinedTextField(w.contact, { witnesses[i] = w.copy(contact = it) }, label = { Text("Email / phone") }, singleLine = true, modifier = Modifier.weight(1f))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(timekeeper.name, { timekeeper = timekeeper.copy(name = it) }, label = { Text("Timekeeper name") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(timekeeper.contact, { timekeeper = timekeeper.copy(contact = it) }, label = { Text("Email / phone") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(timekeeper.name, { witnesses[2] = timekeeper.copy(name = it) }, label = { Text("Timekeeper name") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(timekeeper.contact, { witnesses[2] = timekeeper.copy(contact = it) }, label = { Text("Email / phone") }, singleLine = true, modifier = Modifier.weight(1f))
         }
         Text("Witnesses must be independent adults (not relatives). Their details stay on this phone and only go into the pack you share.", fontSize = 12.sp, color = EsfColors.TextMuted)
 
         SectionHeader("3 · Uncut video")
         Text("One continuous take, no cuts or pauses, the athlete and a running clock in frame from setup to finish.", fontSize = 13.sp, color = EsfColors.TextMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", video)
-                capture.launch(uri)
-            }) { Text(if (hasVideo) "Re-record video" else "Record video") }
+            Button(onClick = { recordVideo(video) }) { Text(if (hasVideo) "Re-record video" else "Record video") }
             OutlinedButton(onClick = { bigTimer = true }) { Text("Big timer for the frame") }
         }
+        videoProblem?.let { Text(it, color = EsfColors.Loss, fontSize = 13.sp) }
         if (hasVideo) Text("✓ Video saved (${video.length() / 1_048_576} MB)", color = EsfColors.Win, fontWeight = FontWeight.Bold)
 
         SectionHeader("4 · Timer and log")
@@ -190,7 +192,7 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
         }
 
         SectionHeader("5 · Build the pack")
-        val ready = witnesses.all { it.name.isNotBlank() && it.contact.isNotBlank() } && timekeeper.name.isNotBlank() && location.isNotBlank() && elapsed > 0
+        val ready = witnesses.take(2).all { it.name.isNotBlank() && it.contact.isNotBlank() } && timekeeper.name.isNotBlank() && location.isNotBlank() && elapsed > 0
         if (!ready) Text("Needs: venue, both witnesses, the timekeeper and a timed attempt.", fontSize = 13.sp, color = EsfColors.Sakura)
         Button(onClick = {
             scope.launch {
@@ -199,7 +201,7 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
                     id = id, recordId = record.id, recordName = record.title, athleteName = athlete.name,
                     startedAtMillis = c.clock.nowMillis() - elapsed, durationSeconds = (elapsed / 1000).toInt(),
                     result = value, unit = record.unit.name.lowercase(), location = location,
-                    witnesses = witnesses.toList(), timekeeper = timekeeper, log = log.toList(),
+                    witnesses = witnesses.take(2), timekeeper = timekeeper, log = log.toList(),
                     videoPath = if (hasVideo) video.absolutePath else null,
                     videoSha256 = if (hasVideo) withContext(Dispatchers.IO) { sha256(video) } else null,
                     device = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE})",
@@ -233,6 +235,7 @@ private fun sha256(f: File): String {
 
 /** evidence.json (machine-readable) + evidence.pdf (one page per section, for printing and signatures). */
 private fun writePack(dir: File, a: OfficialAttempt): List<File> {
+    dir.mkdirs()
     val json = File(dir, "evidence.json").apply { writeText(EvidenceJson.encodeToString(OfficialAttempt.serializer(), a)) }
     val pdf = PdfDocument()
     val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 20f; typeface = Typeface.DEFAULT_BOLD }

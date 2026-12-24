@@ -95,6 +95,7 @@ fun LiveCounterPanel(
     var lastTapAt by remember(key) { mutableLongStateOf(0L) }
     var result by remember(key) { mutableStateOf(0.0) }
     val t = rememberTicker(now, phase == Phase.RUNNING)
+    if (phase == Phase.RUNNING) KeepScreenOn()
 
     fun finish(value: Double) { result = value; phase = Phase.DONE }
 
@@ -158,7 +159,7 @@ fun LiveCounterPanel(
 @Composable
 private fun BigRoundButton(label: String, color: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(200.dp).clip(CircleShape).background(color).clickable(onClick = onClick),
+        Modifier.size(200.dp).clip(CircleShape).background(color).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = EsfColors.OnAccent, fontSize = 36.sp, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 40.sp)

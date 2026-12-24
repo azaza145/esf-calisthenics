@@ -43,4 +43,13 @@ class ColorContrastTest {
         }
         EsfThemeState.mode = ThemeMode.DARK
     }
+
+    @Test fun fixedColoursBecomeReadableInBothThemes() {
+        val fixed = listOf(0xFFFFD54F, 0xFFCFD8DC, 0xFFFFAB76, 0xFF8BC34A, 0xFF5C6BC0, 0xFF29B6F6, 0xFF69F0AE, 0xFFE0354B).map { Color(it) }
+        for (dark in listOf(true, false)) {
+            EsfThemeState.mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+            fixed.forEach { check("$it dark=$dark", EsfColors.readable(it), EsfColors.Surface, 4.5) }
+        }
+        EsfThemeState.mode = ThemeMode.DARK
+    }
 }

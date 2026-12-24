@@ -461,6 +461,7 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
     var elapsed by remember { mutableLongStateOf(0L) }
     var saved by remember { mutableStateOf<String?>(null) }
     val hold = wk.unit == "seconds"
+    if (running) com.esf.calisthenics.core.designsystem.KeepScreenOn()
     LaunchedEffect(running) {
         while (running) {
             elapsed = c.clock.nowMillis() - startedAt

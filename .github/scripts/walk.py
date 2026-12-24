@@ -227,6 +227,15 @@ def features():
         shot("walk_own_session")
         expect("SESSION IN PROGRESS")
 
+    def back_in_workout():
+        open_route("train_session", timescale=1)
+        shot("walk_session")
+        back()
+        expect("Abandon this workout?")
+        tap("Keep training")
+        expect("SESSION IN PROGRESS")
+
+    check("Back button during a workout", back_in_workout)
     check("Duel", duel)
     check("Event match", event)
     check("Back button in an event", event_back)

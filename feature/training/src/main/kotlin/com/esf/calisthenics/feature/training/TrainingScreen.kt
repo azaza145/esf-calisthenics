@@ -2,6 +2,7 @@
 
 package com.esf.calisthenics.feature.training
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.KeepScreenOn
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.challenge.MoveGuideCard
@@ -69,12 +71,22 @@ fun TrainingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
+    // Before the library check, so that a gate or a skill opens its circuit even if the library was left open here.
+    LaunchedEffect(initialMode, initialCircuit) {
+        if (initialMode == null && initialCircuit == null) return@LaunchedEffect
+        library.close()
+        viewModel.preselect(initialMode)
+        if (initialCircuit != null) viewModel.useCircuit(initialCircuit)
+        onLoaded()
+    }
     if (lib.page != null && state.phase == Phase.PLAN) {
+        BackHandler { library.back() }
         LibraryContent(lib, library) { viewModel.useCircuit(it) }
         return
     }
-    LaunchedEffect(initialMode) { viewModel.preselect(initialMode) }
-    LaunchedEffect(initialCircuit) { if (initialCircuit != null) { viewModel.useCircuit(initialCircuit); onLoaded() } }
+    // Leaving by accident would throw the whole workout away.
+    BackHandler(enabled = state.inSession) { viewModel.askToLeave(true) }
+    if (state.phase == Phase.ACTIVE) KeepScreenOn()
     val circuit = state.circuit ?: return
     val run = state.run
     val scroll = rememberScrollState()
@@ -97,6 +109,13 @@ fun TrainingScreen(
     }
 
     state.outcome?.let { OutcomeDialog(it, viewModel::dismissOutcome) }
+    if (state.leaving) AlertDialog(
+        onDismissRequest = { viewModel.askToLeave(false) },
+        title = { Text("Abandon this workout?") },
+        text = { Text("The rounds you logged won't be saved. To keep them, go back and choose Finish & review.") },
+        confirmButton = { Button(onClick = { viewModel.askToLeave(false) }) { Text("Keep training") } },
+        dismissButton = { TextButton(onClick = viewModel::cancel) { Text("Abandon", color = EsfColors.Loss) } },
+    )
 }
 
 // --- plan -----------------------------------------------------------------------------------
@@ -352,7 +371,7 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
     EsfCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-            Text(value, fontSize = 56.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else androidx.compose.ui.graphics.Color.White)
+            Text(value, fontSize = 56.sp, fontWeight = FontWeight.Black, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         }
     }
@@ -362,7 +381,7 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
 private fun SessionFooter(vm: TrainingViewModel) {
     Spacer(Modifier.height(24.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = vm::cancel, Modifier.weight(1f)) { Text("Abandon") }
+        TextButton(onClick = { vm.askToLeave(true) }, Modifier.weight(1f)) { Text("Abandon") }
         OutlinedButton(onClick = vm::finishEarly, Modifier.weight(1f)) { Text("Finish & review") }
     }
 }

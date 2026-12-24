@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -211,6 +210,18 @@ class VerificationViewModel(
 fun VerificationScreen(viewModel: VerificationViewModel, onDone: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val athlete = state.athlete ?: return
+    val testing = state.step > 0 && state.outcome == null
+    var leaving by remember { mutableStateOf(false) }
+    // Seven tests take a while: neither the Back button nor a dark screen may end them by accident.
+    androidx.activity.compose.BackHandler(enabled = testing) { leaving = true }
+    if (testing) com.esf.calisthenics.core.designsystem.KeepScreenOn()
+    if (testing && leaving) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { leaving = false },
+        title = { Text("Stop the verification?") },
+        text = { Text("The tests you have done so far won't be saved.") },
+        confirmButton = { Button(onClick = { leaving = false }) { Text("Keep going") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("Stop", color = EsfColors.Loss) } },
+    )
     val scroll = rememberScrollState()
     LaunchedEffect(state.step, state.restUntil == null, state.phase, state.run?.level, state.firstSide == null) { scroll.scrollTo(0) }
 
@@ -313,7 +324,7 @@ private fun Intro(a: Athlete, canStart: Boolean, onBegin: () -> Unit, onBack: ()
     if (a.underReview) {
         Spacer(Modifier.height(8.dp))
         EsfCard(Modifier.fillMaxWidth()) {
-            Text("Under review", fontWeight = FontWeight.Bold, color = Color(0xFFFFB74D))
+            Text("Under review", fontWeight = FontWeight.Bold, color = EsfColors.Gold)
             Text("A result needs redoing in a sensor or camera mode. Until then you're off the leaderboard and events.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         }
     }
@@ -414,10 +425,10 @@ private fun VerifiedContent(outcome: VerifyOutcome, onDone: () -> Unit) {
                 val sim = ReviewFlag.SIMULATED.name in s.flags
                 Text(
                     if (sim) "⚙ Simulated (${mode?.title}): not verified" else if (mode?.trusted == true) "✓ Verified (${mode.title})" else "Tap mode (not phone-measured)",
-                    style = MaterialTheme.typography.bodySmall, color = if (mode?.trusted == true) Color(0xFF69F0AE) else EsfColors.TextMuted,
+                    style = MaterialTheme.typography.bodySmall, color = if (mode?.trusted == true) EsfColors.Win else EsfColors.TextMuted,
                 )
                 s.flags.mapNotNull { f -> runCatching { ReviewFlag.valueOf(f) }.getOrNull() }.forEach {
-                    Text("⚑ ${it.message}", style = MaterialTheme.typography.bodySmall, color = if (it.blocksRanking) Color(0xFFFFB74D) else EsfColors.TextMuted)
+                    Text("⚑ ${it.message}", style = MaterialTheme.typography.bodySmall, color = if (it.blocksRanking) EsfColors.Gold else EsfColors.TextMuted)
                 }
             }
             Spacer(Modifier.height(24.dp))

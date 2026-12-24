@@ -42,7 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -333,9 +340,9 @@ private fun BuilderPage(state: LibraryUiState, vm: LibraryViewModel, onStart: (C
                         Column(Modifier.weight(1f)) {
                             Text(x.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row {
-                                Text("↑", Modifier.clickable { vm.moveItem(bi, ii, -1) }.padding(end = 10.dp), color = EsfColors.TextMuted)
-                                Text("↓", Modifier.clickable { vm.moveItem(bi, ii, 1) }.padding(end = 10.dp), color = EsfColors.TextMuted)
-                                Text("Remove", Modifier.clickable { vm.removeItem(bi, ii) }, color = EsfColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                                ItemButton(Icons.Filled.KeyboardArrowUp, "Move ${x.name} up") { vm.moveItem(bi, ii, -1) }
+                                ItemButton(Icons.Filled.KeyboardArrowDown, "Move ${x.name} down") { vm.moveItem(bi, ii, 1) }
+                                ItemButton(Icons.Filled.Close, "Remove ${x.name}") { vm.removeItem(bi, ii) }
                             }
                         }
                         CompactStepper(target, { vm.setTarget(bi, ii, it) }, unitShort(x), step = if (x.unit == MeasureUnit.SECONDS) 5 else 1)
@@ -357,6 +364,11 @@ private fun BuilderPage(state: LibraryUiState, vm: LibraryViewModel, onStart: (C
             Button(onClick = { vm.saveCircuit(onStart) }, Modifier.weight(1f).height(50.dp)) { Text("Save & start", fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+@Composable
+private fun ItemButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick) { Icon(icon, contentDescription = description, tint = EsfColors.TextMuted, modifier = Modifier.size(20.dp)) }
 }
 
 /** "Library & my circuits" card on the Train plan. */
@@ -384,8 +396,8 @@ fun MyCircuitsCard(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circui
                         style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
                     )
                     Row {
-                        Text("Edit", Modifier.clickable { vm.editCircuit(c) }.padding(end = 14.dp), color = EsfColors.Accent, style = MaterialTheme.typography.bodySmall)
-                        Text("Delete", Modifier.clickable { vm.deleteCircuit(c.id) }, color = EsfColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { vm.editCircuit(c) }) { Text("Edit") }
+                        TextButton(onClick = { vm.deleteCircuit(c.id) }) { Text("Delete", color = EsfColors.TextMuted) }
                     }
                 }
                 Button(onClick = { onStart(c) }, modifier = Modifier.size(width = 86.dp, height = 40.dp), contentPadding = PaddingValues(0.dp)) { Text("Load") }

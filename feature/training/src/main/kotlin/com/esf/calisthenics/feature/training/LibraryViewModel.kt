@@ -125,7 +125,9 @@ class LibraryViewModel(
     fun addToCircuit(x: Exercise) {
         val s = _state.value
         if (s.draftBlocks.any { it.items.isNotEmpty() } || s.draftId != null) {
-            updateBlock(s.draftBlocks.lastIndex) { d -> d.copy(items = d.items + (x to defaultTarget(x))) }
+            val full = s.draftBlocks.last().items.size >= CircuitBuilder.MAX_ITEMS
+            if (full) addBlock()
+            updateBlock(if (full) s.draftBlocks.size else s.draftBlocks.lastIndex) { d -> d.copy(items = d.items + (x to defaultTarget(x))) }
             _state.update { it.copy(page = LibraryPage.BUILDER) }
         } else newCircuit(x)
     }

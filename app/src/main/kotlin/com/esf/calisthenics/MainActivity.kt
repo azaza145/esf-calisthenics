@@ -54,9 +54,17 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
-    /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. Edited links are ignored. */
+    /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. esf://event?... goes to Your events. Edited links are ignored. */
     private fun handleLink(intent: Intent?) {
         val data = intent?.dataString ?: return
+        com.esf.calisthenics.core.domain.events.OwnEvents.parse(data)?.let { e ->
+            kotlinx.coroutines.MainScope().launch {
+                val me = container.athleteRepo.current()
+                container.growth.update { com.esf.calisthenics.core.domain.events.OwnEvents.receive(it, e, me) }
+                container.incomingEvent.value = e.id
+            }
+            return
+        }
         val p = com.esf.calisthenics.core.domain.growth.ChallengeLink.parse(data) ?: return
         container.incomingChallenge.value = p
         kotlinx.coroutines.MainScope().launch {

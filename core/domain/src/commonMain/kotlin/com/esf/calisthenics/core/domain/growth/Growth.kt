@@ -288,14 +288,14 @@ object ChallengeLink {
 
     private fun sig(p: Payload) = (Hash.fnv("esf|${p.from}|${p.elo}|${p.tier}|${p.challengeId}|${p.score}") ushr 8).toString(36)
 
-    private fun enc(s: String) = buildString {
+    internal fun enc(s: String) = buildString {
         for (b in s.encodeToByteArray()) {
             val c = b.toInt().toChar()
             if (c.isLetterOrDigit() && b >= 0 || c in "-_.~") append(c) else append('%').append(((b.toInt() and 0xff) + 0x100).toString(16).substring(1).uppercase())
         }
     }
 
-    private fun dec(s: String): String {
+    internal fun dec(s: String): String {
         val out = ArrayList<Byte>()
         var i = 0
         while (i < s.length) {

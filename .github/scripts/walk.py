@@ -31,6 +31,9 @@ def open_route(route, timescale=None, wait=9):
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)
+    # A slow emulator can report that its own home app hangs, and that question covers our app.
+    if any("isn't responding" in t and "ESF" not in t for t in texts()):
+        tap("Wait")
 
 
 def back(wait=2):
@@ -62,6 +65,10 @@ def check(name, steps):
     crash = re.search(r"FATAL EXCEPTION.*(?:\n.*AndroidRuntime.*){0,14}", log)
     if crash and PKG in crash.group(0):
         error = f"{error or 'crash'}\n{crash.group(0)}"
+    # Crashes in native code (camera model, 3D) and apps ended by Android leave no FATAL EXCEPTION.
+    ended = [line for line in log.splitlines() if re.search(rf"Fatal signal|ANR in {PKG}|Process {PKG} .*has died|F DEBUG +: +(#0[0-9]|Abort|signal)", line)]
+    if error and ended:
+        error += "\n" + "\n".join(ended[:16])
     if error:
         shot(f"walk_problem_{re.sub('[^a-z]+', '_', name.lower())}")
         problems.append(f"{name}: {error}")
@@ -78,6 +85,22 @@ def count_reps():
     if not find("Confirm"):
         tap("Stop")
     tap("Confirm")
+
+
+def base36(n):
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    return base36(n // 36) + digits[n % 36] if n >= 36 else digits[n]
+
+
+def event_link():
+    """An event of another athlete with a result in it, signed as OwnEvents.link does."""
+    now = int(time.time())
+    query = (f"i=walk1&n=Beach%20battle&t=PUSH_UPS&o=Sara&s={base36(now - 3600)}&e={base36(now - 3600 + 7 * 86400)}"
+             f"&r=sara1.31.{base36(now - 600)}.1.Sara&m=1&b=&p=Casablanca%20beach")
+    h = 0x811C9DC5
+    for ch in f"esf-event|{query}":
+        h = ((h ^ ord(ch)) * 0x01000193) & 0xFFFFFFFF
+    return f"esf://event?{query}&k={base36(h >> 8)}"
 
 
 def features():
@@ -142,6 +165,29 @@ def features():
         shot("walk_crew_invite")
         back()
         expect("Bar Wolves")
+
+    def own_events():
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Gym%snight")
+        back()  # the keyboard
+        tap("Create event")
+        expect("No results yet")
+        tap("Do the test")
+        count_reps()
+        expect("RANKING")
+        if not any("(you)" in t for t in texts()):
+            raise Missing(f"my result is not in the ranking: {texts()[:14]}")
+        shot("walk_own_event")
+        # A friend's message, opened as a link: same event format, another athlete.
+        adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{event_link()}'")
+        time.sleep(4)
+        shot("walk_own_event_link")
+        expect("Sara")
+        expect("📍 Casablanca beach")
+        back()
+        expect("Your events")
+        shot("walk_own_events")
 
     def weekly():
         open_route("hub_weekly")
@@ -229,6 +275,36 @@ def features():
         tap("Start session", tries=20)
         shot("walk_own_session")
         expect("SESSION IN PROGRESS")
+        # Every exercise can be counted by the phone. Here a replayed athlete does 5 push-ups for the camera rules.
+        start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
+        if not start:
+            raise Missing(f"no button to start the block: {texts()[:14]}")
+        adb("shell", "input", "tap", str(start[0]), str(start[1]))
+        time.sleep(2)
+        shot("walk_count_round")
+        tap("Count live, Push-up")
+        expect("Counted by")
+        tap("Camera verified")
+        shot("walk_count_live")
+        tap("Replay: Clean reps", tries=20, wait=8)
+        shot("walk_count_camera")
+        for _ in range(12):
+            if find("Log round 1", "Log last round & review", "Log round & next block"):
+                break
+            time.sleep(3)
+        shot("walk_count_done")
+        expect("Push-up: 5 reps · Camera verified (simulated)")
+        # The same by hand: one tap on the button is one rep.
+        tap("Count live, Push-up")
+        tap("Tap to count")
+        tap("Start")
+        x, y = next(((x, y) for t, x, y in nodes() if t.startswith("TAP")), (540, 1300))
+        for _ in range(2):
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(1.5)
+        tap("Stop")
+        shot("walk_count_taps")
+        expect("Push-up: 2 reps · Tap to count")
 
     def back_in_workout():
         open_route("train_session", timescale=1)
@@ -354,6 +430,7 @@ def features():
     check("Event match", event)
     check("Back button in an event", event_back)
     check("World records and the back button", world)
+    check("Own events", own_events)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)

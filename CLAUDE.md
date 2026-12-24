@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `fb5535d` (PR 22) · version 0.9.0 (code 9) · PR 23 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = `962e7cf` (PR 23) · version 0.9.0 (code 9) · PR 24 ouverte
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 23 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12, **sans** les corrections des PR 21 et 22 |
+| Tests automatiques | Tout est vert sur `main` ; PR 24 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 avec les PR 21 et 22, **sans** les PR 23 et 24 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -37,7 +37,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Sauvegarder chaque test terminé de la vérification en direct et reprendre pendant 6 h
 - [x] Version personnelle « ESF Open » où rien n'est verrouillé
 - [x] **(Claude)** Tests GitHub verts, puis fusion
-- [ ] **(Claude + ANWAR)** Réinstaller les deux versions sur le Redmi, téléphone branché et déverrouillé
+- [x] **(Claude + ANWAR)** Réinstaller les deux versions sur le Redmi, téléphone branché et déverrouillé
 - [ ] **(ANWAR)** Quitter l'application en plein entraînement, la rouvrir : la séance doit revenir
 - [ ] **(ANWAR)** Quitter l'application pendant l'inscription, la rouvrir : le nom et les réponses doivent revenir. À faire dans chaque application, car la normale et ESF Open ont chacune leur profil.
 - [ ] **(ANWAR)** Parcourir ESF Open et signaler ce qui est encore verrouillé
@@ -46,7 +46,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] 4 formes de corps réalistes par sexe (plus lourd, plus léger, moins entraîné, plus âgé), mélangées en direct dans le 3D
 - [x] Entraînements adaptés : poids changé depuis le test, sauts remplacés, repos, équilibre, hauteur de barre
 - [x] Page « Body » à l'inscription, dans « Edit look » et dans les réglages ; éditeur en 3 onglets ; bouton « Train today »
-- [ ] **(Claude)** Tests GitHub verts, puis fusion
+- [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
 
 ### B. Préparer Google Play
@@ -84,7 +84,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 ### F. Après le lancement
 1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : baseline profiles, transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
 2. **Liens de défi** : un domaine web pour que les liens s'ouvrent depuis WhatsApp, et un QR code sur la carte.
-3. **Serveur** : vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
+3. **Serveur** : chat des événements avec signalement, blocage et exclusion, carte publique des événements, vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
 4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Ensuite `selling=true`, voir `docs/MONETIZATION.md`.
 5. **iPhone** : `docs/IOS_PLAN.md`. Il faut un Mac et 99 $ par an.
 6. **IA de reconnaissance des répétitions** : `docs/AI_PLAN.md`. Il faut d'abord des données d'utilisateurs volontaires.
@@ -93,6 +93,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 - Changer chaque semaine les exercices des entraînements spéciaux
 - Plus de 4 thèmes de Gates et plus de 6 enquêtes, pour moins de répétition
 - Épreuve de classe et rival mystère (`docs/STORY_IDEAS.md`)
+- Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
 
 ### En pause
 - **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
@@ -108,10 +109,10 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -135,7 +136,9 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Toutes les fonctions testées une par une : vidéo, bouton Retour, thème clair, grand texte | 20 |
 | 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
 | 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22 |
-| 24/12 | Âge, taille et poids : corps 3D et entraînements ; écrans plus simples | 23, ouverte |
+| 24/12 | Âge, taille et poids : corps 3D et entraînements ; écrans plus simples | 23 |
+| 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
+| 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -148,11 +151,12 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 ## 4. Pas encore testé, défauts connus
 
 **Jamais testé en vrai**
-- Compte des répétitions d'une vraie personne à la caméra
+- Compte des répétitions d'une vraie personne à la caméra, au test de niveau comme en entraînement (sur GitHub, seulement avec un athlète simulé)
 - Capteurs poche, proximité et inclinaison (testés seulement avec des signaux simulés)
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
+- Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 
@@ -175,6 +179,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
+- 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
+- 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
@@ -231,6 +237,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
+- **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.

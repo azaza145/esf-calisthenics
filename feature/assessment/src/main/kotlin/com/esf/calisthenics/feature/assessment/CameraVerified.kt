@@ -122,14 +122,18 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
     DisposableEffect(Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        var frames: ImageAnalysis? = null
+        var gone = false
         future.addListener({
-            runCatching {
+            // The camera can answer after the athlete has already left this screen.
+            if (!gone) runCatching {
                 val p = future.get(); provider = p
                 val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .build()
+                frames = analysis
                 analysis.setAnalyzer(executor) { proxy ->
                     val lm = landmarker
                     if (lm == null) { proxy.close(); return@setAnalyzer }
@@ -146,9 +150,13 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
             }.onFailure { err("Camera unavailable: ${it.message}") }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
+            gone = true
+            frames?.clearAnalyzer()
             provider?.unbindAll()
+            // The model is closed after the frame it is working on: closing it from here, in the middle of a
+            // frame, ends the whole app in native code, without a Java error.
+            executor.execute { runCatching { landmarker?.close() } }
             executor.shutdown()
-            landmarker?.close()
         }
     }
     AndroidView({ previewView }, modifier)
@@ -161,12 +169,12 @@ private val BONES = listOf(11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 
  * (or run the hold clock). Feedback comes at the end of each rep.
  */
 @Composable
-fun CameraVerifiedPanel(key: String, test: AssessmentTest, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) {
+fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     val replay = com.esf.calisthenics.core.designsystem.challenge.SensorSimulator.replay
-        ?.takeIf { com.esf.calisthenics.core.domain.challenge.PoseReplay.supports(poseExerciseFor(test), it) }
+        ?.takeIf { com.esf.calisthenics.core.domain.challenge.PoseReplay.supports(exercise, it) }
     if (!granted && replay == null) {
         Text("Camera mode needs the camera. Video is analysed on the phone and never saved or sent.", color = EsfColors.TextMuted)
         Spacer(Modifier.height(8.dp))
@@ -174,7 +182,6 @@ fun CameraVerifiedPanel(key: String, test: AssessmentTest, cap: Int?, countdownS
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Use another mode") }
         return
     }
-    val exercise = poseExerciseFor(test)
     val isHold = exercise in setOf(PoseExercise.L_SIT, PoseExercise.HOLLOW, PoseExercise.PLANK, PoseExercise.HORIZONTAL_HOLD)
     var pose by remember { mutableStateOf<List<Landmark>?>(null) }
     var framing by remember { mutableStateOf(FramingResult(false, "Looking for you…")) }

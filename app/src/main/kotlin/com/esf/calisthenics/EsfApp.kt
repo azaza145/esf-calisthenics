@@ -314,7 +314,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     }
                     vm.submit()
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null })
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val camera = remember {
+                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, cap, onDone, onCancel ->
+                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
+                    }
+                }
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null }, camera = camera)
             }
             composable(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -344,6 +350,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
@@ -383,5 +390,9 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {
         if (incoming != null && ready.athlete != null) navTo(Dest.HUB)
+    }
+    val event by c.incomingEvent.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(event) {
+        if (event != null && ready.athlete != null) nav.navigate(HubRoutes.EVENTS) { launchSingleTop = true }
     }
 }

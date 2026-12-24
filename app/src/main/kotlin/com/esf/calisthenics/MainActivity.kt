@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
         val data = intent?.dataString ?: return
         com.esf.calisthenics.core.domain.events.OwnEvents.parse(data)?.let { e ->
             kotlinx.coroutines.MainScope().launch {
-                container.growth.update { com.esf.calisthenics.core.domain.events.OwnEvents.receive(it, e, container.athleteRepo.current()) }
+                val me = container.athleteRepo.current()
+                container.growth.update { com.esf.calisthenics.core.domain.events.OwnEvents.receive(it, e, me) }
                 container.incomingEvent.value = e.id
             }
             return

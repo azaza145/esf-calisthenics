@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain
 
+import com.esf.calisthenics.core.domain.avatar.AvatarRig
 import com.esf.calisthenics.core.domain.avatar.HumanPoser
 import com.esf.calisthenics.core.domain.avatar.Mat4
 import com.esf.calisthenics.core.domain.avatar.MoveMotion
@@ -11,6 +12,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /** The 3D athlete performing every exercise, on the skeletons of the models in the app (joint | parent | rest matrix). */
 class V21MoveMotionTest {
@@ -192,6 +194,44 @@ class V21MoveMotionTest {
         listOf("l", "r").forEach { s ->
             val a = m.joint(male, "upperarm_$s", 0); val b = m.joint(male, "lowerarm_$s", 0); val c = m.joint(male, "hand_$s", 0)
             assertTrue((c - a).length() > ((b - a).length() + (c - b).length()) * 0.97f)
+        }
+    }
+
+    /** How far a joint is from straight, in degrees. */
+    private fun MoveMotion.bend(p: HumanPoser, t: Int, from: String, at: String, to: String): Float {
+        val a = middle(p, at, t) - middle(p, from, t); val b = middle(p, to, t) - middle(p, at, t)
+        return (kotlin.math.acos((AvatarRig.dot(a, b) / (a.length() * b.length())).coerceIn(-1f, 1f)) * 180 / Math.PI).toFloat()
+    }
+
+    @Test fun aPushUpIsOneStraightLine() {
+        bodies.map(::skeleton).forEach { p ->
+            listOf("archer_pushup", "pushup", "wide_pushup", "diamond_pushup", "incline_pushup", "decline_pushup", "pseudo_planche_pushup", "planche_lean", "plank").forEach { id ->
+                val m = MoveMotion.of(id, p)!!
+                for (t in 0 until m.loopMillis step 100) {
+                    val hips = m.bend(p, t, "upperarm", "thigh", "foot"); val knees = m.bend(p, t, "thigh", "calf", "foot")
+                    assertTrue("$id: the hips sag or stick out at $t ms: $hips", hips < 8f)
+                    assertTrue("$id: the knees bend at $t ms: $knees", knees < if (id == "archer_pushup") 24f else 13f)
+                }
+            }
+            listOf("full_planche", "front_lever", "back_lever", "handstand").forEach { id ->
+                val hips = MoveMotion.of(id, p)!!.bend(p, 0, "upperarm", "thigh", "foot")
+                assertTrue("$id is not one line: $hips", hips < 8f)
+            }
+            val pike = MoveMotion.of("pike_pushup", p)!!
+            for (t in 0 until pike.loopMillis step 100) {
+                val knees = pike.bend(p, t, "thigh", "calf", "foot")
+                assertTrue("pike_pushup: the knees bend at $t ms: $knees", knees < 32f)
+            }
+        }
+    }
+
+    @Test fun aDragonFlagHoldsItsBench() {
+        val m = motion("dragon_flag")
+        val bench = m.props.filterIsInstance<MoveProp.Slab>().single()
+        for (t in 0 until m.loopMillis step 100) for (s in listOf("l", "r")) {
+            val h = m.joint(male, "hand_$s", t)
+            val onEdge = abs(abs(h.z) - bench.size.z / 2) < 0.06f && abs(h.y - bench.center.y) < 0.12f && abs(h.x - bench.center.x) < bench.size.x / 2
+            assertTrue("hand_$s is not on the edge at $t ms: $h", onEdge)
         }
     }
 

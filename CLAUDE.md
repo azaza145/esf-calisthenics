@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = `962e7cf` (PR 23) · version 0.9.0 (code 9) · PR 24 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = `7493c83` (PR 24) · version 0.9.0 (code 9) · PR 25 ouverte
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 24 en cours de test |
+| Tests automatiques | Tout est vert sur `main` ; PR 25 en cours de test |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 avec les PR 21 et 22, **sans** les PR 23 et 24 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
@@ -139,6 +139,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Âge, taille et poids : corps 3D et entraînements ; écrans plus simples | 23 |
 | 24/12 | « Count live » : chaque exercice d'un entraînement compté par le téléphone (caméra, visage, poche, maintien, toucher) | 24 |
 | 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
+| 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -236,6 +237,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
+- **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.

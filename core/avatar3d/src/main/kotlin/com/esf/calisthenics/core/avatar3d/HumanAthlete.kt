@@ -99,6 +99,8 @@ internal class HumanAthlete private constructor(
             tm.setTransform(tm.getInstance(joints[i]), m)
             hulls.forEach { h -> tm.setTransform(tm.getInstance(h[i]), m) }
         }
+        // The engine reads the joints before this moment is set: without this the hands trail one picture behind the body.
+        (hullNodes + body).forEach { it.modelInstance.animator.updateBoneMatrices() }
         val at = moment.offset * metre
         // The anime hair is a model of its own that follows the head.
         val headFollow = Mat4.mul(moment.world[head], headAtRest)

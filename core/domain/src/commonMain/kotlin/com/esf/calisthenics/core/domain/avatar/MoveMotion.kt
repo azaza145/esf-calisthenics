@@ -738,6 +738,33 @@ class MoveMotion private constructor(
             }
         }
 
+        // A bar at the chest, belly or thighs touches the body, it doesn't pass through it: the body stays behind it (or before it).
+        if (view == View.SIDE && holding.min() > 0f && arms.all { hold(it.sd) == Hold.BAR }) {
+            val bar = arms.map { r -> handFrame(r, Hold.BAR).let { (d, pn) -> handAim(r) + toBar(d, pn) } }.let { (it[0] + it[1]) * 0.5f }
+            val knees = (legs[0].mid + legs[1].mid) * 0.5f
+            repeat(4) {
+                fun near(a: V3, b: V3, atA: Float, atB: Float) {
+                    val along = V3(b.x - a.x, b.y - a.y); val len = along.length()
+                    val p = V3(bar.x - a.x - move.x, bar.y - a.y - move.y)
+                    val s = dot(p, along) / (len * len)
+                    // Beside the body only, not over the shoulders.
+                    val beside = ((s + 0.15f) / 0.15f).coerceIn(0f, 1f) * ((1.05f - s) / 0.15f).coerceIn(0f, 1f)
+                    val front = norm(cross(left, norm(along) * -1f))
+                    val depth = atA + (atB - atA) * s.coerceIn(0f, 1f)
+                    val gone = dot(p, front)
+                    val miss = when { gone in -0.06f..depth -> gone - depth; gone > -depth && gone < -0.06f -> gone + depth; else -> 0f }
+                    move += front * (miss * beside * holding.min())
+                }
+                near(shoulders, hips, CHEST, BELLY)
+                near(hips, knees, BELLY, THIGH)
+                arms.forEach { r ->
+                    val d = handAim(r) - (pos(r.start) + move)
+                    val over = d.length() - (upperArm + foreArm) * 0.998f
+                    if (over > 0f) norm(d).let { move += V3(it.x, it.y) * (over * 0.5f * holding.min()) }
+                }
+            }
+        }
+
         // On a pole both arms are straight: the lower one pushes, the upper one pulls.
         if (how.pole) {
             val reach = (upperArm + foreArm) * 0.995f
@@ -1101,6 +1128,10 @@ class MoveMotion private constructor(
         private const val STEP = 0.2f
         /** A straight arm in the drawings. */
         private const val DRAWN_ARM = 25f
+        /** From the middle of the body to its front, at the chest, belly and thighs, with the bar's own thickness, in metres. */
+        const val CHEST = 0.15f
+        const val BELLY = 0.13f
+        const val THIGH = 0.11f
         /** A bench that a hand can hold by its edge, in metres. */
         private const val NARROW_BENCH = 0.34f
         private val SOFTEN = listOf(-50, -25, 0, 25, 50)

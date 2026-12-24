@@ -138,8 +138,10 @@ class V21MoveMotionTest {
             held.forEach { id ->
                 val m = MoveMotion.of(id, p)!!
                 for (t in 0..m.loopMillis step 100) {
+                    // The bar in front of the thighs keeps the hips a little behind it.
+                    val room = if (id == "straight_bar_dip") 0.13f else 0.11f
                     val off = m.balance(p, t).x - m.middle(p, "middle_01", t).x
-                    assertTrue("$body $id at $t ms: the weight is $off m from the hands", kotlin.math.abs(off) < 0.11f)
+                    assertTrue("$body $id at $t ms: the weight is $off m from the hands", kotlin.math.abs(off) < room)
                 }
             }
         }
@@ -174,6 +176,26 @@ class V21MoveMotionTest {
         listOf("pullup", "chinup", "wide_pullup", "lsit_pullup").forEach { assertTrue("$it: ${top(it, "Head")}", top(it, "Head") > 0f) }
         val chest = top("chest_to_bar", "upperarm_l")
         assertTrue("the shoulders end $chest m above the bar", chest > 0f)
+    }
+
+    /** The bar meets the chest, the belly or the thighs from outside. */
+    @Test fun aBarDoesNotPassThroughTheBody() {
+        bodies.forEach { body ->
+            val p = skeleton(body)
+            listOf("chest_to_bar", "straight_bar_dip", "bar_muscle_up", "pullup", "chinup").forEach { id ->
+                val m = MoveMotion.of(id, p)!!
+                val bar = m.props.filterIsInstance<MoveProp.Tube>().first { kotlin.math.abs(it.a.y - it.b.y) < 0.01f }.a
+                for (t in 0..m.loopMillis step 50) listOf("upperarm" to "thigh", "thigh" to "calf").forEach { (from, to) ->
+                    val a = m.middle(p, from, t); val b = m.middle(p, to, t)
+                    val along = V3(b.x - a.x, b.y - a.y); val at = V3(bar.x - a.x, bar.y - a.y)
+                    val s = AvatarRig.dot(at, along) / AvatarRig.dot(along, along)
+                    if (s in 0f..0.9f) {
+                        val away = (at - along * s).length()
+                        assertTrue("$body $id at $t ms: the bar is $away m from the line $from to $to", away > 0.085f)
+                    }
+                }
+            }
+        }
     }
 
     @Test fun feetStandOnTheFloorNotInIt() {

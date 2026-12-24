@@ -134,7 +134,7 @@ object MoveGuides {
     private val pullup = reps(
         900, 1500,
         man(p(51, 37), p(51, 65), e(52, 12, -1), e(55, 98), listOf(rod(52, 12))),
-        man(p(41, 14), p(53, 39), e(53, 12, -1), e(68, 70), listOf(rod(52, 12))),
+        man(p(41, 11), p(52, 37), e(53, 12, -1), e(66, 68), listOf(rod(52, 12))),
         "Start from a full hang and pull your shoulders down first.",
         "Drive your elbows to your ribs until your chin is over the bar.",
         "Lower with control to straight arms. No swinging.",
@@ -239,7 +239,7 @@ object MoveGuides {
         put("ring_dip", dip(listOf(line(50, 2, 50, 44, 1.2f), line(47, 46, 53, 46, 4f)), "Rings close to your body, arms locked, chest up."))
         put("straight_bar_dip", reps(
             1300, 1000,
-            man(p(55, 27), p(50, 54), e(55, 52, -1), e(50, 88), listOf(rod(55, 52))),
+            man(p(63, 29), p(51, 54), e(55, 52, -1), e(50, 88), listOf(rod(55, 52))),
             man(p(64, 42), p(47, 64), e(55, 52, -1), e(40, 96), listOf(rod(55, 52))),
             "Bar at your hips, arms locked, legs slightly in front.",
             "Lean your chest over the bar as your elbows bend back.",
@@ -259,7 +259,7 @@ object MoveGuides {
         put("chest_to_bar", reps(
             900, 1500,
             man(p(53, 41), p(53, 69), e(54, 16, -1), e(57, 99), listOf(rod(54, 16))),
-            man(p(44, 11), p(56, 36), e(54, 16, -1), e(70, 67), listOf(rod(54, 16))),
+            man(p(44, 9), p(56, 34), e(54, 16, -1), e(70, 65), listOf(rod(54, 16))),
             "Full hang, shoulders pulled down.",
             "Pull fast and lean back a little so the bar meets your chest.",
             "Lower slowly to straight arms.",

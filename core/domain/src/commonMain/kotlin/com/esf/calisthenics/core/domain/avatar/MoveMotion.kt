@@ -762,14 +762,30 @@ class MoveMotion private constructor(
         val axis = across * (if (s == "l") -1f else 1f)
         fun mix(relaxed: Float, closed: Float) = (if (amount < RELAXED) relaxed * amount / RELAXED else relaxed + (closed - relaxed) * (amount - RELAXED) / (1 - RELAXED)) * PI.toFloat() / 180f
         FINGERS.forEach { (name, bends) ->
-            val thumb = name == "thumb"
             for (j in 0..2) {
                 val k = ix("${name}_0${j + 1}_$s")
                 if (k < 0) continue
-                // The thumb closes across the palm, over the other fingers.
-                val hinge = if (thumb) AvatarRig.norm(fingers * (if (s == "l") 1f else -1f) + axis * 0.8f) else axis
-                turn(k, Mat4.axisAngle(hinge, mix(bends[j], bends[j + 3])))
+                turn(k, Mat4.axisAngle(axis, mix(bends[j], bends[j + 3])))
             }
+        }
+        // The thumb goes around the other side of the bar, until its tip lies against the fingers.
+        val inward = AvatarRig.cross(axis, fingers)
+        val closed = ((amount - RELAXED) / (1 - RELAXED)).coerceIn(0f, 1f)
+        val hinge = AvatarRig.norm(fingers * (if (s == "l") 1f else -1f) + axis * 0.8f)
+        val ways = listOf(
+            fingers * 0.75f + inward * 0.55f + across * 0.35f,
+            fingers * 0.35f + inward * 0.95f - across * 0.25f,
+            fingers * 0.95f + inward * 0.45f - across * 0.45f,
+        ).map { AvatarRig.norm(it) }
+        for (j in 0..2) {
+            val k = ix("thumb_0${j + 1}_$s")
+            if (k < 0) continue
+            turn(k, Mat4.axisAngle(hinge, THUMB[j] * minOf(amount / RELAXED, 1f) * PI.toFloat() / 180f))
+            if (closed == 0f) continue
+            // The last joint has no joint after it: it points the way the one before it does.
+            val from = if (j < 2) pos(ix("thumb_0${j + 2}_$s")) - pos(k) else pos(k) - pos(ix("thumb_02_$s"))
+            val now = AvatarRig.norm(from)
+            turn(k, Mat4.fromTo(now, AvatarRig.norm(now * (1 - closed) + ways[j] * closed)))
         }
     }
 
@@ -778,7 +794,8 @@ class MoveMotion private constructor(
     private fun equipment(): List<MoveProp> {
         val pic = guide.frames[0]
         val out = mutableListOf<MoveProp>()
-        val half = 0.72f
+        // Wide enough for the posts to stand clear of the body.
+        val half = 0.9f
         if (how.rolls) {
             // A line on the floor to roll along, with a mark every half metre.
             out += MoveProp.Slab(V3(0f, 0.002f), V3(9f, 0.004f, 0.05f))
@@ -857,6 +874,8 @@ class MoveMotion private constructor(
         props.any { it is MoveProp.Slab && it.size.y > 2f } -> -0.5f
         view == View.FRONT -> 0.25f
         view == View.ARCHER_PUSHUP -> 1.2f
+        // Under a bar, more from the front, so that the near post doesn't hide the body. A long, level body needs the side.
+        holds.any { Hold.BAR in it } -> if (space.second.x - space.first.x > 1.5f) 0.6f else 0.85f
         else -> 0.5f
     }
 
@@ -885,8 +904,8 @@ class MoveMotion private constructor(
             "middle" to floatArrayOf(17f, 24f, 12f, 45f, 85f, 52f),
             "ring" to floatArrayOf(21f, 28f, 13f, 37f, 83f, 50f),
             "pinky" to floatArrayOf(25f, 31f, 14f, 10f, 75f, 52f),
-            "thumb" to floatArrayOf(19f, 18f, 13f, 51f, 37f, 38f),
         )
+        private val THUMB = floatArrayOf(19f, 18f, 13f)
 
         /** Moves whose turn can't be shown truthfully yet: they keep the drawn figure. */
         private val flatOnly = setOf("swing_90", "swing_270")

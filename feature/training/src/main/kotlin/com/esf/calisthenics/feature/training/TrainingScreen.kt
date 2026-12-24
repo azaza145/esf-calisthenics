@@ -175,7 +175,6 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         )
     }
     CircuitSummary(circuit)
-    state.athlete?.let { GearCard(it, onGear) }
     Spacer(Modifier.height(12.dp))
     Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
@@ -185,6 +184,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
+    state.athlete?.let { GearCard(it, onGear) }
 
     circuit.blocks.forEach { block ->
         SectionHeader("${block.name} · ${block.format.displayName}")

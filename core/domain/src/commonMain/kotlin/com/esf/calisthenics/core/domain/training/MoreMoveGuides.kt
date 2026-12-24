@@ -247,7 +247,9 @@ internal object MoreMoveGuides {
         thereAndBack("ninety_pushup", listOf(up(), pose(h, 60, 130, Leg(130), b, reach = 21), bent(behind)), 900, 700, "Start in a steady handstand.", "Bend your elbows and lean forward as your body comes down level.", "Stop with elbows at 90°, body level, then push back up to the handstand.")
         reps("parallette_pushup", 1200, 800, plank(p(12, 88), 58, e(70, 82, -1), listOf(floor(), line(64, 84, 76, 84, 3.4f))), plank(p(12, 88), 82, e(70, 82, -1), listOf(floor(), line(64, 84, 76, 84, 3.4f))),
             "Hands on the parallettes, body straight.", "Lower until your chest is below your hands.", "Push to locked arms. Stop higher if your shoulders feel pinched.")
-        reps("deficit_hspu", 1500, 1100, up(), pose(h, 80, 90, Leg(90), b, reach = 7, elbow = 1), "Kick up to a handstand on the parallettes, near a wall at first.", "Lower until your head is below your hands.", "Push to locked arms with your body tight.")
+        reps("deficit_hspu", 1500, 1100, up(), pose(h, 80, 90, Leg(90), b, reach = 17, elbow = 1), "Kick up to a handstand on the parallettes, near a wall at first.", "Lower until your head is below your hands.", "Push to locked arms with your body tight.")
+        thereAndBack("bent_arm_press", listOf(bent(tuck), pose(h, 58, 118, Leg(300, 200), b, reach = 20), pose(h, 72, 98, Leg(110), b, reach = 21), up()), 700, 700,
+            "Lean forward with bent arms, knees tucked, feet off the floor.", "Raise your hips over your shoulders, then open your legs.", "Press to locked arms. Lower through the same path.")
         hold("tuck_l_sit", pose(h, 92, 268, Leg(55, 300), b), "Push down hard with locked arms.", "Lift your feet and keep your knees close to your chest.", "Shoulders low. Stretch one leg, then both, as you get stronger.")
         hold("manna", pose(p(42, 82), 100, 338, Leg(60, 62), blocks(p(42, 82))), "Start from a high V-sit with your hands behind your hips.", "Push your hips forward and up until they are above your hands.", "Legs over your head, arms locked. This needs years of shoulder mobility.")
     }

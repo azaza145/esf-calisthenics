@@ -69,7 +69,7 @@ class V21MoveMotionTest {
 
     /** While a hand or foot rests on the floor it stays there: it steps or jumps to another place, it never slides. */
     @Test fun nothingSlidesOverTheFloor() {
-        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring|hip_circle).*")
+        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring|hip_circle|skin_the_cat).*")
         listOf("real_male", "athlete_female").forEach { body ->
             val poser = skeleton(body)
             MoveGuides.ids.filter { MoveMotion.canShow(it) && !it.matches(inTheAir) }.forEach { id ->
@@ -113,6 +113,85 @@ class V21MoveMotionTest {
                 val away = kotlin.math.hypot(p.x - bar.a.x, p.y - bar.a.y)
                 assertTrue("$id at $t ms: $finger is $away m from the bar", away < 0.07f)
             }
+        }
+    }
+
+    private fun MoveMotion.middle(p: HumanPoser, name: String, millis: Int) = (joint(p, name + "_l", millis) + joint(p, name + "_r", millis)) * 0.5f
+
+    /** The usual share of each part of the body. */
+    private fun MoveMotion.balance(p: HumanPoser, t: Int): V3 {
+        fun m(n: String) = middle(p, n, t)
+        val sh = m("upperarm"); val el = m("lowerarm"); val ha = m("hand"); val hi = m("thigh"); val kn = m("calf"); val an = m("foot")
+        return joint(p, "Head", t) * 0.081f + (sh + hi) * 0.2485f + (sh + el) * 0.028f + (el + ha) * 0.016f + ha * 0.012f + (hi + kn) * 0.1f + (kn + an) * 0.0465f + an * 0.029f
+    }
+
+    /** Nobody floats: without a swing, the weight is right under the bar, or right above the hands. */
+    @Test fun theWeightIsUnderTheBarOrOverTheHands() {
+        val held = listOf(
+            "pullup", "chinup", "wide_pullup", "ring_pullup", "chest_to_bar", "lsit_pullup", "dead_hang", "hanging_leg_raise", "toes_to_bar", "front_lever", "back_lever",
+            "bar_dip", "ring_dip", "straight_bar_dip", "ring_support_hold", "l_sit", "v_sit", "handstand", "crow_pose", "straddle_planche", "full_planche", "maltese",
+        )
+        bodies.forEach { body ->
+            val p = skeleton(body)
+            held.forEach { id ->
+                val m = MoveMotion.of(id, p)!!
+                for (t in 0..m.loopMillis step 100) {
+                    val off = m.balance(p, t).x - m.middle(p, "middle_01", t).x
+                    assertTrue("$body $id at $t ms: the weight is $off m from the hands", kotlin.math.abs(off) < 0.11f)
+                }
+            }
+        }
+    }
+
+    /** The bar runs through the closed hand, all the way through the movement. */
+    @Test fun handsStayClosedAroundWhatTheyHold() {
+        listOf(
+            "pullup", "chinup", "wide_pullup", "chest_to_bar", "lsit_pullup", "explosive_pullup", "bar_muscle_up", "straight_bar_dip", "bar_dip",
+            "front_lever", "back_lever", "toes_to_bar", "bar_swing", "archer_pullup",
+        ).forEach { id ->
+            listOf("real_male", "real_female").forEach { body ->
+                val p = skeleton(body)
+                val m = MoveMotion.of(id, p)!!
+                val bars = m.props.filterIsInstance<MoveProp.Tube>().filter { kotlin.math.abs(it.a.y - it.b.y) < 0.01f }
+                for (t in 0..m.loopMillis step 100) listOf("l", "r").forEach { s ->
+                    fun away(joint: String) = m.joint(p, "${joint}_$s", t).let { j ->
+                        bars.minOf { b -> val d = (b.b - b.a) * (1f / (b.b - b.a).length()); val v = j - b.a; (v - d * (v.x * d.x + v.y * d.y + v.z * d.z)).length() }
+                    }
+                    val far = listOf("middle_01", "middle_02", "middle_03", "thumb_03").associateWith { away(it) }
+                    assertTrue("$body $id at $t ms, hand $s: $far", far.values.all { it < 0.065f })
+                }
+            }
+        }
+    }
+
+    @Test fun theChinGoesOverTheBarAndTheChestMeetsIt() {
+        fun top(id: String, joint: String) = motion(id).let { m ->
+            val bar = m.props.filterIsInstance<MoveProp.Tube>().first { kotlin.math.abs(it.a.y - it.b.y) < 0.01f }.a.y
+            (0..m.loopMillis step 50).maxOf { m.joint(male, joint, it).y } - bar
+        }
+        listOf("pullup", "chinup", "wide_pullup", "lsit_pullup").forEach { assertTrue("$it: ${top(it, "Head")}", top(it, "Head") > 0f) }
+        val chest = top("chest_to_bar", "upperarm_l")
+        assertTrue("the shoulders end $chest m above the bar", chest > 0f)
+    }
+
+    @Test fun feetStandOnTheFloorNotInIt() {
+        listOf("real_male", "athlete_female").forEach { body ->
+            val p = skeleton(body)
+            MoveGuides.ids.filter { MoveMotion.canShow(it) }.forEach { id ->
+                val m = MoveMotion.of(id, p)!!
+                listOf("ball_l", "ball_r").forEach { j ->
+                    val low = (0..m.loopMillis step 80).minOf { m.joint(p, j, it).y }
+                    assertTrue("$body $id: $j is $low m high", low > -0.03f)
+                }
+            }
+        }
+    }
+
+    @Test fun aFlagHasStraightArms() {
+        val m = motion("human_flag")
+        listOf("l", "r").forEach { s ->
+            val a = m.joint(male, "upperarm_$s", 0); val b = m.joint(male, "lowerarm_$s", 0); val c = m.joint(male, "hand_$s", 0)
+            assertTrue((c - a).length() > ((b - a).length() + (c - b).length()) * 0.97f)
         }
     }
 

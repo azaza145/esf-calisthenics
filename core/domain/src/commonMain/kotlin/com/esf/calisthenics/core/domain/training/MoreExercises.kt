@@ -64,6 +64,7 @@ internal object MoreExercises {
         push("straddle_planche_pushup", "Straddle planche push-up", L, Q.PARALLETTES, planche, "Hips stay at shoulder height"),
         push("planche_pushup", "Full planche push-up", L, Q.PARALLETTES, planche, "Body level the whole way", skill = true),
         push("planche_press", "Planche press to handstand", L, Q.PARALLETTES, planche, "Arms locked from planche to handstand", skill = true),
+        push("bent_arm_press", "Bent-arm press to handstand", A, Q.PARALLETTES, planche, "Lean with bent arms, hips over the shoulders, then press", skill = true),
         push("one_arm_planche", "One-arm planche", L, Q.PARALLETTES, planche, "Straddled, one locked arm, hips square", S, true),
         // --- rings ---
         core("ring_l_sit", "Ring L-sit", I, Q.RINGS, listOf(M.ABS, M.TRICEPS), "Rings still, legs level", S),

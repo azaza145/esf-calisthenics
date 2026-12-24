@@ -306,6 +306,21 @@ def features():
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
 
+    def equipment():
+        """Added weight and equipment are chosen on the plan, kept, and used by the workout."""
+        open_route("train_plan")
+        shot("walk_plan_top")
+        tap("Added weight", tries=20)
+        tap("Change")
+        shot("walk_equipment")
+        tap("Rope", "Climbing rope")
+        tap("Done")
+        shot("walk_equipment_chosen")
+        stop()
+        gear = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get("gear")
+        if not gear or not gear["addWeight"] or not {"WEIGHT", "ROPE", "RINGS"} <= set(gear["owned"]):
+            raise Missing(f"the equipment was not kept: {gear}")
+
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""
         open_route("train_session", timescale=1)
@@ -455,6 +470,7 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("One exercise at a time", one_at_a_time)
+    check("Equipment and added weight", equipment)
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",

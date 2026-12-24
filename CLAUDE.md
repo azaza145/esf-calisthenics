@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = PR 25 · version 0.9.0 (code 9) · PR 26 ouverte
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 26 · version 0.9.0 (code 9) · PR 27 (athlètes) et 28 ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 26 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 19 h 12 avec les PR 21 à 24, **sans** les PR 25 et 26 |
+| Tests automatiques | Tout est vert sur `main` ; PR 27 et 28 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -52,11 +52,14 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A ter. Demandes d'ANWAR du 24/12 au soir
 - [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
 - [x] Entraînements spéciaux différents chaque semaine
-- [ ] **(Claude)** Voir les mouvements dans l'application, sur l'émulateur du PC puis sur le Redmi (fluidité, chaleur, mémoire)
+- [x] **(Claude)** Voir les mouvements dans l'application sur l'émulateur du PC : 14 exercices justes, 60 images/s, sans plantage
+- [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
 - [ ] **(ANWAR)** Dire si les mouvements sont justes et assez professionnels
 - [ ] **(Claude)** Athlètes plus beaux et plus variés : visages et cheveux réalistes, 20 vêtements homme et femme (fil « athlètes »)
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
-- [ ] **(Claude)** Page pour vendre l'« Event Organizer Pass », puis **(ANWAR)** ouvrir le compte Paddle
+- [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
+- [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
+- [ ] **(Claude)** Code de déblocage du Pass dans l'application, et adresse web de la page
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -149,6 +152,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Événements personnels : invitation par message, classement privé, exclusion, lien de groupe, lieu | 24 |
 | 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
+| 24/12 | Mains fermées sur la barre, poteaux à l'écart du corps, bouton Next visible sans défiler, recherche de la bibliothèque | 28 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -170,7 +174,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 
-- Mouvements 3D des exercices : vus en images de test avec le squelette de l'application (4 corps), pas encore dans l'application elle-même
+- Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 **Défauts connus**
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D

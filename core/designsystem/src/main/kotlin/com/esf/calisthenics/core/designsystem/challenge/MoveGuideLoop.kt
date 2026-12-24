@@ -21,12 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.domain.training.MoveGuide
 
-/** The move, performed on a loop. With reduced motion, its main positions stand side by side instead. */
+/** The move, performed on a loop, on the same dark ground as the 3D athlete who takes over. With reduced motion, its main positions stand side by side instead. */
 @Composable
 fun MoveGuideLoop(guide: MoveGuide, name: String, modifier: Modifier = Modifier) {
     val still = LocalReducedMotion.current || guide.frames.size == 1
     val stage = modifier.clip(RoundedCornerShape(20.dp))
-        .background(Brush.verticalGradient(listOf(Color(0xFFE9ECF2), Color(0xFFB9C1CF))))
+        .background(Brush.verticalGradient(listOf(Color(0xFF1B1D2A), Color(0xFF262838))))
         .semantics { contentDescription = "How to do $name. ${guide.view}." }
     if (still) {
         Row(stage, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -43,4 +43,4 @@ fun MoveGuideLoop(guide: MoveGuide, name: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun Figure(pic: com.esf.calisthenics.core.domain.skills.Pictogram, modifier: Modifier) =
-    SkillSilhouette(pic, modifier.fillMaxHeight().padding(8.dp), color = Color(0xFF15151F), propColor = Color(0xFF7A8499), limbColor = Color(0xFF2B5FD9))
+    SkillSilhouette(pic, modifier.fillMaxHeight().padding(8.dp), color = Color(0xFFE6E9F2), propColor = Color(0xFF8A94A8), limbColor = Color(0xFF7DA2FF))

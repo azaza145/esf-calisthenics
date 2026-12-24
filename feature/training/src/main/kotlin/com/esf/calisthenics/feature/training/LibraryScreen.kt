@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
@@ -112,6 +115,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
     val list = state.visible
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     // The list sits above the keyboard, and any tap on a row closes it first and acts in the same tap.
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentPadding = PaddingValues(20.dp)) {
         item {
@@ -127,15 +131,18 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
             )
             Spacer(Modifier.height(8.dp))
-            ChipRow(Domain.entries, f.domain, { it.displayName }) { vm.setFilter(f.copy(domain = it)) }
-            ChipRow(Tier.entries, f.level, { it.displayName }) { vm.setFilter(f.copy(level = it)) }
-            ChipRow(Equipment.entries, f.equipment, { it.displayName }) { vm.setFilter(f.copy(equipment = it)) }
-            ChipRow(Muscle.entries, f.muscle, { it.displayName }) { vm.setFilter(f.copy(muscle = it)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(f.skillsOnly, { vm.setFilter(f.copy(skillsOnly = !f.skillsOnly)) }, label = { Text("Skills") })
-                FilterChip(f.customOnly, { vm.setFilter(f.copy(customOnly = !f.customOnly)) }, label = { Text("Mine") })
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = vm::newExercise) { Text("+ Add my own") }
+            // While someone types, the results take the place of the filters.
+            if (!typing) {
+                ChipRow(Domain.entries, f.domain, { it.displayName }) { vm.setFilter(f.copy(domain = it)) }
+                ChipRow(Tier.entries, f.level, { it.displayName }) { vm.setFilter(f.copy(level = it)) }
+                ChipRow(Equipment.entries, f.equipment, { it.displayName }) { vm.setFilter(f.copy(equipment = it)) }
+                ChipRow(Muscle.entries, f.muscle, { it.displayName }) { vm.setFilter(f.copy(muscle = it)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(f.skillsOnly, { vm.setFilter(f.copy(skillsOnly = !f.skillsOnly)) }, label = { Text("Skills") })
+                    FilterChip(f.customOnly, { vm.setFilter(f.copy(customOnly = !f.customOnly)) }, label = { Text("Mine") })
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = vm::newExercise) { Text("+ Add my own") }
+                }
             }
             Text("${list.size} shown", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             Spacer(Modifier.height(6.dp))

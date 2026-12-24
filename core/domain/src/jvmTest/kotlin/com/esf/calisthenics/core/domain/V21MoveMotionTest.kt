@@ -67,6 +67,36 @@ class V21MoveMotionTest {
         }
     }
 
+    /** While a hand or foot rests on the floor it stays there: it steps or jumps to another place, it never slides. */
+    @Test fun nothingSlidesOverTheFloor() {
+        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring).*")
+        listOf("real_male", "athlete_female").forEach { body ->
+            val poser = skeleton(body)
+            MoveGuides.ids.filter { MoveMotion.canShow(it) && !it.matches(inTheAir) }.forEach { id ->
+                val m = MoveMotion.of(id, poser)!!
+                listOf("ball_l", "ball_r", "hand_l", "hand_r").forEach { joint ->
+                    val way = (0..m.loopMillis step 40).map { m.joint(poser, joint, it) + V3(m.travelled(it), 0f) }
+                    val low = way.minOf { it.y }
+                    var since = -1
+                    if (low < 0.12f) way.forEachIndexed { i, p ->
+                        if (p.y > low + 0.015f) since = -1 else {
+                            if (since < 0) since = i
+                            val slid = (since..i).maxOf { kotlin.math.hypot(way[it].x - p.x, way[it].z - p.z) }
+                            assertTrue("$body $id: $joint slides $slid m at ${i * 40} ms", slid < 0.2f)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun aCartwheelTravelsAndComesBack() {
+        val m = motion("cartwheel")
+        val way = (0..m.loopMillis step 40).map { m.travelled(it) }
+        assertTrue("travels ${way.max() - way.min()} m", way.max() - way.min() > 1.2f)
+        assertEquals(way.first(), way.last(), 0.05f)
+    }
+
     @Test fun theBodyReallyMoves() {
         fun travel(id: String, joint: String) = motion(id).let { m -> (0 until m.loopMillis step 50).map { m.joint(male, joint, it).y }.let { it.max() - it.min() } }
         assertTrue(travel("pushup", "spine_03") > 0.2f)

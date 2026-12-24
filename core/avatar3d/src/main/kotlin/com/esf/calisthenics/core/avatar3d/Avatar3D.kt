@@ -270,6 +270,11 @@ fun Avatar3DView(
                 if (moment == momentShown[0] && reducedMotion) return
                 momentShown[0] = moment
                 humans.firstOrNull()?.show(m.at(moment))
+                // A cartwheel travels, but the athlete stays in view: the marks on the floor pass by.
+                if (m.travels) equipment.forEachIndexed { i, node ->
+                    val at = (m.props[i] as? MoveProp.Slab ?: return@forEachIndexed).center * humans.first().metre
+                    node.position = Position(at.x - m.travelled(moment) * humans.first().metre, at.y, at.z)
+                }
             }
             if (!reducedMotion) {
                 val t = t0

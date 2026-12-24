@@ -3,6 +3,7 @@ package com.esf.calisthenics.core.domain.usecase
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Exercise
+import com.esf.calisthenics.core.model.GearProfile
 
 /** The athlete's own exercises and saved circuits. */
 class LibraryUseCases(private val athletes: AthleteRepository) {
@@ -15,6 +16,12 @@ class LibraryUseCases(private val athletes: AthleteRepository) {
     suspend fun deleteExercise(id: String) {
         val a = athletes.current() ?: return
         athletes.save(a.copy(customExercises = a.customExercises.filterNot { it.id == id }))
+    }
+
+    /** Equipment and added weight. The next workouts follow it. */
+    suspend fun saveGear(gear: GearProfile) {
+        val a = athletes.current() ?: return
+        athletes.save(a.copy(gear = gear.copy(maxKg = gear.maxKg.coerceIn(2.5, 200.0))))
     }
 
     suspend fun saveCircuit(circuit: Circuit) {

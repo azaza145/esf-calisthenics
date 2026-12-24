@@ -139,6 +139,7 @@ object EsfColors {
     fun rarity(rarity: Rarity): Color = when (rarity) {
         Rarity.FOUNDATION -> if (d) Color(0xFFB8B6D4) else Color(0xFF5E5C7A)
         Rarity.ICONIC -> if (d) Palette.Cyan else Palette.DayCyan
+        Rarity.ELITE -> if (d) Color(0xFFB98CFF) else Color(0xFF6420C9)
         Rarity.RARE -> if (d) Palette.Sakura else Palette.DaySakura
         Rarity.ULTRA_RARE -> if (d) Palette.Gold else Palette.DayGold
     }
@@ -146,6 +147,7 @@ object EsfColors {
     fun rarityBrush(rarity: Rarity): Brush = when (rarity) {
         Rarity.ULTRA_RARE -> Brush.sweepGradient(listOf(Color(0xFFFFC94D), Color(0xFFFF5C7A), Color(0xFFD45CFF), Color(0xFF2BE4FF), Color(0xFFFFC94D)))
         Rarity.RARE -> Brush.linearGradient(listOf(Color(0xFFFF6FB5), Color(0xFF8B5CFF)))
+        Rarity.ELITE -> Brush.linearGradient(listOf(Color(0xFFB98CFF), Color(0xFF6420C9)))
         Rarity.ICONIC -> Brush.linearGradient(listOf(Color(0xFF2BE4FF), Color(0xFF2A4BDB)))
         else -> Brush.linearGradient(listOf(rarity(rarity), rarity(rarity).copy(alpha = 0.6f)))
     }

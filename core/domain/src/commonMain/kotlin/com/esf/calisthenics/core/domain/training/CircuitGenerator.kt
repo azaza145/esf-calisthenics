@@ -23,6 +23,8 @@ import kotlin.math.roundToInt
  *  - Progressive overload: +5% targets per completed session of the same tier+mode, up to +30%.
  *  - Playing up: a circuit one tier above the athlete uses the low end of that tier's range.
  *  - Body: weight change since the test, joint-friendly swaps, rests and balance work (see [BodyFit]).
+ *  - Equipment: a move that needs something the athlete doesn't have is replaced, and strong athletes who want it get
+ *    added weight on their main lifts (see [GearFit]).
  *  - Auto-regulation: targets × [adjust] (see [AutoRegulation]), from how the last session really went.
  */
 object CircuitGenerator {
@@ -30,6 +32,8 @@ object CircuitGenerator {
     const val MAX_OVERLOAD_SESSIONS = 6
     /** A circuit without its jumps is easier, so it counts as a slightly weaker opponent. */
     const val LOW_IMPACT_RATING = 50
+    /** So does a circuit with an easier move because the equipment was missing. Counted once, however many moves. */
+    const val EASIER_GEAR_RATING = 50
 
     private data class Range(val low: Int, val high: Int)
 
@@ -65,16 +69,23 @@ object CircuitGenerator {
         sessionsCompleted: Int = 0,
         adjust: Double = 1.0,
         fit: BodyFit = BodyFit.NONE,
+        gear: GearFit = GearFit.NONE,
     ): Circuit {
         val weak = assessment?.weakDomains.orEmpty()
         val overload = 1.0 + 0.05 * sessionsCompleted.coerceIn(0, fit.maxOverloadSessions)
         var quieter = false
+        var easier = false
+        val taken = mutableSetOf<String>()
         val playingUp = tier.ordinal > athleteTier.ordinal
 
-        fun item(slot: Slot, mode: CircuitMode, conditioning: Boolean = false): CircuitItem {
+        fun item(slot: Slot, mode: CircuitMode, conditioning: Boolean = false, heavy: Boolean = false): CircuitItem {
             val usual = ExerciseLibrary.exercise(slot, tier)
-            val exercise = if (fit.lowImpact) BodyFit.withoutJump(usual) ?: usual else usual
-            if (exercise.id != usual.id) quieter = true
+            val calm = if (fit.lowImpact) BodyFit.withoutJump(usual) ?: usual else usual
+            if (calm.id != usual.id) quieter = true
+            val possible = gear.fit(slot, calm, taken)
+            if (possible.id != calm.id && possible.level < (ExerciseCatalog.find(calm.id) ?: calm).level) easier = true
+            val exercise = (if (heavy) gear.weighted(slot) else null) ?: possible
+            taken += exercise.id
             val r = range(mode, tier, exercise.unit, conditioning)
             val pos = when {
                 playingUp -> 0.0
@@ -93,7 +104,7 @@ object CircuitGenerator {
                     "Main lifts", BlockFormat.SETS,
                     rounds = 4 + (if (weak.any { it == Domain.PUSH || it == Domain.PULL }) 1 else 0),
                     restSeconds = fit.restSeconds(listOf(90, 120, 150, 180)[tier.ordinal]),
-                    items = listOf(item(Slot.PULL_MAIN, mode), item(Slot.PUSH_DIP, mode), item(Slot.LEGS, mode)).weakFirst(),
+                    items = listOf(item(Slot.PULL_MAIN, mode, heavy = true), item(Slot.PUSH_DIP, mode, heavy = true), item(Slot.LEGS, mode, heavy = true)).weakFirst(),
                 ),
                 CircuitBlock(
                     "Accessory", BlockFormat.SETS, rounds = 3, restSeconds = fit.restSeconds(90),
@@ -141,7 +152,7 @@ object CircuitGenerator {
             mode = mode,
             blocks = blocks,
             baseXp = (tier.baseXp * mode.xpMultiplier).roundToInt(),
-            rating = tier.circuitRating + mode.ratingBonus - if (quieter) LOW_IMPACT_RATING else 0,
+            rating = tier.circuitRating + mode.ratingBonus - (if (quieter) LOW_IMPACT_RATING else 0) - (if (easier) EASIER_GEAR_RATING else 0),
             estimatedMinutes = minutes,
         )
     }

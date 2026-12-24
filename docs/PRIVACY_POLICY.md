@@ -13,13 +13,17 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
 - Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
+- Places, only if you enter them: the city you search in and the training spots you save.
 - Proof clips and record-attempt evidence that you record.
 - Optional sensor logs (off by default): motion readings during sets. You turn them on or off on the "Verify your level" screen.
 
 You can delete all of it at any time in **Hub → Settings → Delete my data**, or by uninstalling the app.
 
 ## Android backup
-If backup is turned on in your phone's settings, Android saves a copy of your profile and training history to your own Google account, so you can get it back on a new phone. Videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
+If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
+
+## Finding places and groups
+The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
 
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to us.

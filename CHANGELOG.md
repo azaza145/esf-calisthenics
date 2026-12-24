@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Near you** (Hub): finds workout parks, pull-up bars, gyms, training groups and competitions by opening the search in the phone's map app or browser. No location permission, no map key, no server. Found places can be saved (typed, or pasted from Google Maps) and used for one of Your events.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.
   - `MoveMotion` (`core/domain`) turns the drawn guides into motion for the real skeleton: hands and feet that carry weight stay in place, palms lie flat or close around the bar, knees fold their own way, the trunk follows what holds it up. 81 exercises. `swing_90` and `swing_270` stay drawn, because their turn can't be shown truthfully yet.
   - Feet and hands no longer slide over the floor: they step, hop or stay. Turning jumps turn in the air, the toes stay put when a heel rises, and the cartwheel travels along a marked line, then back to the other side.

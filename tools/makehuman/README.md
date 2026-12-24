@@ -21,5 +21,9 @@ export MPFB_SRC=$PWD/mpfb2/src MH_DATA=$PWD/makehuman/makehuman/data
 .venv/bin/python build2.py out && python3 tex.py out && .venv/bin/python export.py out preview
 ```
 
+`export.py` also builds the age and weight morph targets (`morphs.py`) and writes them into the GLB in a fixed order:
+heavy, light, soft, old. `SEX=male` builds one body, so both can run side by side (about 40 s each).
+The app mixes them in `BodyShape` (core/domain).
+
 Body shapes (gender, muscle, weight, proportions) are in `BODIES` in `build.py`.
 The app recolours the texture at runtime: the athlete's skin tone, the outfit colour on cloth and the hair colour on hair.

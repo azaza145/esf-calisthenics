@@ -3,19 +3,21 @@ package com.esf.calisthenics.core.domain.story
 import com.esf.calisthenics.core.domain.challenge.ConservativeStart
 import com.esf.calisthenics.core.domain.growth.LevelRoad
 import com.esf.calisthenics.core.domain.growth.Weekly
+import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Domain
 import com.esf.calisthenics.core.model.GrowthState
 import com.esf.calisthenics.core.model.QuestDay
 import com.esf.calisthenics.core.model.Tier
 import kotlin.math.roundToInt
 
 /** The four Daily Quest moves. None needs equipment, so the quest can be done anywhere. */
-enum class QuestMove(val displayName: String, val unit: String, val step: Int, val min: Int, val max: Int) {
-    PUSH_UPS("Push-ups", "reps", 5, 10, 100),
-    SQUATS("Squats", "reps", 5, 15, 100),
-    PLANK("Plank", "s", 10, 30, 180),
-    BURPEES("Burpees", "reps", 5, 5, 30),
+enum class QuestMove(val displayName: String, val unit: String, val step: Int, val min: Int, val max: Int, val domain: Domain) {
+    PUSH_UPS("Push-ups", "reps", 5, 10, 100, Domain.PUSH),
+    SQUATS("Squats", "reps", 5, 15, 100, Domain.LEGS),
+    PLANK("Plank", "s", 10, 30, 180, Domain.CORE),
+    BURPEES("Burpees", "reps", 5, 5, 30, Domain.ENDURANCE),
 }
 
 enum class QuestKind(val title: String) {
@@ -59,11 +61,16 @@ object DailyQuest {
     fun targets(a: Athlete, g: GrowthState, today: Long): Map<String, Int> {
         val streak = liveStreak(g, today).coerceAtMost(MAX_STREAK_BONUS_DAYS)
         val size = if (kind(g, today) == QuestKind.NORMAL) (1.0 + 0.02 * streak) * (1.0 + LevelRoad.stage(a).questLoadPercent / 100.0) else 0.5
+        val fit = BodyFit.of(a)
         return QuestMove.entries.associate { m ->
-            val raw = base(a, m) * ConservativeStart.factor(a) * size
+            val raw = base(a, m) * fit.load(m.domain) * ConservativeStart.factor(a) * size
             m.name to ((raw / m.step).roundToInt() * m.step).coerceIn(m.min, m.max)
         }
     }
+
+    /** What the athlete sees: the burpees lose their jump for those who train without impact. */
+    fun title(a: Athlete, m: QuestMove): String =
+        if (m == QuestMove.BURPEES && BodyFit.lowImpact(a)) "Step-back burpees" else m.displayName
 
     private fun base(a: Athlete, m: QuestMove): Double {
         fun tested(t: AssessmentTest): Double =

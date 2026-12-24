@@ -14,6 +14,7 @@ data class Draft(val signup: SignupDraft? = null, val verification: Verification
 data class SignupDraft(
     val name: String = "",
     val prefs: AvatarPrefs? = null,
+    val body: BodyProfile? = null,
     /** The welcome pages are done: go on with the test. */
     val testing: Boolean = false,
     /** Same meaning as on the test screen: 0 = intro, 1..7 = tests. */

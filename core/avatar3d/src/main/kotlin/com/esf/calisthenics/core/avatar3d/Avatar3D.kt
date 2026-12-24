@@ -15,6 +15,7 @@ import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.avatar.AvatarRig
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
+import com.esf.calisthenics.core.domain.avatar.BodyShape
 import com.esf.calisthenics.core.domain.avatar.BodyPart
 import com.esf.calisthenics.core.domain.avatar.Joint
 import com.esf.calisthenics.core.domain.avatar.V3
@@ -136,9 +137,11 @@ fun Avatar3DView(
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val athletes = listOfNotNull(spec to (if (rival != null) -0.55f else 0f), rival?.let { it to 0.75f })
-    val athleteResources = remember(spec, rival, lifelike) { Stage3D.AthleteResources(stage) }
-    val humans = remember(spec, rival, lifelike) { mutableListOf<HumanAthlete>() }
-    val built = remember(spec, rival, lifelike) {
+    // Height, weight and age change the body that is already there (see [HumanAthlete.reshape]); only new hair colour needs a new one.
+    val look = spec.copy(shape = BodyShape(grey = spec.shape.grey))
+    val athleteResources = remember(look, rival, lifelike) { Stage3D.AthleteResources(stage) }
+    val humans = remember(look, rival, lifelike) { mutableListOf<HumanAthlete>() }
+    val built = remember(look, rival, lifelike) {
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
@@ -148,6 +151,9 @@ fun Avatar3DView(
             AthleteBuilder(stage, athleteResources, s).build(x, human)
         }.also { android.util.Log.i("Avatar3D", "Athlete built in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms") }
     }
+    // Where the build is now and where it is going: it glides there in about a third of a second.
+    val shape = remember(built) { arrayOf(spec.shape, spec.shape) }
+    shape[1] = spec.shape
     val rimResources = remember(spec.tier, spec.verified) { Stage3D.AthleteResources(stage) }
     val rim = remember(spec.tier, spec.verified) {
         rimResources.node(LightNode(engine, LightManager.Type.DIRECTIONAL) {
@@ -175,7 +181,9 @@ fun Avatar3DView(
         V3(b.minOf { it.first.x }, b.minOf { it.first.y }, 0f) to V3(b.maxOf { it.second.x }, b.maxOf { it.second.y }, 0f)
     }
     val center = Position((bounds.first.x + bounds.second.x) / 2, (bounds.first.y + bounds.second.y) / 2, 0f)
-    val extent = maxOf(bounds.second.x - bounds.first.x, (bounds.second.y - bounds.first.y) * 1.05f)
+    // The frame has some room above the head; only a very tall athlete needs more.
+    val tall = maxOf(1f, spec.shape.height / 1.06f)
+    val extent = maxOf(bounds.second.x - bounds.first.x, (bounds.second.y - bounds.first.y) * 1.05f) * tall
     val home = Position(center.x + extent * 0.18f, center.y + extent * 0.12f, extent * 1.55f + 0.4f)
     // The manipulator only drives the camera after the first touch, so the camera starts at the same home pose.
     val cameraManipulator = remember(home, center) {
@@ -216,6 +224,11 @@ fun Avatar3DView(
             if (firstFrame.justDrawn()) {
                 android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
                 onVisible()
+            }
+            if (shape[0] != shape[1]) {
+                val next = shape[0].lerp(shape[1], 0.2f)
+                shape[0] = if (reducedMotion || next.near(shape[1])) shape[1] else next
+                humans.firstOrNull()?.reshape(shape[0])
             }
             val t0 = nanos / 1_000_000_000.0
             if (burst[0] == 0f) burst[0] = t0.toFloat()
@@ -355,7 +368,7 @@ private class AthleteBuilder(
         val top = topC?.let { mat(it, roughness = 0.82f, reflectance = 0.3f) }
         val legs = mat(legC, roughness = 0.85f, reflectance = 0.3f)
         val shoes = mat(shoeC, roughness = 0.45f, reflectance = 0.45f)
-        val hair = mat(AvatarPalette.hairColor(s.seed), roughness = 0.55f, reflectance = 0.45f)
+        val hair = mat(AvatarPalette.hairColor(s), roughness = 0.55f, reflectance = 0.45f)
         val gold = mat(Color(0xFFFFC94A), metallic = 1f, roughness = 0.22f, reflectance = 0.9f)
         val metal = mat(Color(0xFFB9C3CC), metallic = 1f, roughness = 0.28f, reflectance = 0.8f)
         val frameQ = basis(f.across, f.up, f.forward)
@@ -384,8 +397,8 @@ private class AthleteBuilder(
                     )
                 }
             }
-            if (s.abs >= 0.35f) {
-                val rows = if (s.abs >= 0.7f) 3 else 2
+            if (s.visibleAbs >= 0.35f) {
+                val rows = if (s.visibleAbs >= 0.7f) 3 else 2
                 for (row in 0 until rows) for (side in listOf(-1f, 1f)) {
                     ball(
                         torso.absCenter + f.across * (side * 0.036f) + f.up * (0.07f - row * 0.06f) + f.forward * (torso.absHalf.z * 0.86f),

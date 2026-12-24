@@ -32,6 +32,7 @@ class GenerateCircuitUseCase {
             sessionsCompleted = athlete.sessionsByCircuit[key] ?: 0,
             // Conservative start: unverified athletes begin at 65% of their self-report.
             adjust = (athlete.circuitMultipliers[key] ?: 1.0) * com.esf.calisthenics.core.domain.challenge.ConservativeStart.factor(athlete),
+            fit = com.esf.calisthenics.core.domain.training.BodyFit.of(athlete),
         )
     }
 

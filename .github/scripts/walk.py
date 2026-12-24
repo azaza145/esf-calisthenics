@@ -270,6 +270,48 @@ def features():
         if "athlete.json" not in saved or "draft.json" in saved:
             raise Missing(f"a stopped verification is still on the phone: {saved.split()}")
 
+    def body():
+        open_route("avatar_edit")
+        shot("walk_body_empty")
+        tap("Age up")
+        expect("25 years")
+        tap("Height up")
+        tap("Weight up")
+        x, y = next((x, y) for t, x, y in nodes() if t == "Weight up")
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "2500")  # held: the number runs up by itself
+        time.sleep(1)
+        shot("walk_body")
+        kg = next((int(t.split()[0]) for t in texts() if re.fullmatch(r"\d+ kg", t)), 0)
+        if kg < 80:
+            raise Missing(f"holding + did not repeat: {kg} kg")
+        stop()  # without "Done": what was entered must still be there
+        saved = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["body"]
+        if not saved or saved.get("heightCm") != 175 or saved.get("weightKg") != kg:
+            raise Missing(f"the body numbers were not kept: {saved}")
+        open_route("avatar_edit")
+        expect("25 years")
+        tap("ft · lb")
+        expect("5 ft 9 in")
+        for tab in ("Look", "Style"):
+            tap(tab)
+            shot(f"walk_editor_{tab.lower()}")
+        tap("Done")
+
+    def fitted_workout():
+        open_route("avatar_edit")
+        tap("No jumps", tries=20)
+        tap("Done")
+        open_route("train_plan")
+        tap("Hybrid")
+        shot("walk_fitted_plan")
+        expect("FITTED TO YOUR BODY")
+        for _ in range(3):
+            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+        time.sleep(1)
+        shot("walk_fitted_plan_2")
+
+    check("Age, height and weight", body)
+    check("Workout fitted to the body", fitted_workout)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
@@ -285,7 +327,7 @@ def features():
     check("Own circuit", own_circuit)
 
 
-ROUTES = ["hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
+ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
           "hub_crew", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 

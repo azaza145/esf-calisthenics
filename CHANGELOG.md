@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Age, height and weight** (optional): asked while creating the athlete, changed later in "Edit look" or Settings, in cm/kg or ft/lb.
+  - The realistic 3D body has four new morph targets per sex, built with MakeHuman (heavier, lighter, less trained, older), mixed live while a slider moves. The strength tests decide how much of a high weight is drawn as muscle. Height sets the size and age greys the hair. The anime and 2D bodies follow with thicker or thinner limbs.
+  - Workouts: tested reps are carried over to a changed body weight (Epley), jumps are replaced from 60 or a BMI of 30 below Advanced (or by choice), rests grow from 50 and 65, targets grow in smaller steps under 18 and from 65, and balance work is added from 65. The plan says what was changed and why, with bar height, hand width and kilos per rep. A circuit without its jumps is rated 50 Elo lower.
+  - Three new exercises without a jump: step jack, march in place, step-back burpee.
+- **Easier to use:** the athlete stays in view while you edit, choices are in three tabs, edits save themselves; "Train today" sits at the top of Home and "Start session" at the top of the plan; + and − repeat while held.
 - Registration is kept from the first letter of the name (look and test answers too), and so is every finished test of the live verification, for up to 6 hours. Before, both were lost when Android closed the app.
 - A workout under way survives the app being closed, which phones short of memory do seconds after you leave it. Opening the app goes straight back to it, for up to 6 hours.
 - **ESF Open** (`:app:assembleOpen`): the owner's personal copy with every skill, shop item, season reward, duel, event and the elite look open. Own app id, so it sits next to the normal app; tier, Elo and results stay real. Not for Google Play.

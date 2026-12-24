@@ -25,19 +25,6 @@ def tap(*labels):
         fail(str(e))
 
 
-adb("shell", "pm", "clear", PKG)
-adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
-adb("logcat", "-c")
-adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-time.sleep(15)
-adb("shell", "input", "text", "Kai")
-time.sleep(2)
-tap("Continue")
-tap("Skip")
-time.sleep(2)
-shot("release_welcome_last")
-
-
 def reopen():
     """Closes the app as Android does when it needs the memory, and opens it again."""
     adb("shell", "am", "force-stop", PKG)
@@ -51,12 +38,30 @@ def expect(what, text):
         fail(f"{what}: expected {text!r}")
 
 
+adb("shell", "pm", "clear", PKG)
+adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
+adb("logcat", "-c")
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(15)
+adb("shell", "input", "text", "Kai")
+time.sleep(2)
+tap("Continue")
+tap("Create my athlete")
+tap("Age up")
+shot("release_create")
+expect("the age button", "25 years")
+tap("Next")
+time.sleep(2)
+shot("release_welcome_last")
+
 # Registration survives the app being closed, on the welcome pages and in the middle of the test.
 reopen()
 shot("release_name_kept")
 expect("the name was lost", "Kai")
 tap("Continue")
-tap("Skip")
+tap("Create my athlete")
+expect("the age was lost", "25 years")
+tap("Next")
 tap("Start my test")
 tap("Start the test")
 tap("Next")

@@ -1,18 +1,18 @@
 package com.esf.calisthenics.feature.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.usecase.AcknowledgeLookUseCase
@@ -33,6 +32,8 @@ import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.domain.usecase.SavePrefsUseCase
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.AvatarPrefs
+import com.esf.calisthenics.core.model.BodyProfile
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -45,9 +46,12 @@ class AvatarViewModel(
 ) : ViewModel() {
     val athlete: StateFlow<Athlete?> = observeAthlete().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun save(prefs: AvatarPrefs, then: () -> Unit) {
+    /** Called while choosing, so that nothing is lost when Android closes the app. */
+    fun keep(prefs: AvatarPrefs, body: BodyProfile) { viewModelScope.launch { savePrefs(prefs, body, settled = false) } }
+
+    fun save(prefs: AvatarPrefs, body: BodyProfile, then: () -> Unit) {
         viewModelScope.launch {
-            savePrefs(prefs)
+            savePrefs(prefs, body)
             athlete.value?.let { acknowledgeLook(AvatarEngine.forAthlete(it.copy(prefs = prefs)).signature) }
             then()
         }
@@ -61,16 +65,20 @@ fun AvatarScreen(viewModel: AvatarViewModel, onboarding: Boolean, onDone: () -> 
     val a = athlete ?: return
     val spec = remember(a) { AvatarEngine.forAthlete(a) }
     var prefs by remember(a.id) { mutableStateOf(a.prefs ?: spec.prefs) }
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-    ) {
-        Text(if (onboarding) "CREATE YOUR ATHLETE" else "YOUR ATHLETE", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-        Text(if (onboarding) "Make it yours" else "Edit your look", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(8.dp))
+    var body by remember(a.id) { mutableStateOf(a.body ?: BodyProfile()) }
+    var touched by remember(a.id) { mutableStateOf(false) }
+    // During onboarding a saved look means "done", so there it waits for the button.
+    if (touched && !onboarding) LaunchedEffect(prefs, body) { delay(500); viewModel.keep(prefs, body) }
+    if (!onboarding) BackHandler { viewModel.save(prefs, body, onDone) }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+        Text(if (onboarding) "Make it yours" else "Edit your athlete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 10.dp))
         var powerUps by remember { mutableStateOf(0) }
-        AvatarEditor(spec, prefs, { prefs = it }, preview = {
+        AvatarEditor(
+            spec, prefs, { prefs = it; touched = true }, body, { body = it; touched = true },
+            shape = { AvatarEngine.shape(a, it) }, modifier = Modifier.weight(1f),
+        ) { shown, stage ->
             Box {
-                AthleteStage(it, Modifier.fillMaxWidth().height(320.dp), powerUpKey = powerUps)
+                AthleteStage(shown, stage, powerUpKey = powerUps)
                 if (prefs.anime) {
                     androidx.compose.material3.FilledTonalButton(
                         onClick = { powerUps++ },
@@ -78,10 +86,9 @@ fun AvatarScreen(viewModel: AvatarViewModel, onboarding: Boolean, onDone: () -> 
                     ) { Text("⚡ Power up") }
                 }
             }
-        })
-        Spacer(Modifier.height(20.dp))
-        Button(onClick = { viewModel.save(prefs, onDone) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text(if (onboarding) "Continue" else "Save", fontWeight = FontWeight.Bold)
+        }
+        Button(onClick = { viewModel.save(prefs, body, onDone) }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(52.dp)) {
+            Text(if (onboarding) "Continue" else "Done", fontWeight = FontWeight.Bold)
         }
     }
 }

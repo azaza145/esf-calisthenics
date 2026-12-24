@@ -42,6 +42,13 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Quitter l'application pendant l'inscription, la rouvrir : le nom et les réponses doivent revenir. À faire dans chaque application, car la normale et ESF Open ont chacune leur profil.
 - [ ] **(ANWAR)** Parcourir ESF Open et signaler ce qui est encore verrouillé
 
+### A bis. Âge, taille et poids (demande d'ANWAR du 24/12)
+- [x] 4 formes de corps réalistes par sexe (plus lourd, plus léger, moins entraîné, plus âgé), mélangées en direct dans le 3D
+- [x] Entraînements adaptés : poids changé depuis le test, sauts remplacés, repos, équilibre, hauteur de barre
+- [x] Page « Body » à l'inscription, dans « Edit look » et dans les réglages ; éditeur en 3 onglets ; bouton « Train today »
+- [ ] **(Claude)** Tests GitHub verts, puis fusion
+- [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
+
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
 - [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
@@ -101,7 +108,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 157 exercices ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; mouvement animé pendant l'effort ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, boutique, carte et vidéo à partager, tentative de record, réglages |
@@ -128,6 +135,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Toutes les fonctions testées une par une : vidéo, bouton Retour, thème clair, grand texte | 20 |
 | 24/12 | ESF Open, entraînement qui survit à la fermeture | 21 |
 | 24/12 | Inscription et vérification gardées quand Android ferme l'application ; ce fichier de suivi | 22, ouverte |
+| 24/12 | Âge, taille et poids : corps 3D et entraînements ; écrans plus simples | 23, à ouvrir |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -146,6 +154,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
 - Reprise de l'inscription et de la vérification sur le Redmi
+- Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 
 **Défauts connus**
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
@@ -165,15 +174,19 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Marque « ESF World Records », jamais le nom Guinness dans l'application
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
+- L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
 
 **Choix de Claude, qu'ANWAR peut changer**
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
+- Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
+- Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 
 **Règles de calcul** (source : `core/domain`)
 - Elo de départ = 600 + 12 × score du test. K = 40 pendant 30 parties, puis 20, puis 10 à partir de 2400.
+- Le test est fait avec le corps de l'athlète : on ne corrige que le poids pris ou perdu depuis (`BodyFit`). La forme du corps est dans `BodyShape`.
 - Un circuit vaut 900, 1200, 1500 ou 1800 selon la catégorie, + 50 en Hybrid
 - Passer du niveau L au suivant coûte 100 + 40 × (L − 1) XP
 
@@ -219,7 +232,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 ### Pièges déjà rencontrés
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes`. Le 3D se vérifie sur le PC ou un téléphone.
-- **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub.
+- **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
 

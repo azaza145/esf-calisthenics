@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,9 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.esf.calisthenics.core.model.Rarity
 import com.esf.calisthenics.core.model.Tier
+import kotlinx.coroutines.delay
 
 @Composable
 fun EsfCard(
@@ -134,11 +139,30 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
     }
 }
 
+/** An icon button that repeats while it is held, so that a number far away doesn't take fifty taps. */
+@Composable
+fun RepeatIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val action by rememberUpdatedState(onClick)
+    // Letting go after a hold also counts as a click: that one is dropped.
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            held = false
+            delay(400)
+            held = true
+            while (true) { action(); delay(60) }
+        }
+    }
+    FilledTonalIconButton(onClick = { if (held) held = false else action() }, modifier = modifier, interactionSource = source, content = icon)
+}
+
 /** +/- stepper with an editable number in the middle. */
 @Composable
 fun NumberStepper(value: Int, onValueChange: (Int) -> Unit, unit: String, modifier: Modifier = Modifier, step: Int = 1) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalIconButton(onClick = { onValueChange((value - step).coerceAtLeast(0)) }) {
+        RepeatIconButton({ onValueChange((value - step).coerceAtLeast(0)) }, Modifier.size(48.dp)) {
             Icon(Icons.Filled.Remove, contentDescription = "Less")
         }
         // Keep the typed text locally so the field can be emptied (no snap back to "0").
@@ -157,7 +181,7 @@ fun NumberStepper(value: Int, onValueChange: (Int) -> Unit, unit: String, modifi
             textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
             modifier = Modifier.width(130.dp),
         )
-        FilledTonalIconButton(onClick = { onValueChange(value + step) }) {
+        RepeatIconButton({ onValueChange(value + step) }, Modifier.size(48.dp)) {
             Icon(Icons.Filled.Add, contentDescription = "More")
         }
     }
@@ -210,7 +234,7 @@ fun VerifyGate(title: String, what: String, onVerify: () -> Unit, modifier: Modi
 @Composable
 fun CompactStepper(value: Int, onValueChange: (Int) -> Unit, unit: String, modifier: Modifier = Modifier, step: Int = 1) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(onClick = { onValueChange((value - step).coerceAtLeast(0)) }, modifier = Modifier.size(36.dp)) {
+        RepeatIconButton({ onValueChange((value - step).coerceAtLeast(0)) }, Modifier.size(40.dp)) {
             Icon(Icons.Filled.Remove, contentDescription = "Less")
         }
         Text(
@@ -219,7 +243,7 @@ fun CompactStepper(value: Int, onValueChange: (Int) -> Unit, unit: String, modif
             textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             modifier = Modifier.widthIn(min = 72.dp),
         )
-        FilledTonalIconButton(onClick = { onValueChange(value + step) }, modifier = Modifier.size(36.dp)) {
+        RepeatIconButton({ onValueChange(value + step) }, Modifier.size(40.dp)) {
             Icon(Icons.Filled.Add, contentDescription = "More")
         }
     }

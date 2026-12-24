@@ -25,7 +25,8 @@ def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
 
-def build(sex, macros):
+def build(sex, macros, definition=1.0, extra=()):
+    """[definition] scales the calisthenics muscle targets; [extra] adds (target, weight) pairs. See morphs.py."""
     global HumanService
     clear()
     h = HumanService.create_human()
@@ -34,16 +35,18 @@ def build(sex, macros):
     # Calisthenics definition (chest, lats, V-taper, abs, arms, legs) and a focused, confident face.
     T = os.path.join(os.path.dirname(TargetService.__module__ and sys.modules[TargetService.__module__].__file__), "..", "data", "targets")
     k = 1.0 if sex == "male" else 0.65
-    for rel, w in [("torso/torso-muscle-pectoral-incr", 0.9 * k), ("torso/torso-muscle-dorsi-incr", 0.8 * k),
+    athletic = [("torso/torso-muscle-pectoral-incr", 0.9 * k), ("torso/torso-muscle-dorsi-incr", 0.8 * k),
                    ("torso/torso-vshape-incr", 0.7 * k), ("stomach/stomach-tone-incr", 1.0),
                    ("arms/l-upperarm-muscle-incr", 0.8 * k), ("arms/r-upperarm-muscle-incr", 0.8 * k),
                    ("arms/l-upperarm-shoulder-muscle-incr", 0.9 * k), ("arms/r-upperarm-shoulder-muscle-incr", 0.9 * k),
                    ("arms/l-lowerarm-muscle-incr", 0.6 * k), ("arms/r-lowerarm-muscle-incr", 0.6 * k),
                    ("legs/l-upperleg-muscle-incr", 0.6 * k), ("legs/r-upperleg-muscle-incr", 0.6 * k),
-                   ("legs/l-lowerleg-muscle-incr", 0.6 * k), ("legs/r-lowerleg-muscle-incr", 0.6 * k),
-                   ("expression/units/caucasian/mouth-corner-puller", 0.3), ("expression/units/caucasian/mouth-compression", 0.35),
+                   ("legs/l-lowerleg-muscle-incr", 0.6 * k), ("legs/r-lowerleg-muscle-incr", 0.6 * k)]
+    face = [("expression/units/caucasian/mouth-corner-puller", 0.3), ("expression/units/caucasian/mouth-compression", 0.35),
                    ("expression/units/caucasian/eyebrows-left-down", 0.25), ("expression/units/caucasian/eyebrows-right-down", 0.25),
-                   ("expression/units/caucasian/eye-left-opened-up", 0.25), ("expression/units/caucasian/eye-right-opened-up", 0.25)]:
+                   ("expression/units/caucasian/eye-left-opened-up", 0.25), ("expression/units/caucasian/eye-right-opened-up", 0.25)]
+    for rel, w in [(t, w * definition) for t, w in athletic] + face + list(extra):
+        if w <= 0: continue
         TargetService.load_target(h, os.path.abspath(os.path.join(T, rel + ".target.gz")), weight=w)
     rig = HumanService.add_builtin_rig(h, "game_engine")
     try:

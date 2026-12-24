@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Uses the debug build like a person would, one feature after the other, and reports every one that doesn't work.
+
+  walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
+  walk.py looks      the main screens in the Day theme and with large text, and what a screen reader would say
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+from phone import PKG, Missing, adb, bounds, find, nodes, running, shot, tap, texts, tree
+
+problems = []
+
+
+def seed(name, text, folder="files"):
+    adb("shell", f"run-as {PKG} sh -c 'mkdir -p {folder} && cat > {folder}/{name}'", data=text.encode())
+
+
+def stop():
+    adb("shell", "am", "force-stop", PKG)
+
+
+def open_route(route, timescale=None, wait=9):
+    stop()
+    extra = ["--ef", "timescale", str(timescale)] if timescale else []
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
+    time.sleep(wait)
+
+
+def back(wait=2):
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(wait)
+
+
+def type_text(text):
+    adb("shell", "input", "text", text)
+    time.sleep(1)
+
+
+def expect(*starts):
+    """One of these texts must be on the screen."""
+    seen = texts()
+    if not any(t.startswith(s) or f", {s}" in t for t in seen for s in starts):
+        raise Missing(f"expected {' / '.join(starts)}, on screen: {seen[:14]}")
+
+
+def check(name, steps):
+    """Runs one feature and keeps going after a problem, so that one run shows all of them."""
+    adb("logcat", "-c")
+    try:
+        steps()
+        error = None if running() else "the app is not running any more"
+    except (Missing, subprocess.TimeoutExpired) as e:
+        error = str(e)
+    log = adb("logcat", "-d").decode("utf-8", "replace")
+    crash = re.search(r"FATAL EXCEPTION.*(?:\n.*AndroidRuntime.*){0,14}", log)
+    if crash and PKG in crash.group(0):
+        error = f"{error or 'crash'}\n{crash.group(0)}"
+    if error:
+        shot(f"walk_problem_{re.sub('[^a-z]+', '_', name.lower())}")
+        problems.append(f"{name}: {error}")
+    print(("PROBLEM " if error else "ok      ") + name + (f": {error}" if error else ""), flush=True)
+
+
+def count_reps():
+    """Start, a few taps on the big button, Stop, Confirm. The labels change while the clock runs, the button doesn't move."""
+    tap("Start")
+    x, y = next(((x, y) for t, x, y in nodes() if t.startswith("TAP")), (540, 1300))
+    for _ in range(12):
+        adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1)
+    if not find("Confirm"):
+        tap("Stop")
+    tap("Confirm")
+
+
+def features():
+    def duel():
+        open_route("compete")
+        shot("walk_ranking")
+        tap("#1", "#2")
+        shot("walk_duel")
+        for _ in range(3):
+            tap("More", wait=0.3)
+        tap("Submit")
+        shot("walk_duel_result")
+        expect("Victory", "Defeat", "Draw")
+        tap("OK")
+        expect("Elo ranking")
+
+    def event():
+        open_route("compete")
+        tap("Events")
+        shot("walk_events")
+        tap("Enter the bracket")
+        shot("walk_event_bracket")
+        tap("Play the quarter-final live")
+        count_reps()
+        shot("walk_event_result")
+        expect("Victory", "Knocked out")
+        tap("OK")
+
+    def event_back():
+        open_route("compete")
+        tap("Events")
+        tap("View bracket", "Continue: Semi-final", "Continue: Quarter-final", "Enter the bracket")
+        back()
+        expect("This week's battles")
+
+    def world():
+        open_route("compete")
+        tap("World")
+        shot("walk_world")
+        hit = next(((x, y) for t, x, y in nodes() if " · tap to attempt" in t or t.startswith("WR ")), None)
+        if not hit:
+            raise Missing(f"no record to open: {texts()[:14]}")
+        adb("shell", "input", "tap", str(hit[0]), str(hit[1]))
+        time.sleep(2)
+        shot("walk_world_record")
+        back()
+        expect("PLANET SCORE")
+
+    def crew():
+        open_route("hub_crew")
+        tap("Crew name")
+        type_text("Bar%sWolves")
+        shot("walk_crew_typing")
+        tap("Create crew")
+        expect("Bar Wolves")
+        tap("Friend's name")
+        type_text("Mina")
+        tap("Add")
+        expect("Mina")
+        shot("walk_crew")
+        tap("Invite friends")
+        shot("walk_crew_invite")
+        back()
+        expect("Bar Wolves")
+
+    def weekly():
+        open_route("hub_weekly")
+        tap("Start")
+        adb("shell", "settings", "put", "system", "user_rotation", "1")  # the phone falls over mid-set
+        time.sleep(4)
+        adb("shell", "settings", "put", "system", "user_rotation", "0")
+        time.sleep(4)
+        shot("walk_weekly_running")
+        if find("Start"):
+            raise Missing("turning the phone threw away the running set")
+
+    def record_video():
+        # The camera permission has never been asked for here: the phone's camera app must still open.
+        adb("shell", "pm", "revoke", PKG, "android.permission.CAMERA")
+        open_route("hub_record")
+        tap("Venue, city, country")
+        type_text("Rabat")
+        back()
+        shot("walk_record")
+        tap("Record video")
+        if find("While using the app"):
+            tap("While using the app")
+        time.sleep(5)
+        shot("walk_record_camera")
+        if not running():
+            raise Missing("the app closed instead of opening the camera")
+        focus = adb("shell", "dumpsys", "window").decode("utf-8", "replace")
+        focus = "".join(re.findall(r"mCurrentFocus.*", focus))
+        if PKG in focus:
+            raise Missing(f"the camera app did not open: {focus}")
+        for _ in range(3):
+            if find("Record video", "Uncut video") or PKG in "".join(re.findall(r"mCurrentFocus.*", adb("shell", "dumpsys", "window").decode("utf-8", "replace"))):
+                break
+            back()
+        shot("walk_record_returned")
+        if not any("Rabat" in t for t in texts()):
+            adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+            time.sleep(1)
+            expect("Rabat")
+
+    def big_timer():
+        open_route("hub_record")
+        tap("Big timer for the frame")
+        shot("walk_big_timer")
+        back()
+        expect("OFFICIAL RECORD ATTEMPT", "Evidence pack", "3 · UNCUT VIDEO", "4 · TIMER AND LOG", "One continuous take")
+
+    def library():
+        open_route("train_plan")
+        label = None
+        for _ in range(14):
+            label = next(((x, y) for t, x, y in nodes() if t.startswith("Library (")), None)
+            if label:
+                break
+            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            time.sleep(1)
+        if not label:
+            raise Missing("no Library button")
+        adb("shell", "input", "tap", str(label[0]), str(label[1]))
+        time.sleep(2)
+        shot("walk_library")
+        tap("Search a move or a muscle")
+        type_text("push-up")
+        tap("Push-up")
+        shot("walk_exercise")
+        expect("Push-up")
+        back()
+        expect("Exercise library")
+
+    def own_circuit():
+        open_route("train_plan")
+        tap("Build circuit", tries=20)
+        tap("Circuit name")
+        type_text("Morning")
+        back()
+        tap("+ Exercise")
+        tap("Push-up", tries=20)
+        shot("walk_builder")
+        tap("Save & start", tries=20)
+        expect("Morning")
+        shot("walk_own_circuit")
+        tap("Start session", tries=20)
+        shot("walk_own_session")
+        expect("SESSION IN PROGRESS")
+
+    check("Duel", duel)
+    check("Event match", event)
+    check("Back button in an event", event_back)
+    check("World records and the back button", world)
+    check("Crew", crew)
+    check("Turning the phone during the weekly challenge", weekly)
+    check("Record a video without the camera permission", record_video)
+    check("Back button on the big timer", big_timer)
+    check("Exercise library and the back button", library)
+    check("Own circuit", own_circuit)
+
+
+ROUTES = ["hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
+          "hub_crew", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "compete", "home_no_athlete"]
+
+
+def spoken(node):
+    return " ".join(filter(None, [n.get("text") or n.get("content-desc") for n in node.iter("node")])).strip()
+
+
+def unlabelled(route):
+    """Buttons a screen reader can't name, and touch targets under 48 dp (126 px on this phone)."""
+    root = tree()
+    for n in root.iter("node") if root is not None else []:
+        box = bounds(n)
+        if n.get("clickable") != "true" or n.get("package") != PKG or not box or box[3] > 2200 or box[1] < 140:
+            continue
+        w, h = box[2] - box[0], box[3] - box[1]
+        if not spoken(n):
+            problems.append(f"{route}: a button at {box} has no name for a screen reader")
+        elif h < 110 or w < 110:
+            print(f"small   {route}: '{spoken(n)[:40]}' is {w * 160 // 420} x {h * 160 // 420} dp")
+
+
+def looks():
+    day = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="mode">{}</string></map>'
+
+    def screens(prefix, audit=False):
+        for route in ROUTES:
+            def steps():
+                open_route(route, wait=7)
+                shot(f"{prefix}_{route}")
+                if audit:
+                    unlabelled(route)
+                adb("shell", "input", "swipe", "540", "1900", "540", "500", "400")
+                time.sleep(2)
+                shot(f"{prefix}_{route}_2")
+            check(f"{prefix} {route}", steps)
+        for tab in ("Events", "World"):
+            def steps():
+                open_route("compete", wait=7)
+                tap(tab)
+                shot(f"{prefix}_{tab.lower()}")
+            check(f"{prefix} {tab}", steps)
+
+    stop()
+    seed("esf_theme.xml", day.format("LIGHT"), "shared_prefs")
+    screens("day", audit=True)
+    stop()
+    seed("esf_theme.xml", day.format("DARK"), "shared_prefs")
+    adb("shell", "settings", "put", "system", "font_scale", "1.8")
+    screens("large")
+
+
+os.makedirs("smoke", exist_ok=True)
+part = sys.argv[1]
+adb("install", "-r", glob.glob("apk/*.apk")[0], timeout=300)
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(12)
+stop()
+athlete = open(".github/fixtures/athlete.json").read() if part == "features" else subprocess.run(
+    [sys.executable, ".github/scripts/elite-athlete.py"], capture_output=True, text=True, check=True).stdout
+seed("athlete.json", athlete)
+seed("growth.json", json.dumps({"gems": 200}))
+{"features": features, "looks": looks}[part]()
+print(f"\n{len(problems)} problems" + "".join(f"\n- {p}" for p in problems))
+sys.exit(1 if problems else 0)

@@ -67,9 +67,10 @@ class MainActivity : ComponentActivity() {
     private fun debugRoute(intent: Intent?): String? =
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent?.getStringExtra("route") else null
 
-    /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing). */
+    /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing); `--ez plain_athletes true` for weak GPUs. */
     private fun applyDebugTimescale(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
         if (!debuggable || intent?.hasExtra("timescale") != true) return
         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
     }

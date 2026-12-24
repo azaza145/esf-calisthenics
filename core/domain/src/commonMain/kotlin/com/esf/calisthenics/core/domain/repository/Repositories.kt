@@ -1,6 +1,7 @@
 package com.esf.calisthenics.core.domain.repository
 
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.Rival
 import kotlinx.coroutines.flow.Flow
 
@@ -18,6 +19,13 @@ interface RivalRepository {
     suspend fun current(): List<Rival>
     suspend fun save(rivals: List<Rival>)
     suspend fun delete() {}
+}
+
+/** The workout under way, so that it survives the app being closed. */
+interface SessionStore {
+    suspend fun load(): OpenSession?
+    suspend fun save(session: OpenSession)
+    suspend fun clear()
 }
 
 fun interface Clock {

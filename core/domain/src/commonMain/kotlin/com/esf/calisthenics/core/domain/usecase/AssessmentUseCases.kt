@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.usecase
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.newId
 import com.esf.calisthenics.core.domain.assessment.AssessmentEngine
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
@@ -59,7 +60,7 @@ object Verification {
         athlete.verifiedAtMillis?.plus(REVERIFY_MS)
 
     fun canVerify(athlete: Athlete, nowMillis: Long): Boolean =
-        !athlete.verified || nowMillis >= (nextAllowedAtMillis(athlete) ?: 0L)
+        OpenEdition.on || !athlete.verified || nowMillis >= (nextAllowedAtMillis(athlete) ?: 0L)
 
     /** The raw result that reaches the bottom of [tier] on [test]: shown as "to confirm" during verification. */
     fun confirmTarget(test: AssessmentTest, tier: Tier): Int =

@@ -3,6 +3,7 @@ package com.esf.calisthenics.feature.training
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.domain.repository.Clock
+import com.esf.calisthenics.core.domain.repository.SessionStore
 import com.esf.calisthenics.core.domain.training.BlockResult
 import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.domain.training.FocusTraining
@@ -16,33 +17,19 @@ import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.OpenSession
+import com.esf.calisthenics.core.model.SessionRun
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class Phase { PLAN, ACTIVE, REVIEW }
-
-/**
- * A session being done live. Times are app-clock millis.
- * [logs]: block -> rounds -> what was done per item in that round.
- */
-data class SessionRun(
-    val startedAt: Long,
-    val block: Int = 0,
-    val blockStartedAt: Map<Int, Long> = emptyMap(),
-    val blockEndedAt: Map<Int, Long> = emptyMap(),
-    val logs: Map<Int, List<List<Int>>> = emptyMap(),
-    /** The round being done now, prefilled with the targets. */
-    val draft: List<Int> = emptyList(),
-    val restUntil: Long? = null,
-    /** Set when the session moves to review: the total stopwatch stops here. */
-    val endedAt: Long? = null,
-) {
-    fun roundsLogged(block: Int) = logs[block]?.size ?: 0
-    fun blockStarted(block: Int) = blockStartedAt.containsKey(block)
-}
 
 data class TrainingUiState(
     val athlete: Athlete? = null,
@@ -69,6 +56,7 @@ class TrainingViewModel(
     private val generate: GenerateCircuitUseCase,
     private val complete: CompleteWorkoutUseCase,
     private val clock: Clock,
+    private val sessions: SessionStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainingUiState())
     val state: StateFlow<TrainingUiState> = _state
@@ -77,6 +65,9 @@ class TrainingViewModel(
 
     init {
         viewModelScope.launch {
+            // First of all, so that no new circuit takes the place of the workout that was under way.
+            resume(observeAthlete().first())
+            launch { keepOnDisk() }
             observeAthlete().collect { a ->
                 if (a == null) return@collect
                 _state.update { s ->
@@ -95,6 +86,23 @@ class TrainingViewModel(
             }
         }
     }
+
+    private suspend fun resume(athlete: Athlete?) {
+        val open = sessions.load()?.takeIf { it.resumable(now(), athlete?.workouts?.maxOfOrNull { w -> w.atMillis }) } ?: return
+        _state.update {
+            it.copy(
+                circuit = open.circuit, mode = open.circuit.mode, run = open.run, rpe = open.rpe,
+                phase = if (open.run.endedAt != null) Phase.REVIEW else Phase.ACTIVE,
+            )
+        }
+    }
+
+    /** Every change of the workout goes to disk at once: there may be no later moment, see [OpenSession]. */
+    private suspend fun keepOnDisk() = _state
+        .map { s -> s.run?.let { run -> s.circuit?.let { OpenSession(it, run, s.rpe) } } }
+        .distinctUntilChanged()
+        .conflate()
+        .collect { if (it != null) sessions.save(it) else sessions.clear() }
 
     fun selectMode(mode: CircuitMode) = regenerate(mode = mode)
     fun selectTier(tier: Tier) = regenerate(tier = tier)

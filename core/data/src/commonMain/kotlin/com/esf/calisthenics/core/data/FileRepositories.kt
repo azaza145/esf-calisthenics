@@ -2,8 +2,10 @@ package com.esf.calisthenics.core.data
 
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.domain.repository.RivalRepository
+import com.esf.calisthenics.core.domain.repository.SessionStore
 import com.esf.calisthenics.core.domain.rivals.RivalSimulator
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.Rival
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,6 +111,14 @@ class FileGrowthRepository(private val fs: FileSystem, directory: Path) : com.es
             state.value = com.esf.calisthenics.core.model.GrowthState()
         }
     }
+}
+
+class FileSessionStore(fs: FileSystem, directory: Path) : SessionStore {
+    private val store = JsonStore(fs, directory / "session.json", OpenSession.serializer())
+
+    override suspend fun load(): OpenSession? = store.read()
+    override suspend fun save(session: OpenSession) = store.write(session)
+    override suspend fun clear() = store.delete()
 }
 
 private suspend fun <T> kotlinx.coroutines.sync.Mutex.withLockCompat(block: suspend () -> T): T {

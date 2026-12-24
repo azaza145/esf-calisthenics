@@ -82,7 +82,7 @@ if [ "$(timeout 20 adb get-state 2>/dev/null)" != "device" ]; then
   echo "The emulator died before the release test. Last log lines:"; tail -40 smoke/logcat.txt; exit 1
 fi
 adb uninstall "$PKG" > /dev/null || true  # signed with another key than the debug build
-adb install release-apk/*.apk || { echo "The release build could not be installed"; exit 1; }
+adb install release-apk/app-release-test.apk || { echo "The release build could not be installed"; exit 1; }
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 20
 timeout 30 adb exec-out screencap -p > smoke/release_start.png || true
@@ -90,6 +90,14 @@ adb shell pidof "$PKG" > /dev/null || { echo "The release build is not running 2
 timeout 300 adb shell monkey -p "$PKG" -s 7 --throttle 400 --pct-syskeys 0 --pct-appswitch 0 150 >> smoke/monkey.txt 2>&1 || echo "release monkey ended with code $?"
 timeout 30 adb exec-out screencap -p > smoke/release_after_monkey.png || true
 timeout 600 python3 .github/scripts/release-camera.py || { grep -iE "mediapipe|esf.calisthenics|AndroidRuntime" smoke/logcat.txt | tail -60; exit 1; }
+# The owner's personal build next to the release build: both stay installed.
+adb install release-apk/app-open.apk || { echo "The open build could not be installed next to the release build"; exit 1; }
+adb shell am force-stop "$PKG"
+adb shell monkey -p "$PKG.open" -c android.intent.category.LAUNCHER 1
+sleep 20
+timeout 30 adb exec-out screencap -p > smoke/open_start.png || true
+adb shell pidof "$PKG.open" > /dev/null || { echo "The open build is not running 20 s after its start"; tail -80 smoke/logcat.txt; exit 1; }
+[ "$(adb shell pm list packages "$PKG" | wc -l)" -ge 2 ] || { echo "The open build replaced the normal app"; exit 1; }
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
 if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then

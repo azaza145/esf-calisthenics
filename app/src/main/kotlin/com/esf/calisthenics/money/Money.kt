@@ -1,5 +1,6 @@
 package com.esf.calisthenics.money
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import android.app.Activity
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.growth.DAY_MS
@@ -18,6 +19,7 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
     suspend fun refresh() {
         if (!selling) {
             growth.update { g -> if (g.pro?.source == INCLUDED && g.pro?.expiresAtMillis == null) g else g.copy(pro = ProEntitlement(Products.PRO, null, source = INCLUDED)) }
+            if (OpenEdition.on) growth.update(OpenEdition::stock)
             return
         }
         // Coming from the free version: Pro has to be bought from now on.

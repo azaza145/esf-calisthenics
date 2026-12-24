@@ -3,6 +3,7 @@ package com.esf.calisthenics
 import android.content.Context
 import com.esf.calisthenics.core.data.FileAthleteRepository
 import com.esf.calisthenics.core.data.FileRivalRepository
+import com.esf.calisthenics.core.data.FileSessionStore
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.usecase.ChallengeRivalUseCase
 import com.esf.calisthenics.core.domain.usecase.ClaimSkillUseCase
@@ -47,6 +48,7 @@ class AppContainer(context: Context) {
     val clock = AppClock()
     private val athletes = FileAthleteRepository(context.filesDir)
     private val rivals = FileRivalRepository(context.filesDir)
+    val sessions: com.esf.calisthenics.core.domain.repository.SessionStore = FileSessionStore(context.filesDir)
 
     val observeAthlete = ObserveAthleteUseCase(athletes)
     val submitAssessment = SubmitAssessmentUseCase(athletes, clock)

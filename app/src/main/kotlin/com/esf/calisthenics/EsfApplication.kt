@@ -8,6 +8,7 @@ class EsfApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.esf.calisthenics.core.domain.OpenEdition.on = BuildConfig.OPEN_EDITION
         container = AppContainer(this)
     }
 }

@@ -27,6 +27,7 @@ def stop():
 
 def open_route(route, timescale=None, wait=9):
     stop()
+    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")  # or the app goes on with the workout of the check before
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)
@@ -237,7 +238,25 @@ def features():
         tap("Keep training")
         expect("SESSION IN PROGRESS")
 
+    def killed_in_workout():
+        open_route("train_plan")
+        tap("Start session", tries=20)
+        expect("SESSION IN PROGRESS")
+        time.sleep(1)
+        stop()  # as Android does when it needs the memory
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        shot("walk_session_reopened")
+        expect("SESSION IN PROGRESS")
+        back()
+        tap("Abandon")
+        time.sleep(1)
+        saved = adb("shell", "run-as", PKG, "ls", "files").decode("utf-8", "replace")
+        if "athlete.json" not in saved or "session.json" in saved:
+            raise Missing(f"an abandoned workout is still on the phone: {saved.split()}")
+
     check("Back button during a workout", back_in_workout)
+    check("Workout when Android closes the app", killed_in_workout)
     check("Duel", duel)
     check("Event match", event)
     check("Back button in an event", event_back)

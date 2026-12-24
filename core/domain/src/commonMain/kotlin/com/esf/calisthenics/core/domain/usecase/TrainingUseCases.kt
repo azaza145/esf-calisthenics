@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.usecase
 
+import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.newId
 import com.esf.calisthenics.core.domain.elo.EloEngine
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
@@ -36,7 +37,8 @@ class GenerateCircuitUseCase {
 
     /** Tiers the athlete may pick: their own, one below (deload) and, once verified, one above (play up). */
     fun selectableTiers(athlete: Athlete): List<Tier> =
-        listOfNotNull(athlete.tier.previous(), athlete.tier, if (athlete.verified) athlete.tier.next() else null)
+        if (OpenEdition.on) Tier.entries
+        else listOfNotNull(athlete.tier.previous(), athlete.tier, if (athlete.verified) athlete.tier.next() else null)
 }
 
 data class WorkoutOutcome(

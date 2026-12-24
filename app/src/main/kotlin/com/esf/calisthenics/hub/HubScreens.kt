@@ -601,7 +601,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onDeleted: () -> Unit) {
             TextButton(onClick = {
                 confirm = false
                 scope.launch {
-                    c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear()
+                    c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear(); c.sessions.clear()
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
                     listOfNotNull(context.filesDir, context.getExternalFilesDir(null)).forEach { java.io.File(it, "sensor_logs").deleteRecursively() }

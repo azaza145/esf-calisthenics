@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = PR 28 · version 0.9.0 (code 9) · PR 27 (athlètes) et 29 (« Near you ») ouvertes
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 29 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 27 et 28 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26 |
+| Tests automatiques | Tout est vert sur `main` |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 et 28 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -49,13 +49,20 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [ ] **(ANWAR)** Sur le Redmi : bouger les curseurs, regarder si le 3D suit bien et sans ralentir, puis lire un plan d'entraînement
 
-### A ter. Demandes d'ANWAR du 24/12 au soir
+### A ter. Athlètes variés et vêtements (demandes d'ANWAR du 24/12)
+- [x] Visages, peaux, cheveux, barbes, yeux et 20 vêtements qui se combinent : des milliers d'athlètes différents
+- [x] Visage en gros plan proche de l'image envoyée par ANWAR (pores, taches de rousseur, yeux brillants, poils de barbe un par un)
+- [x] « Edit look » : 24 athlètes tout prêts, « Surprise me », « Undo », garde-robe ; rivaux tous différents
+- [x] **(Claude)** Tests GitHub verts, puis fusion
+- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
+
+### A quater. Demandes d'ANWAR du 24/12 au soir
 - [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
 - [x] Entraînements spéciaux différents chaque semaine
 - [x] **(Claude)** Voir les mouvements dans l'application sur l'émulateur du PC : 14 exercices justes, 60 images/s, sans plantage
 - [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
 - [ ] **(ANWAR)** Dire si les mouvements sont justes et assez professionnels
-- [ ] **(Claude)** Athlètes plus beaux et plus variés : visages et cheveux réalistes, 20 vêtements homme et femme (fil « athlètes »)
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
@@ -155,6 +162,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Fermeture possible à la réouverture, quand Android montre l'écran de démarrage sans logo | 25 |
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
 | 24/12 | Mains fermées sur la barre, poteaux à l'écart du corps, bouton Next visible sans défiler, recherche de la bibliothèque | 28 |
+| 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27 |
 | 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 
 Détail par version : `CHANGELOG.md`.
@@ -177,6 +185,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
+- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
@@ -184,7 +194,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
-- L'athlète 2D n'a pas exactement la peau, le short et le bandeau du 3D
+- L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
+- Un bandeau peut laisser passer quelques mèches dans les cheveux
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone
@@ -200,6 +211,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Android d'abord, iPhone plus tard
 - L'athlète doit être réaliste et unique pour chacun
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
+- 24/12 : athlètes plus beaux et très variés, avec de vrais vêtements d'homme et de femme ; visages proches de l'image envoyée (réalistes)
 - 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
 - 24/12 : dans Train, l'athlète 3D exécute chaque exercice, « Next » passe au suivant.
 - 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
@@ -212,6 +224,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
 - « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
+- Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
+- Un foulard (hijab de sport) fait partie de la garde-robe
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 
 **Règles de calcul** (source : `core/domain`)

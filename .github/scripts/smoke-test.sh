@@ -100,9 +100,11 @@ adb shell pidof "$PKG.open" > /dev/null || { echo "The open build is not running
 [ "$(adb shell pm list packages "$PKG" | wc -l)" -ge 2 ] || { echo "The open build replaced the normal app"; exit 1; }
 sleep 2; kill "$LOGCAT" 2>/dev/null || true
 timeout 30 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
-if grep -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | grep -q .; then
+# Only our own apps count ($PKG and $PKG.open): the emulator's system apps, such as Settings, sometimes crash too.
+OURS="AndroidRuntime: Process: $PKG|ANR in $PKG"
+if grep -q -E "$OURS" smoke/logcat.txt; then
   echo "App crashed or froze:"
-  grep -n -A 20 -E "FATAL EXCEPTION|ANR in $PKG" smoke/logcat.txt | head -80
+  grep -n -B 1 -A 20 -E "$OURS" smoke/logcat.txt | head -80
   exit 1
 fi
 if grep -q "CRASH: $PKG" smoke/monkey.txt; then

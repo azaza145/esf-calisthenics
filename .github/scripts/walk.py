@@ -270,6 +270,39 @@ def features():
         if "athlete.json" not in saved or "draft.json" in saved:
             raise Missing(f"a stopped verification is still on the phone: {saved.split()}")
 
+    def register():
+        """The welcome pages of a new athlete. Here and not in release-camera.py: the release build always draws the athlete, which kills this emulator."""
+        def start():
+            stop()
+            adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+            time.sleep(9)
+
+        stop()
+        adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+        try:
+            start()
+            type_text("Kai")
+            tap("Continue")
+            shot("walk_register_hero")
+            tap("Create my athlete")
+            tap("Age up")
+            tap("Weight up")
+            shot("walk_register_body")
+            expect("25 years")
+            start()  # closed by Android on the same page
+            expect("Kai")
+            tap("Continue")
+            tap("Create my athlete")
+            expect("25 years")
+            expect("70 kg")
+            tap("Next")
+            expect("Start my test")
+        finally:
+            stop()
+            adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
+            adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
+
     def body():
         open_route("avatar_edit")
         shot("walk_body_empty")
@@ -310,6 +343,7 @@ def features():
         time.sleep(1)
         shot("walk_fitted_plan_2")
 
+    check("Registration with age and weight, when Android closes the app", register)
     check("Age, height and weight", body)
     check("Workout fitted to the body", fitted_workout)
     check("Back button during a workout", back_in_workout)

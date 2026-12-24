@@ -41,6 +41,21 @@ private const val INCH = 2.54
 fun BodyEditor(body: BodyProfile, onChange: (BodyProfile) -> Unit, modifier: Modifier = Modifier) {
     val year = currentYear()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // One card, so that all three are in view at once on a normal phone.
+        EsfCard(Modifier.fillMaxWidth()) {
+            Measure("Age", body.age(year), 25, BodyProfile.AGES, { "$it years" }) { onChange(body.copy(birthYear = year - it)) }
+            if (body.imperial) {
+                Measure("Height", body.heightCm?.let { (it / INCH).roundToInt() }, 69, inches(BodyProfile.HEIGHTS_CM), { "${it / 12} ft ${it % 12} in" }) {
+                    onChange(body.copy(heightCm = (it * INCH).roundToInt()))
+                }
+                Measure("Weight", body.weightKg?.let { (it * LB).roundToInt() }, 155, pounds(BodyProfile.WEIGHTS_KG), { "$it lb" }) {
+                    onChange(body.copy(weightKg = it / LB))
+                }
+            } else {
+                Measure("Height", body.heightCm, 175, BodyProfile.HEIGHTS_CM, { "$it cm" }) { onChange(body.copy(heightCm = it)) }
+                Measure("Weight", body.weightKg?.roundToInt(), 70, BodyProfile.WEIGHTS_KG, { "$it kg" }) { onChange(body.copy(weightKg = it.toDouble())) }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!body.imperial, { onChange(body.copy(imperial = false)) }, label = { Text("cm · kg") })
             FilterChip(body.imperial, { onChange(body.copy(imperial = true)) }, label = { Text("ft · lb") })
@@ -48,18 +63,6 @@ fun BodyEditor(body: BodyProfile, onChange: (BodyProfile) -> Unit, modifier: Mod
             if (body.known) TextButton(onClick = { onChange(BodyProfile(imperial = body.imperial, onAthlete = body.onAthlete, lowImpact = body.lowImpact)) }) {
                 Text("Clear", color = EsfColors.TextMuted)
             }
-        }
-        Measure("Age", body.age(year), 25, BodyProfile.AGES, { "$it years" }) { onChange(body.copy(birthYear = year - it)) }
-        if (body.imperial) {
-            Measure("Height", body.heightCm?.let { (it / INCH).roundToInt() }, 69, inches(BodyProfile.HEIGHTS_CM), { "${it / 12} ft ${it % 12} in" }) {
-                onChange(body.copy(heightCm = (it * INCH).roundToInt()))
-            }
-            Measure("Weight", body.weightKg?.let { (it * LB).roundToInt() }, 155, pounds(BodyProfile.WEIGHTS_KG), { "$it lb" }) {
-                onChange(body.copy(weightKg = it / LB))
-            }
-        } else {
-            Measure("Height", body.heightCm, 175, BodyProfile.HEIGHTS_CM, { "$it cm" }) { onChange(body.copy(heightCm = it)) }
-            Measure("Weight", body.weightKg?.roundToInt(), 70, BodyProfile.WEIGHTS_KG, { "$it kg" }) { onChange(body.copy(weightKg = it.toDouble())) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -92,12 +95,12 @@ private fun pounds(kg: IntRange) = (kg.first * LB).roundToInt()..(kg.last * LB).
 private fun Measure(title: String, value: Int?, start: Int, range: IntRange, show: (Int) -> String, onChange: (Int) -> Unit) {
     val at = value ?: start
     fun set(v: Int) { v.coerceIn(range).let { if (it != value) onChange(it) } }
-    EsfCard(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(
                 if (value == null) "Not set" else show(value),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
                 color = if (value == null) EsfColors.TextMuted else EsfColors.Accent,
             )
         }

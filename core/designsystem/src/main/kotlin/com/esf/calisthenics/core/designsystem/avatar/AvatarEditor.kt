@@ -70,7 +70,7 @@ fun AvatarEditor(
     }
     var tab by rememberSaveable { mutableStateOf(EditorTab.BODY) }
     BoxWithConstraints(modifier) {
-        val stage = (maxHeight * 0.42f).coerceIn(150.dp, 340.dp)
+        val stage = (maxHeight * 0.38f).coerceIn(150.dp, 340.dp)
         Column(Modifier.fillMaxSize()) {
             preview(spec.copy(prefs = prefs, shape = shape(body)), Modifier.fillMaxWidth().height(stage))
             TabRow(tab.ordinal, containerColor = Color.Transparent, contentColor = EsfColors.OnBackground) {

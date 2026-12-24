@@ -44,7 +44,7 @@ class V13MoveGuidesTest {
             }
             // Limb by limb, the longest and the shortest position differ by a tenth at most. Seen from the front or
             // above, limbs point toward the viewer, so they do look shorter there.
-            if (g.view == "Seen from the side" && id != "pistol_squat") (1 until limbs).forEach { l ->
+            if (g.view == "Seen from the side" && id !in listOf("pistol_squat", "weighted_pistol")) (1 until limbs).forEach { l ->
                 val lengths = g.frames.map { it.limbs[l].length() }
                 assertTrue("$id limb $l: $lengths", lengths.max() <= lengths.min() * 1.12f + 0.3f)
             }

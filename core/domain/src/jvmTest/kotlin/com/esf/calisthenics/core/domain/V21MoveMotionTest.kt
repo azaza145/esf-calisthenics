@@ -69,7 +69,7 @@ class V21MoveMotionTest {
 
     /** While a hand or foot rests on the floor it stays there: it steps or jumps to another place, it never slides. */
     @Test fun nothingSlidesOverTheFloor() {
-        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring).*")
+        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring|hip_circle).*")
         listOf("real_male", "athlete_female").forEach { body ->
             val poser = skeleton(body)
             MoveGuides.ids.filter { MoveMotion.canShow(it) && !it.matches(inTheAir) }.forEach { id ->

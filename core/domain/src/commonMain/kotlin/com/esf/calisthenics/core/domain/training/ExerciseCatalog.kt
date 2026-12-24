@@ -64,7 +64,7 @@ object ExerciseCatalog {
         e("scapula_pullup", "Scapula pull-up", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK), "Straight arms, pull shoulders down"),
         e("australian_row", "Australian row", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK, M.BICEPS), "Chest to bar, squeeze shoulder blades"),
         e("ring_row", "Ring row", Domain.PULL, Tier.BEGINNER, Equipment.RINGS, listOf(M.BACK, M.BICEPS), "Body rigid, rings to the ribs"),
-        e("band_pullup", "Band-assisted pull-up", Domain.PULL, Tier.BEGINNER, Equipment.BAND, listOf(M.BACK, M.BICEPS), "Full range, band under the knee"),
+        e("band_pullup", "Band-assisted pull-up", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK, M.BICEPS), "Full range, band under the knee").copy(alsoNeeds = listOf(Equipment.BAND)),
         e("negative_pullup", "Negative pull-up (5s)", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK, M.BICEPS), "Jump up, lower for 5 seconds"),
         e("chinup", "Chin-up", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BICEPS, M.BACK), "Underhand grip, chin over bar"),
         e("pullup", "Pull-up", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.BICEPS), "Chin over bar, full hang"),
@@ -123,15 +123,15 @@ object ExerciseCatalog {
         e("hanging_leg_raise", "Hanging leg raise", Domain.CORE, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.ABS), "Straight legs to horizontal"),
         e("toes_to_bar", "Toes-to-bar", Domain.CORE, Tier.ADVANCED, Equipment.BAR, listOf(M.ABS), "Straight legs, controlled"),
         e("windshield_wiper", "Windshield wiper", Domain.CORE, Tier.ADVANCED, Equipment.BAR, listOf(M.OBLIQUES, M.ABS), "Toes up, rotate side to side"),
-        e("ab_wheel", "Ab wheel rollout", Domain.CORE, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.ABS), "Hips follow, back neutral"),
+        e("ab_wheel", "Ab wheel rollout", Domain.CORE, Tier.INTERMEDIATE, Equipment.AB_WHEEL, listOf(M.ABS), "Hips follow, back neutral"),
         e("dragon_flag", "Dragon flag", Domain.CORE, Tier.ADVANCED, Equipment.BENCH, listOf(M.ABS), "Only shoulders on the bench"),
         e("dragon_flag_hold", "Dragon flag hold", Domain.CORE, Tier.LEGEND, Equipment.BENCH, listOf(M.ABS), "Body straight, hold low", MeasureUnit.SECONDS),
         e("tuck_l_sit", "Tuck L-sit", Domain.CORE, Tier.BEGINNER, Equipment.PARALLETTES, listOf(M.ABS), "Knees to chest, hips up", MeasureUnit.SECONDS),
         e("l_sit", "L-sit", Domain.CORE, Tier.INTERMEDIATE, Equipment.PARALLETTES, listOf(M.ABS), "Legs parallel to the floor", MeasureUnit.SECONDS),
         e("v_sit", "V-sit", Domain.CORE, Tier.ADVANCED, Equipment.PARALLETTES, listOf(M.ABS), "Legs above horizontal", MeasureUnit.SECONDS, skill = true),
         e("manna", "Manna", Domain.CORE, Tier.LEGEND, Equipment.PARALLETTES, listOf(M.ABS, M.SHOULDERS), "Hips past the hands, legs up", MeasureUnit.SECONDS, skill = true),
-        e("human_flag_tuck", "Tuck human flag", Domain.CORE, Tier.ADVANCED, Equipment.BAR, listOf(M.OBLIQUES, M.SHOULDERS), "Bottom arm pushes, top arm pulls", MeasureUnit.SECONDS, skill = true),
-        e("human_flag", "Human flag", Domain.CORE, Tier.LEGEND, Equipment.BAR, listOf(M.OBLIQUES, M.SHOULDERS), "Body horizontal on a vertical pole", MeasureUnit.SECONDS, skill = true),
+        e("human_flag_tuck", "Tuck human flag", Domain.CORE, Tier.ADVANCED, Equipment.POLE, listOf(M.OBLIQUES, M.SHOULDERS), "Bottom arm pushes, top arm pulls", MeasureUnit.SECONDS, skill = true),
+        e("human_flag", "Human flag", Domain.CORE, Tier.LEGEND, Equipment.POLE, listOf(M.OBLIQUES, M.SHOULDERS), "Body horizontal on a vertical pole", MeasureUnit.SECONDS, skill = true),
         e("crow_pose", "Crow pose", Domain.PUSH, Tier.BEGINNER, Equipment.NONE, listOf(M.SHOULDERS, M.ABS), "Knees on the triceps, lean forward", MeasureUnit.SECONDS, skill = true),
         e("frog_stand", "Frog stand", Domain.PUSH, Tier.BEGINNER, Equipment.NONE, listOf(M.SHOULDERS), "Elbows bent, knees on elbows", MeasureUnit.SECONDS, skill = true),
         e("wall_handstand", "Wall handstand", Domain.PUSH, Tier.BEGINNER, Equipment.WALL, listOf(M.SHOULDERS), "Chest to the wall, straight line", MeasureUnit.SECONDS, skill = true),
@@ -171,7 +171,7 @@ object ExerciseCatalog {
         e("march_in_place", "March in place", Domain.ENDURANCE, Tier.BEGINNER, Equipment.NONE, listOf(M.FULL_BODY), "Knees to hip height, count each leg"),
         e("step_back_burpee", "Step-back burpee", Domain.ENDURANCE, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.FULL_BODY), "Step back, chest to floor, step in, stand tall"),
         e("shadow_boxing", "Shadow boxing", Domain.ENDURANCE, Tier.BEGINNER, Equipment.NONE, listOf(M.SHOULDERS, M.FULL_BODY), "Guard up, keep moving", MeasureUnit.SECONDS),
-        e("jump_rope", "Jump rope", Domain.ENDURANCE, Tier.BEGINNER, Equipment.NONE, listOf(M.CALVES, M.FULL_BODY), "Small jumps, wrists turn the rope"),
+        e("jump_rope", "Jump rope", Domain.ENDURANCE, Tier.BEGINNER, Equipment.JUMP_ROPE, listOf(M.CALVES, M.FULL_BODY), "Small jumps, wrists turn the rope"),
         e("sprint_in_place", "Sprint in place", Domain.ENDURANCE, Tier.INTERMEDIATE, Equipment.NONE, listOf(M.FULL_BODY), "Max pace, arms drive", MeasureUnit.SECONDS),
         // Tendon holds
         e("pushup_hold", "Half push-up hold", Domain.PUSH, Tier.BEGINNER, Equipment.NONE, listOf(M.CHEST, M.TRICEPS), "Stop halfway down and stay there", MeasureUnit.SECONDS),
@@ -193,7 +193,7 @@ object ExerciseCatalog {
         e("swing_270", "Swing 270", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Three quarters, hands close to your chest", skill = true),
         e("swing_360", "Swing 360", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Let go, turn fully, catch the bar", skill = true),
         e("pullup_360", "360 pull-up", Domain.PULL, Tier.LEGEND, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Explode from a still hang, turn fully, catch", skill = true),
-    )
+    ) + MoreExercises.list
 
     private val byId: Map<String, Exercise> = builtIn.associateBy { it.id }
 
@@ -208,7 +208,7 @@ object ExerciseCatalog {
         return list.filter { x ->
             (q.isEmpty() || x.name.lowercase().contains(q) || x.muscles.any { it.displayName.lowercase().contains(q) }) &&
                 (f.domain == null || x.domain == f.domain) &&
-                (f.equipment == null || x.equipment == f.equipment) &&
+                (f.equipment == null || x.uses(f.equipment)) &&
                 (f.level == null || x.level == f.level) &&
                 (f.muscle == null || f.muscle in x.muscles) &&
                 (!f.skillsOnly || x.skill) &&

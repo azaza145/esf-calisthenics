@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from phone import PKG, Missing, adb, bounds, clear_other_apps, find, nodes, running, shot, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, shot, tap, texts, tree
 
 problems = []
 
@@ -374,7 +374,7 @@ def features():
         adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
         try:
             start()
-            type_text("Kai")
+            enter_name("Kai")
             tap("Continue")
             shot("walk_register_hero")
             tap("Create my athlete")

@@ -83,5 +83,18 @@ def tap(*labels, tries=12, wait=2.0):
     raise Missing(f"no button {' / '.join(labels)}")
 
 
+def enter_name(name):
+    """Types the name on the first page. On a slow start the keys can come before the page listens, so look if it is there."""
+    for _ in range(12):
+        clear_other_apps()
+        seen = texts()
+        if name in seen:
+            return
+        if "Athlete name" in seen:
+            adb("shell", "input", "text", name)
+        time.sleep(2)
+    raise Missing(f"the name {name} doesn't appear on the name page: {texts()[:14]}")
+
+
 def running():
     return bool(adb("shell", "pidof", PKG).strip())

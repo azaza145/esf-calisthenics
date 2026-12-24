@@ -83,9 +83,12 @@ class LogSkillAttemptUseCase(private val athletes: AthleteRepository, private va
 }
 
 class SavePrefsUseCase(private val athletes: AthleteRepository) {
-    suspend operator fun invoke(prefs: AvatarPrefs) {
+    /** [body]: null keeps what is saved. [settled]: false while the numbers are still being chosen. */
+    suspend operator fun invoke(prefs: AvatarPrefs, body: com.esf.calisthenics.core.model.BodyProfile? = null, settled: Boolean = true) {
         val a = athletes.current() ?: return
-        athletes.save(a.copy(prefs = prefs))
+        // The first weight we learn is taken as the weight of the level test that is already there.
+        val known = body?.copy(testedWeightKg = a.body?.testedWeightKg ?: body.weightKg.takeIf { settled && a.isAssessed })
+        athletes.save(a.copy(prefs = prefs, body = known ?: a.body))
     }
 }
 

@@ -177,8 +177,8 @@ object AvatarRig {
     /** Limb capsules with radii from the body parameters. Torso volumes are in [torso]. */
     fun segments(s: AvatarSpec, k: Skeleton = skeleton(s)): List<Segment> {
         val lean = leanFactor(s)
-        val arm = 0.052f * s.arms * lean
-        val leg = 0.074f * s.legs * lean
+        val arm = 0.052f * s.arms * lean * s.shape.limb
+        val leg = 0.074f * s.legs * lean * s.shape.limb
         val out = mutableListOf(Segment(BodyPart.NECK, k[Joint.NECK], k[Joint.HEAD], 0.05f * s.shoulders, 0.045f))
         for ((sh, el, ha) in listOf(Triple(Joint.SH_L, Joint.EL_L, Joint.HA_L), Triple(Joint.SH_R, Joint.EL_R, Joint.HA_R))) {
             out += Segment(BodyPart.UPPER_ARM, k[sh], k[el], arm * 1.12f, arm * 0.88f)
@@ -209,9 +209,9 @@ object AvatarRig {
         val waistWidth = maxOf(hw * 1.05f, chestWidth * (0.78f - 0.16f * s.vTaper))
         return Torso(
             chestCenter = pelvis.lerp(neck, 0.66f),
-            chestHalf = V3(chestWidth, len * 0.34f, chestDepth),
+            chestHalf = V3(chestWidth * (1f + 0.12f * s.shape.heavy - 0.05f * s.shape.light), len * 0.34f, chestDepth),
             absCenter = pelvis.lerp(neck, 0.24f),
-            absHalf = V3(waistWidth, len * 0.30f, chestDepth * (0.86f + 0.1f * (1f - s.abs))),
+            absHalf = V3(waistWidth * s.shape.waist, len * 0.30f, chestDepth * (0.86f + 0.1f * (1f - s.abs)) * s.shape.waist),
             up = spine * (1f / len),
         )
     }

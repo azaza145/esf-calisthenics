@@ -39,6 +39,7 @@ class SubmitAssessmentUseCase(
                 name = name.trim().ifBlank { existing.name },
                 assessment = result,
                 tier = result.tier,
+                body = existing.body?.testedNow(),
             )
         }
         athletes.save(updated)
@@ -133,6 +134,7 @@ class VerifyLevelUseCase(
                 verifications = listOf(result) + athlete.verifications,
                 performances = PerformanceLog.forTests(results, now, com.esf.calisthenics.core.model.PerformanceSource.VERIFICATION, false) +
                     athlete.performances,
+                body = athlete.body?.testedNow(),
                 // Live numbers are more trustworthy than the self-report: circuits adapt to them from now on.
                 assessment = result,
             ),

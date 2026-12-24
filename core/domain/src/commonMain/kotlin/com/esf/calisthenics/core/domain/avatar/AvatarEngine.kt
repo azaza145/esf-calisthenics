@@ -1,11 +1,13 @@
 package com.esf.calisthenics.core.domain.avatar
 
+import com.esf.calisthenics.core.domain.currentYear
 import com.esf.calisthenics.core.domain.skills.MasteryGrade
 import com.esf.calisthenics.core.domain.skills.SkillCatalog
 import com.esf.calisthenics.core.domain.skills.SkillMastery
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.AvatarPrefs
 import com.esf.calisthenics.core.model.AvatarStyle
+import com.esf.calisthenics.core.model.BodyProfile
 import com.esf.calisthenics.core.model.Domain
 import com.esf.calisthenics.core.model.Presentation
 import com.esf.calisthenics.core.model.Rarity
@@ -44,7 +46,12 @@ data class AvatarSpec(
     val emblems: List<String>,
     val pose: AvatarPose,
     val streakFlame: Boolean,
+    /** Age, height and weight, when known. Not part of [signature]: it is typed in, not trained for. */
+    val shape: BodyShape = BodyShape.NEUTRAL,
 ) {
+    /** Abs that can be seen on this build. */
+    val visibleAbs: Float get() = abs * (1f - shape.heavy) * (1f - 0.6f * shape.soft)
+
     /** Quantised look: when this changes, the athlete gets a "Level up your look" toast. */
     val signature: String
         get() = listOf(
@@ -99,7 +106,7 @@ object AvatarEngine {
             .firstOrNull()?.third ?: AvatarPose.STANDING
     }
 
-    fun forAthlete(a: Athlete, nowEpochDay: Long? = null): AvatarSpec {
+    fun forAthlete(a: Athlete, year: Int = currentYear()): AvatarSpec {
         val seed = seedOf(a.id)
         val scores = (a.verification ?: a.assessment)?.domainScores.orEmpty()
         val b = body(scores)
@@ -116,8 +123,13 @@ object AvatarEngine {
             emblems = emblems,
             pose = pose(a),
             streakFlame = a.streakDays >= 3,
+            shape = shape(a, a.body, year),
         )
     }
+
+    /** The build this athlete would have with [body]: the strength tests decide how much of the weight is muscle. */
+    fun shape(a: Athlete, body: BodyProfile?, year: Int = currentYear()): BodyShape =
+        BodyShape.of(body, BodyShape.muscle((a.verification ?: a.assessment)?.domainScores.orEmpty()), year)
 
     /** Rivals get their own character, seeded by id, built from their rating. */
     fun forRival(r: Rival): AvatarSpec {
@@ -150,7 +162,7 @@ object AvatarEngine {
         append(", ").append(s.tier.displayName).append(" aura")
         if (s.shoulders >= 1.15f) append(", broad shoulders")
         if (s.vTaper >= 0.6f) append(", strong V-taper")
-        if (s.abs >= 0.6f) append(", visible abs")
+        if (s.visibleAbs >= 0.6f) append(", visible abs")
         if (s.crowns > 0) append(", ${s.crowns} champion crown" + if (s.crowns > 1) "s" else "")
     }
 

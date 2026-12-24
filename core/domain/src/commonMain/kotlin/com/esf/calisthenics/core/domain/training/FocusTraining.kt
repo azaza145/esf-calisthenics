@@ -68,13 +68,15 @@ object FocusTraining {
 
     fun plan(a: Athlete, focus: Focus, nowMillis: Long): FocusPlan {
         val path = if (focus == Focus.FREESTYLE) SkillPaths.of(a, SkillPaths.FREESTYLE, nowMillis) else null
+        val quiet = BodyFit.lowImpact(a)
         val workout = path?.workout ?: sessions.getValue(focus).let { s ->
             CircuitBuilder.build(
                 "focus-${focus.name.lowercase()}", focus.title,
-                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, s.items.getValue(a.tier).map { (id, usual) ->
-                    val x = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
-                    x to target(usual, ExerciseProgress.stats(a, id).overallBest, x.unit)
-                })),
+                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, s.items.getValue(a.tier).mapNotNull { (id, usual) ->
+                    val listed = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
+                    val x = (if (quiet) BodyFit.withoutJump(listed) else listed) ?: return@mapNotNull null
+                    x to target(usual, ExerciseProgress.stats(a, x.id).overallBest, x.unit)
+                }.distinctBy { it.first.id })),
             )
         }
         val today = nowMillis / DAY_MS

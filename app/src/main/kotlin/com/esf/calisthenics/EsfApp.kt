@@ -211,16 +211,17 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(WELCOME) {
-                suspend fun keep(prefs: com.esf.calisthenics.core.model.AvatarPrefs, name: String, testing: Boolean) = c.drafts.update {
-                    it.copy(signup = (it.signup ?: com.esf.calisthenics.core.model.SignupDraft()).copy(name = name, prefs = prefs, testing = testing))
+                suspend fun keep(prefs: com.esf.calisthenics.core.model.AvatarPrefs, name: String, body: com.esf.calisthenics.core.model.BodyProfile?, testing: Boolean) = c.drafts.update {
+                    it.copy(signup = (it.signup ?: com.esf.calisthenics.core.model.SignupDraft()).copy(name = name, prefs = prefs, body = body, testing = testing))
                 }
                 OnboardingScreen(
                     initialName = ready.draft.signup?.name.orEmpty(),
                     initialPrefs = ready.draft.signup?.prefs,
-                    onChange = { prefs, name -> keep(prefs, name, testing = false) },
-                    onStart = { prefs, name ->
+                    initialBody = ready.draft.signup?.body,
+                    onChange = { prefs, name, body -> keep(prefs, name, body, testing = false) },
+                    onStart = { prefs, name, body ->
                         vscope.launch {
-                            keep(prefs, name, testing = true)
+                            keep(prefs, name, body, testing = true)
                             nav.navigate(ASSESSMENT) { popUpTo(0) { inclusive = true } }
                         }
                     },
@@ -366,7 +367,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.SETTINGS) {
-                SettingsScreen(c, onBack = { nav.popBackStack() }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
     }

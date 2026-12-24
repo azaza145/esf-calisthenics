@@ -35,7 +35,7 @@ internal class HumanAthlete private constructor(
     private val joints: IntArray,
     private val poser: HumanPoser,
     private val result: HumanPoser.Result,
-    private val scales: Map<String, Pair<Float, Float>>,
+    private var scales: Map<String, Pair<Float, Float>>,
     private val spec: AvatarSpec,
     /** Outline and aura copies of the body (anime look), posed with the same joints. */
     private val hulls: List<IntArray> = emptyList(),
@@ -43,7 +43,40 @@ internal class HumanAthlete private constructor(
     private val glowMis: List<com.google.android.filament.MaterialInstance> = emptyList(),
     private val auraBase: Float = 0f,
     private val auraWidth: Float = 0f,
+    /** Outline and aura nodes, which keep the size and place of the body. */
+    private val hullNodes: List<ModelNode> = emptyList(),
+    /** Renderables with the age and weight morph targets (realistic body only). */
+    private val morphs: IntArray = IntArray(0),
+    /** Size at the reference height, and the foot or hand that stays where it is when the height changes. */
+    private val size: Float,
+    private val anchor: V3,
+    private val modelAnchor: V3,
 ) {
+    private var shown: com.esf.calisthenics.core.domain.avatar.BodyShape? = null
+
+    init { reshape(spec.shape) }
+
+    /** Gives the body another build without loading anything, so that it can follow a slider. */
+    fun reshape(shape: com.esf.calisthenics.core.domain.avatar.BodyShape) {
+        if (shape == shown) return
+        shown = shape
+        val rm = engine.renderableManager
+        morphs.forEach { rm.setMorphWeights(rm.getInstance(it), shape.weights(), 0) }
+        if (morphs.isEmpty()) {
+            scales = HumanPoser.bodyScales(spec.copy(shape = shape))
+            val tm = engine.transformManager
+            poser.locals(result.delta, scales).forEachIndexed { i, m ->
+                tm.setTransform(tm.getInstance(joints[i]), m)
+                hulls.forEach { h -> tm.setTransform(tm.getInstance(h[i]), m) }
+            }
+        }
+        val k = size * shape.height
+        (hullNodes + body).forEach {
+            it.scale = Scale(k)
+            it.position = Position(anchor.x - modelAnchor.x * k, anchor.y - modelAnchor.y * k, anchor.z - modelAnchor.z * k)
+        }
+    }
+
     private val chest = poser.indexOf("spine_03")
     /** 0..1 power-up burst (aura flare + hair glow), driven by [Avatar3DView]. */
     var powerUp = 0f
@@ -110,7 +143,7 @@ internal class HumanAthlete private constructor(
             val outfit = AvatarPalette.outfit3D(s)
             val sex = if (female) "female" else "male"
             val key = "$sex-${skinTone.value}-${outfit.value}"
-            val hairTone = AvatarPalette.hairColor(s.seed)
+            val hairTone = AvatarPalette.hairColor(s)
             val plain = if (look == null) bitmapCache.getOrPut("real-$key-${hairTone.value}") { recolour(context, "real_$sex", skinTone, outfit, hairTone) }
             else bitmapCache.getOrPut(key) { recolour(context, sex, skinTone, outfit) }
             return if (look == null) plain else bitmapCache.getOrPut("$key-anime-${look.code}-${look.accessory}-${look.browAngle}") {
@@ -145,7 +178,11 @@ internal class HumanAthlete private constructor(
             val poser = HumanPoser(names, parents, restLocal, armature)
 
             val rig = AvatarRig.skeleton(s)
-            val scales = HumanPoser.bodyScales(s)
+            // The realistic body carries age and weight in morph targets; the anime body in its bones.
+            val rm = engine.renderableManager
+            val morphs = bodyInstance.entities
+                .filter { rm.hasComponent(it) && rm.getMorphTargetCount(rm.getInstance(it)) == s.shape.weights().size }.toIntArray()
+            val scales = HumanPoser.bodyScales(s, morphed = morphs.isNotEmpty())
             val result = poser.solve(rig, scales)
             result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(joints[i]), m) }
 
@@ -161,8 +198,7 @@ internal class HumanAthlete private constructor(
             val modelAnchor = if (onHands) (mp(result.world, "hand_l") + mp(result.world, "hand_r")) * 0.5f
             else (mp(result.world, "foot_l") + mp(result.world, "foot_r")) * 0.5f
             val rigAnchor = if (onHands) (rig[Joint.HA_L] + rig[Joint.HA_R]) * 0.5f else (rig[Joint.FT_L] + rig[Joint.FT_R]) * 0.5f
-            body.scale = Scale(sc)
-            body.position = Position(rigAnchor.x - modelAnchor.x * sc + dx, rigAnchor.y - modelAnchor.y * sc, rigAnchor.z - modelAnchor.z * sc)
+            val anchor = V3(rigAnchor.x + dx, rigAnchor.y, rigAnchor.z)
             body.isShadowCaster = true
             body.isShadowReceiver = true
 
@@ -174,7 +210,7 @@ internal class HumanAthlete private constructor(
             TextureHelper.setBitmap(engine, tex, 0, bmp)
             tex.generateMipmaps(engine)
             val sampler = TextureSampler(TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR, TextureSampler.MagFilter.LINEAR, TextureSampler.WrapMode.REPEAT)
-            val hairC = AvatarPalette.hairColor(s.seed)
+            val hairC = AvatarPalette.hairColor(s)
             val tierC = AvatarPalette.tierColor(s.tier)
             val rim = floatArrayOf(lin(tierC.red), lin(tierC.green), lin(tierC.blue))
             // Anime hair is vivid: the natural colour pushed toward the archetype colour.
@@ -214,12 +250,15 @@ internal class HumanAthlete private constructor(
 
             val holder = res.node(Node(engine))
             holder.addChildNode(body)
-            if (look == null || mats == null) return HumanAthlete(holder, body, engine, joints, poser, result, scales, s)
+            if (look == null || mats == null) return HumanAthlete(
+                holder, body, engine, joints, poser, result, scales, s, morphs = morphs, size = sc, anchor = anchor, modelAnchor = modelAnchor,
+            )
 
             // Anime: an ink-outline copy and a ki-aura copy of the posed body (inverted hulls).
             val file = "$DIR/athlete_${if (female) "female" else "male"}.glb"
             val auraMis = mutableListOf<com.google.android.filament.MaterialInstance>()
             val hulls = mutableListOf<IntArray>()
+            val hullNodes = mutableListOf<ModelNode>()
             val outlineW = rigH * 0.0045f
             val auraW = rigH * (0.018f + 0.008f * look.aura)
             val auraBase = when (look.aura) { 0 -> 0f; 1 -> 0.35f; 2 -> 0.6f; else -> 0.9f }
@@ -229,8 +268,6 @@ internal class HumanAthlete private constructor(
                 val hj = inst.getJointsAt(0)
                 result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(hj[i]), m) }
                 AnimeMaterials.apply(engine, inst) { mi() }
-                node.scale = body.scale
-                node.position = body.position
                 node.isShadowCaster = false
                 node.isShadowReceiver = false
                 hairFiles(s, female).forEach { f ->
@@ -243,10 +280,14 @@ internal class HumanAthlete private constructor(
                 }
                 holder.addChildNode(node)
                 hulls += hj
+                hullNodes += node
             }
             hull { res.material(mats.outline(outlineW)) }
             hull { res.material(mats.aura(rim, auraBase, auraW)).also { auraMis += it } }
-            return HumanAthlete(holder, body, engine, joints, poser, result, scales, s, hulls, auraMis, glowMis, auraBase, auraW)
+            return HumanAthlete(
+                holder, body, engine, joints, poser, result, scales, s, hulls, auraMis, glowMis, auraBase, auraW,
+                hullNodes, morphs, sc, anchor, modelAnchor,
+            )
         }
 
         private fun hairFiles(s: AvatarSpec, female: Boolean): List<String> {

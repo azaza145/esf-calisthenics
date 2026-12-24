@@ -88,10 +88,13 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     var test by rememberSaveable { mutableStateOf(AssessmentTest.PUSH_UPS) }
     var days by rememberSaveable { mutableIntStateOf(7) }
     var chat by rememberSaveable { mutableStateOf("") }
-    var place by rememberSaveable { mutableStateOf("") }
+    val chosen = rememberSaveable { c.newEventPlace.value.orEmpty() }
+    var place by rememberSaveable { mutableStateOf(chosen) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { c.newEventPlace.value = null }
     val chatOk = chat.isBlank() || OwnEvents.chatLink(chat) != null
     var problem by remember { mutableStateOf<String?>(null) }
 
+    if (chosen.isNotEmpty()) Text("📍 $chosen is filled in under Create an event.", color = EsfColors.Accent, fontWeight = FontWeight.Bold)
     if (events.isNotEmpty()) SectionHeader("Running and finished")
     events.forEach { e ->
         val rank = OwnEvents.rank(e, OwnEvents.who(me))
@@ -136,9 +139,7 @@ private fun MapButton(label: String, place: String) {
     val context = LocalContext.current
     var none by remember { mutableStateOf(false) }
     OutlinedButton(onClick = {
-        val q = android.net.Uri.encode(place)
-        none = listOf("geo:0,0?q=$q", "https://www.google.com/maps/search/?api=1&query=$q")
-            .none { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(it))) }.isSuccess }
+        none = !openMap(context, place)
     }, modifier = Modifier.fillMaxWidth()) { Text(label) }
     if (none) Text("No app on this phone can open a map.", color = EsfColors.Loss, fontSize = 13.sp)
 }

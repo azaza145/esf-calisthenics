@@ -100,6 +100,7 @@ object HubRoutes {
     const val CREW = "hub_crew"
     const val WEEKLY = "hub_weekly"
     const val EVENTS = "hub_events"
+    const val NEAR = "hub_near"
     const val RECORD = "hub_record"
     const val SETTINGS = "hub_settings"
     const val QUEST = "hub_quest"
@@ -109,7 +110,7 @@ object HubRoutes {
     const val MY_CASE = "hub_my_case"
     const val PROFILE = "hub_profile"
     const val LEVELS = "hub_levels"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
 }
 
 @Composable
@@ -231,6 +232,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
         HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
         HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
+        HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
         if (g.inbox.isNotEmpty()) {
             SectionHeader("Challenges received")
             g.inbox.take(3).forEach { inv -> HubTile("⚔ ${inv.from} · ${inv.score}", "Elo ${inv.elo} · ${inv.tier.displayName}${if (inv.beaten) " · beaten ✓" else ""}", EsfColors.Sakura) { go(HubRoutes.WEEKLY) } }

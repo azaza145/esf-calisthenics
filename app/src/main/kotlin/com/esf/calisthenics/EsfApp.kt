@@ -351,6 +351,12 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.NEAR) {
+                com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = { place ->
+                    c.newEventPlace.value = place
+                    nav.navigate(HubRoutes.EVENTS)
+                })
+            }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

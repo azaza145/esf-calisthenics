@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 24 décembre 2026** · `main` = PR 27 · version 0.9.0 (code 9) · PR 29 (près de toi) et 30 (mouvements, comptage, couleurs, voix) ouvertes
+**Dernière mise à jour : 24 décembre 2026** · `main` = PR 29 · version 0.9.0 (code 9) · PR 30 (mouvements, comptage, couleurs, voix) et 31 (nouveaux mouvements) ouvertes
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur `main` ; PR 29 et 30 en cours de test |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 et 28 |
+| Tests automatiques | Tout est vert sur `main` ; PR 30 en cours de test |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 à 29 |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -67,9 +67,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Points corrigés revus sur l'émulateur du PC (24/12, commit 8e0ba08) : les mains restent sur la barre pendant tout le mouvement
 - [ ] **(Claude + ANWAR)** Les voir sur le Redmi
 - [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
-- [ ] **(Claude)** Vérifier sur le PC : couleurs, voix (PR 30)
+- [x] **(Claude)** Vu sur l'émulateur du PC : couleurs lisibles de jour et de nuit ; voix lancée à l'ouverture, pas deux fois de suite, muette quand le téléphone l'est (sans l'entendre, car l'émulateur n'a pas de son)
+- [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
 - [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
+- [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
+- [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
 - [ ] **(Claude)** Code de déblocage du Pass dans l'application, et adresse web de la page
@@ -136,7 +139,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -167,6 +170,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | L'athlète 3D exécute chaque exercice dans Train, un par un ; entraînements spéciaux différents chaque semaine | 26 |
 | 24/12 | Mains fermées sur la barre, poteaux à l'écart du corps, bouton Next visible sans défiler, recherche de la bibliothèque | 28 |
 | 24/12 | Athlètes variés : visages, cheveux, barbes, 20 vêtements, galerie, « Surprise me », rivaux différents | 27 |
+| 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 
 Détail par version : `CHANGELOG.md`.
@@ -187,14 +191,16 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Une Gate jouée du début à la fin
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
+- « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), pas encore dans l'application ; vus aussi dans 11 positions d'exercice. Vitesse et mémoire sur le Redmi inconnues.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
-- Voix d'accueil et nouvelles couleurs : pas encore vues dans l'application (contraste et règles testés automatiquement).
+- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 **Défauts connus**
+- Sur l'émulateur de GitHub, la version finale reste parfois sur le logo au tout premier lancement (24/12, 2 essais ratés) : cause inconnue. `release-camera.py` écrit maintenant l'état de l'application et de ses fils quand cela arrive.
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
@@ -230,6 +236,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
+- « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès

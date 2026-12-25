@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **World map: cities without internet, parks in groups.** The city search uses a list of 69,472 cities in the app (`cities.bin`, 2.4 MB, from GeoNames, made by `tools/cities/cities.py`), also with French, Arabic and other names, and "Paris, Texas". It failed on phones without Google's address service. Only a name that isn't in the list goes to that service, and the message says what went wrong. Parks close together are one circle with their number; a tap opens the group.
 - **World map** (Hub, Near you): a map of the whole world inside the app, with workout parks, saved spots and your events. "Use my location" asks for the approximate location only when tapped; it is not saved. Any park can be saved, opened in Google Maps or used for an event. Free services, no key and no account: MapLibre with OpenFreeMap. The parks of the whole world are in the app (`parks.bin`, from OpenStreetMap, made by `tools/parks/parks.py`), so they appear at once and without internet. Places taken from the map keep their exact point. The library adds about 11 MB of native code per processor type.
 - **Your workout stays with you outside the workout page.** One button does the next step everywhere: start the block, next exercise, round done, go on after a rest (`SessionSteps`, shared with the workout page). An old button or a second tap does nothing.
   - **Pill at the top:** while a workout is open, every other page shows the exercise and the time. A tap makes it bigger, with the next step and "Open the workout".

@@ -241,6 +241,8 @@ def features():
         print("\n".join(f"        {line}" for line in log.splitlines() if "parks in" in line), flush=True)
         if not find("Workout park") and find("No workout park"):
             raise Missing("no park in Paris")
+        if find("city list"):
+            raise Missing("Paris is not in the city list")
         if find("Search this area in Google Maps"):
             tap("Search this area in Google Maps", wait=6)
             shot("walk_map_google")

@@ -33,9 +33,9 @@ The world map works without your location. If you tap **Use my location** and al
 
 The workout parks are in the app itself, so finding them tells nobody anything. To draw the map, your phone contacts these services over the internet. Like any website, they see your IP address and the area of the map you look at, which is around you after you use your location. They do not get your name, profile or training:
 - [OpenFreeMap](https://openfreemap.org) for the map pictures.
-- Your phone's own address service (usually Google), which gets the city you type on the map.
+- Your phone's own address service (usually Google), only when the city you type on the map isn't in the app's own list. It then gets that name.
 
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.

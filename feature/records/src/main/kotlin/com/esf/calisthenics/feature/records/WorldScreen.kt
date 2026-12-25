@@ -97,7 +97,7 @@ fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
     BackHandler(enabled = state.selectedId != null) { if (state.attempting) viewModel.cancelAttempt() else viewModel.open(null) }
     val scroll = rememberScrollState()
     LaunchedEffect(state.selectedId, state.attempting) { scroll.scrollTo(0) }
-    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp)) {
         val sel = state.selected
         when {
             sel == null -> Board(state, viewModel)

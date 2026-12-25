@@ -92,7 +92,7 @@ def tap(*labels, tries=12, wait=2.0):
         if attempt >= 2:
             swipe(0.71, 0.375)
         time.sleep(1.5)
-    raise Missing(f"no button {' / '.join(labels)}")
+    raise Missing(f"no button {' / '.join(labels)}, on screen: {texts()[:14]}")
 
 
 def enter_name(name):

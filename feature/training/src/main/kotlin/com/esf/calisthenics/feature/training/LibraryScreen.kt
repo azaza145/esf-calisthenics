@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,6 +65,7 @@ import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.closeKeyboard
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
@@ -123,8 +122,7 @@ private val levelLabel = mapOf(Tier.BEGINNER to "Beg", Tier.INTERMEDIATE to "Int
 private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyListState) {
     val f = state.filter
     val list = state.visible
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
+    val closeKeyboard = closeKeyboard()
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     // The list sits above the keyboard, and any tap on a row closes it first and acts in the same tap.
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), rows, contentPadding = PaddingValues(20.dp)) {
@@ -139,7 +137,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyLi
                 f.query, { vm.setFilter(f.copy(query = it)) }, Modifier.fillMaxWidth(),
                 placeholder = { Text("Search a move or a muscle") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
+                keyboardActions = KeyboardActions(onSearch = { closeKeyboard() }),
             )
             Spacer(Modifier.height(8.dp))
             // While someone types, the results take the place of the filters.
@@ -163,7 +161,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyLi
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(EsfColors.Surface)
                     .clickable(onClickLabel = "See how it is done") {
-                        keyboard?.hide(); focus.clearFocus()
+                        closeKeyboard()
                         vm.showDetail(x)
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -182,7 +180,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyLi
                     stats?.overallBest?.let { Text("best $it ${unitShort(x)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) }
                 }
                 // For those who know the move already. A tap on the row shows it first.
-                if (state.pickFor != null) IconButton(onClick = { keyboard?.hide(); focus.clearFocus(); vm.choose(x) }) {
+                if (state.pickFor != null) IconButton(onClick = { closeKeyboard(); vm.choose(x) }) {
                     Icon(Icons.Filled.Add, contentDescription = "Add without looking: ${x.name}", tint = EsfColors.Accent)
                 }
             }

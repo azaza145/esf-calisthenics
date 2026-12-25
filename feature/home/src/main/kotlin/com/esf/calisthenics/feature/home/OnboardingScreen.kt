@@ -50,6 +50,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -77,9 +78,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +93,7 @@ import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.Motion
 import com.esf.calisthenics.core.designsystem.PageWidth
 import com.esf.calisthenics.core.designsystem.cappedSp
+import com.esf.calisthenics.core.designsystem.closeKeyboard
 import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
 import com.esf.calisthenics.core.designsystem.avatar.AvatarView
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -179,10 +179,9 @@ fun OnboardingScreen(
     var prefs by remember { mutableStateOf(initialPrefs ?: LookEngine.newcomer(System.nanoTime().toInt())) }
     var body by remember { mutableStateOf(initialBody) }
     LaunchedEffect(name, prefs, body) { if (hasName) { delay(150); onChange(prefs, name, body) } }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
+    val closeKeyboard = closeKeyboard()
     // Only the first page has a text box: close the keyboard as soon as the athlete moves on.
-    LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) { focus.clearFocus(); keyboard?.hide() } }
+    LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) closeKeyboard() }
     LaunchedEffect(pager.currentPage) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
     Box(
@@ -205,7 +204,8 @@ fun OnboardingScreen(
                     },
                 ) {
                     when (page) {
-                        0 -> NamePage(name, onName = { name = it.take(24) }, onDone = {
+                        // Left behind, the text box takes no focus: Android 8 gives it back, and the pages would return to it.
+                        0 -> NamePage(name, onName = { name = it.take(24) }, Modifier.focusProperties { canFocus = pager.targetPage == 0 }, onDone = {
                             if (hasName) scope.launch { pager.animateScrollToPage(1) }
                         })
                         1 -> HeroPage(prefs, name.trim())
@@ -296,7 +296,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
 
 /** Step 0: the athlete's name, asked before anything else. */
 @Composable
-private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
+private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -325,7 +325,7 @@ private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit)
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = field.fillMaxWidth().focusRequester(focus),
         )
         Text(
             "Not medical advice. Warm up first, and stop if you feel pain.",

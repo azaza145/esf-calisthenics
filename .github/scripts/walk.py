@@ -494,6 +494,7 @@ def features():
         tap("Start")
         expect("Next: ", "Round done")
         adb("shell", "input", "keyevent", "HOME")
+        time.sleep(3)  # going home closes the list of notifications, also one opened too soon
         adb("shell", "cmd", "statusbar", "expand-notifications")
         time.sleep(3)
         shot("walk_notification")
@@ -895,6 +896,9 @@ def register_here(name):
         tap("Next", tries=4)
         expect("Start my test")
         shot(f"phone_{name}_register_ready")
+    except Missing:
+        shot(f"phone_{name}_register_stuck")  # check() takes its picture later, when the usual athlete is back
+        raise
     finally:
         stop()
         adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
@@ -959,7 +963,7 @@ athlete = open(".github/fixtures/athlete.json").read() if part != "looks" else s
     [sys.executable, ".github/scripts/elite-athlete.py"], capture_output=True, text=True, check=True).stdout
 seed("athlete.json", athlete)
 seed("growth.json", json.dumps({"gems": 200}))
-adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1" if part in ("phones", "versions") else "0")
+adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")  # the checks close the keyboard with Back
 {"features": features, "looks": looks, "phones": phones, "versions": versions}[part]()
 print(f"\n{len(problems)} problems" + "".join(f"\n- {p}" for p in problems))
 sys.exit(1 if problems else 0)

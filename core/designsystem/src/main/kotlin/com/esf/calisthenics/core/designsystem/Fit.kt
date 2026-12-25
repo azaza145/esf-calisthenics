@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.designsystem
 
+import android.os.Build
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -43,3 +46,17 @@ fun LineText(
 /** Room for one thing beside another: false on a narrow phone, sooner with large text. */
 @Composable
 fun isNarrow(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 300
+
+/**
+ * Closes the keyboard and leaves the text box. Before Android 9, Android gives a focus that is cleared back to the first
+ * text box at once, and the keyboard with it, so there the keyboard is only hidden.
+ */
+@Composable
+fun closeKeyboard(): () -> Unit {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    return {
+        keyboard?.hide()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) focus.clearFocus()
+    }
+}

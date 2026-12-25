@@ -77,9 +77,9 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [x] **(Claude)** Carte du monde dans l'application avec la position approximative (demande d'ANWAR du 25/12) : parcs, lieux gardés, événements
-- [ ] **(ANWAR)** Sur le Redmi : ouvrir « World map », toucher « Use my location », puis chercher les parcs
+- [ ] **(ANWAR)** Sur le Redmi : ouvrir « World map », toucher « Use my location » et regarder si les parcs affichés sont vrais
 - [ ] **(ANWAR)** Garder la carte gratuite ou passer à Google Maps. Google demande un compte Google Cloud avec une carte bancaire et une clé ; afficher la carte est gratuit, la recherche de lieux est payante après 5 000 par mois.
-- [ ] **(Claude)** Avant le lancement public : prévenir private.coffee si beaucoup d'utilisateurs sont attendus, car il le demande
+- [ ] **(Claude)** Avant chaque publication : relancer « Park list » dans GitHub Actions sur une branche, pour des parcs à jour
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
@@ -267,7 +267,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
-- Carte du monde : MapLibre et OpenFreeMap (gratuits, sans compte), parcs d'OpenStreetMap par overpass.private.coffee. Position approximative seulement, demandée quand on touche le bouton, jamais gardée. Les recherches de « Near you » s'ouvrent dans Google Maps ou le navigateur. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
+- Carte du monde : MapLibre et OpenFreeMap (gratuits, sans compte), parcs du monde entier dans l'application (`parks.bin`, données OpenStreetMap, `tools/parks/parks.py`), car les serveurs gratuits étaient saturés (504 et 429 le 25/12). Position approximative seulement, demandée quand on touche le bouton, jamais gardée. Les recherches de « Near you » s'ouvrent dans Google Maps ou le navigateur. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins
@@ -330,6 +330,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
 - **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
+- **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.

@@ -63,7 +63,6 @@ import com.esf.calisthenics.core.domain.events.OwnEvents
 import com.esf.calisthenics.core.domain.events.Park
 import com.esf.calisthenics.core.domain.events.WorldMap
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /** What the athlete can open from the map: a park, one of their spots, or an event. */
 private data class Found(val pin: Pin, val title: String, val detail: String, val place: String, val eventId: String? = null)
@@ -73,7 +72,7 @@ private const val CITY_ZOOM = 12.0
 
 /**
  * A map of the whole world with workout parks, the athlete's spots and their events. The approximate location is only asked
- * for by the button, and only moves the map. It is not saved; the map services see the area the map shows (see [WorldMap]).
+ * for by the button, and only moves the map. It is not saved; the map service sees the area the map shows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,33 +88,18 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
     var goTo by remember { mutableStateOf<MapEye?>(null) }
     var view by remember { mutableStateOf<MapArea?>(null) }
     var me by remember { mutableStateOf<GeoPoint?>(null) }
-    var parks by remember { mutableStateOf<List<Park>>(emptyList()) }
+    var parks by remember { mutableStateOf<List<Park>?>(null) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var city by rememberSaveable { mutableStateOf(g.city) }
     var busy by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var offline by remember { mutableStateOf(false) }
-    /** Look for parks as soon as the map stops on the place asked for. */
-    var searchNext by remember { mutableStateOf(false) }
 
-    fun search(area: MapArea) {
-        busy = "Looking for parks…"
-        note = null
-        scope.launch {
-            val found = ParkFinder.find(area)
-            busy = null
-            when {
-                found == null -> note = "The park list can't be reached now. Try again in a minute, or use Google Maps."
-                found.isEmpty() -> note = "No workout park is on this map here yet. Try Google Maps, or move the map."
-                else -> parks = (parks + found).distinctBy { it.id }.takeLast(WorldMap.MAX_FOUND)
-            }
-        }
-    }
-    fun move(at: GeoPoint) {
-        val here = view?.takeIf { abs(zoom - CITY_ZOOM) < 0.2 && WorldMap.distance(at, GeoPoint(lat, lon)) < 300 }?.let(WorldMap::searchArea)
-        // The map doesn't say that it stopped when it was already there.
-        if (here != null) search(here) else { searchNext = true; goTo = MapEye(at, CITY_ZOOM) }
-    }
+    // Shown by themselves wherever the map stops.
+    val area = view?.let(WorldMap::searchArea)
+    LaunchedEffect(area) { if (area != null) parks = ParkFinder.find(context, area) }
+
+    fun move(at: GeoPoint) { goTo = MapEye(at, CITY_ZOOM) }
     fun locate() {
         busy = "Finding where you are…"
         note = null
@@ -139,7 +123,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         }
         val spots = g.spots.mapNotNull { s -> WorldMap.coordinates(s.name)?.let { Found(Pin("spot/${s.id}", PinKind.SPOT, it), "📍 ${WorldMap.label(s.name)}", "Your spot", s.name) } }
         val saved = spots.map { it.place }.toSet()
-        events + spots + parks.map { p -> Found(Pin(p.id, PinKind.PARK, p.at), p.title, p.equipment.joinToString(" · ").ifEmpty { "Outdoor equipment" }, WorldMap.spot(p.title, p.at).name) }.filter { it.place !in saved }
+        events + spots + parks.orEmpty().map { p -> Found(Pin(p.id, PinKind.PARK, p.at), p.title, p.equipment.joinToString(" · ").ifEmpty { "Outdoor equipment" }, WorldMap.spot(p.title, p.at).name) }.filter { it.place !in saved }
     }
     val from = me ?: GeoPoint(lat, lon)
     val listed = remember(found, view, from) {
@@ -147,7 +131,6 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         found.filter { v == null || it.pin.at.lat in v.south..v.north && it.pin.at.lon in v.west..v.east }.sortedBy { WorldMap.distance(from, it.pin.at) }.take(40)
     }
     val open = found.firstOrNull { it.pin.id == chosen }
-    val area = view?.let(WorldMap::searchArea)
 
     fun goToCity() {
         keyboard?.hide()
@@ -181,10 +164,6 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
                 pins = remember(found, me) { found.map { it.pin } + listOfNotNull(me?.let { Pin("me", PinKind.ME, it) }) }, chosen = chosen,
                 onIdle = { eye, visible ->
                     lat = eye.at.lat; lon = eye.at.lon; zoom = eye.zoom; view = visible
-                    val a = WorldMap.searchArea(visible)
-                    // Coming back to this screen, or to a place already looked at, shows its parks again.
-                    a?.let(ParkFinder::remembered)?.let { known -> parks = (parks + known).distinctBy { it.id }.takeLast(WorldMap.MAX_FOUND) }
-                    if (searchNext && a != null) { searchNext = false; search(a) }
                 },
                 onPin = { chosen = it }, onProblem = { offline = it }, modifier = Modifier.fillMaxSize(),
             )
@@ -193,10 +172,13 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         }
     }
     val below: @Composable () -> Unit = {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { if (WhereAmI.allowed(context)) locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, enabled = busy == null) { Text("Use my location") }
-            OutlinedButton(onClick = { area?.let { search(it) } }, enabled = area != null && busy == null) { Text(if (area == null) "Zoom in to find parks" else "Find parks here") }
+        Button(onClick = { if (WhereAmI.allowed(context)) locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, enabled = busy == null) { Text("Use my location") }
+        val hint = when {
+            area == null -> "Zoom in, type a city or use your location to see the workout parks."
+            parks != null && listed.none { it.pin.kind == PinKind.PARK } -> "No workout park is on this map here yet. Move the map, or try Google Maps."
+            else -> null
         }
+        hint?.let { Text(it, color = EsfColors.TextMuted, fontSize = 13.sp) }
         note?.let { Text(it, color = EsfColors.OnBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
         if (open != null) EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(open.title, fontWeight = FontWeight.Bold)
@@ -224,7 +206,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
             }
             item {
                 TextButton(onClick = { if (!openMapNear(context, NearYou.Place.PARK.query, GeoPoint(lat, lon), zoom)) note = "No app on this phone can open a map." }) { Text("Search this area in Google Maps") }
-                Text("Parks © OpenStreetMap contributors. Anyone can add them, so check before you travel. ESF does not save your location. The map services see the area you look at.", color = EsfColors.TextMuted, fontSize = 12.sp)
+                Text("Parks © OpenStreetMap contributors. Anyone can add them, so check before you travel. ESF does not save your location. The map service sees the area you look at.", color = EsfColors.TextMuted, fontSize = 12.sp)
             }
         }
     }

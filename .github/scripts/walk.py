@@ -216,7 +216,7 @@ def features():
         # The emulator stands in Casablanca. The map itself comes from the internet, so its content is only photographed.
         adb("emu", "geo", "fix", "-7.6192", "33.5860")
         open_route("hub_map", wait=10)
-        expect("Zoom in to find parks")
+        expect("Zoom in, type a city")
         shot("walk_map_world")
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
         tap("Use my location", wait=30)
@@ -229,9 +229,8 @@ def features():
         back()
         tap("Go", wait=30)
         shot("walk_map_city")
-        # Not this app's fault when the public park server is down, but say why no parks came.
-        log = adb("logcat", "-d", "-s", "EsfMap").decode("utf-8", "replace")
-        print("\n".join(f"        {line}" for line in log.splitlines() if "Parks:" in line), flush=True)
+        if not find("Workout park") and find("No workout park"):
+            raise Missing("no park in Paris")
         if find("Search this area in Google Maps"):
             tap("Search this area in Google Maps", wait=6)
             shot("walk_map_google")

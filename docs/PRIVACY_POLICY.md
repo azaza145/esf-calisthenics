@@ -28,9 +28,8 @@ When you tap a search in **Near you**, the words shown there and your city, if y
 ## World map and your approximate location
 The world map works without your location. If you tap **Use my location** and allow it, the app reads your **approximate** location (never the exact one), only while the map is open, to move the map there and show distances. The app does not save it and we never receive it. You can take the permission back in your phone's settings at any time.
 
-To draw the map and find parks, your phone contacts these services over the internet. Like any website, they see your IP address and the area of the map you look at, which is around you after you use your location. They do not get your name, profile or training:
+The workout parks are in the app itself, so finding them tells nobody anything. To draw the map, your phone contacts these services over the internet. Like any website, they see your IP address and the area of the map you look at, which is around you after you use your location. They do not get your name, profile or training:
 - [OpenFreeMap](https://openfreemap.org) for the map pictures.
-- [private.coffee](https://private.coffee), a public OpenStreetMap server, for the workout parks. It gets the area rounded to about 5 km.
 - Your phone's own address service (usually Google), which gets the city you type on the map.
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

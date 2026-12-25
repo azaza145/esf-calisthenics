@@ -3,7 +3,6 @@ package com.esf.calisthenics.core.domain
 import com.esf.calisthenics.core.domain.events.GeoPoint
 import com.esf.calisthenics.core.domain.events.MapArea
 import com.esf.calisthenics.core.domain.events.OwnEvents
-import com.esf.calisthenics.core.domain.events.Park
 import com.esf.calisthenics.core.domain.events.WorldMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,11 +12,10 @@ import org.junit.Test
 class V25WorldMapTest {
     private val casa = GeoPoint(33.58321, -7.62014)
 
-    @Test fun `the area sent to the map service is rounded and hides the exact place`() {
+    @Test fun `small moves of the map look in the same area`() {
         val a = WorldMap.searchArea(MapArea(33.561, -7.648, 33.612, -7.59))!!
         assertEquals(MapArea(33.55, -7.65, 33.65, -7.55), a)
         assertEquals("the same after rounding", a, WorldMap.searchArea(a))
-        assertTrue(WorldMap.query(a).contains("(33.55000,-7.65000,33.65000,-7.55000)"))
     }
 
     @Test fun `zoomed out too far or over the date line there is no search`() {
@@ -25,12 +23,20 @@ class V25WorldMapTest {
         assertNull(WorldMap.searchArea(MapArea(-17.0, 179.9, -16.9, -179.9)))
     }
 
-    @Test fun `equipment standing together is one park`() {
-        val near = GeoPoint(casa.lat + 0.0002, casa.lon)
-        val far = GeoPoint(casa.lat + 0.01, casa.lon)
-        val parks = WorldMap.merge(listOf(Park("1", null, casa, listOf("Rings")), Park("2", "Parc Yasmina", near, listOf("Bars")), Park("3", null, far)))
+    @Test fun `the park list gives the parks of an area`() {
+        val list = sequenceOf("-3350000\t15100000\t\t", "3358321\t-762014\thorizontal bar,rings\tParc Yasmina", "3358400\t-762000\t\t", "3358400\t5000000\t\tElsewhere", "", "not a park")
+        val parks = WorldMap.parks(list, MapArea(33.55, -7.65, 33.65, -7.55))
         assertEquals(listOf("Parc Yasmina", "Workout park"), parks.map { it.title })
-        assertEquals(listOf("Bars", "Rings"), parks.first().equipment)
+        assertEquals(casa, parks.first().at)
+        assertEquals(listOf("Horizontal bar", "Rings"), parks.first().equipment)
+        assertEquals("park/3358321/-762014", parks.first().id)
+    }
+
+    @Test fun `too many parks leaves the ones in the middle`() {
+        val list = (0..1000).asSequence().map { "$it\t0\t\t" }
+        val parks = WorldMap.parks(list, MapArea(0.0, 0.0, 0.01, 0.01))
+        assertEquals(WorldMap.MAX_FOUND, parks.size)
+        assertTrue(parks.all { it.at.lat in 0.0029..0.0071 })
     }
 
     @Test fun `a place from the map keeps its point in the event text`() {

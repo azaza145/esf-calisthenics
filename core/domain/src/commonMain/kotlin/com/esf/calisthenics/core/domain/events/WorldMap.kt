@@ -22,18 +22,16 @@ data class Park(val id: String, val name: String?, val at: GeoPoint, val equipme
 data class MapArea(val south: Double, val west: Double, val north: Double, val east: Double)
 
 /**
- * The map inside the app. Parks come from OpenStreetMap, which anyone can add to; the map service only learns the area
- * looked at, rounded to about 5 km, never the athlete's exact place.
+ * The map inside the app. Parks come from OpenStreetMap, which anyone can add to, in a file made for each release
+ * (`tools/parks/parks.py`): finding them needs no internet and tells nobody where the athlete looks.
  */
 object WorldMap {
-    /** Wider than this there are too many parks to fetch at once. */
-    private const val MAX_SPAN = 1.0
+    /** Wider than this there are too many parks to show at once. */
+    private const val MAX_SPAN = 2.0
     private const val GRID = 0.05
-    /** Bars, benches and bikes this close together are one park. */
-    private const val SAME_PARK_M = 80.0
     const val MAX_FOUND = 400
 
-    /** The area to look in, rounded outward to a grid; null when the map is zoomed out too far or crosses the date line. */
+    /** The area to look in, rounded outward to a grid so that small moves don't look again; null when the map is zoomed out too far or crosses the date line. */
     fun searchArea(visible: MapArea): MapArea? {
         val height = visible.north - visible.south
         val width = visible.east - visible.west
@@ -43,20 +41,23 @@ object WorldMap {
         return MapArea(down(visible.south).coerceAtLeast(-90.0), down(visible.west).coerceAtLeast(-180.0), up(visible.north).coerceAtMost(90.0), up(visible.east).coerceAtMost(180.0))
     }
 
-    /** Overpass QL: outdoor gyms, and places tagged for calisthenics. */
-    fun query(a: MapArea): String {
-        val box = listOf(a.south, a.west, a.north, a.east).joinToString(",") { number(it) }
-        return "[out:json][timeout:20];(nwr[\"leisure\"=\"fitness_station\"]($box);nwr[\"sport\"~\"calisthenics|street_workout\"]($box););out center $MAX_FOUND;"
-    }
-
-    /** Puts pieces of equipment that stand together into one park. */
-    fun merge(found: List<Park>): List<Park> {
-        val parks = mutableListOf<Park>()
-        for (p in found.sortedByDescending { it.name != null }) {
-            val i = parks.indexOfFirst { distance(it.at, p.at) < SAME_PARK_M && (p.name == null || p.name == it.name) }
-            if (i < 0) parks += p else parks[i] = parks[i].copy(equipment = (parks[i].equipment + p.equipment).distinct())
-        }
-        return parks
+    /** The parks of [area] in the park list, one per line: latitude and longitude times 100,000, equipment, name. The middle ones when there are too many. */
+    fun parks(lines: Sequence<String>, area: MapArea): List<Park> {
+        val found = lines.mapNotNull { line ->
+            val a = line.indexOf('\t')
+            val b = line.indexOf('\t', a + 1)
+            val c = line.indexOf('\t', b + 1)
+            if (a < 0 || b < 0 || c < 0) return@mapNotNull null
+            // The latitude first: it rules out nearly the whole world without reading further.
+            val lat = (line.substring(0, a).toIntOrNull() ?: return@mapNotNull null) / 100_000.0
+            if (lat !in area.south..area.north) return@mapNotNull null
+            val lon = (line.substring(a + 1, b).toIntOrNull() ?: return@mapNotNull null) / 100_000.0
+            if (lon !in area.west..area.east) return@mapNotNull null
+            val equipment = line.substring(b + 1, c).split(',').filter { it.isNotEmpty() }.map { it.replaceFirstChar(Char::uppercase) }
+            Park("park/${line.substring(0, b).replace('\t', '/')}", line.substring(c + 1).ifEmpty { null }, GeoPoint(lat, lon), equipment)
+        }.toList()
+        val middle = GeoPoint((area.south + area.north) / 2, (area.west + area.east) / 2)
+        return if (found.size <= MAX_FOUND) found else found.sortedBy { distance(middle, it.at) }.take(MAX_FOUND)
     }
 
     /** Metres between two points. */

@@ -10,69 +10,30 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
-import com.esf.calisthenics.BuildConfig
-import com.esf.calisthenics.core.data.OsmParks
 import com.esf.calisthenics.core.domain.events.GeoPoint
 import com.esf.calisthenics.core.domain.events.MapArea
 import com.esf.calisthenics.core.domain.events.Park
 import com.esf.calisthenics.core.domain.events.WorldMap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.Reader
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import java.util.zip.GZIPInputStream
 import kotlin.coroutines.resume
 
-/** Workout parks from OpenStreetMap, through a public server that any project may use. Kept while the app is open. */
+/** The world's workout parks, from the list inside the app (see `tools/parks/parks.py`). No internet needed. */
 object ParkFinder {
-    private const val SERVER = "https://overpass.private.coffee/api/interpreter"
-    private const val MAX_CHARS = 4_000_000
     private val known = LinkedHashMap<MapArea, List<Park>>()
 
-    fun remembered(area: MapArea): List<Park>? = synchronized(known) { known[area] }
-
-    /** Null when the server can't be reached or is too busy. */
-    suspend fun find(area: MapArea): List<Park>? = remembered(area) ?: withContext(Dispatchers.IO) {
-        val found = ask(area) ?: run { delay(2_000); ask(area) }
-        found?.also {
-            synchronized(known) {
-                known[area] = it
-                if (known.size > 20) known.remove(known.keys.first())
-            }
+    suspend fun find(context: Context, area: MapArea): List<Park> = synchronized(known) { known[area] } ?: withContext(Dispatchers.IO) {
+        val found = GZIPInputStream(context.assets.open("parks.bin")).bufferedReader().useLines { WorldMap.parks(it, area) }
+        synchronized(known) {
+            known[area] = found
+            if (known.size > 20) known.remove(known.keys.first())
         }
-    }
-
-    private fun ask(area: MapArea): List<Park>? = runCatching {
-        val connection = URL(SERVER).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 25_000
-            connection.doOutput = true
-            connection.setRequestProperty("User-Agent", "ESF-Calisthenics-Android/${BuildConfig.VERSION_NAME}")
-            connection.outputStream.use { it.write("data=${URLEncoder.encode(WorldMap.query(area), "UTF-8")}".toByteArray()) }
-            if (connection.responseCode != 200) error("answer ${connection.responseCode}")
-            OsmParks.parse(connection.inputStream.bufferedReader().use { readUpTo(it, MAX_CHARS) }) ?: error("not a full park list")
-        } finally {
-            connection.disconnect()
-        }
-    }.onFailure { Log.w("EsfMap", "Parks: $it") }.getOrNull()
-
-    private fun readUpTo(reader: Reader, max: Int): String {
-        val out = StringBuilder()
-        val part = CharArray(16_384)
-        while (true) {
-            val n = reader.read(part)
-            if (n < 0) return out.toString()
-            out.append(part, 0, n)
-            check(out.length <= max) { "too long" }
-        }
+        found
     }
 }
 

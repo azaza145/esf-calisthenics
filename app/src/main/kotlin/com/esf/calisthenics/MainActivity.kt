@@ -68,6 +68,11 @@ class MainActivity : ComponentActivity() {
 
     /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. esf://event?... goes to Your events. Edited links are ignored. */
     private fun handleLink(intent: Intent?) {
+        if (intent?.action == START_TODAY) {
+            container.startToday.value = true
+            setIntent(Intent(intent).setAction(Intent.ACTION_MAIN)) // or turning a closed app back on would start it again
+            return
+        }
         val data = intent?.dataString ?: return
         com.esf.calisthenics.core.domain.events.OwnEvents.parse(data)?.let { e ->
             kotlinx.coroutines.MainScope().launch {
@@ -82,6 +87,11 @@ class MainActivity : ComponentActivity() {
         kotlinx.coroutines.MainScope().launch {
             container.growth.update { com.esf.calisthenics.core.domain.growth.ChallengeLink.receive(it, p, container.clock.nowMillis()) }
         }
+    }
+
+    companion object {
+        /** The widget's Start button. */
+        const val START_TODAY = "com.esf.calisthenics.START_TODAY"
     }
 
     /** Debuggable builds only: `--es route hub_quest` opens a screen directly (for the emulator check). */

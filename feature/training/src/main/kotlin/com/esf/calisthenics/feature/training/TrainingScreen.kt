@@ -5,13 +5,18 @@ package com.esf.calisthenics.feature.training
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -29,6 +34,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -37,6 +44,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,17 +62,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.CompactStepper
+import com.esf.calisthenics.core.designsystem.Confetti
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
-import com.esf.calisthenics.core.designsystem.KeepScreenOn
 import com.esf.calisthenics.core.designsystem.cappedSp
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
+import com.esf.calisthenics.core.designsystem.KeepScreenOn
+import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
+import com.esf.calisthenics.core.designsystem.rolling
+import com.esf.calisthenics.core.designsystem.shineOnce
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.story.Gates
@@ -92,6 +102,8 @@ fun TrainingScreen(
     initialCircuit: Circuit? = null,
     onLoaded: () -> Unit = {},
     camera: CameraCounter,
+    /** Starts [initialMode] at once: "Start" on the home screen widget. */
+    startNow: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -99,7 +111,7 @@ fun TrainingScreen(
     LaunchedEffect(initialMode, initialCircuit) {
         if (initialMode == null && initialCircuit == null) return@LaunchedEffect
         library.close()
-        viewModel.preselect(initialMode)
+        if (startNow && initialMode != null) viewModel.startToday(initialMode) else viewModel.preselect(initialMode)
         if (initialCircuit != null) viewModel.useCircuit(initialCircuit)
         onLoaded()
     }
@@ -145,6 +157,12 @@ fun TrainingScreen(
 
 // --- plan -----------------------------------------------------------------------------------
 
+@Composable
+private fun StartButton(onStart: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).heightIn(min = 52.dp).shineOnce(), interactionSource = source) { Text("Start session", fontWeight = FontWeight.Bold) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
@@ -158,7 +176,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                 selected = !circuit.custom && state.mode == mode,
                 onClick = { vm.selectMode(mode) },
                 shape = SegmentedButtonDefaults.itemShape(i, CircuitMode.entries.size),
-            ) { Text(mode.displayName, fontSize = cappedSp(14f, 1.1f), maxLines = 1, softWrap = false) }
+            ) { LineText(mode.displayName, fontSize = cappedSp(14f, 1.1f)) }
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -191,7 +209,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
     Spacer(Modifier.height(12.dp))
     CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
     Spacer(Modifier.height(12.dp))
-    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+    StartButton(vm::start)
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
     if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
         SectionHeader("Fitted to your body")
@@ -241,7 +259,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
         }
     }
     Spacer(Modifier.height(24.dp))
-    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+    StartButton(vm::start)
 }
 
 private fun blockRule(block: CircuitBlock): String = when (block.format) {
@@ -258,8 +276,8 @@ private fun CircuitSummary(c: Circuit) {
       CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TierBadge(c.tier)
-            Spacer(Modifier.weight(1f))
-            Text("~${c.estimatedMinutes} min", fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            LineText("~${c.estimatedMinutes} min", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
         }
         Spacer(Modifier.height(8.dp))
         if (c.custom) {
@@ -320,7 +338,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             Text(block.format.displayName, fontWeight = FontWeight.Bold)
             Text(blockRule(block), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(
                     when (block.format) {
                         BlockFormat.EMOM -> "Start the minute clock"
@@ -398,14 +416,16 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             Text("EXERCISE ${at + 1} OF ${block.items.size}", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
             MoveChips(block.items.map { it.exercise.name }, at, vm::showItem)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(item.exercise.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        // A long name takes the line to itself, or it would be cut in the middle of a word.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(item.exercise.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleLarge, color = EsfColors.Accent, fontWeight = FontWeight.Black)
         }
         Spacer(Modifier.height(8.dp))
         MoveDemo(athlete, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Under each other on a narrow phone, or the + would be pushed off the screen.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val described = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" }
             // The way chosen for the whole workout is one tap away; someone who counts by themself can still ask the phone.
             if (counted == null || run.measured[at] != null) OutlinedButton(onClick = { vm.openLive(at, camera.ready) }, modifier = described) { Text("Count live") }
@@ -413,7 +433,6 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 onClick = { vm.openLive(at, camera.ready) }, modifier = described,
                 colors = ButtonDefaults.buttonColors(containerColor = EsfColors.Cyan, contentColor = EsfColors.Background),
             ) { Text("Count live", fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.weight(1f))
             CompactStepper(
                 value = run.draft.getOrElse(at) { 0 },
                 onValueChange = { vm.setDraft(at, it) },
@@ -428,10 +447,10 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     Spacer(Modifier.height(16.dp))
     // One exercise after the other; the round is logged after the last one.
     if (following != null) {
-        Button(onClick = { vm.showItem(at + 1) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Button(onClick = { vm.showItem(at + 1) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text("Next: ${following.exercise.name}", fontWeight = FontWeight.Bold, maxLines = 1)
         }
-    } else Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+    } else Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(
             when {
                 block.format == BlockFormat.AMRAP -> "Log round ${logged + 1}"
@@ -459,7 +478,7 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
                 Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
-            Text(value, fontSize = 36.sp, fontWeight = FontWeight.Black, maxLines = 1, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
+            Text(value, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black, maxLines = 1, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
         }
     }
 }
@@ -484,17 +503,17 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     EsfCard(Modifier.fillMaxWidth()) {
         Row {
             Column(Modifier.weight(1f)) {
-                Text("TIME", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("TIME", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(formatClock(score.elapsedSeconds.toLong()), style = MaterialTheme.typography.headlineSmall)
                 Text("plan ${formatClock(score.estimatedSeconds.toLong())}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
             Column(Modifier.weight(1f)) {
-                Text("COMPLETION", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("COMPLETION", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(pct(score.completion), style = MaterialTheme.typography.headlineSmall)
                 Text("time ×${"%.2f".format(score.timeFactor)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
             Column(Modifier.weight(1f)) {
-                Text("EFFECTIVE", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("EFFECTIVE", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(pct(score.effectiveCompletion), style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent)
                 Text("drives XP & Elo", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
@@ -536,7 +555,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     // RPE: how hard it felt. Unverified athletes start at 65% and ramp up fast when sessions feel easy.
     Text("How hard was it? (RPE)", fontWeight = FontWeight.Bold)
     Text("1 = very easy · 10 = all-out", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (1..10).forEach { v ->
             androidx.compose.material3.FilterChip(selected = state.rpe == v, onClick = { vm.setRpe(v) }, label = { Text("$v") })
         }
@@ -548,7 +567,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     Spacer(Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = vm::cancel, Modifier.weight(1f)) { Text("Discard") }
-        Button(onClick = vm::submit, enabled = !state.submitting, modifier = Modifier.weight(1f).height(52.dp)) {
+        Button(onClick = vm::submit, enabled = !state.submitting, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
             Text("Submit session", fontWeight = FontWeight.Bold)
         }
     }
@@ -561,8 +580,9 @@ private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { Button(onClick = onDismiss) { Text("Nice") } },
-        title = { Text("+${o.xp.total} XP") },
+        title = { Text("+${rolling(o.xp.total)} XP") },
         text = {
+            Box {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(o.message.fact, color = EsfColors.Cyan, fontWeight = FontWeight.Bold)
                 Text(
@@ -595,6 +615,9 @@ private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
                 if (o.levelAfter > o.levelBefore) Text("LEVEL UP! You are level ${o.levelAfter}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
                 o.advice?.let { Text(it.message, color = EsfColors.Accent) }
                 if (o.readyForReassessment) Text("Your rating has caught up with the next tier. Re-verify to move up.", color = EsfColors.Accent)
+            }
+            // Not for a workout that was cut short or lost points.
+            if (delta >= 0 && !s.suspicious && s.completion >= 0.85) Confetti(Modifier.matchParentSize())
             }
         },
     )

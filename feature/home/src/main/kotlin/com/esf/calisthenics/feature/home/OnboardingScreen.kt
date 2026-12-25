@@ -14,19 +14,23 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -46,6 +50,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -70,11 +75,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +91,9 @@ import com.esf.calisthenics.core.avatar3d.Avatar3DView
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.Motion
+import com.esf.calisthenics.core.designsystem.PageWidth
+import com.esf.calisthenics.core.designsystem.cappedSp
+import com.esf.calisthenics.core.designsystem.closeKeyboard
 import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
 import com.esf.calisthenics.core.designsystem.avatar.AvatarView
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -172,10 +179,9 @@ fun OnboardingScreen(
     var prefs by remember { mutableStateOf(initialPrefs ?: LookEngine.newcomer(System.nanoTime().toInt())) }
     var body by remember { mutableStateOf(initialBody) }
     LaunchedEffect(name, prefs, body) { if (hasName) { delay(150); onChange(prefs, name, body) } }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
+    val closeKeyboard = closeKeyboard()
     // Only the first page has a text box: close the keyboard as soon as the athlete moves on.
-    LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) { focus.clearFocus(); keyboard?.hide() } }
+    LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) closeKeyboard() }
     LaunchedEffect(pager.currentPage) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
     Box(
@@ -188,7 +194,8 @@ fun OnboardingScreen(
             HorizontalPager(pager, Modifier.weight(1f), userScrollEnabled = hasName) { page ->
                 val offset = (pager.currentPage - page + pager.currentPageOffsetFraction)
                 Box(
-                    Modifier.fillMaxSize().graphicsLayer {
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
                         // depth: the page content drifts slower than the swipe and fades at the edges. The drift ends at
                         // zero, or the pages beside the current one would stay a quarter in view behind it.
                         val away = offset.absoluteValue.coerceIn(0f, 1f)
@@ -197,7 +204,8 @@ fun OnboardingScreen(
                     },
                 ) {
                     when (page) {
-                        0 -> NamePage(name, onName = { name = it.take(24) }, onDone = {
+                        // Left behind, the text box takes no focus: Android 8 gives it back, and the pages would return to it.
+                        0 -> NamePage(name, onName = { name = it.take(24) }, Modifier.focusProperties { canFocus = pager.targetPage == 0 }, onDone = {
                             if (hasName) scope.launch { pager.animateScrollToPage(1) }
                         })
                         1 -> HeroPage(prefs, name.trim())
@@ -219,7 +227,7 @@ fun OnboardingScreen(
                         Text(if (pager.currentPage == 1) "Create my athlete" else "Next", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Button(onClick = { onStart(prefs, name.trim(), body) }, enabled = hasName, modifier = Modifier.height(52.dp)) {
+                    Button(onClick = { onStart(prefs, name.trim(), body) }, enabled = hasName, modifier = Modifier.heightIn(min = 52.dp)) {
                         Text("Start my test", fontWeight = FontWeight.Black)
                     }
                 }
@@ -280,7 +288,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
             )
         }
         Text(
-            "ESF", fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White,
+            "ESF", fontSize = cappedSp(40f, 1f), fontWeight = FontWeight.Black, color = Color.White,
             modifier = Modifier.graphicsLayer { translationY = (1f - rise) * 40f; alpha = rise.coerceIn(0f, 1f) },
         )
     }
@@ -288,17 +296,17 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
 
 /** Step 0: the athlete's name, asked before anything else. */
 @Composable
-private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit) {
+private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Column(
         // Scrolls, because a small screen has little room left above the keyboard.
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        Modifier.widthIn(max = PageWidth).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (!typing) {
+        if (!typing && LocalConfiguration.current.screenHeightDp >= 620) {
             AnimatedLogo()
             Spacer(Modifier.height(24.dp))
         }
@@ -317,7 +325,7 @@ private fun NamePage(name: String, onName: (String) -> Unit, onDone: () -> Unit)
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = field.fillMaxWidth().focusRequester(focus),
         )
         Text(
             "Not medical advice. Warm up first, and stop if you feel pain.",
@@ -332,9 +340,12 @@ private fun HeroPage(prefs: AvatarPrefs, name: String) {
     val poses = listOf(AvatarPose.STANDING, AvatarPose.MUSCLE_UP, AvatarPose.FRONT_LEVER, AvatarPose.HUMAN_FLAG, AvatarPose.PLANCHE, AvatarPose.HANDSTAND)
     var i by remember { mutableIntStateOf(0) }
     if (!reduced) LaunchedEffect(Unit) { while (true) { delay(2600); i = (i + 1) % poses.size } }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(12.dp))
-        AnimatedLogo()
+    @Composable
+    fun Promise(modifier: Modifier, logo: Boolean) = Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (logo) {
+            Spacer(Modifier.height(12.dp))
+            AnimatedLogo()
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             if (name.isNotEmpty()) "$name, train like the planet is watching" else "Train like the planet is watching", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
@@ -344,9 +355,24 @@ private fun HeroPage(prefs: AvatarPrefs, name: String) {
             "Measured reps, verified levels and a ladder against 24 world records. Your athlete grows with every rep.",
             color = EsfColors.TextMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
         )
-        Spacer(Modifier.height(16.dp))
+    }
+    @Composable
+    fun Show(modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         AthleteStage(previewSpec(prefs, poses[i], Tier.LEGEND), Modifier.fillMaxWidth().weight(1f))
         Text(poseName(poses[i]), color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        val high = maxHeight
+        // On its side, the words stand next to the athlete. A small phone does without the logo.
+        if (maxWidth > high) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Promise(Modifier.weight(1f), logo = high > 420.dp)
+            Show(Modifier.weight(1f).fillMaxHeight())
+        }
+        else Column(Modifier.fillMaxSize()) {
+            Promise(Modifier.fillMaxWidth().heightIn(max = high * 0.55f), logo = high > 560.dp)
+            Spacer(Modifier.height(16.dp))
+            Show(Modifier.fillMaxWidth().weight(1f))
+        }
     }
 }
 
@@ -377,7 +403,7 @@ private fun ProvePage(visible: Boolean) {
         Triple(Icons.Filled.Verified, "2 · Verify it live", "The app counts and times the tests itself. Only verified athletes enter the ranking."),
         Triple(Icons.Filled.Public, "3 · Climb the planet", "Every rep is compared with the official and community world records."),
     )
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.widthIn(max = PageWidth).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("Honest by design", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(20.dp))
         steps.forEachIndexed { i, (icon, title, body) ->

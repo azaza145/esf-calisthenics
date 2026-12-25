@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:gravity="center_vertical" android:orientation="horizontal" android:padding="12dp">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
+        <ImageView android:id="@+id/figure" android:layout_width="50dp" android:layout_height="0dp" android:layout_weight="1"
+            android:contentDescription="@string/app_name" android:scaleType="fitCenter" />
+        <TextView android:id="@+id/days" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxLines="1" android:textColor="#A9A6CC" android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/kicker" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:textColor="#A9A6CC" android:textSize="11sp" />
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:text="@string/widget_title"
+            android:textColor="#F4F2FF" android:textSize="16sp" android:textStyle="bold" />
+        <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:ellipsize="end" android:maxLines="1" android:textColor="#A9A6CC" android:textSize="12sp" />
+        <ProgressBar android:id="@+id/progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp"
+            android:layout_marginTop="4dp" android:progressDrawable="@drawable/widget_progress" android:visibility="gone" />
+        <TextView android:id="@+id/button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:background="@drawable/widget_button" android:ellipsize="end" android:gravity="center" android:maxLines="1"
+            android:paddingHorizontal="8dp" android:paddingVertical="8dp" android:text="@string/widget_start"
+            android:textColor="#10140A" android:textSize="14sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

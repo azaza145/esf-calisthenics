@@ -42,7 +42,7 @@ fun GearCard(athlete: Athlete, onChange: (GearProfile) -> Unit) {
     val now = gear ?: GearProfile(owned = park)
     SectionHeader("What do you train with?")
     EsfCard(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!now.addWeight, { onChange(now.copy(addWeight = false)) }, label = { Text("Bodyweight") })
             FilterChip(
                 now.addWeight,

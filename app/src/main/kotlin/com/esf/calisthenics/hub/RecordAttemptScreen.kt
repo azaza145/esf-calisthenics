@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -142,7 +143,7 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
         TextButton(onClick = onBack) { Text("← Back", color = EsfColors.Cyan) }
         Text("OFFICIAL RECORD ATTEMPT", fontSize = 12.sp, color = EsfColors.Accent, fontWeight = FontWeight.Bold)
-        Text("Evidence pack", fontSize = 28.sp, fontWeight = FontWeight.Black)
+        Text("Evidence pack", fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Black)
         Text(
             "Collects what record organisations usually ask for. Check the official guidelines for your record before you start. " +
                 "ESF prepares the evidence; it doesn't certify records and isn't affiliated with any record organisation.",
@@ -214,7 +215,7 @@ fun RecordAttemptScreen(c: AppContainer, onBack: () -> Unit) {
                 packUris = files.map { FileProvider.getUriForFile(context, context.packageName + ".fileprovider", it) }
                 result = "Pack ready: ${files.size} files" + (attempt.videoSha256?.let { " · video SHA-256 ${it.take(12)}…" } ?: " (no video)")
             }
-        }, enabled = ready, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Create evidence pack") }
+        }, enabled = ready, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Create evidence pack") }
         result?.let { Text(it, color = EsfColors.Win, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
         if (packUris.isNotEmpty()) OutlinedButton(onClick = {
             val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {

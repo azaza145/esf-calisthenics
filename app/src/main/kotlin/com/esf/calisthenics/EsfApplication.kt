@@ -10,5 +10,6 @@ class EsfApplication : Application() {
         super.onCreate()
         com.esf.calisthenics.core.domain.OpenEdition.on = BuildConfig.OPEN_EDITION
         container = AppContainer(this)
+        container.outside.start()
     }
 }

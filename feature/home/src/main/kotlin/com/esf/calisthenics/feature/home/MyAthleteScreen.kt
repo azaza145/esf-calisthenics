@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +38,7 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.rivals.RivalSimulator
 import com.esf.calisthenics.core.model.Domain
@@ -61,14 +65,14 @@ fun MyAthleteScreen(viewModel: HomeViewModel, onBack: () -> Unit, onEdit: () -> 
             OutlinedButton(onClick = onEdit) { Text("Edit look") }
         }
         AthleteStage(
-            spec, Modifier.fillMaxWidth().height(440.dp).padding(horizontal = 12.dp),
+            spec, Modifier.fillMaxWidth().height(shareOfHeight(0.52f, 220.dp, 700.dp)).padding(horizontal = 12.dp),
             rival = if (compare) rival else null, force2D = flat,
         )
         Text(
             if (flat) "2D view" else "Drag to orbit · pinch to zoom",
             style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
         )
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(compare, { compare = !compare }, label = { Text("Compare with ${rivalName ?: "the #1"}") })
             FilterChip(flat, { flat = !flat }, label = { Text("2D") })
         }

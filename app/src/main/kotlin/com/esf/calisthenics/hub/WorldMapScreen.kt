@@ -181,10 +181,10 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
             listed.none { it.pin.kind == PinKind.PARK } -> "No workout park is on this map here yet. Move the map, or try Google Maps."
             else -> null
         }
-        hint?.let { Text(it, color = EsfColors.TextMuted, fontSize = 13.sp) }
         note?.let { Text(it, color = EsfColors.OnBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
-        // On a small phone the card scrolls, so that the map keeps its place.
-        if (open != null) EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(max = shareOfHeight(0.4f, 150.dp, 360.dp)).verticalScroll(rememberScrollState())) {
+        // What is under the map scrolls, and stays low on a small phone, so that the map keeps its place.
+        val short = LocalConfiguration.current.screenHeightDp < 620
+        if (open != null) EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(max = if (short) 170.dp else shareOfHeight(0.4f, 170.dp, 360.dp)).verticalScroll(rememberScrollState())) {
             Text(open.title, fontWeight = FontWeight.Bold)
             Text(open.detail + (me?.let { " · ${WorldMap.distanceText(WorldMap.distance(it, open.pin.at))}" } ?: ""), color = EsfColors.TextMuted, fontSize = 13.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,7 +198,8 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
                 TextButton(onClick = { chosen = null }) { Text("Close") }
             }
         }
-        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = shareOfHeight(0.25f, 110.dp, 200.dp)), contentPadding = PaddingValues(bottom = 8.dp)) {
+        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (short) 100.dp else shareOfHeight(0.25f, 110.dp, 200.dp)), contentPadding = PaddingValues(bottom = 8.dp)) {
+            hint?.let { item { Text(it, color = EsfColors.TextMuted, fontSize = 13.sp) } }
             items(listed, key = { it.pin.id }) { f ->
                 Row(Modifier.fillMaxWidth().clickable { chosen = f.pin.id; goTo = MapEye(f.pin.at, maxOf(zoom, 14.0)) }.heightIn(min = 48.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

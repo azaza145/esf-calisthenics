@@ -1,6 +1,11 @@
 package com.esf.calisthenics.core.domain.training
 
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.CircuitMode
+
+/** The kind of workout that fits the athlete's goal, or their test result when they chose no goal. */
+fun Athlete.recommendedMode(): CircuitMode =
+    prefs?.goal?.mode ?: if (assessment?.recommendHybrid == true) CircuitMode.HYBRID else CircuitMode.STRENGTH
 
 /** The seven days of the current week, for the row of days on the first screen. */
 object TrainingWeek {

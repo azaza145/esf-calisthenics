@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +58,7 @@ import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.SessionAdvice
 import com.esf.calisthenics.core.domain.training.SessionEvaluator
 import com.esf.calisthenics.core.domain.training.TrainingWeek
+import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.domain.usecase.Verification
 import com.esf.calisthenics.core.model.Athlete
@@ -153,12 +156,13 @@ private fun PausedCard(a: Athlete, onPause: () -> Unit) {
 }
 
 /** The one thing most people open the app for, in reach without scrolling. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TodayCard(
     a: Athlete, spec: AvatarSpec, workoutOf: (Athlete, CircuitMode) -> Circuit, workoutOpen: Boolean, done: Boolean, showAthlete: Boolean,
     onStart: (CircuitMode) -> Unit, onChange: (CircuitMode) -> Unit, onPause: () -> Unit,
 ) {
-    val mode = a.prefs?.goal?.mode ?: if (a.assessment?.recommendHybrid == true) CircuitMode.HYBRID else CircuitMode.STRENGTH
+    val mode = a.recommendedMode()
     val workout = remember(a, mode) { workoutOf(a, mode) }
     val moves = remember(workout) { workout.blocks.flatMap { b -> b.items.map { it.exercise } } }
     EsfCard(Modifier.fillMaxWidth()) {
@@ -179,7 +183,8 @@ private fun TodayCard(
         else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
             Text(if (workoutOpen) "Continue" else "Start", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // Under each other when the text is large.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { onChange(mode) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Change workout") }
             TextButton(onClick = onPause, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
         }

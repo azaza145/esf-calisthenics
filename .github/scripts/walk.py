@@ -366,6 +366,8 @@ def features():
         open_route("train_plan")
         tap("See the exercises")
         tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
+        adb("shell", "input", "swipe", "540", "1700", "540", "1000", "300")  # the exercises are under it
+        time.sleep(1)
         title = find("Tap an exercise to see how it is done.")
         names = [(t, x, y) for t, x, y in nodes() if t.endswith((" reps", " s")) and title and title[2] < y < 1700]
         if not names:

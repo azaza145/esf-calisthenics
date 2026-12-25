@@ -365,7 +365,7 @@ internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> U
             Text(title, fontWeight = FontWeight.Bold, color = EsfColors.OnBackground)
             Text(sub, color = EsfColors.TextMuted, fontSize = 13.sp)
         }
-        Text("›", fontSize = 22.sp, color = accent)
+        Text("›", fontSize = 22.sp, color = accent, modifier = Modifier.padding(start = 10.dp))
     }
 }
 

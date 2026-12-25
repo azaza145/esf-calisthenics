@@ -15,6 +15,7 @@ import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.domain.training.FocusTraining
 import com.esf.calisthenics.core.domain.training.SessionScore
 import com.esf.calisthenics.core.domain.training.SessionScoring
+import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
 import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
@@ -75,6 +76,9 @@ class TrainingViewModel(
     private val _state = MutableStateFlow(TrainingUiState())
     val state: StateFlow<TrainingUiState> = _state
 
+    /** Until the athlete picks a mode, the plan shows the same workout as the first screen. */
+    private var modePicked = false
+
     fun now(): Long = clock.nowMillis()
 
     init {
@@ -88,14 +92,16 @@ class TrainingViewModel(
                 _state.update { s ->
                     val tiers = generate.selectableTiers(a)
                     val tier = s.tier?.takeIf { it in tiers } ?: a.tier
+                    val mode = if (modePicked || s.inSession) s.mode else a.recommendedMode()
                     s.copy(
                         athlete = a,
                         focus = FocusTraining.all(a, now()),
                         tiers = tiers,
                         tier = tier,
+                        mode = mode,
                         // Don't swap the circuit under an athlete who is mid-session.
                         // Don't swap a self-built circuit the athlete just loaded either.
-                        circuit = if (s.inSession || s.circuit?.custom == true) s.circuit else generate(a, tier, s.mode),
+                        circuit = if (s.inSession || s.circuit?.custom == true) s.circuit else generate(a, tier, mode),
                     )
                 }
             }
@@ -120,7 +126,10 @@ class TrainingViewModel(
         .conflate()
         .collect { if (it != null) sessions.save(it) else sessions.clear() }
 
-    fun selectMode(mode: CircuitMode) = regenerate(mode = mode)
+    fun selectMode(mode: CircuitMode) {
+        modePicked = true
+        regenerate(mode = mode)
+    }
     fun selectTier(tier: Tier) = regenerate(tier = tier)
 
     private fun regenerate(mode: CircuitMode = _state.value.mode, tier: Tier? = _state.value.tier) {
@@ -151,6 +160,7 @@ class TrainingViewModel(
         viewModelScope.launch {
             val s = _state.first { it.athlete != null || it.inSession }
             if (s.inSession) return@launch
+            modePicked = true
             regenerate(mode = mode, tier = s.athlete?.tier)
             start()
         }

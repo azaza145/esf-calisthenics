@@ -6,10 +6,13 @@ import com.esf.calisthenics.core.domain.skills.SkillEngine
 import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.domain.skills.SkillStatus
 import com.esf.calisthenics.core.domain.training.TrainingWeek
+import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.AvatarPrefs
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.core.model.SkillUnlock
 import com.esf.calisthenics.core.model.Tier
+import com.esf.calisthenics.core.model.TrainingGoal
 import com.esf.calisthenics.core.model.WorkoutRecord
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -36,6 +39,14 @@ class V27NavigationTest {
         val a = Athlete("a", "Test", workouts = listOf(workout(day), workout(day - 4), workout(day - 5)))
         assertEquals(listOf(true, false, false, false, true, false, false), TrainingWeek.trained(a, day))
         assertEquals(List(7) { false }, TrainingWeek.trained(Athlete("a", "Test"), day))
+    }
+
+    @Test
+    fun `today's workout follows the goal`() {
+        assertEquals(CircuitMode.STRENGTH, Athlete("a", "Test").recommendedMode())
+        TrainingGoal.entries.forEach { g ->
+            assertEquals(g.mode, Athlete("a", "Test", prefs = AvatarPrefs(goal = g)).recommendedMode())
+        }
     }
 
     @Test

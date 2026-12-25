@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.feature.assessment.AssessmentScreen
 import com.esf.calisthenics.feature.assessment.AssessmentViewModel
 import com.esf.calisthenics.feature.assessment.VerificationScreen
@@ -317,13 +318,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 // Debug builds only (see MainActivity): opens a running session or a finished one for the CI screenshots.
                 if (debugRoute == "train_session" || debugRoute == "train_result") androidx.compose.runtime.LaunchedEffect(Unit) {
                     vm.state.first { it.circuit != null }
-                    vm.start(); vm.startBlock()
+                    vm.selectMode(CircuitMode.STRENGTH); vm.start(); vm.startBlock()
                     if (debugRoute == "train_result") { vm.logRound(); vm.finishEarly(); vm.submit() }
                 }
                 // The whole session, done as planned. Run it at timescale 60 (the maximum), or the pace check flags it as rushed.
                 if (debugRoute == "train_win") androidx.compose.runtime.LaunchedEffect(Unit) {
                     vm.state.first { it.circuit != null }
-                    vm.start()
+                    vm.selectMode(CircuitMode.STRENGTH); vm.start()
                     while (true) {
                         val run = vm.state.value.run?.takeIf { it.endedAt == null } ?: break
                         if (!run.blockStarted(run.block)) vm.startBlock()

@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **129 more moves** (289 in the library): parallel bars, parallettes, rings, pole, rope, wall bars, bands, belt or vest, barbell. Statics, dynamics and weighted lifts, each with a drawing, three steps and the key point. The 3D athlete performs 227 of the 285 drawn moves; moves whose equipment travels with the body stay drawn. Sources: `docs/MOVES_RESEARCH.md`.
+- **What do you train with?** On the Train plan: pick your equipment, bodyweight or added weight. Circuits and Gates only use what you have (`GearFit`). Added weight starts after 10 pull-ups or 12 dips, from 18, and climbs by 2.5 kg once all sets are done. The weight used is saved with each set. A circuit without a bar is rated 50 Elo lower; added weight does not change Elo.
+- **48 skills instead of 13**, with Static, Dynamic and Weighted filters, a training path for each and a new rarity, Elite. The 13 earlier ones are unchanged.
+- Your own circuits: added weight per exercise. The phone counts weighted moves the way it counts the same move without weight.
 - **Near you** (Hub): finds workout parks, pull-up bars, gyms, training groups and competitions by opening the search in the phone's map app or browser. No location permission, no map key, no server. Found places can be saved (typed, or pasted from Google Maps) and used for one of Your events.
 - **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 11 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
   - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.

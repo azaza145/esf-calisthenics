@@ -39,20 +39,21 @@ data class CountOutlook(val fits: Int, val total: Int, val others: List<SensorMo
  */
 object WorkoutCounting {
     /** On the floor, face down: the phone under the face sees every rep. */
-    private val FLOOR_PUSH = setOf("pushup", "wide_pushup", "diamond_pushup", "decline_pushup", "pseudo_planche_pushup")
+    private val FLOOR_PUSH = setOf("pushup", "wide_pushup", "diamond_pushup", "decline_pushup", "pseudo_planche_pushup", "weighted_pushup")
     private val POSE = mapOf(
         PoseExercise.PUSH_UP to FLOOR_PUSH + setOf("incline_pushup", "parallette_pushup", "ring_pushup"),
-        PoseExercise.DIP to setOf("bench_dip", "bar_dip", "straight_bar_dip", "ring_dip"),
-        PoseExercise.PULL_UP to setOf("chinup", "pullup", "wide_pullup", "chest_to_bar", "ring_pullup", "band_pullup"),
-        PoseExercise.SQUAT to setOf("air_squat", "pistol_squat", "assisted_pistol"),
-        PoseExercise.PLANK to setOf("plank"),
-        PoseExercise.L_SIT to setOf("l_sit"),
+        PoseExercise.DIP to setOf("bench_dip", "bar_dip", "straight_bar_dip", "ring_dip", "weighted_dip", "weighted_ring_dip"),
+        PoseExercise.PULL_UP to setOf("chinup", "pullup", "wide_pullup", "chest_to_bar", "ring_pullup", "band_pullup", "weighted_pullup", "weighted_chinup"),
+        PoseExercise.SQUAT to setOf("air_squat", "pistol_squat", "assisted_pistol", "weighted_pistol"),
+        PoseExercise.PLANK to setOf("plank", "weighted_plank"),
+        PoseExercise.L_SIT to setOf("l_sit", "pbar_l_sit", "ring_l_sit"),
         PoseExercise.HOLLOW to setOf("hollow_hold"),
-        PoseExercise.HORIZONTAL_HOLD to setOf("front_lever", "back_lever", "full_planche"),
+        PoseExercise.HORIZONTAL_HOLD to setOf("front_lever", "back_lever", "full_planche", "ring_planche"),
     )
     /** Smooth up-and-down movements of the whole body, which the motion sensor in a pocket can follow. */
     private val POCKET = POSE.getValue(PoseExercise.PULL_UP) + setOf(
         "bar_dip", "straight_bar_dip", "ring_dip", "air_squat", "pistol_squat", "assisted_pistol", "bulgarian_split_squat", "step_up",
+        "weighted_dip", "weighted_ring_dip", "weighted_pistol", "weighted_split_squat", "barbell_squat", // from the side, plates hide the shoulders: no camera
     )
     /** Held for time, but moving: there is no angle to hold. */
     private val MOVING = setOf("bear_crawl", "shadow_boxing", "sprint_in_place")

@@ -99,6 +99,8 @@ data class Athlete(
     val savedCircuits: List<Circuit> = emptyList(),
     /** Age, height and weight, when the athlete gave them. */
     val body: BodyProfile? = null,
+    /** Equipment and added weight, once the athlete chose them. */
+    val gear: GearProfile? = null,
 ) {
     val underReview: Boolean get() = reviewFlags.isNotEmpty()
     val isAssessed: Boolean get() = assessment != null

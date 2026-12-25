@@ -17,7 +17,7 @@ ESF Calisthenics tests your bodyweight strength, places you as Beginner, Interme
 
 **TRAINING THAT ADAPTS**
 • Strength, Endurance and Hybrid circuits built for your level and your weak points.
-• 160 movements, each shown by a moving figure while you train.
+• 280+ movements for bar, parallel bars, rings, floor and added weight, each shown by a moving figure while you train.
 • Special training for tendons, explosive power, coordination and freestyle 360s.
 • Timed sessions with rest timers, EMOM and AMRAP clocks.
 • Targets adjust to what you actually did.

@@ -51,7 +51,7 @@ object Gates {
         val theme = themes[week.mod(themes.size.toLong()).toInt()]
         val items = CircuitGenerator.generate(
             tier, CircuitMode.ENDURANCE, a.assessment, athleteTier = a.tier, adjust = ConservativeStart.factor(a),
-            fit = BodyFit.of(a).copy(balance = false),
+            fit = BodyFit.of(a).copy(balance = false), gear = com.esf.calisthenics.core.domain.training.GearFit(a.gear),
         ).blocks.single().items
         fun of(d: Domain): List<CircuitItem> = items.filter { it.exercise.domain == d }
         val id = id(week, tier)

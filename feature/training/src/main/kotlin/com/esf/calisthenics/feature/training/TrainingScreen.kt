@@ -65,6 +65,7 @@ import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitBlock
 import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.GearProfile
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.SessionRun
 
@@ -112,7 +113,7 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel, camera.ready)
+                PlanContent(state, circuit, viewModel, library::setGear, camera.ready)
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
@@ -135,7 +136,7 @@ fun TrainingScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, cameraReady: Boolean) {
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(12.dp))
@@ -187,6 +188,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
+    state.athlete?.let { GearCard(it, onGear) }
 
     circuit.blocks.forEach { block ->
         SectionHeader("${block.name} · ${block.format.displayName}")

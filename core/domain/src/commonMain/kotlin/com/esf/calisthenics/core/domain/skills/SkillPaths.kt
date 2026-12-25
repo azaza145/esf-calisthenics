@@ -4,11 +4,13 @@ import com.esf.calisthenics.core.domain.training.BlockDraft
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
+import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.Skill
 import kotlin.math.roundToInt
 
 /** One step toward a skill: reach [goal] in a single round of [exercise]. */
@@ -74,6 +76,41 @@ object SkillPaths {
         ),
         "full_planche" to Plan(listOf("adv_tuck_planche" to 20, "straddle_planche" to 10, "full_planche" to 5), push, hollow),
         "maltese" to Plan(listOf("straddle_planche" to 15, "full_planche" to 10, "maltese" to 3), push, listOf("support_hold", "ring_support_hold")),
+        "elbow_lever" to Plan(listOf("plank" to 60, "frog_stand" to 20, "elbow_lever" to 10), push, hollow),
+        "ring_support_hold" to Plan(listOf("support_hold" to 30, "ring_support_hold" to 10, "ring_support_hold" to 20), dips, hollow),
+        "forearm_stand" to Plan(listOf("pike_pushup" to 8, "wall_handstand" to 30, "forearm_stand" to 20), push, hollow),
+        "skin_the_cat" to Plan(listOf("hanging_knee_raise" to 10, "inverted_hang" to 15, "skin_the_cat" to 5), pull, hollow),
+        "pull_over" to Plan(listOf("pullup" to 5, "toes_to_bar" to 5, "pull_over" to 3), pull, hang),
+        "v_sit" to Plan(listOf("compression_lift" to 15, "l_sit" to 20, "v_sit" to 5), dips, hang),
+        "pbar_handstand" to Plan(listOf("wall_handstand" to 60, "handstand" to 20, "pbar_handstand" to 10), overhead, hollow),
+        "dragon_flag" to Plan(listOf("lying_leg_raise" to 15, "hollow_hold" to 45, "dragon_flag_hold" to 8, "dragon_flag" to 5), rows, hollow),
+        "one_arm_pushup" to Plan(listOf("pushup" to 30, "diamond_pushup" to 15, "archer_pushup" to 8, "one_arm_pushup" to 3), dips, listOf("side_plank")),
+        "press_handstand" to Plan(listOf("compression_lift" to 15, "wall_handstand" to 60, "handstand" to 20, "press_handstand" to 1), overhead, hollow),
+        "freestanding_hspu" to Plan(listOf("pike_pushup" to 12, "elevated_pike_pushup" to 10, "wall_hspu" to 8, "handstand" to 30, "freestanding_hspu" to 1), push, hollow),
+        "ring_muscle_up" to Plan(listOf("ring_support_hold" to 30, "ring_dip" to 8, "ring_pullup" to 10, "ring_muscle_up" to 1), rows, hang),
+        "swing_360" to Plan(listOf("bar_swing" to 10, "swing_lift" to 6, "swing_180" to 5, "swing_360" to 1), pull, listOf("dead_hang", "flexed_arm_hang")),
+        "weighted_pullup" to Plan(listOf("pullup" to 10, "weighted_pullup" to 5, "weighted_pullup" to 5), rows, hang),
+        "weighted_dip" to Plan(listOf("bar_dip" to 12, "weighted_dip" to 5, "weighted_dip" to 5), push, hollow),
+        "barbell_squat" to Plan(listOf("air_squat" to 40, "barbell_squat" to 8, "barbell_squat" to 5), listOf("glute_bridge", "single_leg_glute_bridge"), hollow),
+        "one_arm_handstand" to Plan(listOf("handstand" to 45, "handstand_shoulder_tap" to 10, "one_arm_handstand" to 5), overhead, listOf("side_plank")),
+        "iron_cross" to Plan(listOf("ring_support_hold" to 45, "ring_fly" to 10, "assisted_cross" to 15, "iron_cross" to 3), dips, listOf("ring_row", "ring_pullup")),
+        "ring_handstand" to Plan(listOf("handstand" to 30, "pbar_handstand" to 20, "ring_shoulder_stand" to 20, "ring_handstand" to 5), overhead, hollow),
+        "front_lever_touch" to Plan(listOf("front_lever" to 10, "front_lever_row" to 10, "front_lever_pullup" to 3, "front_lever_touch" to 2), rows, hang),
+        "one_arm_front_lever" to Plan(listOf("front_lever" to 15, "one_arm_hang" to 30, "one_arm_front_lever" to 2), rows, hang),
+        "manna" to Plan(listOf("compression_lift" to 20, "reverse_plank" to 45, "v_sit" to 10, "manna" to 3), dips, hang),
+        "one_arm_planche" to Plan(listOf("straddle_planche" to 15, "full_planche" to 5, "one_arm_planche" to 1), push, hollow),
+        "victorian" to Plan(listOf("front_lever" to 20, "iron_cross" to 5, "victorian" to 2), rows, listOf("support_hold", "ring_support_hold")),
+        "inverted_cross" to Plan(listOf("ring_handstand" to 15, "japanese_handstand" to 10, "iron_cross" to 5, "inverted_cross" to 2), overhead, hollow),
+        "reverse_planche" to Plan(listOf("reverse_plank" to 60, "manna" to 5, "reverse_planche" to 2), dips, hang),
+        "ninety_pushup" to Plan(listOf("wall_hspu" to 10, "freestanding_hspu" to 5, "bent_arm_planche" to 5, "ninety_pushup" to 1), push, hollow),
+        "planche_pushup" to Plan(listOf("tuck_planche_pushup" to 8, "straddle_planche_pushup" to 4, "full_planche" to 5, "planche_pushup" to 1), push, hollow),
+        "front_lever_pullup" to Plan(listOf("tuck_front_lever" to 20, "front_lever_row" to 8, "front_lever" to 8, "front_lever_pullup" to 3), rows, hang),
+        "impossible_dip" to Plan(listOf("bar_dip" to 25, "russian_dip" to 8, "impossible_dip" to 1), listOf("diamond_pushup", "sphinx_pushup"), hollow),
+        "hefesto" to Plan(listOf("chinup" to 12, "german_hang" to 45, "korean_dip" to 8, "pelican_curl" to 6, "hefesto" to 1), pull, hollow),
+        "muscle_up_360" to Plan(listOf("bar_muscle_up" to 5, "swing_360" to 3, "pullup_360" to 3, "muscle_up_360" to 1), pull, listOf("dead_hang", "flexed_arm_hang")),
+        "giant_swing" to Plan(listOf("bar_swing" to 15, "handstand" to 30, "back_hip_circle" to 3, "bar_kip" to 3, "giant_swing" to 1), pull, hollow),
+        "gienger" to Plan(listOf("swing_360" to 5, "bar_kip" to 3, "alley_oop" to 3, "gienger" to 1), pull, hang),
+        "weighted_muscle_up" to Plan(listOf("strict_muscle_up" to 5, "weighted_pullup" to 5, "weighted_dip" to 5, "weighted_muscle_up" to 1), dips, hang),
         FREESTYLE to Plan(listOf("pullup" to 6) + freestyleMoves.toList(), listOf("jump_180", "jump_360"), listOf("dead_hang", "flexed_arm_hang")),
     )
 
@@ -81,9 +118,16 @@ object SkillPaths {
 
     fun of(a: Athlete, skillId: String, nowMillis: Long): SkillPath {
         val plan = plans.getValue(skillId)
-        val bests = plan.steps.map { (id, _) -> best(a, id) }
+        val skill = SkillCatalog.skills.firstOrNull { it.id == skillId }
+        // The last step of a weighted skill counts only with the weight it asks for.
+        val load = skill?.takeIf { it.loadShare > 0 }?.let { needed(a, it) }
+        val bests = plan.steps.mapIndexed { i, (id, _) -> if (load != null && i == plan.steps.lastIndex) bestWith(a, id, load, skillId) else best(a, id) }
         val reached = plan.steps.indices.lastOrNull { i -> (bests[i] ?: 0) >= plan.steps[i].second } ?: -1
-        val steps = plan.steps.mapIndexed { i, (id, goal) -> PathStep(exercise(id), goal, bests[i], i <= reached) }
+        val steps = plan.steps.mapIndexed { i, (id, goal) -> 
+            val x = exercise(id)
+            val kg = if (load != null && i == plan.steps.lastIndex) load else if (x.weighted) GearFit.nextLoad(a, id) else 0.0
+            PathStep(if (kg > 0) GearFit.with(x, kg) else x, goal, bests[i], i <= reached)
+        }
         val name = name(skillId)
         return SkillPath(
             skillId, steps, workout(a, skillId, name, steps, plan),
@@ -92,6 +136,15 @@ object SkillPaths {
     }
 
     private fun exercise(id: String) = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
+
+    /** Kilos to add for a weighted skill, in steps of 2.5 kg. Without a known body weight, 70 kg is assumed. */
+    internal fun needed(a: Athlete, skill: Skill): Double =
+        (skill.loadShare * (a.body?.weightKg ?: 70.0) / GearFit.STEP_KG).roundToInt().coerceAtLeast(1) * GearFit.STEP_KG
+
+    private fun bestWith(a: Athlete, exerciseId: String, kg: Double, skillId: String): Int? = listOfNotNull(
+        ExerciseProgress.stats(a, exerciseId).points.filter { it.loadKg >= kg }.maxOfOrNull { it.bestRound },
+        a.unlockedSkills.filter { it.skillId == skillId }.maxOfOrNull { it.value },
+    ).maxOrNull()
 
     /** Best single round from the log and the tests; an unlocked skill proves its own move. */
     internal fun best(a: Athlete, exerciseId: String): Int? = listOfNotNull(

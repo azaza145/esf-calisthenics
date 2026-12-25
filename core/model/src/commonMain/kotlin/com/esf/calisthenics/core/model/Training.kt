@@ -17,18 +17,46 @@ data class Exercise(
     val skill: Boolean = false,
     /** Created by the athlete. */
     val custom: Boolean = false,
-)
+    /** Needed besides [equipment]: a belt or vest, a band. */
+    val alsoNeeds: List<Equipment> = emptyList(),
+    /** Added weight in kilos for this set. 0 = bodyweight. */
+    val loadKg: Double = 0.0,
+) {
+    val equipmentName: String get() = (listOf(equipment) + alsoNeeds).filter { it != Equipment.NONE }.joinToString(" + ") { it.displayName }.ifEmpty { Equipment.NONE.displayName }
+    fun uses(e: Equipment): Boolean = equipment == e && (e != Equipment.NONE || alsoNeeds.isEmpty()) || e in alsoNeeds
+    /** Made to be done with added weight. */
+    val weighted: Boolean get() = Equipment.WEIGHT in alsoNeeds || equipment == Equipment.BARBELL
+}
 
 enum class Equipment(val displayName: String) {
     NONE("No equipment"),
     BAR("Pull-up bar"),
-    DIP_BARS("Dip bars"),
+    DIP_BARS("Parallel bars"),
     PARALLETTES("Parallettes"),
     RINGS("Rings"),
     BENCH("Bench / box"),
     BAND("Band"),
     WALL("Wall"),
+    WEIGHT("Belt or vest with weight"),
+    BARBELL("Barbell"),
+    POLE("Vertical pole"),
+    WALL_BARS("Wall bars"),
+    ROPE("Climbing rope"),
+    AB_WHEEL("Ab wheel"),
+    JUMP_ROPE("Jump rope"),
 }
+
+/**
+ * What the athlete can train with. Null on the athlete until they say so: the workouts then assume a full park, as before.
+ */
+@Serializable
+data class GearProfile(
+    val owned: Set<Equipment> = emptySet(),
+    /** Added weight instead of bodyweight only, where the athlete is strong enough. */
+    val addWeight: Boolean = false,
+    /** The heaviest weight they can add, in kilos. */
+    val maxKg: Double = 20.0,
+)
 
 enum class Muscle(val displayName: String) {
     CHEST("Chest"), BACK("Back"), SHOULDERS("Shoulders"), BICEPS("Biceps"), TRICEPS("Triceps"),

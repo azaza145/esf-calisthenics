@@ -160,6 +160,8 @@ class MoveMotion private constructor(
         sums.map { it - sums.last() / 2 }
     }
 
+    private var solvedHips = V3(0f, 0f)
+    private val hipPlaces = arrayOfNulls<V3>(guide.frames.size)
     /**
      * A body drawn as one line from the shoulders to the feet stays one line on real arms: how much the trunk turns for
      * that in each drawn position, in radians.
@@ -184,10 +186,14 @@ class MoveMotion private constructor(
 
     init {
         val low = (0 until guide.frames.size).minOf { i ->
-            val airborne = holds[i].any { it == Hold.BAR || it == Hold.RAIL || it == Hold.POLE } && stands[i].none { it }
-            if (!airborne) 1f else solve(i, i, 0f, 0f).let { f -> listOf("ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r").minOf { n -> at(f.world, n).y + f.offset.y } }
+            fun airborne(i: Int) = holds[i].any { it == Hold.BAR || it == Hold.RAIL || it == Hold.POLE } && stands[i].none { it }
+            fun lowest(f: Frame) = listOf("ball_l", "ball_r", "foot_l", "foot_r", "calf_l", "calf_r").minOf { n -> at(f.world, n).y + f.offset.y }
+            // A swing is lowest halfway between two drawings.
+            val next = (i + 1) % guide.frames.size
+            if (!airborne(i)) 1f else minOf(lowest(solve(i, i, 0f, 0f)), if (airborne(next)) lowest(solve(i, next, 0.5f, 0f)) else 1f)
         }
         if (low < 0.12f) lift = 0.12f - low
+        hipPlaces.fill(null)
     }
 
     /**
@@ -323,9 +329,11 @@ class MoveMotion private constructor(
         return Figure(body.a, body.b, limbs(body.a), limbs(body.b).map { straight(body.b, it) })
     }
 
+    /** In a handstand seen from the front, the left of the picture is the athlete's left side. */
+    private val upsideDown = figures[0].let { it.neck.y > it.hip.y + 10 }
     /** In a front view: which drawn limb is on the left of the picture, the athlete's right side. */
-    private val armOnLeft = figures[0].arms.let { if (it[0].end.x <= it[1].end.x) 0 else 1 }
-    private val legOnLeft = figures[0].legs.let { if (it[0].end.x <= it[1].end.x) 0 else 1 }
+    private val armOnLeft = figures[0].arms.let { if ((it[0].end.x <= it[1].end.x) != upsideDown) 0 else 1 }
+    private val legOnLeft = figures[0].legs.let { if ((it[0].end.x <= it[1].end.x) != upsideDown) 0 else 1 }
 
     private fun mix(a: PictoPoint, b: PictoPoint, t: Float) = PictoPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
     /** Between two drawings every bone turns, instead of its ends sliding along a line. */
@@ -398,8 +406,6 @@ class MoveMotion private constructor(
         listOf("upperarm_l", "upperarm_r", "thigh_l", "thigh_r").map { at(f.world, it).x }.average().toFloat() + f.offset.x
     }.also { bodyPlaces[i] = it }
 
-    private var solvedHips = V3(0f, 0f)
-    private val hipPlaces = arrayOfNulls<V3>(guide.frames.size)
     /** Where the hips are in drawn position [i], once its hands and feet are in place. */
     private fun hipsAt(i: Int): V3 = hipPlaces[i] ?: run { solve(i, i, 0f, 0f); solvedHips }.also { hipPlaces[i] = it }
 
@@ -1039,13 +1045,16 @@ class MoveMotion private constructor(
             listOf(at - d, at + d).forEach { out += MoveProp.Tube(V3(it.x, 0f, it.z), it, 0.024f) }
         }
         val hand = figures[0].arms[0].end
-        val straps = pic.props.filter { isUpright(it) && it.a.y < 10 && it.b.y < 70 && it.width < 2f }
+        val straps = pic.props.filter { isUpright(it) && it.a.y < 10 && it.width < 2f }
         pic.props.forEach { p ->
             when {
                 isFloor(p) -> Unit
+                // The sole of a foot on its toes.
+                hasFloor(pic) && hypot(p.a.x - p.b.x, p.a.y - p.b.y) < 9f && !isRod(p) && maxOf(p.a.y, p.b.y) >= ground - 1f -> Unit
                 how.pole -> out += MoveProp.Tube(V3(x(p.a.x), 0f), V3(x(p.a.x), 2.6f), 0.03f)
                 isRod(p) && how.rings -> for (side in listOf(-1f, 1f)) ring(V3(x(p.a.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out, facing = true)
                 isRod(p) -> if (p.width > 8f * 0.5f) bar(V3(x(p.a.x), y(p.a.y) + lift), alongX = false)
+                straps.isNotEmpty() && isLevel(p) && view == View.FRONT -> ring(V3(x((p.a.x + p.b.x) / 2), y(p.a.y) + lift), out, facing = true)
                 straps.isNotEmpty() && isLevel(p) -> for (side in listOf(-1f, 1f)) ring(V3(x(hand.x), y(p.a.y) + lift, side * shoulderHalf * how.hands), out, facing = false)
                 p in straps -> Unit
                 isSeat(p, pic) -> {
@@ -1192,10 +1201,40 @@ class MoveMotion private constructor(
             put("swing_360", How(turn = 360, turnFrom = 3f, turnTo = 5f, balance = 0f))
             listOf("high_knees", "march_in_place").forEach { put(it, How(fists = true)) }
             listOf("air_squat", "squat_jump").forEach { put(it, How(feet = 1.7f)) }
+            // Parallel bars and parallettes.
+            listOf("support_hold", "pbar_l_sit", "pbar_knee_raise", "dip_hold", "pbar_swing", "swing_dip", "bar_walk", "pbar_handstand", "pbar_hspu", "impossible_dip").forEach { put(it, How(hands = 1.2f, flare = 0.3f)) }
+            put("pbar_shoulder_stand", How(hands = 1.3f, flare = 1f))
+            put("pbar_row", How(flip = true, hands = 1.3f))
+            listOf("straddle_planche_pushup", "one_arm_planche").forEach { put(it, How(straddle = true)) }
+            put("straddle_l_sit", How(hands = 0.5f, straddle = true))
+            // Rings.
+            listOf("ring_l_sit", "ring_muscle_up", "ring_strict_muscle_up", "ring_handstand", "ring_shoulder_stand", "ring_planche", "inverted_hang", "back_lever_pullout", "skin_the_cat", "german_hang", "back_lever_tuck", "ring_pistol", "ring_pushup", "ring_triceps_extension", "ring_rollout", "pelican_curl").forEach { put(it, How(hands = 1.2f, flare = 0.3f)) }
+            listOf("ring_row", "ring_face_pull").forEach { put(it, How(flip = true, hands = 1.2f)) }
+            put("ring_curl", How(flip = true, hands = 1.1f, palmsToFace = true))
+            // Bars.
+            put("korean_dip", How(hands = 1.3f))
+            put("hefesto", How(hands = 1.3f, palmsToFace = true))
+            put("reverse_planche", How(hands = 1.3f, palmsToFace = true))
+            listOf("straddle_front_lever", "straddle_back_lever").forEach { put(it, How(hands = 1.1f, straddle = true)) }
+            put("wall_bar_leg_raise", How(hands = 1.1f))
+            put("swing_540", How(turn = 540, turnFrom = 3f, turnTo = 5f, balance = 0f))
+            put("swing_720", How(turn = 720, turnFrom = 2.6f, turnTo = 5.6f, balance = 0f))
+            put("muscle_up_360", How(turn = 360, turnFrom = 3.2f, turnTo = 4.9f, balance = 0f))
+            listOf("human_flag_tuck", "straddle_flag", "vertical_flag").forEach { put(it, How(pole = true)) }
+            // Floor.
+            listOf("headstand", "frog_stand").forEach { put(it, How(hands = 1.2f, flare = 0.2f)) }
+            put("table_row", How(flip = true, hands = 1.2f))
+            put("scapula_pushup", How(hands = 1.2f))
+            put("burpee_box_jump", How(solid = true))
+            // Momentum, a turn over the bar or a lean carries these: the weight isn't kept in line with the hands.
+            listOf(
+                "back_hip_circle", "back_lever_pullout", "bar_kip", "giant_swing", "hefesto", "kipping_muscle_up", "korean_dip", "lsit_muscle_up", "negative_muscle_up", "pelican_curl",
+                "pull_over", "ring_muscle_up", "ring_strict_muscle_up", "strict_muscle_up", "russian_dip", "skin_the_cat", "pbar_swing", "swing_dip", "deficit_hspu",
+            ).forEach { put(it, (get(it) ?: How()).copy(balance = 0f)) }
         }
 
         /** Whether the 3D athlete can perform this exercise. */
-        fun canShow(exerciseId: String): Boolean = exerciseId !in flatOnly && MoveGuides.of(exerciseId) != null
+        fun canShow(exerciseId: String): Boolean = exerciseId !in flatOnly && MoveGuides.of(exerciseId)?.drawnOnly == false
 
         /** Null when [canShow] is false. */
         fun of(exerciseId: String, poser: HumanPoser, scales: Map<String, Pair<Float, Float>> = emptyMap()): MoveMotion? {

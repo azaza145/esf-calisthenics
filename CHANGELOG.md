@@ -30,7 +30,7 @@
 - **The 3D athlete appears sooner.** Not yet measured on a device.
   - The app prepares the athlete as soon as it opens, before Home is built, and the 3D engine starts at the same time instead of afterwards.
   - The painted skin and the model are kept in the cache folder (`athlete3d.bin`, about 15 MB), so the next opening reads them. A new look or an update paints them again; "Delete my data" removes them.
-  - A page that slides in comes to rest before the engine starts and the athlete is built. SceneView draws nothing before that, so nothing is lost and the slide has the main thread to itself.
+  - A page that slides in comes to rest before the engine starts and the athlete is built. SceneView draws nothing before that anyway, and the slide keeps the main thread to itself. Not yet seen on a device.
   - Shaders are asked for two parts at a time, and up to four when the phone already has them (`Reveal`).
   - A baseline profile (`app/src/main/baseline-prof.txt`): Android compiles the start, Home and the 3D code when the app is installed from Google Play.
   - The guard that switches a phone to 2D after a crash no longer forgets a start when a second 3D screen opens within 12 seconds.

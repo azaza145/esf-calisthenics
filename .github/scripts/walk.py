@@ -452,6 +452,29 @@ def features():
         open_route("train_plan")
         tap("Change", tries=20)
         expect("Climbing rope")
+        # Special training and skill paths follow the same choice, and say when something is missing.
+        stop()
+        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        try:
+            seed("athlete.json", json.dumps({**json.loads(saved), "gear": {"owned": [], "addWeight": False}}))
+            open_route("train_plan")
+            tap("Freestyle 360", tries=20)
+            # The steps open under the title, often below the edge of the screen.
+            note = "This step needs: Pull-up bar"
+            for _ in range(6):
+                if any(note in t for t in texts()):
+                    break
+                adb("shell", "input", "swipe", "540", "1600", "540", "1100", "500")
+                time.sleep(1.5)
+            shot("walk_equipment_none")
+            expect(note)
+        finally:
+            stop()
+            seed("athlete.json", saved)
+        # Back to the first choice, with the app open: a check ends by looking whether it still runs.
+        open_route("train_plan")
+        tap("Change", tries=20)
+        expect("Climbing rope")
 
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""
@@ -601,6 +624,43 @@ def features():
         if look().get("top") != "SLEEVELESS_HOODIE":
             raise Missing(f"the hoodie was not kept: {look()}")
 
+    def pause():
+        """Ill for days with the app closed: the pause keeps the streak, and the first workout day after it goes on."""
+        today = int(time.time() // 86_400)
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+
+        def pauses():
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get("pauses", [])
+
+        stop()
+        seed("athlete.json", json.dumps({**json.loads(before), "streakDays": 6, "lastWorkoutEpochDay": today - 5}))
+        try:
+            open_route("hub_settings")
+            for _ in range(2):
+                adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            tap("Pause for an injury or illness")
+            shot("walk_pause")
+            tap("I'm ill")
+            tap("5 days ago")
+            tap("Start my pause")
+            expect("Getting well")
+            shot("walk_paused")
+            open_route("home_no_athlete")
+            expect("Your training is paused")
+            shot("walk_paused_home")
+            open_route("hub_quest")
+            expect("Easy quest")
+            open_route("hub_pause")
+            tap("I'm ready to train again")
+            time.sleep(1)
+            saved = pauses()
+            if len(saved) != 1 or saved[0]["reason"] != "ILLNESS" or saved[0].get("untilDay") != today:
+                raise Missing(f"the pause was not kept: {saved}")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
     def fitted_workout():
         open_route("avatar_edit")
         tap("No jumps", tries=20)
@@ -618,6 +678,7 @@ def features():
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
     check("Workout fitted to the body", fitted_workout)
+    check("Pause for an illness", pause)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
@@ -642,7 +703,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 

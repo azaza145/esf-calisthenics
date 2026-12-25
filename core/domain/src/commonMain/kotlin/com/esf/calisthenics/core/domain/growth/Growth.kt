@@ -54,16 +54,16 @@ object Entitlements {
 object StreakGuard {
     data class Result(val athlete: Athlete, val growth: GrowthState, val savedDays: Int)
 
-    /** Call on app open. Consumes one freeze per missed day; the streak survives only if all are covered. */
+    /** Call on app open. Consumes one freeze per missed day (paused days are not missed); the streak survives only if all are covered. */
     fun protect(a: Athlete, g: GrowthState, today: Long): Result {
         val last = a.lastWorkoutEpochDay ?: return Result(a, g, 0)
-        val missed = (today - last - 1).toInt()
-        if (missed <= 0 || a.streakDays <= 0 || missed > g.streakFreezes) return Result(a, g, 0)
-        val days = (1..missed).map { last + it }
+        if (Pauses.current(a) != null) return Result(a, g, 0)
+        val missed = Pauses.missedDays(a, last, today)
+        if (missed.isEmpty() || a.streakDays <= 0 || missed.size > g.streakFreezes) return Result(a, g, 0)
         return Result(
             a.copy(lastWorkoutEpochDay = today - 1),
-            g.copy(streakFreezes = g.streakFreezes - missed, frozenDays = (g.frozenDays + days).takeLast(30)),
-            missed,
+            g.copy(streakFreezes = g.streakFreezes - missed.size, frozenDays = (g.frozenDays + missed).takeLast(30)),
+            missed.size,
         )
     }
 

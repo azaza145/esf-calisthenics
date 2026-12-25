@@ -101,6 +101,8 @@ data class Athlete(
     val body: BodyProfile? = null,
     /** Equipment and added weight, once the athlete chose them. */
     val gear: GearProfile? = null,
+    /** Breaks for an injury or an illness, oldest first (see Pauses). */
+    val pauses: List<Pause> = emptyList(),
     /** Their own photo for the passport and the profile. Null: the drawn portrait. */
     val photo: AthletePhoto? = null,
 ) {

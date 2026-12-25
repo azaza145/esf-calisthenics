@@ -165,6 +165,18 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
 private val BONES = listOf(11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 to 23, 12 to 24, 23 to 24, 23 to 25, 25 to 27, 24 to 26, 26 to 28)
 
 /**
+ * The first sentence is true because of [PoseCamera]: each picture goes to the model on the phone and is then dropped.
+ * The second one is from Google's terms for MediaPipe, which ask apps to tell people about it (see docs/PRIVACY_POLICY.md).
+ */
+@Composable
+private fun CameraPrivacyNote(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Text("🔒 The video stays on this phone. It is only used to count, and is never saved or sent.", style = MaterialTheme.typography.bodyMedium)
+        Text("Google's camera library sends Google numbers about its own speed and use, never pictures.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    }
+}
+
+/**
  * Camera verified mode: framing check, then a countdown, then on-device pose rules count the reps
  * (or run the hold clock). Feedback comes at the end of each rep.
  */
@@ -176,7 +188,8 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     val replay = com.esf.calisthenics.core.designsystem.challenge.SensorSimulator.replay
         ?.takeIf { com.esf.calisthenics.core.domain.challenge.PoseReplay.supports(exercise, it) }
     if (!granted && replay == null) {
-        Text("Camera mode needs the camera. Video is analysed on the phone and never saved or sent.", color = EsfColors.TextMuted)
+        Text("The camera counts for you.", fontWeight = FontWeight.Bold)
+        CameraPrivacyNote()
         Spacer(Modifier.height(8.dp))
         Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Use another mode") }
@@ -283,6 +296,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             countdownAt != null -> Text("Starting in ${(3 - (now - countdownAt!!) / 1000).coerceAtLeast(1)}…", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
             else -> {
                 Text("Put the phone on the floor 2–3 m away, side-on, and step back until your whole body shows green.", color = EsfColors.TextMuted)
+                CameraPrivacyNote(Modifier.padding(vertical = 8.dp))
                 OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Use another mode") }
             }
         }

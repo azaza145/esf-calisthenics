@@ -61,19 +61,19 @@ class V10StoryTest {
     @Test fun one_missed_day_gives_a_smaller_quest_that_saves_the_streak() {
         val two = clear(clear(GrowthState(), monday), monday + 1)
         assertEquals(2, two.story.questStreak)
-        assertEquals(QuestKind.COMEBACK, DailyQuest.kind(two, monday + 3))
+        assertEquals(QuestKind.COMEBACK, DailyQuest.kind(athlete, two, monday + 3))
         val legend = athlete.copy(tier = Tier.LEGEND, verified = true)
         val small = DailyQuest.targets(legend, two, monday + 3).getValue(QuestMove.SQUATS.name)
         assertTrue(small < DailyQuest.targets(legend, two, monday + 2).getValue(QuestMove.SQUATS.name))
         assertEquals(3, clear(two, monday + 3).story.questStreak)
         // Two missed days: a fresh start, with a normal quest.
-        assertEquals(QuestKind.NORMAL, DailyQuest.kind(two, monday + 4))
+        assertEquals(QuestKind.NORMAL, DailyQuest.kind(athlete, two, monday + 4))
         assertEquals(1, clear(two, monday + 4).story.questStreak)
     }
 
     @Test fun sunday_is_a_recovery_day() {
-        assertEquals(QuestKind.RECOVERY, DailyQuest.kind(GrowthState(), monday + 6))
-        assertEquals(QuestKind.NORMAL, DailyQuest.kind(GrowthState(), monday + 5))
+        assertEquals(QuestKind.RECOVERY, DailyQuest.kind(athlete, GrowthState(), monday + 6))
+        assertEquals(QuestKind.NORMAL, DailyQuest.kind(athlete, GrowthState(), monday + 5))
     }
 
     @Test fun every_target_is_positive_and_inside_its_limits() {

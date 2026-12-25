@@ -46,7 +46,7 @@ The welcome is a recording in the app, or your phone's own speech with a voice t
 The app is intended for people aged 13 and over and is not directed at children.
 
 ## Health information
-The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
+The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
 When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. What happens then is covered by that app's policy.

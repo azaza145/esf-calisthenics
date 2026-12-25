@@ -6,6 +6,7 @@ import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Tier
 import kotlin.math.roundToInt
@@ -38,6 +39,7 @@ data class FocusPlan(val focus: Focus, val workout: Circuit, val restDaysLeft: I
 
 /**
  * Four special sessions beside the rated circuits, with other exercises every week (freestyle climbs its ladder instead). Like any self-chosen circuit they earn XP and never move Elo.
+ * They only ask for what the athlete has (see [GearFit]); hangs get added weight for those who want it and are ready.
  * Tendon sessions are hard holds: reviews find that the load on the tendon drives its adaptation, not the
  * type of contraction (for example PMC9474511, on leg tendons). The holds, times and rest days are our own choice.
  */
@@ -135,20 +137,30 @@ object FocusTraining {
     fun plan(a: Athlete, focus: Focus, nowMillis: Long): FocusPlan {
         val path = if (focus == Focus.FREESTYLE) SkillPaths.of(a, SkillPaths.FREESTYLE, nowMillis) else null
         val quiet = BodyFit.lowImpact(a)
+        val gear = GearFit.of(a)
         val workout = path?.workout ?: sessions.getValue(focus).let { s ->
             CircuitBuilder.build(
                 "focus-${focus.name.lowercase()}", focus.title,
-                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, s.items(a.tier, nowMillis).mapNotNull { (id, usual) ->
-                    val listed = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
-                    val x = (if (quiet) BodyFit.withoutJump(listed) else listed) ?: return@mapNotNull null
-                    x to target(usual, ExerciseProgress.stats(a, x.id).overallBest, x.unit)
-                }.distinctBy { it.first.id })),
+                listOf(BlockDraft(s.name, BlockFormat.SETS, s.sets, s.rest, items(a, focus, s.items(a.tier, nowMillis), quiet, gear))),
             )
         }
         val today = nowMillis / DAY_MS
         val last = a.workouts.filter { it.circuitName == workout.name }.maxOfOrNull { it.atMillis / DAY_MS }
         val left = if (last == null) 0 else (last + focus.restDays + 1 - today).toInt().coerceIn(0, focus.restDays + 1)
         return FocusPlan(focus, workout, left, path)
+    }
+
+    private fun items(a: Athlete, focus: Focus, listed: List<Pair<String, Int>>, quiet: Boolean, gear: GearFit): List<Pair<Exercise, Int>> {
+        // A table can tip and a head can hit the floor when every rep is as fast as possible.
+        val taken = (listed.map { it.first } + if (focus == Focus.EXPLOSIVE) listOf("table_row", "wall_hspu") else emptyList()).toMutableSet()
+        return listed.mapNotNull { (id, usual) ->
+            val first = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
+            val possible = gear.swap(first, a.tier, taken)
+            taken += possible.id
+            val calm = (if (quiet) BodyFit.withoutJump(possible) else possible) ?: return@mapNotNull null
+            val x = if (focus == Focus.TENDONS) gear.heavier(calm) else calm
+            x to target(GearFit.amount(usual, first, possible), ExerciseProgress.stats(a, x.id).overallBest, x.unit)
+        }.distinctBy { it.first.id }
     }
 
     fun all(a: Athlete, nowMillis: Long): List<FocusPlan> = Focus.entries.map { plan(a, it, nowMillis) }

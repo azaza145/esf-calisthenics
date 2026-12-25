@@ -69,6 +69,7 @@ private fun FocusDetails(p: FocusPlan, onLoad: (Circuit) -> Unit) {
                 color = if (s.done) EsfColors.Win else if (s === current) EsfColors.Accent else EsfColors.TextMuted,
             )
         }
+        path.note?.let { Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent) }
         Spacer(Modifier.height(8.dp))
     }
     p.workout.blocks.forEach { b ->
@@ -78,8 +79,11 @@ private fun FocusDetails(p: FocusPlan, onLoad: (Circuit) -> Unit) {
         }
     }
     Spacer(Modifier.height(6.dp))
-    Text(p.focus.how, style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
-    Spacer(Modifier.height(8.dp))
+    // "Low bar, soft floor" makes no sense while the bar is missing.
+    if (p.path?.note == null) {
+        Text(p.focus.how, style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
+        Spacer(Modifier.height(8.dp))
+    }
     if (p.restDaysLeft > 0) {
         Text("Resting is part of this one. Train something else today.", style = MaterialTheme.typography.bodySmall)
     } else {

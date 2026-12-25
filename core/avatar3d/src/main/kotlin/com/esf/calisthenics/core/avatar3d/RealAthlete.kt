@@ -3,6 +3,8 @@ package com.esf.calisthenics.core.avatar3d
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
+import android.util.Log
 import android.util.LruCache
 import com.esf.calisthenics.core.domain.avatar.AthleteAssembler
 import com.esf.calisthenics.core.domain.avatar.AthleteParts
@@ -43,7 +45,7 @@ internal class RealAthlete private constructor(
 
     companion object {
         private const val DIR = "athlete/look"
-        /** About 12 MB each. */
+        /** About 20 MB each. */
         private val ready = LruCache<Key, RealAthlete>(3)
         private val relief = ConcurrentHashMap<String, SoftReference<Bitmap>>()
         private val skins = LruCache<Key, Skin>(3)
@@ -64,7 +66,7 @@ internal class RealAthlete private constructor(
             ready.put(key, make(context, key, AthleteFile.read(context, key.toString())))
         }
 
-        /** Keeps the painted athlete for the next time the app opens. Only for the athlete of this phone: it takes about 10 MB. */
+        /** Keeps the painted athlete for the next time the app opens. Only for the athlete of this phone: it takes about 15 MB. */
         fun keep(context: Context, s: AvatarSpec) {
             val key = key(s)
             // Without [Synchronized], because writing must not hold up a screen. The cache has its own lock.
@@ -80,6 +82,7 @@ internal class RealAthlete private constructor(
 
         /** The model is put together and the pictures are read while the skin is painted. */
         private fun make(context: Context, k: Key, kept: AthleteFile.Kept?): RealAthlete {
+            val startedAt = SystemClock.elapsedRealtime()
             val sex = if (k.female) "female" else "male"
             val look = k.look
             val glb = later {
@@ -101,6 +104,7 @@ internal class RealAthlete private constructor(
             val shine = later { relief(context, "facerough_$sex.jpg") }
             val painted = kept?.let { Skin(it.body, it.face) } ?: skins.get(skinKey) ?: Skin(skin(context, k, sex), face(context, k, sex))
             skins.put(skinKey, painted)
+            val paintedAfter = SystemClock.elapsedRealtime() - startedAt
             return RealAthlete(
                 glb.join(),
                 listOfNotNull(
@@ -119,7 +123,10 @@ internal class RealAthlete private constructor(
                     AthleteAssembler.LASHES to floatArrayOf(0.02f, 0.02f, 0.02f),
                 ),
                 pores.join(), shine.join(),
-            )
+            ).also {
+                val how = if (kept != null) "read" else "painted"
+                Log.i("Avatar3D", "Skin $how in $paintedAfter ms, model and pictures ready after ${SystemClock.elapsedRealtime() - startedAt} ms")
+            }
         }
 
         private fun <T> later(make: () -> T): CompletableFuture<T> = CompletableFuture.supplyAsync(make)

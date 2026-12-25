@@ -366,6 +366,10 @@ def features():
         finally:
             stop()
             seed("athlete.json", saved)
+        # Back to the first choice, with the app open: a check ends by looking whether it still runs.
+        open_route("train_plan")
+        tap("Change", tries=20)
+        expect("Climbing rope")
 
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""

@@ -215,6 +215,40 @@ def features():
         shot("walk_near_map")
         back()  # from the map app, or from this screen when no app can open a map
 
+    def world_map():
+        # The emulator stands in Casablanca. The map itself comes from the internet, so its content is only photographed.
+        adb("emu", "geo", "fix", "-7.6192", "33.5860")
+        open_route("hub_map", wait=10)
+        expect("Zoom in, type a city")
+        shot("walk_map_world")
+        adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
+        tap("Use my location", wait=30)
+        for _ in range(6):  # the emulator is slow to tell where it is, then to draw the first tiles
+            if find("Workout park") or find("No workout park"):
+                break
+            time.sleep(5)
+        time.sleep(10)
+        shot("walk_map_here")
+        tap("City", wait=2)
+        adb("shell", "input", "keyevent", "123")  # to the end of the text, then delete it
+        for _ in range(12):
+            adb("shell", "input", "keyevent", "67")
+        type_text("Paris")
+        back()
+        tap("Go", wait=30)
+        shot("walk_map_city")
+        log = adb("logcat", "-d", "-s", "EsfMap").decode("utf-8", "replace")
+        print("\n".join(f"        {line}" for line in log.splitlines() if "parks in" in line), flush=True)
+        if not find("Workout park") and find("No workout park"):
+            raise Missing("no park in Paris")
+        if find("Search this area in Google Maps"):
+            tap("Search this area in Google Maps", wait=6)
+            shot("walk_map_google")
+            back()
+        open_route("hub_near")
+        tap("🗺 World map", wait=8)
+        expect("World map")
+
     def weekly():
         open_route("hub_weekly")
         tap("Start")
@@ -804,6 +838,7 @@ def features():
     check("World records and the back button", world)
     check("Own events", own_events)
     check("Near you", near_you)
+    check("World map", world_map)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
@@ -818,7 +853,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -901,7 +936,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_season", "hub_settings"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings"]
 
 
 def squeezed(name, density):

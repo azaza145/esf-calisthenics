@@ -36,6 +36,7 @@ Training that adapts
 Compete
 • Elo ranking, duels and weekly tournaments against simulated rivals.
 • Events with your friends: pick a test and a place, send the invitation, compare results.
+• A world map of outdoor workout parks. Your approximate location is optional.
 • See how close you are to 24 official and community calisthenics records.
 
 Skills
@@ -51,9 +52,6 @@ Your athlete
 Free, with no ads and no account. Training works offline. We have no servers: your profile, history and videos stay on your phone, unless you share them or your phone's own backup is on.
 
 Not medical advice. Stop if you feel pain. Not affiliated with any record organisation.
-
-### Add only if the version sent to Google contains it
-- World map (PR 36), after "Events with your friends": `• A world map of outdoor workout parks. Your approximate location is optional.`
 
 ## Pictures
 | Slot | Google's rule | State |

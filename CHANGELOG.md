@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **World map** (Hub, Near you): a map of the whole world inside the app, with workout parks, saved spots and your events. "Use my location" asks for the approximate location only when tapped; it is not saved. Any park can be saved, opened in Google Maps or used for an event. Free services, no key and no account: MapLibre with OpenFreeMap. The parks of the whole world are in the app (`parks.bin`, from OpenStreetMap, made by `tools/parks/parks.py`), so they appear at once and without internet. Places taken from the map keep their exact point. The library adds about 11 MB of native code per processor type.
 - **Your workout stays with you outside the workout page.** One button does the next step everywhere: start the block, next exercise, round done, go on after a rest (`SessionSteps`, shared with the workout page). An old button or a second tap does nothing.
   - **Pill at the top:** while a workout is open, every other page shows the exercise and the time. A tap makes it bigger, with the next step and "Open the workout".
   - **Lock screen:** a silent notification with the exercise, the rest counting down and the next step (`OutsideViews`). A tap on it opens the workout. It stays when Android closes the app, leaves with the workout or after 6 hours, and has a switch in Settings. Android 13 and later ask first, from the pill or Settings.

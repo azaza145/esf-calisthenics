@@ -8,6 +8,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 - We have no servers. Your profile, photo, training data, scores and videos **stay on your phone** unless you share them or your phone's own backup is on, and we can't see them.
 - The camera is only used while you use camera mode or record a proof clip. Images are analysed on the phone and never sent.
 - Google's camera-counting library sends Google numbers about how it runs, never your images. Details below.
+- The world map gets its pictures from a map service, which sees the area you look at. Your approximate location is only read if you tap the button for it. Details below.
 - The app shows no ads, sells nothing and does not track you.
 
 ## What the app stores on your phone
@@ -25,7 +26,16 @@ You can delete all of it at any time in **Hub → Settings → Delete my data**,
 If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Your photo, videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
 
 ## Finding places and groups
-The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
+When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
+
+## World map and your approximate location
+The world map works without your location. If you tap **Use my location** and allow it, the app reads your **approximate** location (never the exact one), only while the map is open, to move the map there and show distances. The app does not save it and we never receive it. You can take the permission back in your phone's settings at any time.
+
+The workout parks are in the app itself, so finding them tells nobody anything. To draw the map, your phone contacts these services over the internet. Like any website, they see your IP address and the area of the map you look at, which is around you after you use your location. They do not get your name, profile or training:
+- [OpenFreeMap](https://openfreemap.org) for the map pictures.
+- Your phone's own address service (usually Google), which gets the city you type on the map.
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
@@ -60,6 +70,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 | Question | Answer |
 |---|---|
 | Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, training, videos) are not collection. |
+| Approximate location | Collected and shared: the map area sent to the map service can be around the user. Optional. Purpose: App functionality. Not for ads or tracking. |
 | App activity: app interactions | Collected and shared (Google MediaPipe, camera mode). Optional. Purpose: Analytics. |
 | App info and performance: diagnostics | Same as above. |
 | Device or other IDs | **Check before sending.** Google's MediaPipe notice names the app's identifier but no device identifier. Its sister library ML Kit does send one per installation. Declaring it is the cautious answer. |

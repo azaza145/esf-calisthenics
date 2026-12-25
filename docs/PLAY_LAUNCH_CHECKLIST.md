@@ -24,11 +24,11 @@ Status as of 25 Dec 2026. **The first version is free**: no ESF Pro, no paid pac
 - [ ] Contact email and a public **privacy policy URL** (this repository is private, so host the text of `PRIVACY_POLICY.md` somewhere else, without its last part "Data safety answers").
 
 ## 5. App content forms in Play Console
-Go through these again with the exact version you send. PR 36, not merged yet, adds a map that uses the approximate location.
+Go through these again with the exact version you send.
 - [ ] Privacy policy URL.
 - [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers"). The answer is **not** "no data collected": Google's camera library sends usage numbers to Google.
 - [ ] App access: everything can be used without a login.
-- [ ] Location, once PR 36 is in: only the approximate location while the app is open, so there is no declaration to fill in. From Android 17 (API 37) as target, Google wants its own location button for one-time uses ([rule](https://support.google.com/googleplay/android-developer/answer/17033915)).
+- [ ] Location (world map): only the approximate location while the app is open, so there is no declaration to fill in. From Android 17 (API 37) as target, Google wants its own location button for one-time uses ([rule](https://support.google.com/googleplay/android-developer/answer/17033915)).
 - [ ] Photos: Android's photo picker needs no permission and no declaration.
 - [ ] Ads: **No** for the free version. Yes once the AdMob ids are set.
 - [ ] Content rating questionnaire (IARC): fitness, no violence/gambling/user chat → expected *Everyone / PEGI 3*.

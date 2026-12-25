@@ -191,7 +191,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
-| 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 37 |
+| 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 
 Détail par version : `CHANGELOG.md`.
 

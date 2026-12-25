@@ -21,3 +21,4 @@ emulator-data-backup*/
 # Emulator screenshots (show the owner profile)
 screenshots/
 parks-parts/
+__pycache__/

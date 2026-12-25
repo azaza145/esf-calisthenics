@@ -52,6 +52,7 @@ class AppContainer(context: Context) {
     val drafts: com.esf.calisthenics.core.domain.repository.DraftStore = com.esf.calisthenics.core.data.FileDraftStore(context.filesDir)
 
     val voice = WelcomeVoice(context)
+    val photos = PhotoStore(context)
 
     val observeAthlete = ObserveAthleteUseCase(athletes)
     val submitAssessment = SubmitAssessmentUseCase(athletes, clock)

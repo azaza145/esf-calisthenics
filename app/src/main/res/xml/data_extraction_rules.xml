@@ -2,6 +2,7 @@
 <!-- Android 12 and later. Same rules as backup_rules.xml; moving to a new phone by cable takes the videos too. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="photo/" />
         <exclude domain="file" path="proof_clips/" />
         <exclude domain="file" path="evidence/" />
         <exclude domain="file" path="session.json" />

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **World map** (Hub, Near you): a map of the whole world inside the app, with workout parks, saved spots and your events. "Use my location" asks for the approximate location only when tapped; it is not saved. Any park can be saved, opened in Google Maps or used for an event. Free services, no key and no account: MapLibre with OpenFreeMap, parks from OpenStreetMap through overpass.private.coffee. Places taken from the map keep their exact point. The library adds about 11 MB of native code per processor type.
 - Leaving a page with the 3D athlete right after opening the app no longer waits for all the shaders: the first athlete is drawn one part at a time, so Android has no reason to close the app. The log shows how long each part took. Not yet seen on a device.
 - **129 more moves** (289 in the library): parallel bars, parallettes, rings, pole, rope, wall bars, bands, belt or vest, barbell. Statics, dynamics and weighted lifts, each with a drawing, three steps and the key point. The 3D athlete performs 227 of the 285 drawn moves; moves whose equipment travels with the body stay drawn. Sources: `docs/MOVES_RESEARCH.md`.
 - **What do you train with?** On the Train plan: pick your equipment, bodyweight or added weight. Circuits and Gates only use what you have (`GearFit`). Added weight starts after 10 pull-ups or 12 dips, from 18, and climbs by 2.5 kg once all sets are done. The weight used is saved with each set. A circuit without a bar is rated 50 Elo lower; added weight does not change Elo.

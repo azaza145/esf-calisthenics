@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 et 33 · version 0.9.0 (code 9) · PR 32 (blocage 3D) ouverte, à voir sur le PC avant la fusion
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 à 33 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -74,6 +74,10 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
+- [x] **(Claude)** Carte du monde dans l'application avec la position approximative (demande d'ANWAR du 25/12) : parcs, lieux gardés, événements
+- [ ] **(ANWAR)** Sur le Redmi : ouvrir « World map », toucher « Use my location », puis chercher les parcs
+- [ ] **(ANWAR)** Garder la carte gratuite ou passer à Google Maps. Google demande un compte Google Cloud avec une carte bancaire et une clé ; afficher la carte est gratuit, la recherche de lieux est payante après 5 000 par mois.
+- [ ] **(Claude)** Avant le lancement public : prévenir private.coffee si beaucoup d'utilisateurs sont attendus, car il le demande
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
@@ -150,7 +154,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -185,6 +189,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
+| 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -204,6 +209,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Une Gate jouée du début à la fin
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
+- Carte du monde : jamais vue sur un vrai téléphone ; parcs réels, position et poids en mémoire à vérifier sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues seulement dans le navigateur. Vitesse et mémoire sur le Redmi inconnues.
@@ -247,6 +253,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
+- 25/12 : une carte du monde dans l'application, qui utilise la position (remplace le choix de ne jamais demander la position).
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
@@ -255,7 +262,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
-- « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
+- Carte du monde : MapLibre et OpenFreeMap (gratuits, sans compte), parcs d'OpenStreetMap par overpass.private.coffee. Position approximative seulement, demandée quand on touche le bouton, jamais gardée. Les recherches de « Near you » s'ouvrent dans Google Maps ou le navigateur. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins

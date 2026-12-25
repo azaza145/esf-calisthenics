@@ -101,6 +101,7 @@ object HubRoutes {
     const val WEEKLY = "hub_weekly"
     const val EVENTS = "hub_events"
     const val NEAR = "hub_near"
+    const val MAP = "hub_map"
     const val RECORD = "hub_record"
     const val SETTINGS = "hub_settings"
     const val QUEST = "hub_quest"
@@ -110,7 +111,7 @@ object HubRoutes {
     const val MY_CASE = "hub_my_case"
     const val PROFILE = "hub_profile"
     const val LEVELS = "hub_levels"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
 }
 
 @Composable

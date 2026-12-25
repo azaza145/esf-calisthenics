@@ -119,6 +119,8 @@ dependencies {
     implementation(libs.media3.transformer)
     implementation(libs.media3.effect)
     implementation(libs.media3.common)
+    // The world map: free OpenFreeMap tiles, no key.
+    implementation(libs.maplibre.android)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

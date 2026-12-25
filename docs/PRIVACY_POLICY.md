@@ -1,6 +1,6 @@
 # ESF Calisthenics: Privacy Policy (draft)
 
-_Last updated: 24 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
+_Last updated: 25 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
 
 ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains what the app does with your information.
 
@@ -23,7 +23,17 @@ You can delete all of it at any time in **Hub → Settings → Delete my data**,
 If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
 
 ## Finding places and groups
-The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
+When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
+
+## World map and your approximate location
+The world map works without your location. If you tap **Use my location** and allow it, the app reads your **approximate** location (never the exact one), only while the map is open, to move the map there and show distances. The app does not save it and we never receive it. You can take the permission back in your phone's settings at any time.
+
+To draw the map and find parks, your phone contacts these services over the internet. Like any website, they see your IP address and the area of the map you look at, which is around you after you use your location. They do not get your name, profile or training:
+- [OpenFreeMap](https://openfreemap.org) for the map pictures.
+- [private.coffee](https://private.coffee), a public OpenStreetMap server, for the workout parks. It gets the area rounded to about 5 km.
+- Your phone's own address service (usually Google), which gets the city you type on the map.
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to us.
@@ -51,7 +61,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | **No.** Google counts data as collected only when it leaves the device for the developer or a third party. Shares the user starts and Android backup to the user's own account are not collection by the developer. |
+| Does the app collect or share user data? | **Yes: approximate location only.** The map area sent to the map services can be around the user, so declare "Approximate location": collected and shared, optional, purpose "App functionality", encrypted in transit, not used for ads or tracking. Nothing else: Google counts data as collected only when it leaves the device for the developer or a third party. Shares the user starts and Android backup to the user's own account are not collection by the developer. |
 | Contains ads | No |
 | Uses an advertising ID | No (the permission is removed in `app/src/free/AndroidManifest.xml`) |
 | In-app purchases | None |

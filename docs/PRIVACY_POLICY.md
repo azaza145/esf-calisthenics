@@ -44,6 +44,9 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 ### What Google's camera library sends
 Camera counting uses Google MediaPipe. Your images are not sent to Google, but the library sends Google technical data about its own use: how often it starts and runs, how fast it is, the kind of input it gets (such as the image size), the app's identifier, and the system and version of your phone. Google uses it to measure, debug and improve MediaPipe, under the [Google Privacy Policy](https://policies.google.com/privacy) (see the [MediaPipe notice](https://developers.google.com/edge/mediapipe/legal/tos)). We don't receive it. If you don't want this, don't use camera mode: every exercise can also be counted another way.
 
+## Workout on the lock screen and the widget
+During a workout the app can show a silent notification with the exercise, the rest and a button for the next step, so anyone who looks at your locked phone can read it. Android asks you first on newer phones, and you can turn it off in **Hub → Settings**. The home screen widget, if you add it, shows today's workout and how many days you trained this week. Both are made on the phone and send nothing.
+
 ## Welcome voice
 The welcome is a recording in the app, or your phone's own speech with a voice that works offline. When it says your name, that happens on the phone. You can turn it off in **Hub → Settings**.
 

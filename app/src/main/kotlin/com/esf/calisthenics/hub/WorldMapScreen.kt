@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -56,6 +55,8 @@ import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.closeKeyboard
+import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.events.GeoPoint
 import com.esf.calisthenics.core.domain.events.MapArea
 import com.esf.calisthenics.core.domain.events.NearYou
@@ -80,7 +81,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
     val g = c.growth.growth.collectAsState(null).value ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val keyboard = LocalSoftwareKeyboardController.current
+    val closeKeyboard = closeKeyboard()
     // Kept as numbers, so that the map comes back to the same place.
     var lat by rememberSaveable { mutableStateOf(25.0) }
     var lon by rememberSaveable { mutableStateOf(5.0) }
@@ -97,7 +98,8 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
 
     // Shown by themselves wherever the map stops.
     val area = view?.let(WorldMap::searchArea)
-    LaunchedEffect(area) { if (area != null) parks = ParkFinder.find(context, area) }
+    var searched by remember { mutableStateOf<MapArea?>(null) }
+    LaunchedEffect(area) { if (area != null) { parks = ParkFinder.find(context, area); searched = area } }
 
     fun move(at: GeoPoint) { goTo = MapEye(at, CITY_ZOOM) }
     fun locate() {
@@ -133,7 +135,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
     val open = found.firstOrNull { it.pin.id == chosen }
 
     fun goToCity() {
-        keyboard?.hide()
+        closeKeyboard()
         busy = "Finding $city…"
         note = null
         scope.launch {
@@ -175,12 +177,14 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         Button(onClick = { if (WhereAmI.allowed(context)) locate() else ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, enabled = busy == null) { Text("Use my location") }
         val hint = when {
             area == null -> "Zoom in, type a city or use your location to see the workout parks."
-            parks != null && listed.none { it.pin.kind == PinKind.PARK } -> "No workout park is on this map here yet. Move the map, or try Google Maps."
+            searched != area -> "Looking for workout parks…"
+            listed.none { it.pin.kind == PinKind.PARK } -> "No workout park is on this map here yet. Move the map, or try Google Maps."
             else -> null
         }
         hint?.let { Text(it, color = EsfColors.TextMuted, fontSize = 13.sp) }
         note?.let { Text(it, color = EsfColors.OnBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
-        if (open != null) EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        // On a small phone the card scrolls, so that the map keeps its place.
+        if (open != null) EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(max = shareOfHeight(0.4f, 150.dp, 360.dp)).verticalScroll(rememberScrollState())) {
             Text(open.title, fontWeight = FontWeight.Bold)
             Text(open.detail + (me?.let { " · ${WorldMap.distanceText(WorldMap.distance(it, open.pin.at))}" } ?: ""), color = EsfColors.TextMuted, fontSize = 13.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,7 +198,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
                 TextButton(onClick = { chosen = null }) { Text("Close") }
             }
         }
-        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 200.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
+        else LazyColumn(Modifier.fillMaxWidth().heightIn(max = shareOfHeight(0.25f, 110.dp, 200.dp)), contentPadding = PaddingValues(bottom = 8.dp)) {
             items(listed, key = { it.pin.id }) { f ->
                 Row(Modifier.fillMaxWidth().clickable { chosen = f.pin.id; goTo = MapEye(f.pin.at, maxOf(zoom, 14.0)) }.heightIn(min = 48.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

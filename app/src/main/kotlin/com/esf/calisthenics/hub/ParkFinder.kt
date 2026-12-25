@@ -10,6 +10,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.esf.calisthenics.core.domain.events.GeoPoint
@@ -17,6 +18,9 @@ import com.esf.calisthenics.core.domain.events.MapArea
 import com.esf.calisthenics.core.domain.events.Park
 import com.esf.calisthenics.core.domain.events.WorldMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -28,7 +32,9 @@ object ParkFinder {
     private val known = LinkedHashMap<MapArea, List<Park>>()
 
     suspend fun find(context: Context, area: MapArea): List<Park> = synchronized(known) { known[area] } ?: withContext(Dispatchers.IO) {
+        val start = SystemClock.elapsedRealtime()
         val found = GZIPInputStream(context.assets.open("parks.bin")).bufferedReader().useLines { WorldMap.parks(it, area) }
+        Log.i("EsfMap", "${found.size} parks in ${SystemClock.elapsedRealtime() - start} ms")
         synchronized(known) {
             known[area] = found
             if (known.size > 20) known.remove(known.keys.first())
@@ -55,7 +61,10 @@ object WhereAmI {
         }.filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
         val last = sources.mapNotNull { last(manager, it) }.maxByOrNull { it.elapsedRealtimeNanos }
         val recent = last?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 10 * 60 * 1_000_000_000L }
-        val place = recent ?: sources.firstNotNullOfOrNull { withTimeoutOrNull(12_000) { now(context, manager, it) } } ?: last
+        val place = recent ?: withTimeoutOrNull(12_000) {
+            // All at once: the first answer wins, and a silent one doesn't hold up the others.
+            channelFlow { sources.forEach { source -> launch { now(context, manager, source)?.let { send(it) } } } }.firstOrNull()
+        } ?: last
         return place?.let { GeoPoint(it.latitude, it.longitude) }
     }
 

@@ -26,6 +26,8 @@ import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.training.Focus
 import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.designsystem.LineText
+import androidx.compose.ui.unit.sp
 
 /** Tendons, explosive power, coordination and freestyle. Tap one to see it, then load it into the plan. */
 @Composable
@@ -39,7 +41,7 @@ fun FocusCard(plans: List<FocusPlan>, onLoad: (Circuit) -> Unit) {
             val expanded = open == p.focus
             Column(Modifier.fillMaxWidth().clickable { open = if (expanded) null else p.focus }.padding(vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(p.focus.title, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    LineText(p.focus.title, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(
                         when (p.restDaysLeft) {
                             0 -> "about ${p.workout.estimatedMinutes} min"

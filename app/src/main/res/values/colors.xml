@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="esf_bg">#0A0A0F</color>
+    <color name="esf_accent">#C6FF3D</color>
 </resources>

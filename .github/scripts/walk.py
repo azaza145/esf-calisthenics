@@ -3,6 +3,8 @@
 
   walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
   walk.py looks      the main screens in the Day theme and with large text, what a screen reader would say, and on tablets
+  walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
+  walk.py versions   the same way through the app, for the oldest and the newest Android
 """
 import glob
 import json
@@ -12,9 +14,10 @@ import subprocess
 import sys
 import time
 
-from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, shot, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
 
 problems = []
+TABS = ["Home", "Train", "Compete", "Skills", "Hub"]
 
 
 def seed(name, text, folder="files"):
@@ -220,6 +223,11 @@ def features():
         shot("walk_map_world")
         adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
         tap("Use my location", wait=30)
+        for _ in range(6):  # the emulator is slow to tell where it is, then to draw the first tiles
+            if find("Workout park") or find("No workout park"):
+                break
+            time.sleep(5)
+        time.sleep(10)
         shot("walk_map_here")
         tap("City", wait=2)
         adb("shell", "input", "keyevent", "123")  # to the end of the text, then delete it
@@ -229,6 +237,8 @@ def features():
         back()
         tap("Go", wait=30)
         shot("walk_map_city")
+        log = adb("logcat", "-d", "-s", "EsfMap").decode("utf-8", "replace")
+        print("\n".join(f"        {line}" for line in log.splitlines() if "parks in" in line), flush=True)
         if not find("Workout park") and find("No workout park"):
             raise Missing("no park in Paris")
         if find("Search this area in Google Maps"):
@@ -276,7 +286,7 @@ def features():
             back()
         shot("walk_record_returned")
         if not any("Rabat" in t for t in texts()):
-            adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+            swipe(0.29, 0.79)
             time.sleep(1)
             expect("Rabat")
 
@@ -376,7 +386,7 @@ def features():
             names = [(t, x, y) for t, x, y in seen if t.endswith((" reps", " s")) and max(title, 300) < y < 2000]
             if names:
                 break
-            adb("shell", "input", "swipe", "540", "1700", "540", "1100", "300")
+            swipe(0.71, 0.46)
             time.sleep(1.5)
         else:
             raise Missing(f"no exercise in the plan: {[t for t, _, _ in seen]}")
@@ -464,7 +474,7 @@ def features():
             for _ in range(6):
                 if any(note in t for t in texts()):
                     break
-                adb("shell", "input", "swipe", "540", "1600", "540", "1100", "500")
+                swipe(0.67, 0.46, 500)
                 time.sleep(1.5)
             shot("walk_equipment_none")
             expect(note)
@@ -500,6 +510,102 @@ def features():
         expect("Abandon this workout?")
         tap("Keep training")
         expect("SESSION IN PROGRESS")
+
+    def outside_the_app():
+        """The workout goes on from the pill, from the lock screen's notification and in the widget's receiver, one step a tap."""
+        def notification():
+            """Its title and button, from Android's own list. The screen can't be read there: that waits until nothing moves, and its clock ticks."""
+            for record in adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace").split("NotificationRecord(")[1:]:
+                if f"pkg={PKG} " in record[:200]:
+                    title, button = re.search(r"android\.title=\w+ \((.*)\)", record), re.search(r'\[0\] "(.*?)" ->', record)
+                    return title and title[1], button[1] if button else ""
+            return None
+
+        def press(wait=3, height=0.402):
+            """The button, by its place: ours is the first notification, and Android opens the first one."""
+            w, h = screen()
+            adb("shell", "input", "tap", str(int(w * 0.22)), str(int(h * height)))
+            time.sleep(wait)
+
+        if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
+            adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+        open_route("home_no_athlete")
+        tap("Train today", "Train again")
+        tap("Start session", tries=20)
+        expect("SESSION IN PROGRESS")
+        tap("Hub")
+        expect("Workout under way")
+        shot("walk_pill")
+        tap("Workout under way")
+        shot("walk_pill_open")
+        expect("Open the workout")
+        tap("Start")
+        expect("Next: ", "Round done")
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(3)  # going home closes the list of notifications, also one opened too soon
+        adb("shell", "cmd", "statusbar", "expand-notifications")
+        time.sleep(3)
+        shot("walk_notification")
+        first = notification()
+        if not first or not first[1].startswith("Next: "):
+            raise Missing(f"no button for the next step in the notification: {first}")
+        press()
+        shot("walk_notification_next")
+        second = notification()
+        if not second or second == first:
+            raise Missing(f"the notification stays at {first} after its button: {second}")
+        # Android closes the app: the notification stays, and its button starts the app again behind the scenes.
+        for _ in range(4):
+            adb("shell", "am", "kill", PKG)  # does nothing while Android still counts the app as in use
+            time.sleep(4)
+            if not running():
+                break
+        if running() or notification() != second:
+            raise Missing(f"after Android closed the app (still running: {running()}), the notification is {notification()}, not {second}")
+        press(6)
+        shot("walk_notification_after_close")
+        if notification() in (None, second):
+            raise Missing(f"the notification stays at {second} when the app was closed: {notification()}")
+        press(9, 0.3)  # its title opens the app on the workout, whatever page was open before
+        shot("walk_notification_opened")
+        expect("SESSION IN PROGRESS")
+        back()
+        tap("Abandon")
+        if notification():
+            raise Missing(f"the notification is still there after the workout: {notification()}")
+
+    def widget():
+        """Added from Settings, as a person would, then today's workout started from the home screen."""
+        open_route("hub_settings")
+        for _ in range(8):
+            if find("Add the widget"):
+                break
+            swipe(0.71, 0.46)
+            time.sleep(1.5)
+        shot("walk_settings_widget")
+        tap("Add the widget")
+        time.sleep(2)
+        shot("walk_widget_question")
+        tap("Add to home screen", "Add to Home screen", "Add automatically", "Add", tries=4)
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(4)
+        w, h = screen()
+        for _ in range(3):
+            if any("of 4 days" in t for t in texts()):
+                break
+            adb("shell", "input", "swipe", str(int(w * 0.9)), str(h // 2), str(int(w * 0.1)), str(h // 2), "200")
+            time.sleep(2)
+        shot("walk_widget")
+        expect("0 of 4 days", "1 of 4 days", "2 of 4 days", "3 of 4 days", "4 of 4 days")
+        stop()  # the widget starts a closed app
+        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")
+        if find("Start"):
+            tap("Start", wait=9)
+            expect("SESSION IN PROGRESS")
+            back()
+            tap("Abandon")
+        else:  # today's training is already done
+            open_route("hub")
 
     def killed_in_workout():
         open_route("train_plan")
@@ -661,6 +767,47 @@ def features():
             seed("athlete.json", before)
             open_route("hub")  # check() wants the app running, now with the usual athlete
 
+    def moving():
+        """The only check with the phone's animations on. Films the way through the tabs, and taps faster than the pages move."""
+        open_route("home_no_athlete")
+        bar = {}
+        for label in TABS:
+            hit = find(label)
+            if not hit:
+                raise Missing(f"no tab {label}")
+            bar[label] = hit[1:]
+
+        def quick(label, wait):
+            adb("shell", "input", "tap", str(bar[label][0]), str(bar[label][1]))
+            time.sleep(wait)
+
+        film = None
+        try:
+            adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
+            open_route("home_no_athlete")
+            film = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", "--size", "540x1200", "--bit-rate", "6000000", "/sdcard/moving.mp4"])
+            time.sleep(2)
+            for label in ["Train", "Skills", "Hub", "Compete"]:
+                quick(label, 2.0)
+            tap("Events")
+            tap("World")
+            quick("Hub", 2.0)
+            shot("walk_moving_hub")
+            tap("Open profile")
+            back()
+            for _ in range(3):
+                for label in TABS:
+                    quick(label, 0.05)
+            quick("Home", 3)
+            expect("Good morning, ", "Good afternoon, ", "Good evening, ", "Today's training is done")
+            film.wait(timeout=60)
+            subprocess.run(["adb", "pull", "/sdcard/moving.mp4", "smoke/walk_moving.mp4"], capture_output=True, timeout=60)
+        finally:
+            if film and film.poll() is None:
+                film.kill()
+            adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
+        open_route("hub")
+
     def fitted_workout():
         open_route("avatar_edit")
         tap("No jumps", tries=20)
@@ -670,18 +817,21 @@ def features():
         shot("walk_fitted_plan")
         expect("FITTED TO YOUR BODY")
         for _ in range(3):
-            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            swipe(0.71, 0.29)
         time.sleep(1)
         shot("walk_fitted_plan_2")
 
     check("Registration with age and weight, when Android closes the app", register)
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
+    check("Animations between the pages", moving)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
+    check("Workout from the pill and the lock screen", outside_the_app)
+    check("Home screen widget", widget)
     check("Duel", duel)
     check("Event match", event)
     check("Back button in an event", event_back)
@@ -735,7 +885,7 @@ def looks():
                 shot(f"{prefix}_{route}")
                 if audit:
                     unlabelled(route)
-                adb("shell", "input", "swipe", "540", "1900", "540", "500", "400")
+                swipe(0.79, 0.21, 400)
                 time.sleep(2)
                 shot(f"{prefix}_{route}_2")
             check(f"{prefix} {route}", steps)
@@ -782,6 +932,102 @@ def tablets():
     adb("shell", "wm", "density", "reset")
 
 
+# Name, width and height in dp, size of the text.
+PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
+          ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
+PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings"]
+
+
+def squeezed(name, density):
+    """Buttons that are off the screen or too thin to hit, and words written one letter under the other."""
+    width, height = screen()
+    dp = density / 160
+    root = tree()
+    for n in root.iter("node") if root is not None else []:
+        box = bounds(n)
+        if n.get("package") != PKG or not box or box[1] < 30 * dp:
+            continue
+        w, h = (box[2] - box[0]) / dp, (box[3] - box[1]) / dp
+        text = n.get("text") or ""
+        if len(text) > 3 and w < 24 and h > 3 * w:
+            problems.append(f"{name}: '{text[:40]}' is squeezed to {w:.0f} x {h:.0f} dp")
+        # What touches an edge is only cut off by the list it is in.
+        if n.get("clickable") == "true" and w < 24 and box[0] > 2 and box[2] < width - 24 * dp and h > 24:
+            problems.append(f"{name}: the button '{spoken(n)[:40]}' is only {w:.0f} dp wide")
+
+
+def register_here(name):
+    """The first pages of a new athlete, with the keyboard open: the way on must stay in reach."""
+    adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
+    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+    try:
+        stop()
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        enter_name("Kai")
+        shot(f"phone_{name}_register")
+        tap("Continue", tries=4)
+        tap("Create my athlete", tries=4)
+        shot(f"phone_{name}_register_body")
+        tap("Next", tries=4)
+        expect("Start my test")
+        shot(f"phone_{name}_register_ready")
+    except Missing:
+        shot(f"phone_{name}_register_stuck")  # check() takes its picture later, when the usual athlete is back
+        raise
+    finally:
+        stop()
+        adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
+        adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
+        open_route("hub", wait=5)  # check() wants the app running, now with the usual athlete
+
+
+def workout_here(name):
+    """Today's workout from Home, one exercise, and out again. On a phone on its side the tabs stand at the left, without names."""
+    open_route("home_no_athlete", wait=7)
+    missing = [t for t in TABS if not find(t)]
+    if missing:
+        raise Missing(f"these tabs are not on the screen: {missing}")
+    tap("Train today", "Train again")
+    tap("Start session", tries=20)
+    expect("SESSION IN PROGRESS")
+    # Its name depends on the first block. The steps of a move can begin with "Start" too, so no search for that word alone.
+    tap("Start Main lifts", "Start Engine circuit", "Start the minute clock", "Start 12:00 countdown")
+    shot(f"phone_{name}_round")
+    tap("More", tries=10)  # the + next to the number of reps
+    back()
+    tap("Abandon")
+
+
+def phones():
+    for name, width, height, text in PHONES:
+        density = 320 if width < 800 else 240
+        adb("shell", "wm", "size", f"{width * density // 160}x{height * density // 160}")
+        adb("shell", "wm", "density", str(density))
+        adb("shell", "settings", "put", "system", "font_scale", str(text))
+        time.sleep(4)
+        for route in PHONE_ROUTES:
+            def steps():
+                open_route(route, wait=5)
+                shot(f"phone_{name}_{route}")
+                squeezed(f"{name} {route}", density)
+            check(f"{name} {route}", steps)
+        check(f"{name}: registration", lambda: register_here(name))
+        check(f"{name}: a workout", lambda: workout_here(name))
+
+
+def versions():
+    api = adb("shell", "getprop", "ro.build.version.sdk").decode().strip()
+    for route in PHONE_ROUTES:
+        def steps():
+            open_route(route, wait=7)
+            shot(f"android{api}_{route}")
+        check(f"Android API {api}: {route}", steps)
+    check(f"Android API {api}: registration", lambda: register_here(f"android{api}"))
+    check(f"Android API {api}: a workout", lambda: workout_here(f"android{api}"))
+
+
 os.makedirs("smoke", exist_ok=True)
 part = sys.argv[1]
 adb("install", "-r", glob.glob("apk/*.apk")[0], timeout=300)
@@ -790,10 +1036,11 @@ adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(12)
 stop()
-athlete = open(".github/fixtures/athlete.json").read() if part == "features" else subprocess.run(
+athlete = open(".github/fixtures/athlete.json").read() if part != "looks" else subprocess.run(
     [sys.executable, ".github/scripts/elite-athlete.py"], capture_output=True, text=True, check=True).stdout
 seed("athlete.json", athlete)
 seed("growth.json", json.dumps({"gems": 200}))
-{"features": features, "looks": looks}[part]()
+adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")  # the checks close the keyboard with Back
+{"features": features, "looks": looks, "phones": phones, "versions": versions}[part]()
 print(f"\n{len(problems)} problems" + "".join(f"\n- {p}" for p in problems))
 sys.exit(1 if problems else 0)

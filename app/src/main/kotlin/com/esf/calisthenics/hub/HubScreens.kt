@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.hub
 
 import android.app.Activity
@@ -13,12 +15,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -52,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,6 +67,9 @@ import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.BuildConfig
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.LineText
+import com.esf.calisthenics.core.designsystem.isNarrow
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
@@ -128,7 +136,7 @@ internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, conten
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
         if (onBack != null) TextButton(onClick = onBack, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("← Back", color = EsfColors.Cyan) }
         Text(kicker.uppercase(), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-        Text(title, fontSize = 28.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
+        Text(title, fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
         Spacer(Modifier.height(12.dp))
         content()
         Spacer(Modifier.height(32.dp))
@@ -158,7 +166,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
     val incoming by c.incomingChallenge.collectAsState()
 
     Screen("Arena hub", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Pill("💎 ${g.gems}", EsfColors.Cyan)
             Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
             if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
@@ -166,7 +174,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         incoming?.let { p ->
             Spacer(Modifier.height(12.dp))
             EsfCard(brush = Brush.linearGradient(listOf(EsfColors.Sakura.copy(alpha = 0.35f), EsfColors.Surface))) {
-                Text("⚔ ${p.from} challenged you!", fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text("⚔ ${p.from} challenged you!", fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 23.sp)
                 Text("${Weekly.forWeek(Weekly.current(now).week).takeIf { it.id == p.challengeId }?.title ?: p.challengeId}: beat ${p.score}. Their Elo: ${p.elo}.", color = EsfColors.TextMuted)
                 Row {
                     Button(onClick = { c.incomingChallenge.value = null; go(HubRoutes.WEEKLY) }) { Text("Accept") }
@@ -180,17 +188,20 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         EsfCard(brush = Brush.verticalGradient(listOf(EsfColors.SurfaceHigh, EsfColors.Surface))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProfilePicture(
-                    spec, profile.personality.drive, Modifier.width(130.dp).clickable { go(HubRoutes.PROFILE) }, profile.elite, profile.inventor,
+                    spec, profile.personality.drive, Modifier.width(if (isNarrow() || LocalConfiguration.current.screenWidthDp < 360) 92.dp else 130.dp).clickable { go(HubRoutes.PROFILE) }, profile.elite, profile.inventor,
                     bestSkill(athlete)?.let { com.esf.calisthenics.core.domain.skills.SkillPictograms.forSkill(it.id) }, auraOf(g), profilePhoto(c, athlete),
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     val look = remember(spec) { com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(spec) }
-                    Text(athlete.name, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    Text(athlete.name, fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 26.sp)
                     Text(look.archetype.displayName, color = Color(look.primary.toInt()).let { if (EsfThemeState.dark) it else EsfColors.OnBackground }, fontWeight = FontWeight.Bold)
                     Text(look.archetype.tagline, color = EsfColors.TextMuted, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Elo ${athlete.rating} · ${athlete.tier.displayName}", fontWeight = FontWeight.Bold)
+                    if (isNarrow()) {
+                        LineText("Elo ${athlete.rating}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        LineText(athlete.tier.displayName, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    } else Text("Elo ${athlete.rating} · ${athlete.tier.displayName}", fontWeight = FontWeight.Bold)
                     Text(profile.personality.drive.title + (if (profile.elite) " · Elite" else "") + (if (profile.inventor) " · Inventor" else ""), color = com.esf.calisthenics.core.designsystem.avatar.driveColor(profile.personality.drive), fontSize = 13.sp)
                     TextButton(onClick = { go(HubRoutes.PROFILE) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Open profile") }
                 }
@@ -268,9 +279,10 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
 
 @Composable
 internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).sink(source).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(source, androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
@@ -279,7 +291,7 @@ internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> U
             Text(title, fontWeight = FontWeight.Bold, color = EsfColors.OnBackground)
             Text(sub, color = EsfColors.TextMuted, fontSize = 13.sp)
         }
-        Text("›", fontSize = 22.sp, color = accent)
+        Text("›", fontSize = 22.sp, lineHeight = 26.sp, color = accent, modifier = Modifier.padding(start = 10.dp))
     }
 }
 
@@ -300,7 +312,7 @@ fun ProScreen(c: AppContainer, onBack: () -> Unit) {
     Screen("ESF Pro", "Train like a legend", onBack) {
         if (pro) {
             EsfCard(brush = Brush.linearGradient(listOf(EsfColors.Gold.copy(alpha = 0.3f), EsfColors.Surface))) {
-                Text("You're Pro ★", fontWeight = FontWeight.Black, fontSize = 22.sp)
+                Text("You're Pro ★", fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 26.sp)
                 Text(g.pro?.let { p -> (if (p.trial) "Free trial" else "Active") + (p.expiresAtMillis?.let { " · renews or ends ${java.text.DateFormat.getDateInstance().format(java.util.Date(it))}" } ?: "") } ?: "", color = EsfColors.TextMuted)
             }
         }
@@ -333,7 +345,7 @@ fun ProScreen(c: AppContainer, onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = { val act = context.findActivity() ?: return@Button; val o = pick ?: return@Button; scope.launch { msg = c.money.buy(act, o) } },
-                enabled = pick != null, modifier = Modifier.fillMaxWidth().height(54.dp),
+                enabled = pick != null, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             ) { Text(pick?.let { if (it.trialDays > 0) "Start ${it.trialDays}-day free trial" else "Subscribe" } ?: "Subscribe", fontWeight = FontWeight.Bold) }
             Text(
                 "Cancel anytime in Google Play → Subscriptions. If you cancel during the trial you won't be charged. " +
@@ -496,15 +508,15 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         val left = if (wk.seconds > 0) (wk.seconds - elapsed / 1000).coerceAtLeast(0) else elapsed / 1000
         Text(if (wk.seconds > 0) "%d:%02d".format(left / 60, left % 60) else "%d:%02d".format(left / 60, left % 60), fontSize = 64.sp, fontWeight = FontWeight.Black, color = EsfColors.Cyan, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        if (!hold) Text("$count reps", fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        if (!hold) Text("$count reps", fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         when {
-            !running && elapsed == 0L -> Button(onClick = { count = 0; startedAt = c.clock.nowMillis(); running = true; saved = null }, Modifier.fillMaxWidth().height(56.dp)) { Text("Start") }
+            !running && elapsed == 0L -> Button(onClick = { count = 0; startedAt = c.clock.nowMillis(); running = true; saved = null }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Start") }
             running && !hold -> Button(
                 onClick = { count++ }, Modifier.fillMaxWidth().height(140.dp), shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = EsfColors.Accent),
-            ) { Text("TAP EACH REP", fontSize = 24.sp, fontWeight = FontWeight.Black, color = EsfColors.OnAccent) }
-            running -> Button(onClick = { running = false; finish() }, Modifier.fillMaxWidth().height(56.dp)) { Text("Stop hold") }
+            ) { Text("TAP EACH REP", fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, color = EsfColors.OnAccent) }
+            running -> Button(onClick = { running = false; finish() }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Stop hold") }
             else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!hold && saved == null) Button(onClick = { finish() }, Modifier.weight(1f)) { Text("Save $count") }
                 OutlinedButton(onClick = { elapsed = 0; count = 0; saved = null }, Modifier.weight(1f)) { Text("Again") }
@@ -584,12 +596,12 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         var music by remember { mutableStateOf(c.voice.music) }
         Text("Music and a few words when you open the app. Every level has its own. Silent when your phone is, or while other music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
         Text("Voice", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(voice, { voice = true; c.voice.on = true }, label = { Text("On") })
             FilterChip(!voice, { voice = false; c.voice.on = false }, label = { Text("Off") })
         }
         Text("Music", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(music, { music = true; c.voice.music = true }, label = { Text("On") })
             FilterChip(!music, { music = false; c.voice.music = false }, label = { Text("Off") })
         }
@@ -604,6 +616,8 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
                 }) { Text("▶ ${t.displayName}") }
             }
         }
+        SectionHeader("Lock screen and widget")
+        com.esf.calisthenics.live.OutsideSettings(c)
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }

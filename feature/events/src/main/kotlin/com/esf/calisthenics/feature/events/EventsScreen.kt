@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.feature.events
 
+import androidx.compose.foundation.layout.heightIn
 import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -107,8 +110,8 @@ private fun Board(state: EventsUiState, vm: EventsViewModel) {
     val week = state.board.firstOrNull()?.week
     Text("BATTLE EVENTS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text("This week's battles", style = MaterialTheme.typography.headlineMedium)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("${week?.label ?: ""} · your division ", Modifier.weight(1f, fill = false), color = EsfColors.TextMuted)
+    androidx.compose.foundation.layout.FlowRow {
+        Text("${week?.label ?: ""} · your division ", color = EsfColors.TextMuted)
         TierBadge(a.tier)
     }
     Text(
@@ -194,7 +197,7 @@ private fun Detail(state: EventsUiState, run: EventRun, vm: EventsViewModel) {
                 style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
             )
             Spacer(Modifier.height(10.dp))
-            Button(onClick = vm::startMatch, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = vm::startMatch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Play the ${BattleEvents.roundName(open.round).lowercase()} live", fontWeight = FontWeight.Bold)
             }
         }

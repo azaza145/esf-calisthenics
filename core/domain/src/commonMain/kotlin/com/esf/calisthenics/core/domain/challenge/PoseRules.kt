@@ -68,6 +68,12 @@ object PoseMath {
         return acos(((v1x * v2x + v1y * v2y) / n).coerceIn(-1.0, 1.0)) * 180.0 / kotlin.math.PI
     }
 
+    /**
+     * The model gives both x and y from 0 to 1, whatever the shape of the picture. Angles are only right when both use the
+     * same unit, so x is scaled by [widthToHeight] of the picture: 0.75 for an upright phone, 1.33 for one on its side.
+     */
+    fun inProportion(lm: List<Landmark>, widthToHeight: Double): List<Landmark> = lm.map { it.copy(x = it.x * widthToHeight) }
+
     /** Angle of the line a→b from horizontal, 0..90 degrees. */
     fun fromHorizontal(a: Landmark, b: Landmark): Double {
         val deg = abs(atan2(b.y - a.y, b.x - a.x) * 180.0 / kotlin.math.PI)

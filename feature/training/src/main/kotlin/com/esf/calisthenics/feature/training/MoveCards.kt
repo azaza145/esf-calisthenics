@@ -32,7 +32,7 @@ import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.model.Exercise
 
-internal val DEMO_HEIGHT = 250.dp
+internal val DEMO_HEIGHT: androidx.compose.ui.unit.Dp @Composable get() = com.esf.calisthenics.core.designsystem.shareOfHeight(0.29f, 130.dp, 380.dp)
 
 /** The exercises in their order; tap one to go straight to it. */
 @Composable

@@ -64,6 +64,7 @@ import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.domain.skills.SkillStatus
 import com.esf.calisthenics.core.model.Rarity
 import com.esf.calisthenics.core.model.SkillFamily
+import com.esf.calisthenics.core.designsystem.isNarrow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,21 +72,23 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
     val state by viewModel.state.collectAsStateWithLifecycle()
     var family by rememberSaveable { mutableStateOf<SkillFamily?>(null) }
 
+    // A long name such as "Freestanding handstand" needs the whole width when the text is large.
+    val columns = if (isNarrow()) 1 else 2
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(columns) }) {
             Column {
                 Text("SKILLS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
                 Text("${state.unlockedCount} / ${state.rows.size} unlocked", style = MaterialTheme.typography.headlineMedium)
                 state.totals?.let { MovementsCard(it) }
             }
         }
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(columns) }) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(family == null, { family = null }, label = { Text("All") })
                 SkillFamily.entries.forEach { f -> FilterChip(family == f, { family = if (family == f) null else f }, label = { Text(f.displayName) }) }
@@ -94,7 +97,7 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
         Rarity.entries.forEach { rarity ->
             val rows = state.rows.filter { it.skill.rarity == rarity && (family == null || it.skill.family == family) }
             if (rows.isEmpty()) return@forEach
-            item(span = { GridItemSpan(2) }) {
+            item(span = { GridItemSpan(columns) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionHeader(rarity.displayName)
                     Spacer(Modifier.weight(1f))

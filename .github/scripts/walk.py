@@ -377,6 +377,7 @@ def features():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
         tap("See the exercises")
+        shot("walk_plan_list")  # open or still closed: tells a lost tap from a list that closes by itself
         tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
         for _ in range(4):
             # The hint can stand at the lower edge, with the exercises still below it.

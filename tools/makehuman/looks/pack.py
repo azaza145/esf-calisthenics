@@ -1,7 +1,7 @@
 """Packs everything a realistic athlete can be made of: body, shapes, hair, brows, lashes, eyes and clothes.
 The app mixes one athlete out of it (AthleteAssembler in core/domain). Little endian, glTF axes, see [pos] and [delta]."""
 import numpy as np,struct,json,pickle,glob,sys,os; sys.path.insert(0,'/tmp/mh'); import mhclo
-from clothes import Body,bind; from athlete import *; from athlete import _c
+from clothes import Body,bind,span; from athlete import *; from athlete import _c
 from face import X0,Y0,SZ
 OUT='/tmp/mh/assets/'; os.makedirs(OUT,exist_ok=True)
 AGE=['heavy','light','soft','old']; FACE=['african','asian','caucasian','jaw','narrow','long','round','cheeks','nose_wide','nose_long','nose_snub','lips','mouth_wide','eyes_big','eyes_tilt','brow_heavy','power']
@@ -34,10 +34,16 @@ def pack(sex):
     names=[nd[i]['name'] for i in sk['joints']]; col=[bn.index(x) for x in names]; WT=z['W'][:13380][:,col]
     o=np.argsort(-WT,1)[:,:4]; ww=np.take_along_axis(WT,o,1); ww/=ww.sum(1,keepdims=True); q=np.floor(ww*255).astype(int); q[:,0]+=255-q.sum(1)
     w.u16(13380); w.pos(full[:13380]); w.arr(o,'u1'); w.arr(q,'u1')
-    for k in AGE: w.delta(z['s|'+k][:13380])
+    # Shapes move the chest and the belly as smooth areas: clothes follow the same points and would show every detail of the skin.
+    front=(B.arm<.4)&(B.V[:,1]<B.B['spine_02'][1])
+    def smooth(d):
+        d=d.astype('f8')
+        for c in B.spots: d=span(B.V,d,c,front)
+        return d
+    for k in AGE: w.delta(smooth(z['s|'+k][:13380]))
     w.u8(len(FACE))
     for k in FACE:
-        d=z['s|'+k][:13380]; i=np.where(np.abs(d).max(1)>2e-5)[0]; w.st(k); w.u16(len(i)); w.arr(i,'<u2'); w.delta(d[i])
+        d=smooth(z['s|'+k][:13380]); i=np.where(np.abs(d).max(1)>2e-5)[0]; w.st(k); w.u16(len(i)); w.arr(i,'<u2'); w.delta(d[i])
     # parts
     P=[]
     def part(name,X,ref,wt,uv,tri,zones,shade,hide=None,low=None,own=None):
@@ -97,12 +103,15 @@ P_='/tmp/mhpack/d/'
 def textures(sex,tex):
     m=maps(sex);A=m['A'];x,y,z,arm,head,along=(A[...,i] for i in range(6)); cov=m['cov']; ez=m['eye_z'];ax=np.abs(x);H=head>.5;fwd=y-m['front']; fine=np.random.default_rng(1).random((RES,RES)).astype('f4')
     ears=blur((m['ears']>.15).astype('f4'),3)>.2; ao=m['ao']
-    line=ez+.060-np.minimum(fwd,.08)*.33+.006*np.cos(ax*60); sc=H&cov&((z>line)|((fwd>.088)&(z>ez-.045-(fwd-.088)*.7)))&~ears; nb=lambda a,r:blur(a.astype('f4')*cov,r)/np.maximum(blur(cov.astype('f4'),r),.02); sm=nb(sc,5)
+    line=ez+.051-np.minimum(fwd,.08)*.33+(.006*np.cos(ax*60)+.0025*np.sin(x*210+1)+.0018*np.sin(x*390+z*120)); sc=H&cov&((z>line)|((fwd>.080)&(z>ez-.060-(fwd-.080)*.7)))&~ears; nb=lambda a,r:blur(a.astype('f4')*cov,r)/np.maximum(blur(cov.astype('f4'),r),.02); sm=nb(sc,5)*(.06+.94*sstep(.50,.99,nb(sc,16))**1.3)   # hair gets thinner towards the forehead
+    zz=np.where(cov,z,0); c=cov.copy()   # height beyond the seams too, where the picture is blended
+    for _ in range(12):
+        for d,v in((1,0),(-1,0),(1,1),(-1,1)): r_=np.roll(c,d,v)&~c; zz[r_]=np.roll(zz,d,v)[r_]; c|=r_
     fore=H&cov&(np.abs(z-ez-.045)<.008)&(fwd<.03); wide=blur((H&cov&(z>ez+.045)|H&cov&(fwd>.075)&(z>ez-.07)&~ears).astype('f4'),6)[...,None]
     lips=blur((m['lips']>.2).astype('f4'),2); mz=z[(m['lips']>.5)&cov].mean(); area=H&cov&(fwd<.105)&(z<mz+.008+.75*np.maximum(0,ax-.036))&~ears; edge=nb(area&(z>mz-.075),9)
     mous=(np.exp(-((z-mz-.0165)/.0065)**2)*(ax<.031)*(fwd<.04)*H).astype('f4'); chin=np.exp(-(ax/.020)**4)*(z<mz-.010)
     keep=1-lips*.97; save=lambda a,n:Image.fromarray((np.stack(a,-1).clip(0,1)*255).astype('u1')).resize((512,512),Image.LANCZOS).save(OUT+n,quality=88,subsampling=0)
-    save([sm,sm*(.12+.86*sstep(ez+.012,ez+.075,z)),blur(edge,1.5)*keep],f'hairmask_{sex}.jpg'); save([blur(np.maximum(edge*chin,mous),1.5)*keep,blur(mous,1.5)*keep,np.zeros_like(mous)],f'beardmask_{sex}.jpg')
+    save([sm,sm*(.12+.86*sstep(ez+.012,ez+.075,zz)),blur(edge,1.5)*keep],f'hairmask_{sex}.jpg'); save([blur(np.maximum(edge*chin,mous),1.5)*keep,blur(mous,1.5)*keep,np.zeros_like(mous)],f'beardmask_{sex}.jpg')
     d=dict(top='crop' if sex=='female' else 'bare',bottom='short'); bot,tp=garments(d,x,y,z,arm,head,along,m); u=np.maximum(bot,tp)[...,None]*cov[...,None]
     for anc in('african','asian','caucasian'):
         img=photo(anc,sex)*(.62+.38*ao**1.1)[...,None]; fc=np.median(img[fore],0); img=img*(1-wide*.92)+fc*(.9+.1*fine[...,None])*(.75+.25*ao[...,None])*wide*.92

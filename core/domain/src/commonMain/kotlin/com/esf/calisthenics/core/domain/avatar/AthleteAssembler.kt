@@ -46,11 +46,12 @@ class AthleteAssembler(private val p: AthleteParts) {
 
         val g = Glb(p)
         val body = p.parts.getValue("body")
-        g.mesh(BODY, body, position(body, base), morphs(body), listOf(g.textured(BODY, 0.6f), g.textured(FACE, 1f, detail = true)), skip = { a, b, c -> bit(hidden, body.ref[a * 3]) && bit(hidden, body.ref[b * 3]) && bit(hidden, body.ref[c * 3]) })
+        val skin = tucked(base, body, listOfNotNull(top, bottom), hidden)
+        g.mesh(BODY, body, position(body, skin), morphs(body), listOf(g.textured(BODY, 0.7f), g.textured(FACE, 1f, detail = true)), skip = { a, b, c -> bit(hidden, body.ref[a * 3]) && bit(hidden, body.ref[b * 3]) && bit(hidden, body.ref[c * 3]) })
         val eyes = p.parts.getValue("eyes")
         g.mesh(EYES, eyes, ownPosition(eyes, shapes), eyes.own!!.take(p.ageShapes.size), listOf(g.textured(EYES, 0.12f)))
-        fun add(name: String, part: AthleteParts.Part?, materials: List<Int?>, at: FloatArray? = null) {
-            if (part != null) g.mesh(name, part, at ?: position(part, moved, part.position), morphs(part), materials)
+        fun add(name: String, part: AthleteParts.Part?, materials: List<Int?>, at: FloatArray? = null, skip: (Int, Int, Int) -> Boolean = { _, _, _ -> false }) {
+            if (part != null) g.mesh(name, part, at ?: position(part, moved, part.position), morphs(part), materials, skip)
         }
         add(BROWS, p.parts[browPart(look)], listOf(g.textured(BROWS, 0.8f, "BLEND")))
         add(LASHES, p.parts[lashPart(female)], listOf(g.textured(LASHES, 0.8f, "BLEND")))
@@ -64,7 +65,21 @@ class AthleteAssembler(private val p: AthleteParts) {
         val topMain = fabric(cloth(look.topColor))
         // Zones: 0 main, 1 accent, 2 zip or sock, 3 the hood, which a headscarf replaces.
         add("top", top, listOf(topMain, accent, g.plain("MI_Zip", 0x9A9CA4, 0.4f), topMain.takeUnless { scarf }))
-        add("bottom", bottom, listOf(fabric(cloth(look.bottomColor)), accent, null, null))
+        // A tight long sleeve is worn inside the trousers.
+        val under = if (top != null && bottom != null && look.top != Top.LONG_SLEEVE) underTop(position(bottom, moved, bottom.position), position(top, moved, top.position)) else null
+        // The part right above the hem stays, a little closer to the body.
+        val waist = if (bottom != null && under != null) position(bottom, moved, bottom.position).also { at ->
+            for (i in under.above.indices) {
+                val fit = under.outside[i] * (under.above[i] / 0.04f + 1.5f).coerceIn(0f, 1f)
+                val deep = maxOf((under.above[i] / HEM + 1f).coerceIn(0f, 6f) * 0.008f, fit)
+                val x = at[i * 3]; val z = at[i * 3 + 2] - under.middle
+                val out = hypot(x, z).coerceAtLeast(0.01f)
+                at[i * 3] -= x / out * deep; at[i * 3 + 2] -= z / out * deep
+            }
+        } else null
+        add("bottom", bottom, listOf(fabric(cloth(look.bottomColor)), accent, null, null), waist) { a, b, c ->
+            under != null && under.above[a] > HEM && under.above[b] > HEM && under.above[c] > HEM
+        }
         add("head", head, List(4) { fabric(cloth(look.headColor)) }, if (scarf && head != null) overTop(head, moved, look.top) else null)
         val sole = if (look.shoeColor == LookEngine.WHITE) 0xDCDDE2 else 0xF4F4F6
         add("shoes", shoes, listOf(fabric(cloth(look.shoeColor)), fabric(sole), if (look.bottom.long) null else fabric(0xE4E5EA), null))
@@ -72,6 +87,76 @@ class AthleteAssembler(private val p: AthleteParts) {
     }
 
     private fun bit(bits: ByteArray, i: Int) = (bits[i shr 3].toInt() shr (i and 7)) and 1 == 1
+
+    /**
+     * Skin under cloth goes in a little, except at the hems, so that it doesn't show through where the body bends.
+     * Skin further from a hem is added to [hidden], also where shirt and trousers only cover it together.
+     */
+    private fun tucked(base: FloatArray, body: AthleteParts.Part, clothes: List<AthleteParts.Part>, hidden: ByteArray): FloatArray {
+        val covered = BooleanArray(bodyPoints)
+        clothes.forEach { c -> c.ref.forEachIndexed { i, v -> if (c.weight[i] > 0f) covered[v] = true } }
+        val inside = covered.copyOf()
+        val normal = FloatArray(base.size)
+        body.zones.forEach { z ->
+            for (t in z.triangles.indices step 3) {
+                val a = body.ref[z.triangles[t] * 3]; val b = body.ref[z.triangles[t + 1] * 3]; val c = body.ref[z.triangles[t + 2] * 3]
+                if (!covered[a] || !covered[b] || !covered[c]) { inside[a] = false; inside[b] = false; inside[c] = false }
+                fun side(v: Int, k: Int) = base[v * 3 + k] - base[a * 3 + k]
+                for (k in 0..2) {
+                    val m = (k + 1) % 3; val n = (k + 2) % 3
+                    val d = side(b, m) * side(c, n) - side(b, n) * side(c, m)
+                    normal[a * 3 + k] += d; normal[b * 3 + k] += d; normal[c * 3 + k] += d
+                }
+            }
+        }
+        val deep = inside.copyOf()
+        body.zones.forEach { z ->
+            for (t in z.triangles.indices step 3) {
+                val a = body.ref[z.triangles[t] * 3]; val b = body.ref[z.triangles[t + 1] * 3]; val c = body.ref[z.triangles[t + 2] * 3]
+                if (!inside[a] || !inside[b] || !inside[c]) { deep[a] = false; deep[b] = false; deep[c] = false }
+            }
+        }
+        for (v in deep.indices) if (deep[v]) hidden[v shr 3] = (hidden[v shr 3].toInt() or (1 shl (v and 7))).toByte()
+        val out = base.copyOf()
+        for (v in 0 until bodyPoints) if (inside[v]) {
+            val i = v * 3
+            val length = sqrt(normal[i] * normal[i] + normal[i + 1] * normal[i + 1] + normal[i + 2] * normal[i + 2])
+            if (length > 0f) for (k in 0..2) out[i + k] -= normal[i + k] / length * TUCK
+        }
+        return out
+    }
+
+    /** Where the points of a bottom, [b], are compared with the hem of a top, [t]: a waistband there would show through the shirt. */
+    private fun underTop(b: FloatArray, t: FloatArray): UnderTop {
+        val sides = 36
+        val middle = t.indices.filter { it % 3 == 2 }.let { z -> z.sumOf { t[it].toDouble() } / z.size }.toFloat()
+        fun turn(x: Float, z: Float) = (atan2(x, z - middle) / (2 * PI.toFloat()) + 0.5f) * sides
+        fun side(x: Float, z: Float) = turn(x, z).toInt().coerceIn(0, sides - 1)
+        val low = FloatArray(sides) { Float.MAX_VALUE }
+        for (i in t.indices step 3) side(t[i], t[i + 2]).let { low[it] = minOf(low[it], t[i + 1]) }
+        // A side with few points can miss the hem, its neighbours don't.
+        val hem = FloatArray(sides) { minOf(low[it], low[(it + 1) % sides], low[(it + sides - 1) % sides]) }
+        val near = FloatArray(sides) { Float.MAX_VALUE }
+        for (i in t.indices step 3) side(t[i], t[i + 2]).let {
+            if (t[i + 1] < hem[it] + 0.04f) near[it] = minOf(near[it], hypot(t[i], t[i + 2] - middle))
+        }
+        val above = FloatArray(b.size / 3)
+        val outside = FloatArray(b.size / 3)
+        for (p in above.indices) {
+            val x = b[p * 3]; val z = b[p * 3 + 2]
+            above[p] = b[p * 3 + 1] - hem[side(x, z)]
+            // Between the middles of two sides, so that the waist stays round.
+            val at = turn(x, z) - 0.5f + sides
+            val first = near[at.toInt() % sides]; val second = near[(at.toInt() + 1) % sides]
+            val part = at - at.toInt()
+            val room = if (first == Float.MAX_VALUE || second == Float.MAX_VALUE) minOf(first, second) else first + (second - first) * part
+            if (room != Float.MAX_VALUE) outside[p] = (hypot(x, z - middle) - room + 0.004f).coerceAtLeast(0f)
+        }
+        return UnderTop(above, outside, middle)
+    }
+
+    /** For each point of the bottom: metres above the top's hem, and metres to go in to fit under it. */
+    private class UnderTop(val above: FloatArray, val outside: FloatArray, val middle: Float)
 
     /** Each point of [part] moved like the body points it hangs on. */
     private fun follow(part: AthleteParts.Part, body: FloatArray, out: FloatArray = FloatArray(part.position.size)): FloatArray {
@@ -202,6 +287,10 @@ class AthleteAssembler(private val p: AthleteParts) {
         fun lashPart(female: Boolean) = if (female) "lash02" else "lash01"
         /** The hair model that is really worn: none under a headscarf. */
         fun hairPart(look: AthleteLook) = look.hair.part.takeIf { look.head != Headwear.HEADSCARF }
+
+        /** How deep skin goes under cloth, and how much of the trousers stays under a hem, in metres. */
+        private const val TUCK = 0.005f
+        private const val HEM = 0.012f
 
         /** The strand pictures are dark so that they can hold highlights; this brings them back to the chosen colour. */
         const val HAIR_GAIN = 5.5f

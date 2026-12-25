@@ -67,12 +67,13 @@ fun AnimePortrait(
     }
 }
 
-fun DrawScope.drawPortrait(spec: AvatarSpec, look: AnimeLook, auraColor: Color?, t: Float, background: Boolean) {
+/** [tint]: how much of the anime colour goes into the hair. 0 keeps the athlete's own hair colour, as a realistic athlete always does. */
+fun DrawScope.drawPortrait(spec: AvatarSpec, look: AnimeLook, auraColor: Color?, t: Float, background: Boolean, tint: Float = if (spec.prefs.anime) 0.45f else 0f) {
     val skin = AvatarPalette.skin(spec)
     val primary = Color(look.primary.toInt())
     val secondary = Color(look.secondary.toInt())
     val aura = auraColor ?: AvatarPalette.tierColor(spec.tier)
-    val hair = lerp(AvatarPalette.hairColor(spec), primary, 0.45f).let { if (it.luminanceApprox() < 0.06f) it.lighten(0.12f) else it }
+    val hair = lerp(AvatarPalette.hairColor(spec), primary, tint).let { if (it.luminanceApprox() < 0.06f) it.lighten(0.12f) else it }
     val fem = spec.prefs.presentation == Presentation.FEM
     val p = 1f / 1f // design units
 

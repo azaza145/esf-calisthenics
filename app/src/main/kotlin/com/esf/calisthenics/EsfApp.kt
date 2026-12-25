@@ -92,7 +92,9 @@ private const val AVATAR_NEW_VERIFY = "avatar_new_verify"
 private const val AVATAR_EDIT = "avatar_edit"
 private const val WELCOME = "welcome"
 private const val MY_ATHLETE = "my_athlete"
-private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD)
+private const val PASSPORT_HOME = "passport_new_home"
+private const val PASSPORT_VERIFY = "passport_new_verify"
+private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD, HubRoutes.PHOTO, PASSPORT_HOME, PASSPORT_VERIFY)
 
 private class Loaded(val athlete: Athlete?, val draft: com.esf.calisthenics.core.model.Draft)
 
@@ -239,10 +241,16 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 }
                 AssessmentScreen(
                     vm,
-                    onFinished = { next(Dest.HOME.route, AVATAR_NEW_HOME) },
-                    onVerify = { next(VERIFY, AVATAR_NEW_VERIFY) },
+                    onFinished = { next(PASSPORT_HOME, AVATAR_NEW_HOME) },
+                    onVerify = { next(PASSPORT_VERIFY, AVATAR_NEW_VERIFY) },
                 )
             }
+            // The level test ends with the athlete's passport.
+            listOf(PASSPORT_HOME to Dest.HOME.route, PASSPORT_VERIFY to VERIFY).forEach { (r, then) ->
+                composable(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+            }
+            composable(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+            composable(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }) }
             composable(MY_ATHLETE) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
                 MyAthleteScreen(vm, onBack = { nav.popBackStack() }, onEdit = { nav.navigate(AVATAR_EDIT) })
@@ -357,7 +365,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             }
             composable(HubRoutes.MAP) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
@@ -391,15 +399,19 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         val open = c.sessions.load() ?: return@LaunchedEffect
         if (open.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis })) navTo(Dest.TRAIN)
     }
-    // A spoken welcome, at most every few hours, and not into registration, a test or a link from a friend.
+    // The welcome: passport, music and voice. At most every few hours, and not into registration, a test, an open workout or a link from a friend.
+    var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
         if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
-        if (c.voice.on && c.voice.due(System.currentTimeMillis())) {
-            c.voice.welcome(com.esf.calisthenics.core.domain.story.WelcomeLines.pick(athlete, c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS, now.hour), athlete.name)
+        val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
+        if (!open && c.voice.due(System.currentTimeMillis())) {
+            checking = true
+            c.voice.welcome(com.esf.calisthenics.core.domain.story.WelcomeLines.pick(athlete, c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS, now.hour), athlete.name, athlete.tier)
         }
     }
+    if (checking) com.esf.calisthenics.hub.PassportCheck(c, onDone = { checking = false })
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { c.voice.stop() }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()

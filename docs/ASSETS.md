@@ -44,3 +44,7 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 
 - **Movements:** computed in code (`MoveMotion.kt`) from the app's own drawn guides (`MoveGuides.kt`). No recorded or downloaded motion.
 - **Finger positions around a bar:** the bend angles of the "Rail" clip of Handcraft by Kevin Ngo, **MIT licence** (keep this credit). Only these 30 numbers are used, no model and no code.
+
+## Welcome music and voices
+
+The four welcome themes (`app/src/main/assets/music`) are original and computed by `tools/welcome/music.py`, without samples. The welcome voices (`app/src/main/assets/voice`) are made by `tools/welcome/voices.py` with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0: synthetic voices, not recordings of a person.

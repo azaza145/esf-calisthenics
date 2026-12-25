@@ -200,7 +200,6 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 **Défauts connus**
-- Sur l'émulateur de GitHub, la version finale reste parfois sur le logo au tout premier lancement (24/12, 2 essais ratés) : cause inconnue. `release-camera.py` écrit maintenant l'état de l'application et de ses fils quand cela arrive.
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
@@ -293,6 +292,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
+- **Logo sans fin sur GitHub** (3 essais ratés, 24 et 25/12) : ce n'était pas l'application. `pm clear` retire la tâche avec un peu de retard et tuait le processus relancé aussitôt. `release-camera.py` attend maintenant 5 s.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.

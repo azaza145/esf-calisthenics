@@ -66,7 +66,11 @@ def expect(what, text):
         fail(f"{what}: expected {text!r}")
 
 
+adb("shell", "am", "force-stop", PKG)
 adb("shell", "pm", "clear", PKG)
+# Android removes the cleared app's task a moment later and kills what belongs to it. A launch before that loses its
+# process ("start not valid, killing ... remove task") and leaves an empty start screen for good.
+time.sleep(5)
 adb("shell", "pm", "grant", PKG, "android.permission.CAMERA")
 adb("logcat", "-c")
 launch()

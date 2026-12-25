@@ -102,6 +102,7 @@ jobs:
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them
+        timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -163,6 +164,7 @@ jobs:
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them
+        timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |

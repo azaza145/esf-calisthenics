@@ -513,6 +513,82 @@ def features():
         tap("Keep training")
         expect("Block 1 of")
 
+    def outside_the_app():
+        """The workout goes on from the pill, from the lock screen's notification and in the widget's receiver, one step a tap."""
+        if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
+            adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+        open_route("home_no_athlete")
+        tap("Start")
+        expect("Block 1 of")
+        tap("Me")
+        expect("Workout under way")
+        shot("walk_pill")
+        tap("Workout under way")
+        shot("walk_pill_open")
+        before = texts()
+        tap("Start")
+        if texts() == before:
+            raise Missing("the button of the pill changes nothing")
+        adb("shell", "input", "keyevent", "HOME")
+        adb("shell", "cmd", "statusbar", "expand-notifications")
+        time.sleep(3)
+        shot("walk_notification")
+        expect("ESF Calisthenics", "Block 1 of")
+        step = next((t for t in texts() if t.startswith("Next: ") or t.upper().startswith("NEXT: ")), None)
+        if not step:
+            raise Missing(f"no button for the next step in the notification: {texts()[:20]}")
+        title = [t for t in texts() if " reps" in t or " s" in t]
+        tap(step)
+        time.sleep(2)
+        shot("walk_notification_next")
+        if [t for t in texts() if " reps" in t or " s" in t] == title:
+            raise Missing(f"the notification stays at {title}")
+        # Android closes the app: the notification stays, and its button starts the app again behind the scenes.
+        adb("shell", "am", "kill", PKG)
+        time.sleep(2)
+        step = next((t for t in texts() if t.upper().startswith("NEXT: ") or t.upper() == "ROUND DONE"), None)
+        if not step:
+            raise Missing(f"the notification is gone after Android closed the app: {texts()[:20]}")
+        tap(step, wait=4)
+        shot("walk_notification_after_close")
+        adb("shell", "cmd", "statusbar", "collapse")
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        time.sleep(6)
+        expect("Block 1 of")
+        back()
+        tap("Abandon")
+        if PKG in adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace").split("Notification List:")[-1].split("mArchive")[0]:
+            raise Missing("the notification is still there after the workout")
+
+    def widget():
+        """Added from Settings, as a person would, then today's workout started from the home screen."""
+        open_route("hub_settings")
+        tap("Lock screen and widget")
+        shot("walk_settings_widget")
+        tap("Add the widget")
+        time.sleep(2)
+        shot("walk_widget_question")
+        tap("Add to home screen", "Add to Home screen", "Add automatically", "Add", tries=4)
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(4)
+        w, h = screen()
+        for _ in range(3):
+            if any("of 4 days" in t for t in texts()):
+                break
+            adb("shell", "input", "swipe", str(int(w * 0.9)), str(h // 2), str(int(w * 0.1)), str(h // 2), "200")
+            time.sleep(2)
+        shot("walk_widget")
+        expect("0 of 4 days", "1 of 4 days", "2 of 4 days", "3 of 4 days", "4 of 4 days")
+        stop()  # the widget starts a closed app
+        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")
+        if find("Start"):
+            tap("Start", wait=9)
+            expect("Block 1 of")
+            back()
+            tap("Abandon")
+        else:  # today's training is already done
+            open_route("me")
+
     def killed_in_workout():
         open_route("train_plan")
         tap("Start workout")
@@ -810,6 +886,8 @@ def features():
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
+    check("Workout from the pill and the lock screen", outside_the_app)
+    check("Home screen widget", widget)
     check("Duel", duel)
     check("Event match", event)
     check("Back button in an event", event_back)

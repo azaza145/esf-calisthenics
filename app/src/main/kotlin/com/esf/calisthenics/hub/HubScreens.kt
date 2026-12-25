@@ -737,6 +737,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
                 }
             }
         }
+        Fold("Lock screen and widget", "Your workout without opening the app") { com.esf.calisthenics.live.OutsideSettings(c) }
         Fold("Colours", "Day or night, and the colours you like") { LookSettings() }
         SettingsRow("Age, height and weight", "They shape your athlete and your workouts", onClick = onBody)
         if (c.money.selling) Fold("Purchases", "Restore or manage them") {

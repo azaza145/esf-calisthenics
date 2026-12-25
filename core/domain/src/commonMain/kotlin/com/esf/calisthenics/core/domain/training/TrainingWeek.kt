@@ -21,4 +21,17 @@ object TrainingWeek {
         a.lastWorkoutEpochDay?.let(days::add)
         return List(7) { monday + it in days }
     }
+
+    /** Training days that fill the athlete for a week. The other three are for rest, and more than four fill it no further. */
+    const val FULL_DAYS = 4
+
+    /** How full the athlete is this week, 0 to 1. */
+    fun fullness(trained: List<Boolean>): Float = (trained.count { it }.toFloat() / FULL_DAYS).coerceAtMost(1f)
+
+    fun fullnessWords(trained: List<Boolean>): String = when (val left = FULL_DAYS - trained.count { it }) {
+        FULL_DAYS -> "Every training day fills your athlete."
+        1 -> "Train once more and your athlete is full."
+        in 2..3 -> "$left more training days and your athlete is full."
+        else -> "Your athlete is full this week. Rest counts too."
+    }
 }

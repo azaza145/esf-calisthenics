@@ -109,6 +109,10 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude)** Tests GitHub verts sur 7 tailles, Android 8 et Android 16
 - [ ] **(ANWAR)** Sur le Redmi : tourner le téléphone, essayer le grand texte des réglages Android, dire ce qui est mal placé
 
+### A nonies. Idées de la vidéo envoyée par ANWAR le 25/12
+- [x] Pastille de la séance en haut de l'application, séance sur l'écran verrouillé, widget, athlète qui se remplit dans la semaine
+- [ ] **(ANWAR)** Sur le Redmi : commencer une séance, verrouiller le téléphone et toucher le bouton ; ajouter le widget depuis les réglages
+
 ### A sexies. Demande d'ANWAR du 25/12
 - [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
 - [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans Me
@@ -264,6 +268,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 - Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
 
+- Séance sur l'écran verrouillé et widget : jamais vus sur un vrai téléphone. Xiaomi peut cacher la notification ou demander une autorisation de plus. Après la fin du repos, le compteur de la notification continue en négatif, car rien ne réveille l'application.
+
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
@@ -304,6 +310,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Choix de Claude, qu'ANWAR peut changer**
 - 25/12 : une nouvelle page va dans l'onglet auquel elle appartient, jamais dans un cinquième onglet ; sa route s'ajoute à `HubRoutes.ofToday` ou `ofCompete`, sinon la barre montre Me. Un onglet s'ouvre toujours sur sa première page. L'athlète 3D debout est dans Me.
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
+- L'athlète de la semaine est plein après 4 jours d'entraînement, pour ne pas pousser à s'entraîner tous les jours
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher

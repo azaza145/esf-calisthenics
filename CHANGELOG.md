@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Your workout stays with you outside the workout page.** One button does the next step everywhere: start the block, next exercise, round done, go on after a rest (`SessionSteps`, shared with the workout page). An old button or a second tap does nothing.
+  - **Pill at the top:** while a workout is open, every other page shows the exercise and the time. A tap makes it bigger, with the next step and "Open the workout".
+  - **Lock screen:** a silent notification with the exercise, the rest counting down and the next step (`OutsideViews`). It stays when Android closes the app, leaves with the workout or after 6 hours, and has a switch in Settings. Android 13 and later ask first, from the pill or Settings.
+  - **Home screen widget** (`TodayWidget`): today's workout with Start, the next step during a workout, and the week's athlete. Two layouts, from 2x1 cells up. "Add the widget" in Settings.
+  - **An athlete that fills up over the week** on Today and in the widget: full after four training days, so that rest days cost nothing (`TrainingWeek.fullness`). It gives no XP and no Elo.
 - **Fits every phone:** very small ones, long and narrow ones, folding phones open and closed, phones on their side, tablets, and large text.
   - Pages are at most 640 dp wide and centred (`page(...)`, `full = true` for the welcome, the map and the athlete). Pictures follow the height of the screen (`shareOfHeight`), so Start stays in sight. On its side, the athlete stands beside the words or the choices.
   - Buttons grow with their text instead of cutting it, rows of choices go on to the next line, and a number or a name gets a little smaller instead of breaking in two (`LineText`): "1200" could read "12", and the + for the reps was pushed off a small screen.

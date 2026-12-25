@@ -5,6 +5,7 @@ import com.esf.calisthenics.core.model.Draft
 import com.esf.calisthenics.core.model.OpenSession
 import com.esf.calisthenics.core.model.Rival
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Implemented in :core:data. Domain only knows these interfaces (dependency inversion). */
 interface AthleteRepository {
@@ -27,6 +28,8 @@ interface SessionStore {
     suspend fun load(): OpenSession?
     suspend fun save(session: OpenSession)
     suspend fun clear()
+    /** Steps taken away from the workout page, on the lock screen for example. The page follows them. */
+    val outside: Flow<OpenSession> get() = emptyFlow()
 }
 
 /** Registration and verification under way, so that they survive the app being closed. */

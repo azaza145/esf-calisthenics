@@ -58,6 +58,7 @@ import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.FillingAthlete
 import com.esf.calisthenics.core.designsystem.appear
 import com.esf.calisthenics.core.designsystem.pop
 import com.esf.calisthenics.core.designsystem.shareOfHeight
@@ -158,7 +159,9 @@ fun HomeScreen(
             Text("This week", Modifier.weight(1f).padding(vertical = 14.dp), fontWeight = FontWeight.Bold)
             if (!paused) TextButton(onClick = onPause, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Need a break?") }
         }
-        WeekRow(TrainingWeek.trained(a, today), TrainingWeek.dayOfWeek(today))
+        val trained = TrainingWeek.trained(a, today)
+        WeekFill(trained)
+        WeekRow(trained, TrainingWeek.dayOfWeek(today))
         SectionHeader("If you want more")
         Column(Modifier.appear(1)) { goOn() }
         Notices(a, now(), lookChanged, onVerify, onEditAvatar) { viewModel.acknowledge(spec.signature) }
@@ -233,6 +236,21 @@ private fun TodayCard(
     if (changing) ModalBottomSheet(
         onDismissRequest = { changing = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = EsfColors.Background,
     ) { changeWorkout(a, mode) { changing = false } }
+}
+
+/** The athlete fills up with every training day: full after four, so that rest days cost nothing. */
+@Composable
+private fun WeekFill(trained: List<Boolean>) {
+    EsfCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FillingAthlete(TrainingWeek.fullness(trained), Modifier.height(88.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${trained.count { it }} of ${TrainingWeek.FULL_DAYS} days", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                Text(TrainingWeek.fullnessWords(trained), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
+            }
+        }
+    }
 }
 
 @Composable

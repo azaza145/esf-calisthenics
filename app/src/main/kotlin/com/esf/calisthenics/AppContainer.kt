@@ -48,7 +48,9 @@ class AppContainer(context: Context) {
     val clock = AppClock()
     private val athletes = FileAthleteRepository(context.filesDir)
     private val rivals = FileRivalRepository(context.filesDir)
-    val sessions: com.esf.calisthenics.core.domain.repository.SessionStore = FileSessionStore(context.filesDir)
+    /** The workout under way: on disk, in the pill, on the lock screen and in the widget. */
+    val sessions = com.esf.calisthenics.live.LiveSessions(FileSessionStore(context.filesDir), clock::nowMillis)
+    val outside = com.esf.calisthenics.live.OutsideViews(context, this)
     val drafts: com.esf.calisthenics.core.domain.repository.DraftStore = com.esf.calisthenics.core.data.FileDraftStore(context.filesDir)
 
     val voice = WelcomeVoice(context)
@@ -90,5 +92,7 @@ class AppContainer(context: Context) {
     val incomingEvent = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A saved spot the athlete wants to make an event at, until Your events has read it. */
     val newEventPlace = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** "Start" on the widget opened the app. */
+    val startToday = kotlinx.coroutines.flow.MutableStateFlow(false)
     val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)
 }

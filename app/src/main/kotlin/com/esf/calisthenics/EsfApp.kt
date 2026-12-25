@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.map
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.feature.assessment.AssessmentScreen
 import com.esf.calisthenics.feature.assessment.AssessmentViewModel
@@ -166,6 +167,9 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val ime = WindowInsets.ime
     val density = androidx.compose.ui.platform.LocalDensity.current
     val typing by remember(ime, density) { androidx.compose.runtime.derivedStateOf { ime.getBottom(density) > 0 } }
+    val session by c.sessions.open.collectAsState()
+    // The workout under way, unless it is too old or already saved.
+    val workout = session?.takeIf { it.resumable(c.clock.nowMillis(), ready.athlete?.workouts?.maxOfOrNull { w -> w.atMillis }) }
     val showNav = route != null && route !in NO_BAR
     /** A tab always opens on its first page, never on a page someone left open in it days ago. */
     fun navTo(d: Dest) {
@@ -207,11 +211,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             }
         },
     ) { padding ->
+        // Consumed, so that screens with their own statusBarsPadding don't leave the gap twice.
+        androidx.compose.foundation.layout.Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
+        if (showNav && route != Dest.TRAIN.route && workout != null) com.esf.calisthenics.live.LivePill(c, workout) { navTo(Dest.TRAIN) }
         NavHost(
             navController = nav,
             startDestination = start,
-            // Consumed, so that screens with their own statusBarsPadding don't leave the gap twice.
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.weight(1f),
             enterTransition = { step()?.let { PageMotion.sideIn(it) } ?: PageMotion.overIn },
             exitTransition = { step()?.let { PageMotion.sideOut(it) } ?: PageMotion.underOut },
             popEnterTransition = { step()?.let { PageMotion.sideIn(it) } ?: PageMotion.underIn },
@@ -281,13 +287,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(Dest.TODAY.route) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
                 val now = c.clock.nowMillis()
-                val open by androidx.compose.runtime.produceState(false) {
-                    value = c.sessions.load()?.resumable(now, c.athleteRepo.current()?.workouts?.maxOfOrNull { it.atMillis }) == true
-                }
                 HomeScreen(
                     vm,
                     workoutOf = { a, mode -> c.generateCircuit(a, a.tier, mode) },
-                    workoutOpen = open,
+                    workoutOpen = workout != null,
                     onStart = { mode -> train(TrainRequest(mode, start = true, countBy = countBy)) },
                     picked = goal,
                     portrait = { com.esf.calisthenics.hub.PortraitButton(c) { navTo(Dest.ME) } },
@@ -417,7 +420,16 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
+        }
     }
+    }
+    // "Start" on the home screen widget. A workout under way goes on instead of a second one.
+    val startToday by c.startToday.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(startToday, ready.athlete != null) {
+        val athlete = ready.athlete ?: return@LaunchedEffect
+        if (!startToday) return@LaunchedEffect
+        c.startToday.value = false
+        if (start == Dest.TODAY.route) train(TrainRequest(goal ?: athlete.recommendedMode(), start = true, countBy = countBy))
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) {

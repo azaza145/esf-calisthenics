@@ -1,12 +1,8 @@
 # Changelog
 
 ## Unreleased
-- **The 3D athlete appears sooner.** Not yet measured on a device.
-  - The app prepares the athlete as soon as it opens, before Home is built, and the 3D engine starts at the same time instead of afterwards.
-  - The painted skin and the model are kept in the cache folder (`athlete3d.bin`, about 15 MB), so the next opening reads them. A new look or an update paints them again; "Delete my data" removes them.
-  - Shaders are asked for two parts at a time, and up to four when the phone already has them (`Reveal`).
-  - A baseline profile (`app/src/main/baseline-prof.txt`): Android compiles the start, Home and the 3D code when the app is installed from Google Play.
-  - The guard that switches a phone to 2D after a crash no longer forgets a start when a second 3D screen opens within 12 seconds.
+- **Pause for an injury or illness** (`Pauses`, `hub_pause`): opened from today's card on Home or from Settings, Your health. The training streak and the quest streak stand still, with no time limit and without using a freeze. It can start up to 7 days back, because people who are ill don't open the app first; freezes spent on those days come back. Paused days never add to a streak. The first daily quest after a pause is half size, the training personality leaves the paused days out, and finishing a workout ends the pause.
+- **Camera privacy in plain sight:** the camera page says, before counting starts, that the video stays on the phone and is never saved or sent. Checked in the code: each picture goes to the pose model on the phone and is dropped. It also says, as Settings does, that Google's camera library (MediaPipe) sends Google numbers about its own speed and use, as Google's terms ask.
 - Own photo: the app says when the face is too far away to be sharp. A realistic athlete's drawn portrait now has the same hair colour everywhere (it was mixed with the anime colour on the Hub, the profile and the card).
 - **Your own photo** on the passport and the profile, if you want: the app looks for the face on the phone and places each picture around it (`PhotoFit`), close like a passport photo, wider for the profile. Drag, spread, closer or further, "Place it for me", and a switch for each place. The drawn portrait stays the default. Android's photo picker, so no permission; the copy in the app has no place or date and is left out of the cloud backup.
 - **See every exercise before choosing it.** In the library and in the circuit builder, a tap on a move opens it: the 3D athlete performs it, with the steps and the key point, then "Choose this exercise". The + still adds a known move at once, and going back keeps the place in the list. In the workout plan, a tap on an exercise shows how it is done under its name.
@@ -17,6 +13,12 @@
   - Arms stay straight in the crosses, forearms lie on the floor in the forearm stand, the chest turns in the Russian twist, and the bridge arches.
   - Corrected drawings: rope climb, table row, band planche (the band now hangs from a high bar), bridge push-up, tiger bend, weighted muscle-up (vest instead of belt).
 - Gymnastics rings look round up close (20 pieces instead of 12).
+- **The 3D athlete appears sooner.** Not yet measured on a device.
+  - The app prepares the athlete as soon as it opens, before Home is built, and the 3D engine starts at the same time instead of afterwards.
+  - The painted skin and the model are kept in the cache folder (`athlete3d.bin`, about 15 MB), so the next opening reads them. A new look or an update paints them again; "Delete my data" removes them.
+  - Shaders are asked for two parts at a time, and up to four when the phone already has them (`Reveal`).
+  - A baseline profile (`app/src/main/baseline-prof.txt`): Android compiles the start, Home and the 3D code when the app is installed from Google Play.
+  - The guard that switches a phone to 2D after a crash no longer forgets a start when a second 3D screen opens within 12 seconds.
 - Leaving a page with the 3D athlete right after opening the app no longer waits for all the shaders: the first athlete is drawn one part at a time, so Android has no reason to close the app. The log shows how long each part took.
 - **129 more moves** (289 in the library): parallel bars, parallettes, rings, pole, rope, wall bars, bands, belt or vest, barbell. Statics, dynamics and weighted lifts, each with a drawing, three steps and the key point. The 3D athlete performed 227 of the 285 drawn moves at first; moves whose equipment travels with the body stay drawn. Sources: `docs/MOVES_RESEARCH.md`.
 - **What do you train with?** On the Train plan: pick your equipment, bodyweight or added weight. Circuits and Gates only use what you have (`GearFit`). Added weight starts after 10 pull-ups or 12 dips, from 18, and climbs by 2.5 kg once all sets are done. The weight used is saved with each set. A circuit without a bar is rated 50 Elo lower; added weight does not change Elo.

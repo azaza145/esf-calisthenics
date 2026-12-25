@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -58,14 +61,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
 import com.esf.calisthenics.core.domain.training.GearFit
+import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.ProgressPoint
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
@@ -79,8 +85,10 @@ import com.esf.calisthenics.core.model.Tier
 /** Library, exercise pages, "add your own" and the circuit builder, shown over the Train tab. */
 @Composable
 fun LibraryContent(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circuit) -> Unit) {
+    // Kept while an exercise is open, so that going back shows the same place in the list.
+    val rows = rememberLazyListState()
     when (state.page) {
-        LibraryPage.BROWSE -> BrowsePage(state, vm)
+        LibraryPage.BROWSE -> BrowsePage(state, vm, rows)
         LibraryPage.DETAIL -> state.detail?.let { DetailPage(state, it, vm) }
         LibraryPage.NEW_EXERCISE -> NewExercisePage(vm)
         LibraryPage.BUILDER -> BuilderPage(state, vm, onStart)
@@ -111,19 +119,20 @@ private val levelLabel = mapOf(Tier.BEGINNER to "Beg", Tier.INTERMEDIATE to "Int
 // --- browse ---------------------------------------------------------------------------------------
 
 @Composable
-private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
+private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyListState) {
     val f = state.filter
     val list = state.visible
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     // The list sits above the keyboard, and any tap on a row closes it first and acts in the same tap.
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentPadding = PaddingValues(20.dp)) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), rows, contentPadding = PaddingValues(20.dp)) {
         item {
             TopBar(
                 if (state.pickFor != null) "Pick an exercise" else "Exercise library",
                 "${state.all.size} EXERCISES", vm::back,
             )
+            Text(if (state.pickFor != null) "Tap a move to see how it is done, or + to add it at once." else "Tap a move to see how it is done.", color = EsfColors.TextMuted)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 f.query, { vm.setFilter(f.copy(query = it)) }, Modifier.fillMaxWidth(),
@@ -152,9 +161,9 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
             val stats = state.athlete?.let { ExerciseProgress.stats(it, x.id) }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(EsfColors.Surface)
-                    .clickable {
+                    .clickable(onClickLabel = "See how it is done") {
                         keyboard?.hide(); focus.clearFocus()
-                        if (state.pickFor != null) vm.choose(x) else vm.showDetail(x)
+                        vm.showDetail(x)
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -171,7 +180,10 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
                     Text(levelLabel.getValue(x.level), style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
                     stats?.overallBest?.let { Text("best $it ${unitShort(x)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) }
                 }
-                if (state.pickFor != null) Text("  +", fontWeight = FontWeight.Black, color = EsfColors.Accent)
+                // For those who know the move already. A tap on the row shows it first.
+                if (state.pickFor != null) IconButton(onClick = { keyboard?.hide(); focus.clearFocus(); vm.choose(x) }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Add without looking: ${x.name}", tint = EsfColors.Accent)
+                }
             }
         }
     }
@@ -185,7 +197,15 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
         TopBar(x.name, x.domain.displayName.uppercase() + if (x.skill) " · SKILL" else "", vm::back)
         Spacer(Modifier.height(8.dp))
-        Text(x.cue, color = EsfColors.TextMuted)
+        val look = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
+        EsfCard(Modifier.fillMaxWidth()) {
+            if (MoveGuides.of(x.id) != null) MoveDemo(look, x, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
+            Steps(x)
+        }
+        if (state.pickFor != null) {
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { vm.choose(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Choose this exercise", fontWeight = FontWeight.Bold) }
+        }
         SectionHeader("Classification")
         EsfCard(Modifier.fillMaxWidth()) {
             Fact("Level", x.level.displayName)
@@ -212,7 +232,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
             }
         }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Add to a circuit", fontWeight = FontWeight.Bold) }
+        if (state.pickFor == null) Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Add to a circuit", fontWeight = FontWeight.Bold) }
         if (x.custom) {
             TextButton(onClick = { vm.deleteExercise(x.id) }, Modifier.fillMaxWidth()) { Text("Delete my exercise") }
         }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 8 to 11. Videos stay on the phone: they are private and would go over the 25 MB backup limit. -->
 <full-backup-content>
+    <exclude domain="file" path="photo/" />
     <exclude domain="file" path="proof_clips/" />
     <exclude domain="file" path="evidence/" />
     <exclude domain="file" path="session.json" />

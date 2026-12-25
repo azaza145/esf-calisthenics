@@ -4,26 +4,37 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.accessibility.AccessibilityManager
 import com.esf.calisthenics.core.domain.story.WelcomeLine
 import com.esf.calisthenics.core.domain.story.WelcomeLines
+import com.esf.calisthenics.core.model.Tier
 import java.util.Locale
 
 /**
- * Says welcome when the athlete opens the app: a recording from `assets/voice`, or the phone's own voice where there is none.
+ * Welcomes the athlete with the music and the voice of their level. The music opens alone, then goes down under the words.
+ * The voice is a recording from `assets/voice/<level>`, or the phone's own voice where there is none.
  * Never over music, a call, a silent phone or a screen reader. Everything is said on the phone: the name goes nowhere.
  */
 class WelcomeVoice(context: Context) {
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("esf_voice", Context.MODE_PRIVATE)
     private val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    private val main = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
+    private var tune: MediaPlayer? = null
     private var speech: TextToSpeech? = null
 
     var on: Boolean
         get() = prefs.getBoolean("on", true)
         set(value) { prefs.edit().putBoolean("on", value).apply(); if (!value) stop() }
+
+    var music: Boolean
+        get() = prefs.getBoolean("music", true)
+        set(value) { prefs.edit().putBoolean("music", value).apply(); if (!value) stop() }
 
     /** Whether it is time for a welcome. Asking counts as giving it. */
     fun due(now: Long): Boolean {
@@ -33,14 +44,28 @@ class WelcomeVoice(context: Context) {
         return true
     }
 
-    fun welcome(line: WelcomeLine, name: String) {
-        if (on && !busy()) say(line, name)
+    fun welcome(line: WelcomeLine, name: String, tier: Tier) {
+        if (!busy()) start(line, name, tier, on, music)
     }
 
     /** From the settings: always heard, whatever else is going on. */
-    fun say(line: WelcomeLine, name: String) {
+    fun sample(line: WelcomeLine, name: String, tier: Tier) = start(line, name, tier, voice = true, music = true)
+
+    private fun start(line: WelcomeLine, name: String, tier: Tier, voice: Boolean, music: Boolean) {
         stop()
-        if (!play(line)) speak(line.to(name))
+        val level = tier.name.lowercase()
+        if (music) tune = open("music/$level.ogg", AudioAttributes.CONTENT_TYPE_MUSIC) { tune?.release(); tune = null }?.apply { setVolume(OPENING, OPENING); start() }
+        if (!voice) return
+        val say = {
+            tune?.setVolume(UNDER, UNDER)
+            player = open("voice/$level/${line.id}.mp3", AudioAttributes.CONTENT_TYPE_SPEECH) { player?.release(); player = null; said() }?.apply { start() }
+            if (player == null) speak(line.to(name), tier)
+        }
+        if (tune != null) main.postDelayed(say, ALONE_MS) else say()
+    }
+
+    private fun said() {
+        tune?.setVolume(AFTER, AFTER)
     }
 
     private fun busy(): Boolean {
@@ -49,20 +74,21 @@ class WelcomeVoice(context: Context) {
         return audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || audio.isMusicActive || audio.mode != AudioManager.MODE_NORMAL || reader.isTouchExplorationEnabled
     }
 
-    private fun play(line: WelcomeLine): Boolean = runCatching {
-        context.assets.openFd("voice/${line.id}.mp3").use { file ->
-            player = MediaPlayer().apply {
-                setAudioAttributes(sound)
-                setDataSource(file.fileDescriptor, file.startOffset, file.length)
-                setOnCompletionListener { stop() }
-                prepare()
-                start()
-            }
+    /** A sound of the app, ready to start, or null when there is no such file. */
+    private fun open(asset: String, type: Int, onEnd: () -> Unit): MediaPlayer? = runCatching {
+        context.assets.openFd(asset).use { file ->
+            val p = MediaPlayer()
+            runCatching {
+                p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(type).build())
+                p.setDataSource(file.fileDescriptor, file.startOffset, file.length)
+                p.setOnCompletionListener { onEnd() }
+                p.prepare()
+            }.onFailure { p.release() }.getOrThrow()
+            p
         }
-        true
-    }.getOrDefault(false)
+    }.getOrNull()
 
-    private fun speak(text: String) {
+    private fun speak(text: String, tier: Tier) {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context) { status ->
             val e = engine
@@ -73,7 +99,13 @@ class WelcomeVoice(context: Context) {
                     .maxByOrNull { it.quality } ?: return@TextToSpeech
                 e.voice = voice
                 e.setAudioAttributes(sound)
-                e.setSpeechRate(0.95f)
+                e.setPitch(when (tier) { Tier.BEGINNER -> 1.08f; Tier.INTERMEDIATE -> 1.0f; Tier.ADVANCED -> 0.92f; Tier.LEGEND -> 0.8f })
+                e.setSpeechRate(if (tier == Tier.LEGEND) 0.85f else 0.95f)
+                e.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(id: String?) = Unit
+                    override fun onDone(id: String?) { main.post { if (e === speech) said() } }
+                    @Deprecated("Deprecated in Java") override fun onError(id: String?) = onDone(id)
+                })
                 e.speak(text, TextToSpeech.QUEUE_FLUSH, null, "welcome")
             }
         }
@@ -81,9 +113,20 @@ class WelcomeVoice(context: Context) {
     }
 
     fun stop() {
+        main.removeCallbacksAndMessages(null)
+        tune?.let { p -> runCatching { p.stop() }; p.release() }
+        tune = null
         player?.let { p -> runCatching { p.stop() }; p.release() }
         player = null
         speech?.shutdown()
         speech = null
+    }
+
+    private companion object {
+        /** How long the music plays before the voice starts, and how loud it is then, under the voice and after it. */
+        const val ALONE_MS = 1_900L
+        const val OPENING = 0.7f
+        const val UNDER = 0.2f
+        const val AFTER = 0.45f
     }
 }

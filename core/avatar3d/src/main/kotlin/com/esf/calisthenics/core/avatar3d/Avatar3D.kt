@@ -45,7 +45,9 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.node.CubeNode
 import io.github.sceneview.node.CylinderNode
 import io.github.sceneview.node.LightNode
+import io.github.sceneview.node.ModelNode
 import io.github.sceneview.node.Node
+import io.github.sceneview.node.RenderableNode
 import io.github.sceneview.node.SphereNode
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberNode
@@ -134,12 +136,12 @@ fun Avatar3DView(
             v.setShadowingEnabled(true)
             v.setShadowType(View.ShadowType.PCF)
             v.ambientOcclusionOptions = v.ambientOcclusionOptions.apply {
-                enabled = true
+                enabled = stage.warm
                 radius = 0.25f
                 intensity = 1.1f
                 quality = View.QualityLevel.MEDIUM
             }
-            v.bloomOptions = v.bloomOptions.apply { enabled = true; strength = 0.08f; levels = 5 }
+            v.bloomOptions = v.bloomOptions.apply { enabled = stage.warm; strength = 0.08f; levels = 5 }
             v.antiAliasing = View.AntiAliasing.FXAA
             v.multiSampleAntiAliasingOptions = v.multiSampleAntiAliasingOptions.apply { enabled = true; sampleCount = 4 }
             true
@@ -214,6 +216,7 @@ fun Avatar3DView(
     val floor = remember(motion == null) { floorNodes(stage, floorResources, spec, podium = motion == null) }
     val equipmentResources = remember(motion) { Stage3D.AthleteResources(stage) }
     val equipment = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.props, humans.first().metre) }.orEmpty() }
+    val reveal = remember(built, floor, equipment) { Reveal(stage, view, floor + equipment + built.map { it.root }) }
     // The clock of the movement starts again with each exercise.
     val moveStart = remember(motion) { longArrayOf(0L) }
     val momentShown = remember(motion) { intArrayOf(-1) }
@@ -270,7 +273,8 @@ fun Avatar3DView(
             add(fill)
         },
         onFrame = { nanos ->
-            if (firstFrame.justDrawn()) {
+            if (reveal.finished() && firstFrame.justDrawn()) {
+                stage.warm = true
                 android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
                 onVisible()
             }
@@ -312,6 +316,65 @@ fun Avatar3DView(
             perform()
         },
     )
+}
+
+/**
+ * Shows the parts of the first athlete one kind of material at a time.
+ *
+ * Filament compiles a shader when something first needs it, and leaving the page has to wait until everything already
+ * asked for is done: Android takes the surface back. With all the shaders asked for in one frame that wait could pass
+ * five seconds, and Android then closes the app. So the next part is asked for only when the one before is drawn, and
+ * leaving waits for one part at most. Once the shaders are there ([Stage3D.warm]) everything shows at once.
+ */
+private class Reveal(private val stage: Stage3D, private val view: View, nodes: List<Node>) : RememberObserver {
+    private val steps = ArrayDeque<() -> Unit>()
+    private var fence: com.google.android.filament.Fence? = null
+    private var asked = false
+    private var step = 0
+    private var since = 0L
+
+    init {
+        val parts = nodes.flatMap(::shapes).distinct()
+        parts.forEach { it.isVisible = stage.warm }
+        if (!stage.warm) {
+            // The empty scene comes first, then its effects, then the parts.
+            steps += { }
+            steps += { view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply { enabled = true } }
+            steps += { view.bloomOptions = view.bloomOptions.apply { enabled = true } }
+            parts.groupBy { p -> p.materialInstances.map { it.material.nativeObject }.toSet() }.values
+                .forEach { group -> steps += { group.forEach { it.isVisible = true } } }
+        }
+    }
+
+    /** Call on every frame, on the main thread. True once every part has been drawn. */
+    fun finished(): Boolean {
+        if (asked) {
+            // This runs before its own frame is drawn, so the part was handed over in the frame before.
+            val f = fence ?: stage.engine.createFence().also { fence = it }
+            if (f.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
+            stage.engine.destroyFence(f)
+            fence = null
+            asked = false
+            android.util.Log.i("Avatar3D", "Part ${++step} drawn in ${android.os.SystemClock.elapsedRealtime() - since} ms")
+        }
+        val next = steps.removeFirstOrNull() ?: return true
+        since = android.os.SystemClock.elapsedRealtime()
+        next()
+        asked = true
+        return false
+    }
+
+    private fun shapes(node: Node): List<RenderableNode> =
+        listOfNotNull(node as? RenderableNode) + (node as? ModelNode)?.renderableNodes.orEmpty() + node.childNodes.flatMap(::shapes)
+
+    override fun onRemembered() = Unit
+    override fun onAbandoned() = onForgotten()
+    override fun onForgotten() {
+        steps.clear()
+        fence?.let { stage.engine.destroyFence(it) }
+        fence = null
+        asked = false
+    }
 }
 
 /**

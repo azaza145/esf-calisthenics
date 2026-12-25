@@ -65,7 +65,6 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
-import com.esf.calisthenics.core.designsystem.ThemeMode
 import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
@@ -573,9 +572,19 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDe
     var confirm by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     Screen("Settings", "ESF Calisthenics ${com.esf.calisthenics.BuildConfig.VERSION_NAME}", onBack) {
-        SectionHeader("Theme")
+        LookSettings()
+        SectionHeader("Welcome voice")
+        var voice by remember { mutableStateOf(c.voice.on) }
+        Text("A few words when you open the app, chosen for the hour and your training. Silent when your phone is, or while music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeMode.entries.forEach { m -> FilterChip(EsfThemeState.mode == m, { EsfThemeState.save(context, m) }, label = { Text(m.title) }) }
+            FilterChip(voice, { voice = true; c.voice.on = true }, label = { Text("On") })
+            FilterChip(!voice, { voice = false; c.voice.on = false }, label = { Text("Off") })
+            TextButton(onClick = {
+                scope.launch {
+                    val a = c.athleteRepo.current() ?: return@launch
+                    c.voice.say(com.esf.calisthenics.core.domain.story.WelcomeLines.all.random(), a.name)
+                }
+            }) { Text("Listen", color = EsfColors.Cyan) }
         }
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)

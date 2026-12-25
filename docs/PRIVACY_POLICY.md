@@ -29,6 +29,9 @@ The app never asks for your location. When you tap a search in **Near you**, the
 - **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to us.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
 
+## Welcome voice
+The welcome is a recording in the app, or your phone's own speech with a voice that works offline. When it says your name, that happens on the phone. You can turn it off in **Hub → Settings**.
+
 ## Children
 The app is intended for people aged 13 and over and is not directed at children.
 

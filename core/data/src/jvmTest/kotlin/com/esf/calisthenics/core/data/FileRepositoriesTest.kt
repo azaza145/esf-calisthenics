@@ -59,7 +59,7 @@ class FileRepositoriesTest {
         val assessment = AssessmentEngine.evaluate(AssessmentTest.entries.associateWith { 10.0 }, 0)
         val athlete = Athlete("1", "Anwar", assessment = assessment, rating = 1000)
         val circuit = GenerateCircuitUseCase()(athlete, athlete.tier, CircuitMode.STRENGTH)
-        val run = SessionRun(startedAt = 1_000, blockStartedAt = mapOf(0 to 2_000L), logs = mapOf(0 to listOf(listOf(8, 12))), draft = listOf(9, 12), restUntil = 90_000, measured = mapOf(1 to "Camera verified"), measuredLogs = mapOf(0 to mapOf(0 to mapOf(0 to "Pocket motion"))))
+        val run = SessionRun(startedAt = 1_000, blockStartedAt = mapOf(0 to 2_000L), logs = mapOf(0 to listOf(listOf(8, 12))), draft = listOf(9, 12), countBy = "CAMERA", restUntil = 90_000, measured = mapOf(1 to "Camera verified"), measuredLogs = mapOf(0 to mapOf(0 to mapOf(0 to "Pocket motion"))))
         val session = OpenSession(circuit, run, rpe = 7)
         FileSessionStore(dir).save(session)
         assertEquals(session, FileSessionStore(dir).load())

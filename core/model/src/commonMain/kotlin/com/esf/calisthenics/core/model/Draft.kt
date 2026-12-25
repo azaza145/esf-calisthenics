@@ -7,7 +7,12 @@ import kotlinx.serialization.Serializable
  * within seconds of leaving it, and nobody should have to register or do a test twice.
  */
 @Serializable
-data class Draft(val signup: SignupDraft? = null, val verification: VerificationDraft? = null)
+data class Draft(
+    val signup: SignupDraft? = null,
+    val verification: VerificationDraft? = null,
+    /** How workouts are counted (a CountBy name), as chosen last time. */
+    val countBy: String? = null,
+)
 
 /** Registration, from the first letter of the name until the category is shown and the athlete exists. */
 @Serializable

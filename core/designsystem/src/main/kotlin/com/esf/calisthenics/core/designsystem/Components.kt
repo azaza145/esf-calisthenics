@@ -111,14 +111,14 @@ fun RarityChip(rarity: Rarity, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, brush: Brush? = null, height: Dp = 10.dp) {
+fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, brush: Brush? = null, height: Dp = 10.dp, track: Color = EsfColors.OnBackground.copy(alpha = 0.08f)) {
     val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(800), label = "progress")
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
             .clip(CircleShape)
-            .background(EsfColors.OnBackground.copy(alpha = 0.08f)),
+            .background(track),
     ) {
         Box(
             Modifier

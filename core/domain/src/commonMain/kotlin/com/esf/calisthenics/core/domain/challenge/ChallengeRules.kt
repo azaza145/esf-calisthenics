@@ -152,7 +152,8 @@ object ChallengeRules {
             "burpee" in n -> ChallengeType.CONDITIONING
             else -> ChallengeType.DYNAMIC
         }
-        val b = base(type)
+        // A dip starts and ends on straight arms on top, not at the bottom.
+        val b = if (type == ChallengeType.STRICT_PULL_DIP && "dip" in n) forTest(AssessmentTest.DIPS) else base(type)
         return if ("muscle" in n) b.copy(
             targetPoint = "Pull over the bar into a dip, then press to straight arms on top",
             noCount = "Kipping, one elbow going over first, or not locking out on top",

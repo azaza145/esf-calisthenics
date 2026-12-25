@@ -13,6 +13,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +23,7 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.challenge.LiveChallengePanel
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.designsystem.challenge.SimulatorPanel
+import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.Tempo
@@ -47,7 +49,7 @@ data class LiveSet(
 /** Shown in place of the round while [live] is being counted. The workout's clocks keep running. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LiveSetContent(item: CircuitItem, live: LiveSet, round: Int, camera: CameraCounter, vm: TrainingViewModel) {
+internal fun LiveSetContent(item: CircuitItem, live: LiveSet, countBy: CountBy, round: Int, camera: CameraCounter, vm: TrainingViewModel) {
     BackHandler { vm.closeLive() }
     val x = item.exercise
     val plan = WorkoutCounting.plan(x)
@@ -65,6 +67,10 @@ internal fun LiveSetContent(item: CircuitItem, live: LiveSet, round: Int, camera
                 onClick = { vm.setLiveMode(m) }, label = { Text(m.title) },
             )
         }
+    }
+    // Another way for this exercise only, unless the athlete wants it for the rest too.
+    CountBy.of(live.mode)?.takeIf { it != countBy }?.let { by ->
+        TextButton(onClick = { vm.countBy(by) }) { Text("Use ${by.title.lowercase()} for every exercise", color = EsfColors.Accent) }
     }
     if (plan.pose == null) Text("The camera can't judge this movement yet.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

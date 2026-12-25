@@ -121,7 +121,8 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                ProgressBar(level.fraction, height = 12.dp)
+                // White on the coloured card, by day and by night.
+                ProgressBar(level.fraction, height = 12.dp, brush = androidx.compose.ui.graphics.SolidColor(Color.White), track = Color.White.copy(alpha = 0.25f))
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "${level.xpIntoLevel} / ${level.xpForNextLevel} XP to level ${level.level + 1}",

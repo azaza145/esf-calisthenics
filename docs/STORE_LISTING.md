@@ -1,57 +1,67 @@
 # Play Store listing (draft)
 
+Checked against the code and Google's [metadata rules](https://support.google.com/googleplay/android-developer/answer/9898842) on 25 December 2026. Google refuses capital-letter headings, emojis and ranking claims, so keep them out.
+
+## To fill in (ANWAR)
+| Field | Value |
+|---|---|
+| Public developer name | [DEVELOPER NAME] |
+| Public contact email | [CONTACT EMAIL] |
+| Privacy policy address | [PRIVACY URL] |
+
 ## App name (30 max)
-ESF Calisthenics: Rank Up  _(26)_
+ESF Calisthenics: Rank Up  _(25)_
 
 ## Short description (80 max)
-Test your level, train smart circuits, climb the Elo ranks and unlock legend skills. _(79)_
+Test your level, train smart circuits, climb the Elo ranks and unlock skills.  _(77)_
 
-## Full description
-**How strong are you, really?**
-ESF Calisthenics tests your bodyweight strength, places you as Beginner, Intermediate, Advanced or Legend, and ranks you like chess with an Elo rating.
+## Full description (4000 max)
+How strong are you, really?
+ESF Calisthenics tests your bodyweight strength, places you as Beginner, Intermediate, Advanced or Legend, and rates you like a chess player, with Elo.
 
-**HONEST TESTING**
-• 7-test assessment: pull-ups, dips, push-ups, pistols, L-sit, hollow hold, burpees.
-• Your level is only *verified* when you prove it live: tap counter, timers, motion sensors or on-device camera rep counting.
-• Clear rules before every test, form checks after every set, and flags for impossible jumps.
+Honest testing
+• Seven tests: pull-ups, dips, push-ups, pistol squats, L-sit, hollow hold and burpees.
+• Your level is verified only when you prove it live: camera, motion sensors, tap counter or timer.
+• Clear rules before every test, a form check after it, and a flag on results that look impossible.
 
-**TRAINING THAT ADAPTS**
-• Strength, Endurance and Hybrid circuits built for your level and your weak points.
-• 280+ movements for bar, parallel bars, rings, floor and added weight, each shown by a moving figure while you train.
-• Special training for tendons, explosive power, coordination and freestyle 360s.
-• Timed sessions with rest timers, EMOM and AMRAP clocks.
-• Targets adjust to what you actually did.
+Training that adapts
+• Strength, Endurance and Hybrid circuits for your level, your weak points and what you did last time.
+• Pick your equipment: floor, bar, parallel bars, rings, bands and more, with or without added weight.
+• Age, height and weight are optional. They fit the exercises and rests to you.
+• 289 moves in the library. See how a move is done, by your 3D athlete or a drawn figure, before you choose it.
+• Special training for tendons, explosive power, coordination and freestyle.
+• Daily quests, weekly gates and your own circuits.
+• Injured or ill? Pause your training and keep your streak.
 
-**COMPETE**
-• Elo ranking and head-to-head duels against simulated rivals.
-• Weekly 8-athlete tournaments against simulated rivals, with champion badges.
-• World ladder: see how close you are to 24 calisthenics world records.
+Compete
+• Elo ranking, duels and weekly tournaments against simulated rivals.
+• Events with your friends: pick a test and a place, send the invitation, compare results.
+• A world map of outdoor workout parks. Your approximate location is optional.
+• See how close you are to 24 official and community calisthenics records.
 
-**SKILLS AND YOUR ANIME ATHLETE**
-• Unlock the muscle-up, front lever, human flag, planche and more, from Bronze to Legendary mastery.
-• One Rare skill. One Ultra Rare skill that only Legends can even see.
-• Your own anime-style 3D athlete: its body grows with your real scores, its pose shows your best skill, and its aura shows your tier.
+Skills
+• 48 skills with a training path for each, fitted to your equipment: muscle-up, front lever, human flag, planche and more.
+• Six mastery grades, from Unlocked to Legendary.
+• One skill stays hidden until you reach Legend.
 
-**SHARE IT**
-• Athlete cards and 9:16 clips for TikTok, Reels and WhatsApp.
-• Challenge friends with a link.
+Your athlete
+• A 3D athlete with its own face, hair and clothes, realistic or anime style. Its body follows your real scores.
+• An athlete passport with your level, your number and, if you like, your own photo.
+• Share your passport, your athlete card or a short vertical clip, and challenge friends with a link.
 
-**FREE, NO ADS**
-Everything is included. No account needed, works offline, and your data stays on your phone.
+Free, with no ads and no account. Training works offline. We have no servers: your profile, history and videos stay on your phone, unless you share them or your phone's own backup is on.
 
-_Not medical advice. Stop if you feel pain. Not affiliated with Guinness World Records._
+Not medical advice. Stop if you feel pain. Not affiliated with any record organisation.
 
-## Screenshot plan (phone, 1080×1920 or 1080×2400)
-1. Anime athlete hero + tier badge: "Your athlete. Your real strength."
-2. Assessment result reveal: "Find your level in 7 tests"
-3. Live verification with counter: "Prove it live"
-4. Elo leaderboard: "Ranked like chess"
-5. Tournament bracket: "Weekly brackets. Be champion."
-6. Skill tree with silhouettes: "From muscle-up to Maltese"
-7. World ladder: "How close are you to the world record?"
-8. Share card: "Flex it"
+## Pictures
+| Slot | Google's rule | State |
+|---|---|---|
+| Phone | 2 to 8, 1080 px or more | 8 made on 23 December, in the project files, `play-store/`. **Picture 2 shows an old workout screen.** New ones are made together with the film ANWAR asked for on 25 December; the five tabs stay. |
+| 7-inch tablet | Optional, 4 or more, 9:16, 1080 px or more | `tablet_7_*.png` |
+| 10-inch tablet | Optional, 4 or more, 16:9, 1080 px or more | `tablet_10_*.png` |
+| Banner | 1024×500 | Made |
+| Icon | 512×512 | Made |
 
-Tablet: same 1, 4, 6 in landscape.
+Tablet pictures are not required, but the app supports tablets and Google recommends them. They are plain app screens, because Google asks for no added text on large screens. GitHub takes them on every pull request (`tablets` in `.github/scripts/walk.py`, branch `ci-screens`). To remake them after a design change, take the newest ones and run `.github/scripts/store-pictures.py`.
 
-## Feature graphic brief (1024×500)
-Night navy-violet background, the anime athlete in a human-flag pose on the left with a cyan/pink aura, wordmark "ESF" in electric lime, tagline "Rank up your bodyweight strength". No small text (it gets cropped on some surfaces).
+Source for the picture rules: https://support.google.com/googleplay/android-developer/answer/9866151

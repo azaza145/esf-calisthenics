@@ -1,11 +1,10 @@
 # Google Play launch checklist
 
-Status as of 23 Dec 2026. **The first version is free**: no ESF Pro, no paid packs, no ads, and everything Pro would add is included. Google does not support merchant accounts in Morocco (checked 23 Dec 2026: https://support.google.com/googleplay/android-developer/answer/9306917), so selling needs an account in a supported country. To turn sales on later, set `selling=true` in `keystore.properties` and do section 6. Items marked **(you)** can only be done by the account owner.
+Status as of 25 Dec 2026. **The first version is free**: no ESF Pro, no paid packs, no ads, and everything Pro would add is included. Google does not support merchant accounts in Morocco (checked 23 Dec 2026: https://support.google.com/googleplay/android-developer/answer/9306917), so selling needs an account in a supported country. To turn sales on later, set `selling=true` in `keystore.properties` and do section 6. Items marked **(you)** can only be done by the account owner.
 
 ## 1. Accounts and money
 - [ ] **(you)** Google Play developer account: one-time $25 fee, identity verification (ID + address). Takes a few days.
-- [ ] **(you)** Payments profile in Play Console (needed for ESF Pro and cosmetic sales; Google keeps 15% of the first $1M/year, then 30%).
-- [ ] **(you)** AdMob account for the optional rewarded video; create the app and a rewarded ad unit, then put the real IDs in the release config (debug uses Google's test IDs).
+- Later, only to sell or show ads: a payments profile, and an AdMob account with a rewarded ad unit whose real IDs go in the release config. Not needed for the free version.
 
 ## 2. Mandatory testing for new personal accounts
 - [ ] **(you)** New personal developer accounts must run a **closed test with at least 12 testers opted in for 14 days in a row** before applying for production access. Recruit friends, gym partners, calisthenics groups. Ask them to open the app on several days, not just once.
@@ -19,18 +18,22 @@ Status as of 23 Dec 2026. **The first version is free**: no ESF Pro, no paid pac
 - [ ] Version code bump for every upload.
 
 ## 4. Store listing (draft in `STORE_LISTING.md`)
-- [ ] App name (max 30 chars), short description (80), full description (4000).
-- [ ] Icon 512×512, feature graphic 1024×500, at least 2 phone screenshots (recommend 6–8), 7" and 10" tablet screenshots because the app supports tablets.
+- [x] App name (max 30 chars), short description (80), full description (4000): checked against the app and Google's rules.
+- [ ] Icon 512×512, feature graphic 1024×500, at least 2 phone screenshots (recommend 6–8). 7" and 10" tablet screenshots are optional; ours come from GitHub. New phone pictures come with the new film; phone picture 2 still shows an old workout screen.
 - [ ] Category: Health & Fitness. Tags: calisthenics, bodyweight, workout tracker.
-- [ ] Contact email and a public **privacy policy URL** (host `PRIVACY_POLICY.md` on GitHub Pages or a simple site).
+- [ ] Contact email and a public **privacy policy URL** (this repository is private, so host the text of `PRIVACY_POLICY.md` somewhere else, without its last part "Data safety answers").
 
 ## 5. App content forms in Play Console
+Go through these again with the exact version you send.
 - [ ] Privacy policy URL.
-- [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers").
+- [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers"). The answer is **not** "no data collected": Google's camera library sends usage numbers to Google.
+- [ ] App access: everything can be used without a login.
+- [ ] Location (world map): only the approximate location while the app is open, so there is no declaration to fill in. From Android 17 (API 37) as target, Google wants its own location button for one-time uses ([rule](https://support.google.com/googleplay/android-developer/answer/17033915)).
+- [ ] Photos: Android's photo picker needs no permission and no declaration.
 - [ ] Ads: **No** for the free version. Yes once the AdMob ids are set.
 - [ ] Content rating questionnaire (IARC): fitness, no violence/gambling/user chat → expected *Everyone / PEGI 3*.
-- [ ] Target audience: 13+ recommended (strength training and ads; avoids the Families policy requirements).
-- [ ] Health apps declaration: fitness tracking, not a medical device; the notice is in the app (first screen and Settings).
+- [ ] Target audience: 13+ recommended (strength training; avoids the Families policy requirements).
+- [ ] Health apps declaration: choose "Activity and Fitness", not a medical device. Needed before the closed test; the notice is in the app (first screen and Settings).
 - [ ] Account deletion: the app has no online account today; Settings offers **Delete my data** (wipes local files). When a backend arrives, a web deletion link becomes mandatory.
 - [ ] Camera permission justification: rep counting and proof clips, processed on device.
 - [ ] Advertising ID declaration: **No** for the free version, which removes the permission. Yes once ads are on.

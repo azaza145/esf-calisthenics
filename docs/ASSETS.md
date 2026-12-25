@@ -46,4 +46,4 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 
 ## Welcome music and voices
 
-The four welcome themes (`app/src/main/assets/music`) are original and computed by `tools/welcome/music.py`, without samples. Welcome voices, once recorded, come from the default voices of ElevenLabs under a paid plan with a commercial licence (`tools/welcome/voices.py`).
+The four welcome themes (`app/src/main/assets/music`) are original and computed by `tools/welcome/music.py`, without samples. The welcome voices (`app/src/main/assets/voice`) are made by `tools/welcome/voices.py` with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0: synthetic voices, not recordings of a person.

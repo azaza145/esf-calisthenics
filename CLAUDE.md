@@ -72,7 +72,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
 - [x] **(Claude)** Vu sur l'émulateur du PC : couleurs lisibles de jour et de nuit ; voix lancée à l'ouverture, pas deux fois de suite, muette quand le téléphone l'est (sans l'entendre, car l'émulateur n'a pas de son)
 - [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
-- [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Une voix par niveau (choix de Claude) : Matilda, Liam, Callum, Brian. `tools/welcome/voices.py --record` enregistre les 72 phrases avec la clé d'ANWAR, gardée sur son PC. En attendant, la voix du téléphone parle.
+- [x] Voix d'accueil : ANWAR a demandé le 25/12 une autre solution puissante qu'ElevenLabs. 72 phrases dites par Kokoro-82M (libre, Apache 2.0), une voix par niveau, `tools/welcome/voices.py`
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
@@ -95,7 +95,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Musique d'accueil originale pour chaque niveau
 - [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
 - [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
-- [ ] **(ANWAR)** Compte ElevenLabs, puis enregistrement des voix (voir A quater)
+- [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -221,7 +221,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
-- `tools/welcome/voices.py` : essayé seulement sans enregistrer, faute de clé
+- Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
@@ -263,7 +263,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
-- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix ElevenLabs et musique propres à chaque niveau, et une identité comme un passeport.
+- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix et musique propres à chaque niveau, et une identité comme un passeport. Puis : voix faites avec une autre solution qu'ElevenLabs.
 
 **Choix de Claude, qu'ANWAR peut changer**
 - Le passeport s'affiche à l'ouverture au plus toutes les 4 heures ; jamais l'âge, la taille ou le poids dessus

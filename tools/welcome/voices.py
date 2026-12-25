@@ -1,31 +1,31 @@
-"""Records the welcome sentences with ElevenLabs, one voice for each level of the app.
+"""Speaks the welcome sentences, one voice for each level of the app. Free, on this computer: no account, no key.
 
-    python tools/welcome/voices.py                 shows what would be recorded, and how many credits it takes
-    python tools/welcome/voices.py --record        records what is still missing
+    pip install kokoro-onnx soundfile        (ffmpeg must be installed too)
+    python tools/welcome/voices.py FOLDER            only what is missing
+    python tools/welcome/voices.py FOLDER --all      everything again
 
-Recording needs an ElevenLabs account with a commercial licence (the Starter plan has one, the free plan doesn't) and its
-API key in the environment variable ELEVENLABS_API_KEY. The key is only sent to ElevenLabs: never write it in this
-project, in a message or in a chat. Only the sentences below leave the computer, never an athlete's name.
+FOLDER holds kokoro-v1.0.onnx and voices-v1.0.bin, from
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+The model is Kokoro-82M, Apache 2.0, allowed in products: https://huggingface.co/hexgrad/Kokoro-82M
+
+A recording made elsewhere can take the place of any file, under the same name.
 """
-import json
-import os
 import pathlib
 import re
+import subprocess
 import sys
-import urllib.error
-import urllib.request
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LINES = ROOT / "core/domain/src/commonMain/kotlin/com/esf/calisthenics/core/domain/story/WelcomeLines.kt"
 OUT = ROOT / "app/src/main/assets/voice"
-MODEL = "eleven_multilingual_v2"  # one credit for each letter
 
-# Default voices of ElevenLabs. stability: lower is livelier. style: higher is more dramatic.
+# mix: Kokoro voices and how much of each. pitch: below 1 is deeper. room: how big the place sounds, 0 to 1.
 CAST = {
-    "beginner": {"name": "Matilda", "id": "XrExE9yKIg1WjnnlVkGX", "why": "warm and friendly", "stability": 0.50, "style": 0.20, "speed": 0.97},
-    "intermediate": {"name": "Liam", "id": "TX3LPaxmHKxFdv7VOQHJ", "why": "young and full of energy", "stability": 0.40, "style": 0.35, "speed": 1.02},
-    "advanced": {"name": "Callum", "id": "N2lVS1w4EtoT3dr4eOWO", "why": "intense, a little rough", "stability": 0.42, "style": 0.40, "speed": 0.98},
-    "legend": {"name": "Brian", "id": "nPczCjzI2devNBz1zQrb", "why": "deep and calm, like a film trailer", "stability": 0.55, "style": 0.45, "speed": 0.90},
+    "beginner": {"mix": {"af_heart": 1.0}, "speed": 0.95, "pitch": 1.0, "room": 0.05},       # warm and close
+    "intermediate": {"mix": {"am_puck": 1.0}, "speed": 1.0, "pitch": 1.0, "room": 0.06},     # lively, a training partner
+    "advanced": {"mix": {"bm_george": 1.0}, "speed": 0.95, "pitch": 0.95, "room": 0.10},     # a calm British coach
+    "legend": {"mix": {"am_fenrir": 0.5, "am_onyx": 0.5}, "speed": 0.92, "pitch": 0.90, "room": 0.24},  # deep, in a hall
 }
 
 
@@ -40,37 +40,39 @@ def sentences(level):
     return found
 
 
-def record(voice, text, key):
-    settings = {"stability": voice["stability"], "similarity_boost": 0.8, "style": voice["style"], "speed": voice["speed"], "use_speaker_boost": True}
-    request = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{voice['id']}?output_format=mp3_44100_64",
-        json.dumps({"text": text, "model_id": MODEL, "voice_settings": settings}).encode(),
-        {"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-    )
-    with urllib.request.urlopen(request, timeout=60) as answer:
-        return answer.read()
+def finish(raw, rate, cast, out):
+    """Pitch, a little room, and the same loudness for every sentence."""
+    room, pitch = cast["room"], cast["pitch"]
+    chain = [
+        f"asetrate={round(rate * pitch)}", "aresample=44100", "apad=pad_dur=0.6", "highpass=f=60",
+        "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=160",
+        f"aecho=0.9:0.9:43|71|113|167:{room}|{room * 0.8:.3f}|{room * 0.6:.3f}|{room * 0.4:.3f}",
+        "loudnorm=I=-16:TP=-1.5:LRA=7", "aresample=44100",
+    ]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", ",".join(chain), "-ac", "1", "-map_metadata", "-1", "-c:a", "libmp3lame", "-b:a", "64k", out], check=True)
 
 
 def main():
-    wanted = [(level, name, text) for level in CAST for name, text in sentences(level).items()]
-    missing = [w for w in wanted if not (OUT / w[0] / f"{w[1]}.mp3").exists()]
-    for level, voice in CAST.items():
-        print(f"{level}: {voice['name']}, {voice['why']}. {len(sentences(level))} sentences.")
-    print(f"{len(missing)} of {len(wanted)} still to record, about {sum(len(t) for _, _, t in missing)} credits.")
-    if "--record" not in sys.argv:
-        return
-    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-    if not key:
-        sys.exit("Put your key in ELEVENLABS_API_KEY first.")
-    for level, name, text in missing:
-        try:
-            sound = record(CAST[level], text, key)
-        except urllib.error.HTTPError as e:
-            sys.exit(f"ElevenLabs refused {level}/{name}: {e.code} {e.read()[:300].decode('utf-8', 'replace')}")
-        file = OUT / level / f"{name}.mp3"
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_bytes(sound)
-        print("recorded", file.relative_to(ROOT))
+    import soundfile
+    from kokoro_onnx import Kokoro
+
+    models = pathlib.Path(sys.argv[1])
+    kokoro = Kokoro(str(models / "kokoro-v1.0.onnx"), str(models / "voices-v1.0.bin"))
+    for level, cast in CAST.items():
+        voice = sum(share * kokoro.get_voice_style(name) for name, share in cast["mix"].items())
+        language = "en-gb" if next(iter(cast["mix"])).startswith("b") else "en-us"
+        for name, text in sentences(level).items():
+            out = OUT / level / f"{name}.mp3"
+            if out.exists() and "--all" not in sys.argv:
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            # Slower pitch also slows the words down, so they are spoken faster first.
+            sound, rate = kokoro.create(text, voice=voice, speed=cast["speed"] / cast["pitch"], lang=language)
+            with tempfile.TemporaryDirectory() as folder:
+                raw = pathlib.Path(folder) / "raw.wav"
+                soundfile.write(raw, sound, rate)
+                finish(raw, rate, cast, out)
+        print(level, "done")
 
 
 if __name__ == "__main__":

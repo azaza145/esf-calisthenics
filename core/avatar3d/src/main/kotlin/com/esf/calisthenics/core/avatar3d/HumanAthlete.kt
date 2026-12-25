@@ -196,6 +196,15 @@ internal class HumanAthlete private constructor(
             if (look == null) RealAthlete.prepare(context, s) else bodyTexture(context, s, look, isFemale(s))
         }
 
+        /** [prepare] for the athlete of this phone, who may already be painted there. True when there is something to [keep]. */
+        fun restore(context: Context, s: AvatarSpec): Boolean {
+            if (lookOf(s) != null) { prepare(context, s); return false }
+            RealAthlete.restore(context, s)
+            return true
+        }
+
+        fun keep(context: Context, s: AvatarSpec) = RealAthlete.keep(context, s)
+
         private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
 
         private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)
@@ -216,8 +225,10 @@ internal class HumanAthlete private constructor(
         fun create(context: Context, stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec, dx: Float): HumanAthlete {
             val engine = stage.engine
             val loader = stage.modelLoader
-            val mats = stage.animeMaterials
-            val look = if (mats != null) lookOf(s) else null
+            val anime = lookOf(s)
+            // Read only for an anime athlete, because it takes time.
+            val mats = if (anime != null) stage.animeMaterials else null
+            val look = if (mats != null) anime else null
             val female = isFemale(s)
             // Realistic look: MakeHuman (CC0) body, face, hair and clothes, put together for this athlete.
             // Anime look: the Quaternius body, whose UV layout the anime face painter and the hair models expect.

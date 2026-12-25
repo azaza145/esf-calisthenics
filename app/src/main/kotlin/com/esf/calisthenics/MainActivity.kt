@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
+import androidx.lifecycle.lifecycleScope
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.launch
 import com.esf.calisthenics.core.designsystem.EsfTheme
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         applyDebugTimescale(intent)
         handleLink(intent)
+        warmUpAthlete()
         com.esf.calisthenics.core.designsystem.EsfThemeState.load(this)
         setContent {
             EsfTheme {
@@ -39,6 +41,15 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.LaunchedEffect(dark) { styleSystemBars() }
                 EsfApp(container, debugRoute = remember { debugRoute(intent) })
             }
+        }
+    }
+
+    /** The 3D athlete of Home is made ready while the first screen is still being built. */
+    private fun warmUpAthlete() {
+        if (com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain || debugRoute(intent) != null) return
+        lifecycleScope.launch {
+            val a = container.athleteRepo.current()?.takeIf { it.isAssessed && it.prefs != null } ?: return@launch
+            com.esf.calisthenics.core.avatar3d.Avatar3D.warmUp(applicationContext, com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(a))
         }
     }
 

@@ -621,6 +621,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDe
                     c.drafts.update { com.esf.calisthenics.core.model.Draft() }
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
+                    com.esf.calisthenics.core.avatar3d.Avatar3D.forget(context)
                     listOfNotNull(context.filesDir, context.getExternalFilesDir(null)).forEach { java.io.File(it, "sensor_logs").deleteRecursively() }
                     c.money.refresh()
                     onDeleted()

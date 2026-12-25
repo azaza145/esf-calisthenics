@@ -219,7 +219,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
+- Première apparition du 3D : 5,8 à 6,7 s sur l'émulateur du PC, 2,4 s sur le Redmi (25/12), avant la PR « démarrage plus rapide » (athlète préparé dès l'ouverture et gardé dans `athlete3d.bin`, baseline profile) : **gain pas encore mesuré**
 - Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
@@ -310,6 +310,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 ### Pièges déjà rencontrés
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
+- **Vitesse du 3D** : l'émulateur du PC ne garde pas les shaders d'un lancement à l'autre, un téléphone si. Toujours comparer sur le Redmi avec la même ligne du journal (`Avatar3D`), 3 lancements.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **Logo sans fin sur GitHub** (3 essais ratés, 24 et 25/12) : ce n'était pas l'application. `pm clear` retire la tâche avec un peu de retard et tuait le processus relancé aussitôt. `release-camera.py` attend maintenant 5 s.

@@ -29,6 +29,8 @@ internal object GpuProbe {
 
     @Volatile private var cached: Gpu? = null
 
+    /** One at a time, so that a screen waits for a check that is already running. */
+    @Synchronized
     fun gpu(): Gpu? = cached ?: runCatching { query() }.onFailure { Log.w("Avatar3D", "GPU probe failed", it) }
         .getOrNull()?.also { cached = it }
 
@@ -46,7 +48,13 @@ internal object GpuProbe {
      * - Older Android: two unfinished starts in a row are needed.
      * Every new app version gets a fresh chance, since an update may contain the fix.
      */
-    fun crashedBefore(context: Context): Boolean {
+    @Synchronized
+    fun crashedBefore(context: Context): Boolean = crashed ?: readCrash(context).also { crashed = it }
+
+    /** Read once: a second look, while the 3D view is starting, would take that start for an old one and end the guard. */
+    private var crashed: Boolean? = null
+
+    private fun readCrash(context: Context): Boolean {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val version = runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)

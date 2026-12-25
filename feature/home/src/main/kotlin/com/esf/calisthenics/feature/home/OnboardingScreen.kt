@@ -120,7 +120,7 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
         var prepared by remember { mutableStateOf(false) }
         var visible by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
-            Avatar3D.prepare(context, listOfNotNull(spec, rival))
+            Avatar3D.open(context, listOfNotNull(spec, rival))
             prepared = true
         }
         Box(modifier.clip(RoundedCornerShape(24.dp))) {

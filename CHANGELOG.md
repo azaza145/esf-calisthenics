@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **The 3D athlete appears sooner.** Not yet measured on a device.
+  - The app prepares the athlete as soon as it opens, before Home is built, and the 3D engine starts at the same time instead of afterwards.
+  - The painted skin and the model are kept in the cache folder (`athlete3d.bin`, about 10 MB), so the next opening reads them. A new look or an update paints them again; "Delete my data" removes them.
+  - Shaders are asked for two parts at a time, and up to four when the phone already has them (`Reveal`).
+  - A baseline profile (`app/src/main/baseline-prof.txt`): Android compiles the start, Home and the 3D code when the app is installed from Google Play.
+  - The guard that switches a phone to 2D after a crash no longer forgets a start when a second 3D screen opens within 12 seconds.
 - Leaving a page with the 3D athlete right after opening the app no longer waits for all the shaders: the first athlete is drawn one part at a time, so Android has no reason to close the app. The log shows how long each part took. Not yet seen on a device.
 - **129 more moves** (289 in the library): parallel bars, parallettes, rings, pole, rope, wall bars, bands, belt or vest, barbell. Statics, dynamics and weighted lifts, each with a drawing, three steps and the key point. The 3D athlete performs 227 of the 285 drawn moves; moves whose equipment travels with the body stay drawn. Sources: `docs/MOVES_RESEARCH.md`.
 - **What do you train with?** On the Train plan: pick your equipment, bodyweight or added weight. Circuits and Gates only use what you have (`GearFit`). Added weight starts after 10 pull-ups or 12 dips, from 18, and climbs by 2.5 kg once all sets are done. The weight used is saved with each set. A circuit without a bar is rated 50 Elo lower; added weight does not change Elo.

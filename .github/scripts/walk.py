@@ -479,6 +479,20 @@ def features():
 
     def outside_the_app():
         """The workout goes on from the pill, from the lock screen's notification and in the widget's receiver, one step a tap."""
+        def notification():
+            """Its title and button, from Android's own list. The screen can't be read there: that waits until nothing moves, and its clock ticks."""
+            for record in adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace").split("NotificationRecord(")[1:]:
+                if f"pkg={PKG} " in record[:200]:
+                    title, button = re.search(r"android\.title=\w+ \((.*)\)", record), re.search(r'\[0\] "(.*?)" ->', record)
+                    return title and title[1], button[1] if button else ""
+            return None
+
+        def press(wait=3):
+            """The button, by its place: ours is the first notification, and Android opens the first one."""
+            w, h = screen()
+            adb("shell", "input", "tap", str(int(w * 0.22)), str(int(h * 0.402)))
+            time.sleep(wait)
+
         if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
             adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
         open_route("home_no_athlete")
@@ -498,32 +512,34 @@ def features():
         adb("shell", "cmd", "statusbar", "expand-notifications")
         time.sleep(3)
         shot("walk_notification")
-        expect("ESF Calisthenics", "Block 1 of")
-        step = next((t for t in texts() if t.startswith("Next: ") or t.upper().startswith("NEXT: ")), None)
-        if not step:
-            raise Missing(f"no button for the next step in the notification: {texts()[:20]}")
-        title = [t for t in texts() if " reps" in t or " s" in t]
-        tap(step)
-        time.sleep(2)
+        first = notification()
+        if not first or not first[1].startswith("Next: "):
+            raise Missing(f"no button for the next step in the notification: {first}")
+        press()
         shot("walk_notification_next")
-        if [t for t in texts() if " reps" in t or " s" in t] == title:
-            raise Missing(f"the notification stays at {title}")
+        second = notification()
+        if not second or second == first:
+            raise Missing(f"the notification stays at {first} after its button: {second}")
         # Android closes the app: the notification stays, and its button starts the app again behind the scenes.
-        adb("shell", "am", "kill", PKG)
-        time.sleep(2)
-        step = next((t for t in texts() if t.upper().startswith("NEXT: ") or t.upper() == "ROUND DONE"), None)
-        if not step:
-            raise Missing(f"the notification is gone after Android closed the app: {texts()[:20]}")
-        tap(step, wait=4)
+        for _ in range(4):
+            adb("shell", "am", "kill", PKG)  # does nothing while Android still counts the app as in use
+            time.sleep(4)
+            if not running():
+                break
+        if running() or notification() != second:
+            raise Missing(f"after Android closed the app (still running: {running()}), the notification is {notification()}, not {second}")
+        press(6)
         shot("walk_notification_after_close")
+        if notification() in (None, second):
+            raise Missing(f"the notification stays at {second} when the app was closed: {notification()}")
         adb("shell", "cmd", "statusbar", "collapse")
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
         time.sleep(6)
         expect("SESSION IN PROGRESS")
         back()
         tap("Abandon")
-        if PKG in adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace").split("Notification List:")[-1].split("mArchive")[0]:
-            raise Missing("the notification is still there after the workout")
+        if notification():
+            raise Missing(f"the notification is still there after the workout: {notification()}")
 
     def widget():
         """Added from Settings, as a person would, then today's workout started from the home screen."""

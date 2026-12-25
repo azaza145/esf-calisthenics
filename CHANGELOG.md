@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Store texts, privacy policy and data safety answers checked against the code. They now say that Google's camera library (MediaPipe) sends Google numbers about its own use, never the video. README and roadmap brought up to date. GitHub also photographs the main screens on a 7-inch and a 10-inch tablet.
 - **Pause for an injury or illness** (`Pauses`, `hub_pause`): opened from today's card on Home or from Settings, Your health. The training streak and the quest streak stand still, with no time limit and without using a freeze. It can start up to 7 days back, because people who are ill don't open the app first; freezes spent on those days come back. Paused days never add to a streak. The first daily quest after a pause is half size, the training personality leaves the paused days out, and finishing a workout ends the pause.
 - **Camera privacy in plain sight:** the camera page says, before counting starts, that the video stays on the phone and is never saved or sent. Checked in the code: each picture goes to the pose model on the phone and is dropped. It also says, as Settings does, that Google's camera library (MediaPipe) sends Google numbers about its own speed and use, as Google's terms ask.
 - Own photo: the app says when the face is too far away to be sharp. A realistic athlete's drawn portrait now has the same hair colour everywhere (it was mixed with the anime colour on the Hub, the profile and the card).

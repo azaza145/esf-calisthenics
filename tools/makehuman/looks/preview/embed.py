@@ -5,7 +5,7 @@ A='/tmp/mh/assets/'; lin=lambda rgb,g:[(((rgb>>s)&255)/255)**2.2*g for s in(16,8
 def embed(src,s,out,assets=A,maps={}):
     g=open(f'{src}/{s}.glb','rb').read(); n=struct.unpack('<I',g[12:16])[0]; j=json.loads(g[20:20+n]); b=bytearray(g[28+n:])
     hair,brow,lash,eye,rgb,brgb=open(f'{src}/{s}.txt').read().split('|'); sex='female' if s.startswith('-') else 'male'
-    j['images']=[];j['textures']=[];j['samplers']=[dict(magFilter=9729,minFilter=9987,wrapS=33071,wrapT=33071)]
+    j['images']=[];j['textures']=[];j['samplers']=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)]
     def tex(im,fmt='PNG'):
         o=io.BytesIO(); im.save(o,fmt,**(dict(quality=92) if fmt=='JPEG' else {})); 
         while len(b)%4: b.append(0)
@@ -19,6 +19,7 @@ def embed(src,s,out,assets=A,maps={}):
         elif k=='MI_Face':
             p['baseColorTexture']=tex(Image.open(f'{src}/{s}.face.png').convert('RGB'),'JPEG'); m['normalTexture']=dict(tex(Image.open(f'{assets}facenormal_{sex}.jpg'),'PNG'),scale=maps.get('scale',1)); p['metallicRoughnessTexture']=tex(Image.open(f'{assets}facerough_{sex}.jpg'),'PNG')
         elif k=='MI_Eyes': p['baseColorTexture']=tex(Image.open(f'{assets}eye_{eye}.jpg')); p['roughnessFactor']=maps.get('eye',p['roughnessFactor'])
+        elif k=='MI_Crop': p['baseColorTexture']=tex(Image.open(f'{src}/strands.png').convert('RGBA')); p['baseColorFactor']=lin(int(rgb),1.6)+[1]
         elif k in('MI_Hair','MI_Brows','MI_Lashes'):
             f={'MI_Hair':hair,'MI_Brows':brow,'MI_Lashes':lash}[k]; p['baseColorTexture']=tex(Image.open(f'{assets}{f}.webp').convert('RGBA')); t=lin(int(rgb),5.5) if k=='MI_Hair' else lin(int(brgb),5) if k=='MI_Brows' else [.02]*3; p['baseColorFactor']=t+[1]
             if k=='MI_Hair': p['roughnessFactor']=maps.get('hair',p['roughnessFactor'])

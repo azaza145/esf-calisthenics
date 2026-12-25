@@ -98,6 +98,30 @@ object SkinPainter {
         }
     }
 
+    /**
+     * Short hair seen from above, a tile of [size] x [size] pixels that repeats: how high each strand reaches is in alpha,
+     * its lightness in the colour.
+     */
+    fun strands(size: Int): IntArray {
+        val cells = size / 7
+        val out = IntArray(size * size)
+        for (y in 0 until size) for (x in 0 until size) {
+            val u = (x + 0.5f) / size * cells; val v = (y + 0.5f) / size * cells
+            var high = 0f; var tone = 0.7f
+            for (dy in -1..1) for (dx in -1..1) {
+                val cx = floor(u).toInt() + dx; val cy = floor(v).toInt() + dy
+                val gx = (cx + cells) % cells; val gy = (cy + cells) % cells
+                val px = cx + 0.15f + 0.7f * grain(gx, gy) - u; val py = cy + 0.15f + 0.7f * grain(gx + 311, gy) - v
+                val tall = 0.55f + 0.45f * grain(gx, gy + 173)
+                val h = tall * (1f - (px * px + py * py) / 0.62f)
+                if (h > high) { high = h; tone = 0.55f + 0.45f * grain(gx + 97, gy + 59) }
+            }
+            val c = (tone * 255).toInt()
+            out[y * size + x] = ((high.coerceIn(0f, 1f) * 255).toInt() shl 24) or (c shl 16) or (c shl 8) or c
+        }
+        return out
+    }
+
     /** Where the close-up lies on the picture of the whole skin; the same numbers as in tools/makehuman/face.py. */
     private const val FACE_X = 780f / 1024
     private const val FACE_Y = 408f / 1024

@@ -56,7 +56,9 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [x] Premier regard dans l'application (émulateur du PC) : pas de plantage, visages crédibles, première apparition en 3,2 à 4,2 s puis 0,8 s, vêtement changé en 0,4 à 0,6 s
 - [x] Corriger ce que ce regard a montré : marques sombres sur les hauts, taille des shorts et de la jupe, couleur de cheveux choisie qui grisonnait, bord dur des cheveux courts
-- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [x] Sur le Redmi : athlète visible en 2,4 s, 59 images par seconde, pas de plantage
+- [x] Cheveux courts en relief, car ils ressemblaient à un bonnet dans l'application
+- [ ] **(Claude)** Revoir les cheveux courts sur l'émulateur du PC, puis sur le Redmi (vitesse)
 - [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
 
 ### A quater. Demandes d'ANWAR du 24/12 au soir
@@ -196,6 +198,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
+| 25/12 | Cheveux courts en relief (couches de petites mèches), ligne de cheveux naturelle | 35 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
@@ -220,7 +223,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues sur l'émulateur du PC le 25/12. Temps de changement de vêtements sur le Redmi inconnu.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
@@ -239,10 +242,9 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC, version de mise au point). Version finale, première ouverture : 5,1 s sur l'émulateur, 2,4 s sur le Redmi (25/12)
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
-- Les cheveux courts ressemblent encore à un bonnet, avec un bord dur au front et aux tempes (émulateur du PC, 25/12)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
-- Un bandeau peut laisser passer quelques mèches dans les cheveux
+- À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone

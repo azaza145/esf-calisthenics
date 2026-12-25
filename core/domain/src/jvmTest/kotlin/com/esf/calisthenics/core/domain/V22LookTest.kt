@@ -44,6 +44,19 @@ class V22LookTest {
         assertEquals(LookEngine.hairRgb(brown), LookEngine.hairRgb(brown.copy(keepsColor = true), 1f))
     }
 
+    @Test fun `short hair stands on the scalp in layers`() {
+        for ((p, female) in listOf(men to false, women to true)) for (cut in HairCut.entries) for (head in Headwear.entries) {
+            val look = AthleteLook(hair = cut, head = head)
+            val short = cut in listOf(HairCut.BUZZ, HairCut.FADE, HairCut.SLICK, HairCut.TEXTURED) && head != Headwear.HEADSCARF
+            assertEquals("$look", short, AthleteAssembler.hasCrop(look))
+            val glb = AthleteAssembler(p).build(look, female)
+            assertEquals("$look", short, "\"name\":\"${AthleteAssembler.CROP}\"" in glb.decodeToString(20, 20 + 200_000))
+        }
+        // The strands have gaps between them and reach different heights.
+        val heights = SkinPainter.strands(128).map { it ushr 24 }
+        assertTrue(heights.min() < 80 && heights.max() > 230)
+    }
+
     @Test fun `long hair is tied up for training`() {
         assertEquals(HairCut.BUN, LookEngine.tiedUp(AthleteLook(hair = HairCut.LONG)).hair)
         assertEquals(HairCut.FADE, LookEngine.tiedUp(AthleteLook(hair = HairCut.FADE)).hair)

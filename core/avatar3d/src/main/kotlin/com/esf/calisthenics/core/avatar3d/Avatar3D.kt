@@ -35,6 +35,8 @@ import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Skybox
 import com.google.android.filament.View
+import com.google.android.filament.Viewport
+import com.google.android.filament.android.UiHelper
 import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.Quaternion
 import io.github.sceneview.Scene
@@ -317,6 +319,7 @@ fun Avatar3DView(
             add(rim)
             add(fill)
         },
+        onViewCreated = { uiHelper.renderCallback = QuickResize(this, firstFrame) },
         onFrame = { nanos ->
             if (reveal.finished() && firstFrame.justDrawn()) {
                 stage.warm = true
@@ -442,6 +445,7 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
     private var frames = 0
     private var fence: com.google.android.filament.Fence? = null
     private var done = false
+    val drawn get() = done
 
     /** Call on every frame, on the main thread. True exactly once. */
     fun justDrawn(): Boolean {
@@ -465,6 +469,37 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
         done = true
         fence?.let { engine.destroyFence(it) }
         fence = null
+    }
+}
+
+/**
+ * Every time the surface gets a size, also its first one, SceneView makes the main thread wait until Filament's own thread has
+ * finished everything it was asked for, however long that takes. While the engine starts and compiles shaders that can pass
+ * five seconds, and Android then closes the app. The wait only keeps a picture of the old size from being stretched for a
+ * moment. Nobody sees that before the first picture, as the drawn athlete stands in front, and later a short wait is enough.
+ */
+private class QuickResize(private val scene: SceneView, private val firstFrame: FirstFrame) : UiHelper.RendererCallback {
+    private val usual = checkNotNull(scene.uiHelper.renderCallback)
+
+    override fun onNativeWindowChanged(surface: android.view.Surface) = usual.onNativeWindowChanged(surface)
+
+    /** Has to wait: Android takes the surface back. See [Reveal]. */
+    override fun onDetachedFromSurface() = usual.onDetachedFromSurface()
+
+    override fun onResized(width: Int, height: Int) {
+        // The same as SceneView does with a new size.
+        scene.view.viewport = Viewport(0, 0, width, height)
+        scene.cameraManipulator?.setViewport(width, height)
+        scene.cameraNode.updateProjection()
+        if (!firstFrame.drawn) return
+        val fence = scene.engine.createFence()
+        fence.wait(com.google.android.filament.Fence.Mode.FLUSH, WAIT_NANOS)
+        scene.engine.destroyFence(fence)
+    }
+
+    private companion object {
+        /** Enough for the pictures under way, a few frames. */
+        const val WAIT_NANOS = 100_000_000L
     }
 }
 

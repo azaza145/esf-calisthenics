@@ -68,7 +68,7 @@ object PassportCard {
             val h = 470f
             clipRect(left, top, left + w, top + h) {
                 val k = maxOf(w / 200f, h / 240f)
-                translate(left + (w - 200f * k) / 2, top + (h - 240f * k) / 2) { scale(k, pivot = Offset.Zero) { drawPortrait(spec, AnimeEngine.look(spec), aura, 0.25f, true) } }
+                translate(left + (w - 200f * k) / 2, top + (h - 240f * k) / 2) { scale(k, pivot = Offset.Zero) { drawPortrait(spec, AnimeEngine.look(spec), aura, 0.25f, true, tint = 0f) } }
             }
             drawRect(dark, Offset(left, top), Size(w, h), style = Stroke(6f))
             // What it says.

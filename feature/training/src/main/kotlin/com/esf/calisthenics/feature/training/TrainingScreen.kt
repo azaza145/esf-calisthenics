@@ -3,6 +3,7 @@
 package com.esf.calisthenics.feature.training
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -141,7 +144,7 @@ fun TrainingScreen(
 
 // --- plan -----------------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
@@ -208,6 +211,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             block.items.forEachIndexed { i, item ->
                 val key = "$b:$i:${item.exercise.id}"
                 val open = shown == key
+                val view = remember { BringIntoViewRequester() }
                 Row(
                     Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide how it is done" else "See how it is done") { shown = if (open) null else key }.padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -226,7 +230,9 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                     Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleMedium)
                     Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent)
                 }
-                if (open) {
+                if (open) Column(Modifier.bringIntoViewRequester(view)) {
+                    // The lower exercises would open below the edge of the screen.
+                    LaunchedEffect(Unit) { view.bringIntoView() }
                     if (MoveGuides.of(item.exercise.id) != null) MoveDemo(look, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
                     Steps(item.exercise)
                 }

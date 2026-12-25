@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 et 33 · version 0.9.0 (code 9) · PR 32 (blocage 3D) ouverte, à voir sur le PC avant la fusion
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 33 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -19,7 +19,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur les PR 30, 31 et 33, fusionnées le 25/12 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 à 33 (installation à faire quand le PC est allumé) |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -63,11 +63,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
 - [x] Entraînements spéciaux différents chaque semaine
 - [x] **(Claude)** Voir les mouvements dans l'application sur l'émulateur du PC : 14 exercices justes, 60 images/s, sans plantage
-- [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
+- [x] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi (Home, 25/12)
 - [x] **(ANWAR)** Dire si les mouvements sont justes : « adjust the hands in the bar », « the position of the body also » (24/12)
 - [x] **(Claude)** Premières corrections vues de près sur l'émulateur du PC (22 exercices, 24/12) : prise fermée juste en haut et en bas, mais mains décalées pendant les mouvements rapides, barre à travers le corps (chest-to-bar, straight-bar dip), ancienne pose sur Home
 - [x] **(Claude)** Points corrigés revus sur l'émulateur du PC (24/12, commit 8e0ba08) : les mains restent sur la barre pendant tout le mouvement
-- [ ] **(Claude + ANWAR)** Les voir sur le Redmi
+- [x] **(Claude + ANWAR)** Installer cette version sur le Redmi (25/12)
+- [ ] **(ANWAR)** Dire si les positions sont justes maintenant
 - [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
 - [x] **(Claude)** Vu sur l'émulateur du PC : couleurs lisibles de jour et de nuit ; voix lancée à l'ouverture, pas deux fois de suite, muette quand le téléphone l'est (sans l'entendre, car l'émulateur n'a pas de son)
 - [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
@@ -185,6 +186,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
+| 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -206,22 +208,23 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues seulement dans le navigateur. Vitesse et mémoire sur le Redmi inconnues.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues sur l'émulateur du PC le 25/12. Temps de changement de vêtements sur le Redmi inconnu.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
-- Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
+- Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
 - 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
-- Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
+- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC, version de mise au point). Version finale, première ouverture : 5,1 s sur l'émulateur, 2,4 s sur le Redmi (25/12)
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
+- Les cheveux courts ressemblent encore à un bonnet, avec un bord dur au front et aux tempes (émulateur du PC, 25/12)
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
 - Un bandeau peut laisser passer quelques mèches dans les cheveux

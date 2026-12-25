@@ -279,7 +279,7 @@ def features():
         back()  # the keyboard covers the results
         tap("Push-up")
         shot("walk_exercise")
-        expect("Push-up")
+        expect("How to do Push-up.")
         back()
         expect("Exercise library")
 
@@ -291,6 +291,9 @@ def features():
         back()
         tap("+ Exercise")
         tap("Push-up", tries=20)
+        shot("walk_pick")
+        expect("How to do Push-up.")  # shown before it is chosen
+        tap("Choose this exercise")
         shot("walk_builder")
         tap("Save & start", tries=20)
         expect("Morning")
@@ -334,6 +337,36 @@ def features():
         tap("Stop")
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
+
+    def look_in_the_plan():
+        """A tap on an exercise of the workout shows how it is done, a second one hides it."""
+        open_route("train_plan")
+        tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
+        title = find("Tap an exercise to see how it is done.")
+        names = [(t, x, y) for t, x, y in nodes() if t.endswith((" reps", " s")) and title and title[2] < y < 1700]
+        if not names:
+            raise Missing(f"no exercise in the plan: {texts()[:14]}")
+        _, x, y = names[0]
+        adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(2)
+        shot("walk_plan_look")
+        expect("How to do ")
+
+    def passport():
+        open_route("hub_passport")
+        expect("Athlete passport of Kai.")
+        shot("walk_passport")
+        # The usual way in, without a route: the passport check, then Home behind it.
+        stop()
+        adb("shell", "run-as", PKG, "rm", "-f", "shared_prefs/esf_voice.xml")
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        for i in range(4):
+            time.sleep(2)
+            shot(f"walk_welcome_{i}")
+        time.sleep(8)
+        if any("PASSPORT" in t or "IDENTITY" in t for t in texts()):
+            raise Missing("the passport check does not go away")
+        expect("Hub")
 
     def equipment():
         """Added weight and equipment are chosen on the plan, kept, and used by the workout."""
@@ -534,10 +567,12 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("One exercise at a time", one_at_a_time)
+    check("How an exercise of the plan is done", look_in_the_plan)
+    check("Athlete passport and the welcome", passport)
     check("Equipment and added weight", equipment)
 
 
-ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
+ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_levels", "hub_season", "hub_shop",
           "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 

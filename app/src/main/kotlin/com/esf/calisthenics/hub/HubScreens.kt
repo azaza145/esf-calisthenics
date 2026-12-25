@@ -110,7 +110,8 @@ object HubRoutes {
     const val MY_CASE = "hub_my_case"
     const val PROFILE = "hub_profile"
     const val LEVELS = "hub_levels"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
+    const val PASSPORT = "hub_passport"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT)
 }
 
 @Composable
@@ -221,6 +222,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
+        HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
         StoryTiles(athlete, g, now / DAY_MS, go)
         val stage = LevelRoad.stage(athlete)
         val rewards = LevelRoad.ready(athlete, g).size
@@ -565,6 +567,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
@@ -573,18 +576,30 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDe
     var msg by remember { mutableStateOf<String?>(null) }
     Screen("Settings", "ESF Calisthenics ${com.esf.calisthenics.BuildConfig.VERSION_NAME}", onBack) {
         LookSettings()
-        SectionHeader("Welcome voice")
+        SectionHeader("Welcome")
         var voice by remember { mutableStateOf(c.voice.on) }
-        Text("A few words when you open the app, chosen for the hour and your training. Silent when your phone is, or while music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        var music by remember { mutableStateOf(c.voice.music) }
+        Text("Music and a few words when you open the app. Every level has its own. Silent when your phone is, or while other music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        Text("Voice", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(voice, { voice = true; c.voice.on = true }, label = { Text("On") })
             FilterChip(!voice, { voice = false; c.voice.on = false }, label = { Text("Off") })
-            TextButton(onClick = {
-                scope.launch {
-                    val a = c.athleteRepo.current() ?: return@launch
-                    c.voice.say(com.esf.calisthenics.core.domain.story.WelcomeLines.all.random(), a.name)
-                }
-            }) { Text("Listen", color = EsfColors.Cyan) }
+        }
+        Text("Music", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(music, { music = true; c.voice.music = true }, label = { Text("On") })
+            FilterChip(!music, { music = false; c.voice.music = false }, label = { Text("Off") })
+        }
+        Text("Listen to a level", fontWeight = FontWeight.Bold)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.esf.calisthenics.core.model.Tier.entries.forEach { t ->
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        val a = c.athleteRepo.current() ?: return@launch
+                        c.voice.sample(com.esf.calisthenics.core.domain.story.WelcomeLines.forLevel(t).random(), a.name, t)
+                    }
+                }) { Text("▶ ${t.displayName}") }
+            }
         }
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)

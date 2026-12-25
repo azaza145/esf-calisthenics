@@ -1,8 +1,9 @@
 package com.esf.calisthenics.core.domain.story
 
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Tier
 
-/** One spoken welcome. The recording, when there is one, is the asset `voice/<id>.mp3`. */
+/** One spoken welcome. The recording, when there is one, is the asset `voice/<level>/<id>.mp3`: every level has its own voice. */
 data class WelcomeLine(val id: String, val text: String) {
     /** With the athlete's name after the greeting. A recording can't say it, the phone's own voice can. */
     fun to(name: String): String {
@@ -31,7 +32,20 @@ object WelcomeLines {
     private val evening = lines("evening", "Good evening. Leave the day at the door. This time is yours.", "Good evening. One strong session, then a good night's sleep.")
     private val night = lines("night", "Still awake. Move gently tonight, and sleep well.", "It's late. A little stretching is enough. Tomorrow you'll be stronger.")
 
-    val all: List<WelcomeLine> = first + back + streak + done + morning + day + evening + night
+    // Said with the new passport, after the level test. tools/welcome/voices.py reads the lines from this file.
+    private val beginner = lines("beginner", "Here is your passport. Every legend started on this first page.", "Your passport is ready. Small steps, clean reps, and it will fill up.")
+    private val intermediate = lines("intermediate", "Here is your passport. You have the base. Now we build the skills.", "Your passport is ready. You move well. Let's see how far you go.")
+    private val advanced = lines("advanced", "Here is your passport. Few athletes get this far. Now it's about control.", "Your passport is ready. The hard moves are waiting for you.")
+    private val legend = lines("legend", "Here is your passport, Legend. The rarest moves in the world are yours to take.", "Stand tall. Your passport carries the highest level there is.")
+
+    fun forLevel(tier: Tier): List<WelcomeLine> = when (tier) {
+        Tier.BEGINNER -> beginner
+        Tier.INTERMEDIATE -> intermediate
+        Tier.ADVANCED -> advanced
+        Tier.LEGEND -> legend
+    }
+
+    val all: List<WelcomeLine> = first + back + streak + done + morning + day + evening + night + Tier.entries.flatMap { forLevel(it) }
 
     /** [day] is today's epoch day, [hour] the hour on the phone's clock. */
     fun pick(athlete: Athlete, day: Long, hour: Int): WelcomeLine {

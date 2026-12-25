@@ -3,6 +3,7 @@
 package com.esf.calisthenics.feature.training
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,7 +36,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +65,7 @@ import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
+import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.BlockFormat
@@ -190,13 +197,21 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
     }
     state.athlete?.let { GearCard(it, onGear) }
 
-    circuit.blocks.forEach { block ->
+    // One move at a time shows how it is done, right under its name.
+    var shown by rememberSaveable(circuit.id) { mutableStateOf<String?>(null) }
+    val look = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
+    Text("Tap an exercise to see how it is done.", color = EsfColors.TextMuted, modifier = Modifier.padding(top = 12.dp))
+    circuit.blocks.forEachIndexed { b, block ->
         SectionHeader("${block.name} · ${block.format.displayName}")
         EsfCard(Modifier.fillMaxWidth()) {
             Text(blockRule(block), style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-            block.items.forEach { item ->
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            block.items.forEachIndexed { i, item ->
+                val key = "$b:$i:${item.exercise.id}"
+                val open = shown == key
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide how it is done" else "See how it is done") { shown = if (open) null else key }.padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (item.priority) {
                         Icon(Icons.Filled.PriorityHigh, contentDescription = "Focus area", tint = EsfColors.Accent)
                         Spacer(Modifier.width(4.dp))
@@ -209,6 +224,11 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                         }
                     }
                     Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleMedium)
+                    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent)
+                }
+                if (open) {
+                    if (MoveGuides.of(item.exercise.id) != null) MoveDemo(look, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
+                    Steps(item.exercise)
                 }
             }
         }

@@ -72,7 +72,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
 - [x] **(Claude)** Vu sur l'émulateur du PC : couleurs lisibles de jour et de nuit ; voix lancée à l'ouverture, pas deux fois de suite, muette quand le téléphone l'est (sans l'entendre, car l'émulateur n'a pas de son)
 - [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
-- [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
+- [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Une voix par niveau (choix de Claude) : Matilda, Liam, Callum, Brian. `tools/welcome/voices.py --record` enregistre les 72 phrases avec la clé d'ANWAR, gardée sur son PC. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
 - [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
@@ -88,6 +88,14 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
 - [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
+
+### A sexies. Demande d'ANWAR du 25/12
+- [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
+- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
+- [x] Musique d'accueil originale pour chaque niveau
+- [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
+- [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
+- [ ] **(ANWAR)** Compte ElevenLabs, puis enregistrement des voix (voir A quater)
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -186,6 +194,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
+| 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 
 Détail par version : `CHANGELOG.md`.
@@ -211,6 +220,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues sur l'émulateur du PC le 25/12. Temps de changement de vêtements sur le Redmi inconnu.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
+- Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
+- `tools/welcome/voices.py` : essayé seulement sans enregistrer, faute de clé
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
@@ -252,7 +263,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
+- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix ElevenLabs et musique propres à chaque niveau, et une identité comme un passeport.
+
 **Choix de Claude, qu'ANWAR peut changer**
+- Le passeport s'affiche à l'ouverture au plus toutes les 4 heures ; jamais l'âge, la taille ou le poids dessus
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher

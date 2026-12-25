@@ -43,3 +43,7 @@ Repacking script: `tools/packglb.py` (drops unused vertex channels, re-encodes t
 
 - **Movements:** computed in code (`MoveMotion.kt`) from the app's own drawn guides (`MoveGuides.kt`). No recorded or downloaded motion.
 - **Finger positions around a bar:** the bend angles of the "Rail" clip of Handcraft by Kevin Ngo, **MIT licence** (keep this credit). Only these 30 numbers are used, no model and no code.
+
+## Welcome music and voices
+
+The four welcome themes (`app/src/main/assets/music`) are original and computed by `tools/welcome/music.py`, without samples. Welcome voices, once recorded, come from the default voices of ElevenLabs under a paid plan with a commercial licence (`tools/welcome/voices.py`).

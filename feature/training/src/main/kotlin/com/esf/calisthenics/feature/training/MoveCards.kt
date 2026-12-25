@@ -85,7 +85,7 @@ internal fun HowToCard(x: Exercise) {
 }
 
 @Composable
-private fun Steps(x: Exercise) {
+internal fun Steps(x: Exercise) {
     val guide = remember(x.id) { MoveGuides.of(x.id) }
     if (guide == null) {
         Text(x.cue.ifBlank { "No guide for this exercise yet." }, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 4.dp))

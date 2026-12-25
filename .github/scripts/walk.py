@@ -279,7 +279,7 @@ def features():
         back()  # the keyboard covers the results
         tap("Push-up")
         shot("walk_exercise")
-        expect("Push-up")
+        expect("How to do Push-up.")
         back()
         expect("Exercise library")
 
@@ -291,6 +291,9 @@ def features():
         back()
         tap("+ Exercise")
         tap("Push-up", tries=20)
+        shot("walk_pick")
+        expect("How to do Push-up.")  # shown before it is chosen
+        tap("Choose this exercise")
         shot("walk_builder")
         tap("Save & start", tries=20)
         expect("Morning")
@@ -335,6 +338,76 @@ def features():
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
 
+    def look_in_the_plan():
+        """A tap on an exercise of the workout shows how it is done, a second one hides it."""
+        open_route("train_plan")
+        tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
+        for _ in range(4):
+            # The hint can stand at the lower edge, with the exercises still below it.
+            seen = nodes()
+            title = next((y for t, _, y in seen if t == "Tap an exercise to see how it is done."), 0)
+            names = [(t, x, y) for t, x, y in seen if t.endswith((" reps", " s")) and max(title, 300) < y < 2000]
+            if names:
+                break
+            adb("shell", "input", "swipe", "540", "1700", "540", "1100", "300")
+            time.sleep(1.5)
+        else:
+            raise Missing(f"no exercise in the plan: {[t for t, _, _ in seen]}")
+        _, x, y = names[0]
+        adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(2)
+        shot("walk_plan_look")
+        expect("How to do ")
+
+    def passport():
+        open_route("hub_passport")
+        expect("Athlete passport of Kai.")
+        shot("walk_passport")
+        # The usual way in, without a route: the passport check, then Home behind it.
+        stop()
+        adb("shell", "run-as", PKG, "rm", "-f", "shared_prefs/esf_voice.xml")
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        for i in range(4):
+            time.sleep(2)
+            shot(f"walk_welcome_{i}")
+        time.sleep(8)
+        if any("PASSPORT" in t or "IDENTITY" in t for t in texts()):
+            raise Missing("the passport check does not go away")
+        expect("Hub")
+
+    def own_photo():
+        """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
+        stop()
+        athlete = json.load(open(".github/fixtures/athlete.json"))
+        try:
+            athlete["photo"] = {"id": 1, "width": 900, "height": 1200, "face": {"x": 622, "y": 474, "eyes": 79}}
+            seed("athlete.json", json.dumps(athlete))
+            with open(".github/fixtures/photo.jpg", "rb") as f:
+                adb("shell", f"run-as {PKG} sh -c 'mkdir -p files/photo && cat > files/photo/1.jpg'", data=f.read())
+            open_route("hub_passport")
+            expect("Athlete passport of Kai.")
+            shot("walk_photo_passport")
+            tap("Change my photo")
+            expect("Your photo as it sits in the passport")
+            tap("Closer")
+            shot("walk_photo_passport_closer")
+            tap("Profile")
+            expect("Your photo as it sits in the profile")
+            shot("walk_photo_profile")
+            tap("Photo on my profile")
+            time.sleep(1)
+            saved = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["photo"]
+            if saved.get("onProfile") is not False or not saved.get("passport"):
+                raise Missing(f"the photo settings are not saved: {saved}")
+            tap("Remove the photo, use my drawn portrait")
+            expect("Your drawn portrait is on your passport")
+        finally:
+            stop()
+            adb("shell", "run-as", PKG, "rm", "-rf", "files/photo")
+            with open(".github/fixtures/athlete.json") as f:
+                seed("athlete.json", f.read())
+            open_route("hub_settings")  # check() wants the app running
+
     def equipment():
         """Added weight and equipment are chosen on the plan, kept, and used by the workout."""
         open_route("train_plan")
@@ -349,6 +422,29 @@ def features():
         gear = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get("gear")
         if not gear or not gear["addWeight"] or not {"WEIGHT", "ROPE", "RINGS"} <= set(gear["owned"]):
             raise Missing(f"the equipment was not kept: {gear}")
+        open_route("train_plan")
+        tap("Change", tries=20)
+        expect("Climbing rope")
+        # Special training and skill paths follow the same choice, and say when something is missing.
+        stop()
+        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        try:
+            seed("athlete.json", json.dumps({**json.loads(saved), "gear": {"owned": [], "addWeight": False}}))
+            open_route("train_plan")
+            tap("Freestyle 360", tries=20)
+            # The steps open under the title, often below the edge of the screen.
+            note = "This step needs: Pull-up bar"
+            for _ in range(6):
+                if any(note in t for t in texts()):
+                    break
+                adb("shell", "input", "swipe", "540", "1600", "540", "1100", "500")
+                time.sleep(1.5)
+            shot("walk_equipment_none")
+            expect(note)
+        finally:
+            stop()
+            seed("athlete.json", saved)
+        # Back to the first choice, with the app open: a check ends by looking whether it still runs.
         open_route("train_plan")
         tap("Change", tries=20)
         expect("Climbing rope")
@@ -501,6 +597,43 @@ def features():
         if look().get("top") != "SLEEVELESS_HOODIE":
             raise Missing(f"the hoodie was not kept: {look()}")
 
+    def pause():
+        """Ill for days with the app closed: the pause keeps the streak, and the first workout day after it goes on."""
+        today = int(time.time() // 86_400)
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+
+        def pauses():
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get("pauses", [])
+
+        stop()
+        seed("athlete.json", json.dumps({**json.loads(before), "streakDays": 6, "lastWorkoutEpochDay": today - 5}))
+        try:
+            open_route("hub_settings")
+            for _ in range(2):
+                adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            tap("Pause for an injury or illness")
+            shot("walk_pause")
+            tap("I'm ill")
+            tap("5 days ago")
+            tap("Start my pause")
+            expect("Getting well")
+            shot("walk_paused")
+            open_route("home_no_athlete")
+            expect("Your training is paused")
+            shot("walk_paused_home")
+            open_route("hub_quest")
+            expect("Easy quest")
+            open_route("hub_pause")
+            tap("I'm ready to train again")
+            time.sleep(1)
+            saved = pauses()
+            if len(saved) != 1 or saved[0]["reason"] != "ILLNESS" or saved[0].get("untilDay") != today:
+                raise Missing(f"the pause was not kept: {saved}")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
     def fitted_workout():
         open_route("avatar_edit")
         tap("No jumps", tries=20)
@@ -518,6 +651,7 @@ def features():
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
     check("Workout fitted to the body", fitted_workout)
+    check("Pause for an illness", pause)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
@@ -534,11 +668,14 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("One exercise at a time", one_at_a_time)
+    check("How an exercise of the plan is done", look_in_the_plan)
+    check("Athlete passport and the welcome", passport)
+    check("Own photo on the passport and the profile", own_photo)
     check("Equipment and added weight", equipment)
 
 
-ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
+          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 

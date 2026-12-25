@@ -28,9 +28,10 @@ Training that adapts
 • Strength, Endurance and Hybrid circuits for your level, your weak points and what you did last time.
 • Pick your equipment: floor, bar, parallel bars, rings, bands and more, with or without added weight.
 • Age, height and weight are optional. They fit the exercises and rests to you.
-• 289 moves in the library. Your 3D athlete or a drawn figure shows how each guided move is done.
+• 289 moves in the library. See how a move is done, by your 3D athlete or a drawn figure, before you choose it.
 • Special training for tendons, explosive power, coordination and freestyle.
 • Daily quests, weekly gates and your own circuits.
+• Injured or ill? Pause your training and keep your streak.
 
 Compete
 • Elo ranking, duels and weekly tournaments against simulated rivals.
@@ -38,26 +39,26 @@ Compete
 • See how close you are to 24 official and community calisthenics records.
 
 Skills
-• 48 skills with a training path for each: muscle-up, front lever, human flag, planche and more.
+• 48 skills with a training path for each, fitted to your equipment: muscle-up, front lever, human flag, planche and more.
 • Six mastery grades, from Unlocked to Legendary.
 • One skill stays hidden until you reach Legend.
 
 Your athlete
 • A 3D athlete with its own face, hair and clothes, realistic or anime style. Its body follows your real scores.
-• Share your athlete card or a short vertical clip, and challenge friends with a link.
+• An athlete passport with your level, your number and, if you like, your own photo.
+• Share your passport, your athlete card or a short vertical clip, and challenge friends with a link.
 
 Free, with no ads and no account. Training works offline. We have no servers: your profile, history and videos stay on your phone, unless you share them or your phone's own backup is on.
 
 Not medical advice. Stop if you feel pain. Not affiliated with any record organisation.
 
-### Add only if the version sent to Google contains them
-- PR 34, after "Share your athlete card": `• An athlete passport with your level and, if you like, your own photo.`
-- PR 36, after "Events with your friends": `• A world map of outdoor workout parks. Your approximate location is optional.`
+### Add only if the version sent to Google contains it
+- World map (PR 36), after "Events with your friends": `• A world map of outdoor workout parks. Your approximate location is optional.`
 
 ## Pictures
 | Slot | Google's rule | State |
 |---|---|---|
-| Phone | 2 to 8, 1080 px or more | 8 made on 23 December, in the project files, `play-store/`. **Picture 2 shows an old workout screen**, and pictures 2 to 7 the old menu. Remake them after the new navigation. |
+| Phone | 2 to 8, 1080 px or more | 8 made on 23 December, in the project files, `play-store/`. **Picture 2 shows an old workout screen.** New ones are made together with the film ANWAR asked for on 25 December; the five tabs stay. |
 | 7-inch tablet | Optional, 4 or more, 9:16, 1080 px or more | `tablet_7_*.png` |
 | 10-inch tablet | Optional, 4 or more, 16:9, 1080 px or more | `tablet_10_*.png` |
 | Banner | 1024×500 | Made |

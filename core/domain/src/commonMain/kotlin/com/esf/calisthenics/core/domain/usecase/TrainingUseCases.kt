@@ -3,6 +3,7 @@ package com.esf.calisthenics.core.domain.usecase
 import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.newId
 import com.esf.calisthenics.core.domain.elo.EloEngine
+import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.training.AutoRegulation
@@ -76,20 +77,25 @@ class CompleteWorkoutUseCase(
         fun completion(results: List<ItemResult>): Double =
             SessionScoring.completion(results.map { it.targetTotal }, results.map { it.actualTotal })
 
-        fun nextStreak(lastDay: Long?, today: Long, current: Int): Int = when (lastDay) {
-            today -> current.coerceAtLeast(1)
-            today - 1 -> current + 1
-            else -> 1
+        /** The streak with a workout [today]. Days paused for an injury or an illness don't break it. */
+        fun nextStreak(a: Athlete, today: Long): Int {
+            val last = a.lastWorkoutEpochDay ?: return 1
+            return when {
+                last == today -> a.streakDays.coerceAtLeast(1)
+                last < today && Pauses.missedDays(a, last, today).isEmpty() -> a.streakDays + 1
+                else -> 1
+            }
         }
     }
 
     suspend operator fun invoke(circuit: Circuit, blocks: List<BlockResult>, elapsedSeconds: Int, rpe: Int? = null): WorkoutOutcome {
-        val athlete = requireNotNull(athletes.current()) { "No athlete" }
         val now = clock.nowMillis()
         val today = now / DAY_MS
+        // Training again ends a pause.
+        val athlete = Pauses.end(requireNotNull(athletes.current()) { "No athlete" }, today)
         val score = SessionScoring.score(circuit, blocks, elapsedSeconds)
         val effective = score.effectiveCompletion
-        val streak = nextStreak(athlete.lastWorkoutEpochDay, today, athlete.streakDays)
+        val streak = nextStreak(athlete, today)
 
         val best = athlete.workouts.filter { it.tier == circuit.tier && it.mode == circuit.mode && !it.suspicious && !it.custom }
             .maxOfOrNull { it.effective }

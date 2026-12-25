@@ -1,11 +1,11 @@
 # ESF Calisthenics: Privacy Policy (draft)
 
-_Last updated: 24 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
+_Last updated: 25 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
 
 ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains what the app does with your information.
 
 ## The short version
-- We have no servers. Your training data, scores, avatar and videos **stay on your phone**, and we can't see them.
+- We have no servers. Your profile, photo, training data, scores and videos **stay on your phone** unless you share them or your phone's own backup is on, and we can't see them.
 - The camera is only used while you use camera mode or record a proof clip. Images are analysed on the phone and never sent.
 - Google's camera-counting library sends Google numbers about how it runs, never your images. Details below.
 - The app shows no ads, sells nothing and does not track you.
@@ -13,6 +13,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 ## What the app stores on your phone
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
 - Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
+- Your photo, only if you choose one for your passport and profile: a smaller copy without its place and date. The app can only read the photo you pick, and looks for the face on the phone to place it. It is not used to recognise you.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
 - Places, only if you enter them: the city you search in and the training spots you save.
 - Proof clips and record-attempt evidence that you record.
@@ -21,7 +22,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 You can delete all of it at any time in **Hub → Settings → Delete my data**, or by uninstalling the app.
 
 ## Android backup
-If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
+If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Your photo, videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
 
 ## Finding places and groups
 The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
@@ -40,10 +41,10 @@ The welcome is a recording in the app, or your phone's own speech with a voice t
 The app is intended for people aged 13 and over and is not directed at children.
 
 ## Health information
-The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
+The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
-When you share an athlete card, a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. What happens then is covered by that app's policy.
+When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. What happens then is covered by that app's policy.
 
 ## Changes and contact
 We'll update this page before the app starts collecting anything more, for example if a later version adds online accounts, purchases or ads. Questions: [CONTACT EMAIL].
@@ -55,7 +56,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, body numbers, training, videos) are not collection. |
+| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, training, videos) are not collection. |
 | App activity: app interactions | Collected and shared (Google MediaPipe, camera mode). Optional. Purpose: Analytics. |
 | App info and performance: diagnostics | Same as above. |
 | Device or other IDs | **Check before sending.** Google's MediaPipe notice names the app's identifier but no device identifier. Its sister library ML Kit does send one per installation. Declaring it is the cautious answer. |

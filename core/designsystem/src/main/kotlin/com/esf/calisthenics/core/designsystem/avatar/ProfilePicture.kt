@@ -77,6 +77,8 @@ fun ProfilePicture(
     inventor: Boolean = false,
     skill: Pictogram? = null,
     auraColor: Color? = null,
+    /** Stands in for the drawn portrait: the athlete's own photo. */
+    photo: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val still = LocalReducedMotion.current
     val shape = RoundedCornerShape(16.dp)
@@ -99,7 +101,7 @@ fun ProfilePicture(
                 Box(Modifier.fillMaxSize().background(if (elite) EliteColors.card else Brush.verticalGradient(listOf(color.copy(alpha = 0.5f), EliteColors.Night))), Alignment.Center) {
                     SkillSilhouette(skill, Modifier.fillMaxSize().padding(10.dp), color = Color.White)
                 }
-            } else AnimePortrait(spec, Modifier.fillMaxSize(), auraColor = if (elite) EliteColors.Ember else auraColor)
+            } else if (photo != null) photo(Modifier.fillMaxSize()) else AnimePortrait(spec, Modifier.fillMaxSize(), auraColor = if (elite) EliteColors.Ember else auraColor)
         }
         Canvas(Modifier.fillMaxSize()) {
             when (drive) {

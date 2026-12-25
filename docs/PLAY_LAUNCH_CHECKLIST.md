@@ -19,17 +19,17 @@ Status as of 25 Dec 2026. **The first version is free**: no ESF Pro, no paid pac
 
 ## 4. Store listing (draft in `STORE_LISTING.md`)
 - [x] App name (max 30 chars), short description (80), full description (4000): checked against the app and Google's rules.
-- [ ] Icon 512×512, feature graphic 1024×500, at least 2 phone screenshots (recommend 6–8). 7" and 10" tablet screenshots are optional; ours come from GitHub. All pictures are remade once the new navigation is in.
+- [ ] Icon 512×512, feature graphic 1024×500, at least 2 phone screenshots (recommend 6–8). 7" and 10" tablet screenshots are optional; ours come from GitHub. New phone pictures come with the new film; phone picture 2 still shows an old workout screen.
 - [ ] Category: Health & Fitness. Tags: calisthenics, bodyweight, workout tracker.
 - [ ] Contact email and a public **privacy policy URL** (this repository is private, so host the text of `PRIVACY_POLICY.md` somewhere else, without its last part "Data safety answers").
 
 ## 5. App content forms in Play Console
-Go through these again with the exact version you send: PR 34 adds an own photo, PR 36 a map that uses the approximate location.
+Go through these again with the exact version you send. PR 36, not merged yet, adds a map that uses the approximate location.
 - [ ] Privacy policy URL.
 - [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers"). The answer is **not** "no data collected": Google's camera library sends usage numbers to Google.
 - [ ] App access: everything can be used without a login.
 - [ ] Location, once PR 36 is in: only the approximate location while the app is open, so there is no declaration to fill in. From Android 17 (API 37) as target, Google wants its own location button for one-time uses ([rule](https://support.google.com/googleplay/android-developer/answer/17033915)).
-- [ ] Photos, once PR 34 is in: Android's photo picker needs no permission and no declaration.
+- [ ] Photos: Android's photo picker needs no permission and no declaration.
 - [ ] Ads: **No** for the free version. Yes once the AdMob ids are set.
 - [ ] Content rating questionnaire (IARC): fitness, no violence/gambling/user chat → expected *Everyone / PEGI 3*.
 - [ ] Target audience: 13+ recommended (strength training; avoids the Families policy requirements).

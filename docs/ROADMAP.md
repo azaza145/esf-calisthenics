@@ -14,15 +14,16 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
   - 289 moves, 48 skills, choice of equipment and added weight;
   - every exercise of a workout can be counted by the phone, one method for the whole workout;
   - workouts, sign-up and live tests survive the app being closed;
-  - Your events with friends, Near you, welcome voice, colours by the hour.
+  - Your events with friends, Near you, colours by the hour;
+  - every exercise shown before choosing it, athlete passport with your own photo, music and voices for each level;
+  - pause for an injury or illness, camera privacy in plain sight;
+  - skill paths and special training that follow the chosen equipment.
 
 ## In progress
-- Exercise preview, athlete passport with your own photo, music and voices per level (PR 34).
 - World map with parks and approximate location (PR 36).
-- Pause for an injury or illness, camera privacy in plain sight (PR 38).
-- Skill paths and special training that follow the chosen equipment (PR 40).
 - Faster first 3D image (PR 39).
-- New navigation with four tabs (PR 41). The store pictures are remade after it.
+- Animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs (PR 41).
+- A film and new pictures for Google Play.
 
 ## Next
 - **Launch:** real phone checks, closed test (12 testers, 14 days), then production (`PLAY_LAUNCH_CHECKLIST.md`, `RELEASE.md`).

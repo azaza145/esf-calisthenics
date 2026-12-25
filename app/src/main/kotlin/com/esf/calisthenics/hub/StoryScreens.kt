@@ -36,6 +36,7 @@ import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
+import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.domain.story.CaseFiles
 import com.esf.calisthenics.core.domain.story.DailyQuest
@@ -86,7 +87,7 @@ internal fun StoryHomeContent(a: Athlete, g: GrowthState, today: Long, onQuest: 
     Column(Modifier.padding(top = 12.dp)) {
         EsfCard(Modifier.fillMaxWidth().clickable(onClick = onQuest)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(DailyQuest.kind(g, today).title, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                Text(DailyQuest.kind(a, g, today).title, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                 Text(
                     if (q.cleared) "Cleared ✓" else "${(DailyQuest.fraction(q) * 100).toInt()}%",
                     color = if (q.cleared) EsfColors.Win else EsfColors.Cyan, fontWeight = FontWeight.Bold,
@@ -113,14 +114,17 @@ internal fun StoryHomeContent(a: Athlete, g: GrowthState, today: Long, onQuest: 
 @Composable
 internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> Unit, onLog: (QuestMove, Int) -> Unit) {
     val q = DailyQuest.today(a, g, today)
-    val kind = DailyQuest.kind(g, today)
-    val streak = DailyQuest.liveStreak(g, today)
+    val kind = DailyQuest.kind(a, g, today)
+    val streak = DailyQuest.liveStreak(a, g, today)
     Screen(kind.title, if (streak > 0) "$streak-day quest streak" else "Start a quest streak", onBack) {
         Text(
             when (kind) {
                 QuestKind.NORMAL -> "Sized from your own tests. Split it into as many sets as you like, any time today."
                 QuestKind.RECOVERY -> "Sunday is half size, so your body can catch up."
                 QuestKind.COMEBACK -> "You missed a day, so today is half size. Clear it and your streak continues."
+                QuestKind.EASY ->
+                    if (Pauses.current(a) != null) "You're on a pause: nothing to do, and your streak is safe. If you feel up to it, today is half size."
+                    else "Welcome back. The first quest after your pause is half size, so you start gently."
             },
             color = EsfColors.TextMuted,
         )
@@ -274,7 +278,7 @@ internal fun StoryTiles(a: Athlete, g: GrowthState, today: Long, go: (String) ->
     val mine = remember(a) { PersonalCases.investigate(a) }
     SectionHeader("Adventure")
     HubTile(
-        DailyQuest.kind(g, today).title,
+        DailyQuest.kind(a, g, today).title,
         if (DailyQuest.today(a, g, today).cleared) "Cleared today ✓ · see your status" else "Four moves sized for you · +${DailyQuest.XP} XP",
         EsfColors.Cyan,
     ) { go(HubRoutes.QUEST) }

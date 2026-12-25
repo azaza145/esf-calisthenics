@@ -2,6 +2,7 @@ package com.esf.calisthenics.core.domain.story
 
 import com.esf.calisthenics.core.domain.challenge.ConservativeStart
 import com.esf.calisthenics.core.domain.growth.LevelRoad
+import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.model.AssessmentTest
@@ -26,6 +27,8 @@ enum class QuestKind(val title: String) {
     RECOVERY("Recovery quest"),
     /** Exactly one day was missed: a half-size quest that saves the quest streak. */
     COMEBACK("Comeback quest"),
+    /** During a pause for an injury or an illness, and once after it: half size. */
+    EASY("Easy quest"),
 }
 
 /**
@@ -34,7 +37,7 @@ enum class QuestKind(val title: String) {
  *  - Target = a share of the tested maximum, meant to be split into sets across the day, plus 2% per
  *    streak day (max +20%) and 5% per level stage (see LevelRoad). Unverified athletes start lower (ConservativeStart).
  *  - Missing a day is never punished with extra exercise: one missed day gives a half-size Comeback quest
- *    that keeps the streak, a longer break restarts it at zero.
+ *    that keeps the streak, a longer break restarts it at zero. Days paused for an injury or an illness are not missed (see Pauses).
  *  - Sets are self-reported, so a clear gives a small fixed XP and gem reward once a day and never Elo.
  */
 object DailyQuest {
@@ -44,23 +47,24 @@ object DailyQuest {
     private const val HISTORY = 60
 
     /** Streak that still counts today: 0 once two or more days in a row were missed. */
-    fun liveStreak(g: GrowthState, today: Long): Int {
+    fun liveStreak(a: Athlete, g: GrowthState, today: Long): Int {
         val last = g.story.clearedDays.lastOrNull() ?: return 0
-        return if (today - last <= 2) g.story.questStreak else 0
+        return if (Pauses.missedDays(a, last, today).size <= 1) g.story.questStreak else 0
     }
 
-    fun kind(g: GrowthState, today: Long): QuestKind {
+    fun kind(a: Athlete, g: GrowthState, today: Long): QuestKind {
         val last = g.story.clearedDays.lastOrNull { it < today }
         return when {
-            last != null && today - last == 2L -> QuestKind.COMEBACK
+            Pauses.easyReturn(a, last, today) -> QuestKind.EASY
+            last != null && Pauses.missedDays(a, last, today).size == 1 -> QuestKind.COMEBACK
             (today + 3).mod(7L) == 6L -> QuestKind.RECOVERY
             else -> QuestKind.NORMAL
         }
     }
 
     fun targets(a: Athlete, g: GrowthState, today: Long): Map<String, Int> {
-        val streak = liveStreak(g, today).coerceAtMost(MAX_STREAK_BONUS_DAYS)
-        val size = if (kind(g, today) == QuestKind.NORMAL) (1.0 + 0.02 * streak) * (1.0 + LevelRoad.stage(a).questLoadPercent / 100.0) else 0.5
+        val streak = liveStreak(a, g, today).coerceAtMost(MAX_STREAK_BONUS_DAYS)
+        val size = if (kind(a, g, today) == QuestKind.NORMAL) (1.0 + 0.02 * streak) * (1.0 + LevelRoad.stage(a).questLoadPercent / 100.0) else 0.5
         val fit = BodyFit.of(a)
         return QuestMove.entries.associate { m ->
             val raw = base(a, m) * fit.load(m.domain) * ConservativeStart.factor(a) * size
@@ -106,7 +110,7 @@ object DailyQuest {
             gems = g.gems + gems(a),
             story = g.story.copy(
                 quest = next,
-                questStreak = liveStreak(g, today) + 1,
+                questStreak = liveStreak(a, g, today) + 1,
                 questsCleared = g.story.questsCleared + 1,
                 clearedDays = (g.story.clearedDays + today).takeLast(HISTORY),
             ),

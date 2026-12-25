@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +60,7 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.appear
 import com.esf.calisthenics.core.designsystem.pop
+import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.designsystem.shineOnce
 import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.designsystem.SectionHeader
@@ -187,7 +191,10 @@ private fun TodayCard(
     val source = remember { MutableInteractionSource() }
     val workout = remember(a, mode) { workoutOf(a, mode) }
     val moves = remember(workout) { workout.blocks.flatMap { b -> b.items.map { it.exercise } } }
-    EsfCard(Modifier.fillMaxWidth()) {
+    // The athlete does the first move that can be shown.
+    val first = moves.firstOrNull { MoveGuides.of(it.id) != null }
+    @Composable
+    fun Words() {
         Text(
             when { workoutOpen -> "Your workout is still open"; done -> "Today's training is done"; else -> "Your workout today" },
             color = EsfColors.TextMuted, fontWeight = FontWeight.Bold,
@@ -197,16 +204,31 @@ private fun TodayCard(
             if (done && !workoutOpen) "Rest counts too. Come back tomorrow, or go again if you feel fresh." else "about ${workout.estimatedMinutes} min · ${moves.size} exercises · ${GearFit.summary(a.gear)}",
             color = EsfColors.TextMuted,
         )
-        // The athlete does the first move that can be shown.
-        val first = moves.firstOrNull { MoveGuides.of(it.id) != null }
-        if (showAthlete && first != null) MoveDemo(spec, first, Modifier.fillMaxWidth().padding(top = 10.dp).height(230.dp))
+    }
+    @Composable
+    fun Buttons() {
         Spacer(Modifier.height(12.dp))
-        if (done && !workoutOpen) OutlinedButton(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Train again") }
-        else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().sink(source).height(60.dp).shineOnce(), interactionSource = source) {
+        if (done && !workoutOpen) OutlinedButton(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Train again") }
+        else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().sink(source).heightIn(min = 60.dp).shineOnce(), interactionSource = source) {
             Text(if (workoutOpen) "Continue" else "Start", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
         }
         // A workout under way keeps its exercises.
         if (!workoutOpen) TextButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) { Text("Change workout") }
+    }
+    EsfCard(Modifier.fillMaxWidth()) {
+        val screen = LocalConfiguration.current
+        // A phone on its side is not high enough for the athlete above the button: they stand side by side.
+        if (screen.screenHeightDp < 480 && screen.screenWidthDp > screen.screenHeightDp) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showAthlete && first != null) MoveDemo(spec, first, Modifier.weight(1f).height(shareOfHeight(0.5f, 150.dp, 240.dp)))
+            Column(Modifier.weight(1f)) { Words(); Buttons() }
+        } else {
+            // Start stays in sight: where there is little room, or large text, the athlete comes after it.
+            val tight = screen.screenHeightDp / LocalDensity.current.fontScale < 600
+            Words()
+            if (tight) Buttons()
+            if (showAthlete && first != null) MoveDemo(spec, first, Modifier.fillMaxWidth().padding(top = 10.dp).height(shareOfHeight(0.26f, 130.dp, 320.dp)))
+            if (!tight) Buttons()
+        }
     }
     if (changing) ModalBottomSheet(
         onDismissRequest = { changing = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = EsfColors.Background,

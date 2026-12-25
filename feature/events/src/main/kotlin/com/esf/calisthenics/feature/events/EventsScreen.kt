@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.events
 
+import androidx.compose.foundation.layout.heightIn
 import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -197,7 +198,7 @@ private fun Detail(state: EventsUiState, run: EventRun, vm: EventsViewModel) {
                 style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
             )
             Spacer(Modifier.height(10.dp))
-            Button(onClick = vm::startMatch, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = vm::startMatch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Play the ${BattleEvents.roundName(open.round).lowercase()} live", fontWeight = FontWeight.Bold)
             }
         }

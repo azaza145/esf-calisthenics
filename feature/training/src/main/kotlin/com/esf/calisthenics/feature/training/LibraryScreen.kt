@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.ime
@@ -214,7 +215,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
         }
         if (state.pickFor != null) {
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { vm.choose(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Choose this exercise", fontWeight = FontWeight.Bold) }
+            Button(onClick = { vm.choose(x) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Choose this exercise", fontWeight = FontWeight.Bold) }
         }
         SectionHeader("Classification")
         EsfCard(Modifier.fillMaxWidth()) {
@@ -242,7 +243,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
             }
         }
         Spacer(Modifier.height(16.dp))
-        if (state.pickFor == null) Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Add to a workout", fontWeight = FontWeight.Bold) }
+        if (state.pickFor == null) Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Add to a workout", fontWeight = FontWeight.Bold) }
         if (x.custom) {
             TextButton(onClick = { vm.deleteExercise(x.id) }, Modifier.fillMaxWidth()) { Text("Delete my exercise") }
         }
@@ -323,7 +324,7 @@ private fun NewExercisePage(vm: LibraryViewModel) {
                 )
             },
             enabled = name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) { Text("Save exercise", fontWeight = FontWeight.Bold) }
     }
 }
@@ -405,8 +406,8 @@ private fun BuilderPage(state: LibraryUiState, vm: LibraryViewModel, onStart: (C
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { vm.saveCircuit() }, Modifier.weight(1f).height(50.dp)) { Text("Save") }
-            Button(onClick = { vm.saveCircuit(onStart) }, Modifier.weight(1f).height(50.dp)) { Text("Save & start", fontWeight = FontWeight.Bold) }
+            OutlinedButton(onClick = { vm.saveCircuit() }, Modifier.weight(1f).heightIn(min = 50.dp)) { Text("Save") }
+            Button(onClick = { vm.saveCircuit(onStart) }, Modifier.weight(1f).heightIn(min = 50.dp)) { Text("Save & start", fontWeight = FontWeight.Bold) }
         }
     }
 }

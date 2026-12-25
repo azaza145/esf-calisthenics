@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -110,7 +111,7 @@ fun AssessmentScreen(viewModel: AssessmentViewModel, onFinished: () -> Unit, onV
             Button(
                 onClick = viewModel::next,
                 enabled = !state.submitting && (state.step > 0 || state.name.isNotBlank()),
-                modifier = Modifier.weight(1f).height(52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             ) {
                 Text(
                     when {
@@ -195,7 +196,7 @@ private fun ResultContent(result: AssessmentResult, onFinished: () -> Unit, onVe
         )
     }
     Spacer(Modifier.height(24.dp))
-    Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+    Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("Verify my level now", fontWeight = FontWeight.Bold)
     }
     OutlinedButton(onClick = onFinished, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {

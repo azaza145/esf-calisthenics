@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -382,7 +383,7 @@ private fun Intro(a: Athlete, canStart: Boolean, onBegin: () -> Unit, onBack: ()
     }
     Spacer(Modifier.height(20.dp))
     if (canStart) {
-        Button(onClick = onBegin, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start the verification circuit", fontWeight = FontWeight.Bold) }
+        Button(onClick = onBegin, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Start the verification circuit", fontWeight = FontWeight.Bold) }
     } else {
         val next = Verification.nextAllowedAtMillis(a) ?: 0L
         Text("You can re-verify on ${java.text.DateFormat.getDateInstance().format(java.util.Date(next))}.", color = EsfColors.TextMuted)
@@ -466,7 +467,7 @@ private fun VerifiedContent(outcome: VerifyOutcome, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onDone, modifier = Modifier.weight(1f).height(52.dp)) { Text("Go to Home", fontWeight = FontWeight.Bold) }
+                Button(onClick = onDone, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Go to Home", fontWeight = FontWeight.Bold) }
             }
         }
     }

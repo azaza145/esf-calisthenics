@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -100,7 +101,7 @@ fun AvatarScreen(
                 }
             }
         }
-        Button(onClick = { viewModel.save(prefs, body, onDone) }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(52.dp)) {
+        Button(onClick = { viewModel.save(prefs, body, onDone) }, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 52.dp)) {
             Text(if (onboarding) "Continue" else "Done", fontWeight = FontWeight.Bold)
         }
     }

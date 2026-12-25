@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -67,6 +68,7 @@ import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.Confetti
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.designsystem.KeepScreenOn
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.Motion
@@ -251,7 +253,7 @@ private fun PlanCard(circuit: Circuit, title: String, sub: String, onStart: () -
         }
         Spacer(Modifier.height(12.dp))
         val source = remember { MutableInteractionSource() }
-        Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).height(56.dp).shineOnce(), interactionSource = source) { Text("Start workout", fontWeight = FontWeight.Black) }
+        Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).heightIn(min = 56.dp).shineOnce(), interactionSource = source) { Text("Start workout", fontWeight = FontWeight.Black) }
     }
 }
 
@@ -395,7 +397,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             Text(block.format.displayName, fontWeight = FontWeight.Bold)
             Text(blockRule(block), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = vm::startBlock, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(
                     when (block.format) {
                         BlockFormat.EMOM -> "Start the minute clock"
@@ -503,10 +505,10 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     Spacer(Modifier.height(16.dp))
     // One exercise after the other; the round is logged after the last one.
     if (following != null) {
-        Button(onClick = { vm.showItem(at + 1) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Button(onClick = { vm.showItem(at + 1) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text("Next: ${following.exercise.name}", fontWeight = FontWeight.Bold, maxLines = 1)
         }
-    } else Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+    } else Button(onClick = vm::logRound, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(
             when {
                 block.format == BlockFormat.AMRAP -> "Log round ${logged + 1}"
@@ -535,7 +537,7 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
                 Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
-            Text(value, fontSize = 36.sp, fontWeight = FontWeight.Black, maxLines = 1, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
+            Text(value, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black, maxLines = 1, color = if (late) EsfColors.Loss else EsfColors.OnBackground)
         }
     }
 }
@@ -550,7 +552,7 @@ private fun CountingButton(by: CountBy, moves: List<Exercise>, cameraReady: Bool
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             CountCard(by, moves, cameraReady, onChoose)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { open = false }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Done", fontWeight = FontWeight.Bold) }
+            Button(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -574,17 +576,17 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     EsfCard(Modifier.fillMaxWidth()) {
         Row {
             Column(Modifier.weight(1f)) {
-                Text("TIME", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("TIME", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(formatClock(score.elapsedSeconds.toLong()), style = MaterialTheme.typography.headlineSmall)
                 Text("plan ${formatClock(score.estimatedSeconds.toLong())}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
             Column(Modifier.weight(1f)) {
-                Text("COMPLETION", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("COMPLETION", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(pct(score.completion), style = MaterialTheme.typography.headlineSmall)
                 Text("time ×${"%.2f".format(score.timeFactor)}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
             Column(Modifier.weight(1f)) {
-                Text("EFFECTIVE", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
+                Text("EFFECTIVE", style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(10f, 1f), maxLines = 1, softWrap = false, color = EsfColors.TextMuted)
                 Text(pct(score.effectiveCompletion), style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent)
                 Text("drives XP & Elo", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
@@ -638,7 +640,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     Spacer(Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = vm::cancel, Modifier.weight(1f)) { Text("Discard") }
-        Button(onClick = vm::submit, enabled = !state.submitting, modifier = Modifier.weight(1f).height(52.dp)) {
+        Button(onClick = vm::submit, enabled = !state.submitting, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
             Text("Submit session", fontWeight = FontWeight.Bold)
         }
     }

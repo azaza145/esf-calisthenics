@@ -163,7 +163,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) { Text("← Back", color = EsfColors.Cyan) }
             Spacer(Modifier.width(8.dp))
-            Text("World map", fontSize = 22.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
+            Text("World map", fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(

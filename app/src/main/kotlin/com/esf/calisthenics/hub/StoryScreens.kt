@@ -6,10 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -146,9 +148,9 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
                 }
                 ProgressBar(done.toFloat() / target, Modifier.padding(vertical = 8.dp), height = 8.dp)
                 if (!q.cleared) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { onLog(m, -m.step) }, enabled = done > 0) { Text("−${m.step}") }
-                    OutlinedButton(onClick = { onLog(m, m.step) }, enabled = done < target, modifier = Modifier.weight(1f)) { Text("+${m.step}") }
-                    Button(onClick = { onLog(m, m.step * 2) }, enabled = done < target, modifier = Modifier.weight(1f)) { Text("+${m.step * 2}") }
+                    OutlinedButton(onClick = { onLog(m, -m.step) }, enabled = done > 0, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("−${m.step}") }
+                    OutlinedButton(onClick = { onLog(m, m.step) }, enabled = done < target, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("+${m.step}") }
+                    Button(onClick = { onLog(m, m.step * 2) }, enabled = done < target, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("+${m.step * 2}") }
                 }
             }
         }
@@ -177,7 +179,7 @@ internal fun PersonalityCard(p: Personality) {
     val color = driveColor(p.drive)
     SectionHeader("Your training personality")
     EsfCard(Modifier.fillMaxWidth()) {
-        Text(p.drive.title, color = color, fontWeight = FontWeight.Black, fontSize = 22.sp)
+        Text(p.drive.title, color = color, fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 26.sp)
         p.before?.let { Text("${it.title} a week ago", color = EsfColors.TextMuted, fontSize = 12.sp) }
         if (p.drive != TrainingDrive.READING) Text(p.drive.line)
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -247,7 +249,7 @@ internal fun CaseContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> 
         }
         if (!p.solved) {
             Spacer(Modifier.height(10.dp))
-            Button(onClick = { picked?.let(onAccuse) }, enabled = canAccuse && picked != null, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = { picked?.let(onAccuse) }, enabled = canAccuse && picked != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(
                     when {
                         !canAccuse -> "Find ${CaseFiles.CLUES_TO_ACCUSE - found} more clue${if (CaseFiles.CLUES_TO_ACCUSE - found == 1) "" else "s"} to accuse"
@@ -341,7 +343,7 @@ internal fun GatesContent(a: Athlete, g: GrowthState, tiers: List<Tier>, today: 
             val best = Gates.bestClear(a, gate.id)
             EsfCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(gate.rank, fontSize = 34.sp, fontWeight = FontWeight.Black, color = EsfColors.tier(gate.tier), modifier = Modifier.width(48.dp))
+                    Text(gate.rank, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black, color = EsfColors.tier(gate.tier), modifier = Modifier.width(48.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${gate.rank}-rank gate" + if (gate.tier == a.tier) " · your level" else "", fontWeight = FontWeight.Bold)
                         Text("${gate.tier.displayName} · about ${gate.circuit.estimatedMinutes} min · ${Gates.gems(gate.tier)} gems", color = EsfColors.TextMuted, fontSize = 13.sp)

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -204,7 +205,7 @@ fun LiveChallengePanel(
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = { startedAt = sensorNow(); phase = if (needsCalibration) LivePhase.CALIBRATING else LivePhase.RUNNING },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) { Text(if (needsCalibration) "Start (2 s calibration)" else if (isHold) "Start hold" else "Start", fontWeight = FontWeight.Bold) }
                 if (onCancel != null) androidx.compose.material3.TextButton(onClick = onCancel) { Text("Back to rules / change mode") }
             }

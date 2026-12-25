@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -64,7 +65,7 @@ fun WorkoutSheet(
         Spacer(Modifier.height(16.dp))
         CountCard(countBy, moves, cameraReady, onCountBy)
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Done", fontWeight = FontWeight.Black) }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Done", fontWeight = FontWeight.Black) }
         TextButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Change the level or see the exercises") }
     }
 }

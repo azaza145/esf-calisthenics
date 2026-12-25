@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.ranking
 
+import androidx.compose.foundation.layout.heightIn
 import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +84,7 @@ fun RankingScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { choosing = true }, enabled = state.rivals.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Button(onClick = { choosing = true }, enabled = state.rivals.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text("Start a duel", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
                 }
             }

@@ -90,7 +90,7 @@ internal fun GlideTabs(labels: List<String>, selected: Int, onTab: (Int) -> Unit
                     onTab(i)
                 },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, color = color, fontSize = cappedSp(14f), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+            ) { Text(label, color = color, fontSize = cappedSp(14f, 1.1f), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
 }

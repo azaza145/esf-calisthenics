@@ -11,13 +11,16 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.PageWidth
 
 /**
  * How pages move. Tabs lie side by side, in the order of the bar. A page opened from another one comes over it from the
@@ -47,7 +50,12 @@ internal object PageMotion {
     }
 }
 
-/** A page of the app. It has its own background, as it slides over another one. */
-internal fun NavGraphBuilder.page(route: String, content: @Composable (NavBackStackEntry) -> Unit) = composable(route) { entry ->
-    Box(Modifier.fillMaxSize().background(EsfColors.Background)) { content(entry) }
+/**
+ * A page of the app. It has its own background, as it slides over another one. On a tablet or a phone on its side its lines
+ * keep a readable width in the middle; a page that uses the whole screen in its own way says [full].
+ */
+internal fun NavGraphBuilder.page(route: String, full: Boolean = false, content: @Composable (NavBackStackEntry) -> Unit) = composable(route) { entry ->
+    Box(Modifier.fillMaxSize().background(EsfColors.Background), contentAlignment = Alignment.TopCenter) {
+        Box(if (full) Modifier.fillMaxSize() else Modifier.widthIn(max = PageWidth).fillMaxSize()) { content(entry) }
+    }
 }

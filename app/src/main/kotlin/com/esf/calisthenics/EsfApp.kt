@@ -290,7 +290,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 )
             }
             composable(Dest.TRAIN.route) {
-                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions) }
+                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions, c.drafts) }
                 val lib = viewModel {
                     com.esf.calisthenics.feature.training.LibraryViewModel(
                         c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
@@ -392,6 +392,16 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         val open = c.sessions.load() ?: return@LaunchedEffect
         if (open.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis })) navTo(Dest.TRAIN)
     }
+    // A spoken welcome, at most every few hours, and not into registration, a test or a link from a friend.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val athlete = ready.athlete
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
+        val now = java.time.LocalDateTime.now()
+        if (c.voice.on && c.voice.due(System.currentTimeMillis())) {
+            c.voice.welcome(com.esf.calisthenics.core.domain.story.WelcomeLines.pick(athlete, c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS, now.hour), athlete.name)
+        }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { c.voice.stop() }
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {

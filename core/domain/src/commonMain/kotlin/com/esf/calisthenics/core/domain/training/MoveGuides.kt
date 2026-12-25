@@ -117,7 +117,7 @@ object MoveGuides {
     private fun stand(hand: End = e(53, 53, -1), props: List<PictoProp> = ground) = man(p(50, 28), p(50, 56), hand, e(50, 90), props)
     private fun crouch(props: List<PictoProp> = ground) = man(p(60, 64), p(36, 76), e(69, 88, -1), e(50, 90), props)
     private val crouchReady get() = man(p(56, 42), p(40, 66), e(48, 58, 1), e(46, 90), ground)
-    private fun plankTop(props: List<PictoProp> = ground) = plank(p(12, 88), 66, e(70, 90, -1), props)
+    private fun plankTop(props: List<PictoProp> = ground) = plank(p(12, 88), 65, e(70, 90, -1), props)
     private fun plankLow(props: List<PictoProp> = ground) = plank(p(12, 88), 83, e(70, 90, -1), props)
     private fun jump(props: List<PictoProp> = ground) = man(p(50, 19), p(50, 47), e(66, 3, -1), e(48, 80), props)
 
@@ -125,7 +125,7 @@ object MoveGuides {
         reps(1200, 800, plank(foot, top, hand, props), plank(foot, low, hand, props), *steps)
 
     private val pushup = pushup(
-        p(12, 88), 66, 83, e(70, 90, -1), ground,
+        p(12, 88), 65, 83, e(70, 90, -1), ground,
         "Hands under your shoulders, body straight from head to heels.",
         "Lower until your chest is a fist above the floor, elbows about 45° from your body.",
         "Push the floor away until your arms are straight. Don't let your hips sag.",
@@ -133,19 +133,19 @@ object MoveGuides {
 
     private val pullup = reps(
         900, 1500,
-        man(p(50, 37), p(50, 65), e(52, 12, -1), e(40, 94), listOf(rod(52, 12))),
-        man(p(46, 19), p(46, 47), e(53, 12, -1), e(37, 76), listOf(rod(52, 12))),
+        man(p(51, 37), p(51, 65), e(52, 12, -1), e(55, 98), listOf(rod(52, 12))),
+        man(p(41, 11), p(52, 37), e(53, 12, -1), e(66, 68), listOf(rod(52, 12))),
         "Start from a full hang and pull your shoulders down first.",
         "Drive your elbows to your ribs until your chin is over the bar.",
         "Lower with control to straight arms. No swinging.",
     )
 
-    private val dip = dip(listOf(line(34, 56, 68, 56)), "Lock your arms, shoulders down, chest up.")
+    private val dip = dip(listOf(line(34, 48, 68, 48)), "Lock your arms, shoulders down, chest up.")
 
     private fun dip(props: List<PictoProp>, first: String) = reps(
         1200, 900,
-        man(p(51, 29), p(51, 57), e(50, 54, -1), e(42, 86), props),
-        man(p(57, 45), p(52, 72), e(50, 54, -1), e(39, 95), props),
+        man(p(51, 21), p(51, 49), e(50, 46, -1), e(53, 83), props),
+        man(p(57, 37), p(52, 64), e(50, 46, -1), e(51, 98), props),
         first,
         "Lean forward a little and lower until your shoulders are just below your elbows.",
         "Press back to straight arms. Stop if the front of your shoulder hurts.",
@@ -161,12 +161,13 @@ object MoveGuides {
     private val burpeeTimes = listOf(450, 350, 400, 400, 350)
 
     private val muscleBar = listOf(rod(55, -8))
-    private val muscleUp = listOf(
-        man(p(53, 17), p(51, 45), e(55, -8, -1), e(44, 78), muscleBar),
-        man(p(44, 3), p(48, 31), e(55, -8, -1), e(52, 65), muscleBar),
-        man(p(50, -15), p(39, 11), e(55, -8, -1), e(50, 43), muscleBar),
-        man(p(57, -33), p(51, -6), e(55, -8, -1), e(52, 28), muscleBar),
-    )
+    private val muscleHang = man(p(53, 17), p(54, 45), e(55, -8, -1), e(59, 78), muscleBar)
+    /** Leaning back under the bar, then the bar at the ribs, then the chest thrown over it. */
+    private val musclePull = man(p(43, -3), p(55, 22), e(55, -8, -1), e(70, 52), muscleBar)
+    private val muscleHigh = man(p(43, -16), p(52.4, 10.4), e(55, -8, -1), e(64, 41), muscleBar)
+    private val muscleOver = man(p(64, -18), p(47, 4.4), e(55, -8, -1), e(46, 37), muscleBar)
+    private val muscleTop = man(p(56, -33), p(51, -5.4), e(55, -8, -1), e(52, 28), muscleBar)
+    private val muscleUp = listOf(muscleHang, muscleHigh, muscleOver, muscleTop)
 
     private val byId: Map<String, MoveGuide> = buildMap {
         // --- push ---
@@ -178,21 +179,21 @@ object MoveGuides {
             "Push back to straight arms. A lower bench makes it harder.",
         ))
         put("decline_pushup", pushup(
-            p(14, 64), 66, 83, e(75, 90, -1), bench(6, 24, 67),
+            p(14, 64), 65, 83, e(75, 90, -1), bench(6, 24, 67),
             "Feet on the bench, hands under your shoulders.",
             "Lower your chest to the floor with your body in one line.",
             "Push up without lifting your hips.",
         ))
         put("pseudo_planche_pushup", pushup(
-            p(10, 88), 69, 83, e(61, 90, -1), ground,
+            p(10, 88), 66, 83, e(61, 90, -1), ground,
             "Turn your fingers out or back, hands beside your ribs.",
             "Lean your shoulders far in front of your hands and keep that lean.",
             "Lower and push with your back rounded at the top. Warm up your wrists first.",
         ))
         put("pike_pushup", reps(
             1200, 900,
-            man(p(57, 75), p(35, 58), e(77, 90, 1), e(24, 90), ground),
-            man(p(63, 80), p(42, 61), e(77, 90, 1), e(24, 90), ground),
+            man(p(61.3f, 75.9f), p(38.2f, 60), e(82, 90, 1), e(22, 90), ground),
+            man(p(66.8f, 80.6f), p(43.6f, 64.9f), e(82, 90, 1), e(22, 90), ground),
             "Hips high, legs and arms as straight as you can.",
             "Lower your head to the floor in front of your hands.",
             "Push back up and away, hips still high.",
@@ -235,11 +236,11 @@ object MoveGuides {
             "Push up. Keep your shoulders away from your ears.",
         ))
         put("bar_dip", dip)
-        put("ring_dip", dip(listOf(line(50, 2, 50, 52, 1.2f), line(47, 54, 53, 54, 4f)), "Rings close to your body, arms locked, chest up."))
+        put("ring_dip", dip(listOf(line(50, 2, 50, 44, 1.2f), line(47, 46, 53, 46, 4f)), "Rings close to your body, arms locked, chest up."))
         put("straight_bar_dip", reps(
             1300, 1000,
-            man(p(55, 27), p(50, 54), e(55, 52, -1), e(50, 88), listOf(rod(55, 52))),
-            man(p(64, 42), p(47, 64), e(55, 52, -1), e(40, 96), listOf(rod(55, 52))),
+            man(p(63, 29), p(51, 54), e(55, 52, -1), e(50, 88), listOf(rod(55, 52))),
+            man(p(66, 43), p(48, 64), e(55, 52, -1), e(42, 96), listOf(rod(55, 52))),
             "Bar at your hips, arms locked, legs slightly in front.",
             "Lean your chest over the bar as your elbows bend back.",
             "Press to a full lockout and bring your hips back to the bar.",
@@ -257,8 +258,8 @@ object MoveGuides {
         ))
         put("chest_to_bar", reps(
             900, 1500,
-            man(p(50, 45), p(50, 73), e(54, 20, -1), e(35, 92), listOf(rod(54, 20))),
-            man(p(44, 16), p(48, 44), e(54, 20, -1), e(36, 69), listOf(rod(54, 20))),
+            man(p(53, 41), p(53, 69), e(54, 16, -1), e(57, 99), listOf(rod(54, 16))),
+            man(p(44, 11), p(56, 36), e(54, 16, -1), e(70, 67), listOf(rod(54, 16))),
             "Full hang, shoulders pulled down.",
             "Pull fast and lean back a little so the bar meets your chest.",
             "Lower slowly to straight arms.",
@@ -266,18 +267,18 @@ object MoveGuides {
         put("lsit_pullup", reps(
             1000, 1500,
             man(p(44, 45), p(44, 73), e(48, 20, -1), e(78, 73), listOf(rod(48, 20))),
-            man(p(40, 26), p(40, 54), e(49, 20, -1), e(74, 54), listOf(rod(48, 20))),
+            man(p(37, 21), p(46, 47), e(49, 20, -1), e(80, 45), listOf(rod(48, 20))),
             "Hang and lift straight legs level with your hips.",
             "Pull your chin over the bar without dropping your legs.",
             "Lower slowly and keep the L shape.",
         ))
         fun archerPull(neck: PictoPoint, hip: PictoPoint) = man(
-            neck, hip, listOf(e(32, 12, 1), e(66, 12, -1)), listOf(e(hip.x - 2, hip.y + 33), e(hip.x + 2, hip.y + 33, -1)),
+            neck, hip, listOf(e(30, 12, 1), e(70, 12, -1)), listOf(e(hip.x - 2, hip.y + 33), e(hip.x + 2, hip.y + 33, -1)),
             listOf(line(16, 12, 84, 12)), head = p(neck.x, neck.y - 11),
         )
         listOf("archer_pullup", "typewriter_pullup").forEach {
             put(it, reps(
-                1100, 1500, archerPull(p(49, 30), p(49, 58)), archerPull(p(43, 19), p(44, 47)),
+                1100, 1500, archerPull(p(50, 36), p(50, 64)), archerPull(p(40, 14), p(42, 42)),
                 "Wide grip, full hang.",
                 "Pull toward one hand. The other arm stays straight and only helps.",
                 "Lower to the middle and change sides on the next rep.",
@@ -286,8 +287,8 @@ object MoveGuides {
         }
         put("explosive_pullup", reps(
             450, 1300,
-            man(p(50, 52), p(48, 80), e(54, 28, -1), e(27, 85), listOf(rod(54, 28))),
-            man(p(43, 17), p(48, 45), e(54, 28, -1), e(32, 67), listOf(rod(54, 28))),
+            man(p(53, 39), p(53, 67), e(54, 14, -1), e(57, 99), listOf(rod(54, 14))).shrink(0.85f),
+            man(p(41, 5), p(52, 31), e(54, 14, -1), e(64, 63), listOf(rod(54, 14))).shrink(0.85f),
             "Full hang, body tight, no big swing.",
             "Pull as fast as you can and bring the bar toward your hips.",
             "Catch the bar softly and lower with control.",
@@ -301,13 +302,13 @@ object MoveGuides {
             "Lower to straight arms. Don't let your hips drop.",
         ))
         put("bar_muscle_up", MoveGuide(
-            muscleUp.map { it.shrink(0.62f) },
+            listOf(muscleHang, musclePull, muscleHigh, muscleOver, muscleTop, muscleTop, muscleOver, musclePull).map { it.shrink(0.62f) },
             listOf(
                 "Full hang. Start with a small swing and tight legs.",
                 "Pull hard toward your hips, then lean fast over the bar.",
                 "Press to straight arms on top. Learn it on a low bar first.",
             ),
-            listOf(600, 450, 700, 1600),
+            listOf(480, 220, 330, 650, 500, 800, 450, 700),
         ))
         // --- legs ---
         val reach = e(74, 32, 1)
@@ -424,7 +425,7 @@ object MoveGuides {
             "Lift straight legs and lean back until your toes touch the bar.",
             "Lower with control and stop the swing before the next rep.",
         ))
-        val flagBench = bench(6, 58, 84)
+        val flagBench = bench(6, 54, 84)
         fun flag(hip: PictoPoint, foot: PictoPoint) = man(p(30, 79), hip, e(10, 81, 1), End(foot, 1), flagBench, head = p(20, 77))
         put("dragon_flag", reps(
             1800, 1000, flag(p(43, 54), p(58, 24)), flag(p(57, 72), p(90, 64)),
@@ -537,9 +538,9 @@ object MoveGuides {
             ), listOf(500, 500, 500, 600, 500, 500),
         ))
         put("burpee", MoveGuide(burpee() + jump(), listOf(*burpeeSteps, "Jump up tall, arms overhead. Land softly."), burpeeTimes + listOf(350, 450)))
-        val bar = listOf(floor(), rod(53, 5))
+        val bar = listOf(floor(), rod(53, 9))
         put("burpee_pullup", MoveGuide(
-            burpee(bar) + listOf(man(p(52, 30), p(50, 58), e(53, 5, -1), e(42, 87), bar), man(p(47, 13), p(47, 41), e(53, 5, -1), e(38, 70), bar)),
+            burpee(bar) + listOf(man(p(52, 34), p(52, 62), e(53, 9, -1), e(48, 87), bar), man(p(41, 11), p(53, 36), e(53, 9, -1), e(68, 67), bar)),
             listOf(*burpeeSteps, "Jump to the bar and pull your chin over it."), burpeeTimes + listOf(450, 800, 700),
         ))
         val muscleScene = listOf(floor(), rod(55, -8))
@@ -570,7 +571,7 @@ object MoveGuides {
                 deadHang, "Hold the bar with your thumbs around it.", "Pull your shoulders slightly down, arms straight.", "Breathe slowly and stay still.",
             ))
             put("flexed_arm_hang", hold(
-                man(p(46, 19), p(46, 47), e(53, 12, -1), e(37, 76), listOf(rod(52, 12))),
+                man(p(41, 14), p(51, 40), e(53, 12, -1), e(65, 71), listOf(rod(52, 12))),
                 "Start with your chin over the bar.", "Keep your elbows by your ribs and your chest up.", "Fight to stay there, then lower slowly.",
             ))
 
@@ -668,15 +669,21 @@ object MoveGuides {
                 listOf("Swing, then lift your knees until you float.", turn, catch), listOf(420, 380, 280, 260, 260, 300, 420),
             )
             put("swing_90", swingTurn("Turn your hips a quarter and let one hand go.", "Take the bar again at once, with both hands."))
-            put("swing_180", swingTurn("Let go and turn half around from your hips, hands close to the bar.", "Catch the bar with both hands, facing the other way."))
+            // Half a turn later the bar is in front of the athlete, who swings on from the back.
+            val caught = man(p(37, 24), p(32, 51), e(50, 10, -1), e(24, 83), bar)
+            put("swing_180", MoveGuide(
+                listOf(back, bottom, front, lifted, floating, caught),
+                listOf("Swing, then lift your knees until you float.", "Let go and turn half around from your hips, hands close to the bar.", "Catch the bar with both hands, facing the other way."),
+                listOf(420, 380, 280, 260, 260, 420),
+            ))
             put("swing_270", swingTurn("Let go, hands to your chest, and turn three quarters.", "Look for the bar early. Catch it with soft shoulders."))
             put("swing_360", swingTurn("Let go, hands to your chest, and turn all the way around.", "Find the bar with your eyes, catch with both hands and swing on."))
             put("pullup_360", MoveGuide(
                 listOf(
-                    man(p(50, 37), p(50, 65), e(52, 14, -1), e(48, 98), listOf(rod(52, 14))),
-                    man(p(44, 21), p(44, 49), e(52, 14, -1), e(42, 82), listOf(rod(52, 14))),
-                    man(p(41, 14), p(41, 42), e(45, 25, -1), e(39, 74), listOf(rod(52, 14))),
-                    man(p(44, 21), p(44, 49), e(52, 14, -1), e(42, 82), listOf(rod(52, 14))),
+                    man(p(51, 38), p(51, 66), e(52, 14, -1), e(55, 99), listOf(rod(52, 14))),
+                    man(p(42, 20), p(52, 46), e(52, 14, -1), e(62, 79), listOf(rod(52, 14))),
+                    man(p(39, 12), p(41, 40), e(45, 25, -1), e(42, 73), listOf(rod(52, 14))),
+                    man(p(42, 20), p(52, 46), e(52, 14, -1), e(62, 79), listOf(rod(52, 14))),
                 ).map { it.shrink(0.85f) },
                 listOf("Start from a still hang and pull as fast as you can.", "At the top let go, hands to your chest, and turn all the way around.", "Catch the bar with both hands and lower slowly."),
                 listOf(420, 260, 260, 700),

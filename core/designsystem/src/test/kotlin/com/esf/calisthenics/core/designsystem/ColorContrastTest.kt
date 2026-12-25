@@ -2,6 +2,7 @@ package com.esf.calisthenics.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,31 +18,40 @@ class ColorContrastTest {
         assertTrue("$name: ${"%.2f".format(r)} < $min", r >= min)
     }
 
-    @Test fun nightTextPassesAA() = with(Palette) {
-        listOf(NightBackground, NightSurface, NightSurfaceHigh).forEach { bg ->
-            check("on", NightOn, bg, 4.5); check("muted", NightMuted, bg, 4.5)
-            check("lime", Lime, bg, 4.5); check("cyan", Cyan, bg, 4.5); check("sakura", Sakura, bg, 4.5)
-            check("gold", Gold, bg, 4.5); check("win", NightWin, bg, 4.5); check("loss", NightLoss, bg, 4.5)
+    private val sets = ColorSet.entries.filter { it != ColorSet.AUTO }
+
+    /** Every colour set, by night and by day. */
+    private fun everywhere(block: (String) -> Unit) {
+        for (set in sets) for (dark in listOf(true, false)) {
+            EsfThemeState.colors = set
+            EsfThemeState.mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+            block("$set dark=$dark")
         }
-        check("on lime button", Color(0xFF10140A), Lime, 4.5)
+        EsfThemeState.colors = ColorSet.AUTO
+        EsfThemeState.mode = ThemeMode.DARK
     }
 
-    @Test fun dayTextPassesAA() = with(Palette) {
-        listOf(DayBackground, DaySurface, DaySurfaceHigh).forEach { bg ->
-            check("on", DayOn, bg, 4.5); check("muted", DayMuted, bg, 4.5)
-            check("lime", DayLime, bg, 4.5); check("cyan", DayCyan, bg, 4.5); check("sakura", DaySakura, bg, 4.5)
-            check("gold", DayGold, bg, 4.5); check("win", DayWin, bg, 4.5); check("loss", DayLoss, bg, 4.5)
+    @Test fun textPassesAAInEverySet() = everywhere { where ->
+        val t = EsfThemeState.tones
+        listOf(t.background, t.surface, t.surfaceHigh).forEach { bg ->
+            listOf("on" to t.on, "muted" to t.muted, "accent" to t.accent, "cyan" to t.cyan, "sakura" to t.sakura, "gold" to t.gold, "win" to t.win, "loss" to t.loss)
+                .forEach { (name, c) -> check("$where $name", c, bg, 4.5) }
         }
-        check("on lime button", Color.White, DayLime, 4.5)
+        check("$where on accent", t.onAccent, t.accent, 4.5)
+        check("$where count button", t.background, t.cyan, 4.5)
+    }
+
+    @Test fun coloursFollowTheDay() {
+        assertEquals(listOf(ColorSet.CALM, ColorSet.NEON, ColorSet.SUNSET, ColorSet.CALM), listOf(8, 14, 19, 23).map { ColorSet.AUTO.at(it) })
+        assertEquals(ColorSet.NEON, ColorSet.NEON.at(23))
+        assertEquals(listOf(false, true, true, false), listOf(6, 7, 18, 19).map { ThemeMode.daylight(it) })
     }
 
     @Test fun tierAndRarityColoursReadableInBothThemes() {
-        for (dark in listOf(true, false)) {
-            EsfThemeState.mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
-            com.esf.calisthenics.core.model.Tier.entries.forEach { check("tier $it dark=$dark", EsfColors.tier(it), EsfColors.Surface, 3.0) }
-            com.esf.calisthenics.core.model.Rarity.entries.forEach { check("rarity $it dark=$dark", EsfColors.rarity(it), EsfColors.Surface, 3.0) }
+        everywhere { dark ->
+            com.esf.calisthenics.core.model.Tier.entries.forEach { check("tier $it $dark", EsfColors.tier(it), EsfColors.Surface, 3.0) }
+            com.esf.calisthenics.core.model.Rarity.entries.forEach { check("rarity $it $dark", EsfColors.rarity(it), EsfColors.Surface, 3.0) }
         }
-        EsfThemeState.mode = ThemeMode.DARK
     }
 
     @Test fun whiteTextIsReadableOnEveryTierCard() {
@@ -50,10 +60,8 @@ class ColorContrastTest {
 
     @Test fun fixedColoursBecomeReadableInBothThemes() {
         val fixed = listOf(0xFFFFD54F, 0xFFCFD8DC, 0xFFFFAB76, 0xFF8BC34A, 0xFF5C6BC0, 0xFF29B6F6, 0xFF69F0AE, 0xFFE0354B).map { Color(it) }
-        for (dark in listOf(true, false)) {
-            EsfThemeState.mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
-            fixed.forEach { check("$it dark=$dark", EsfColors.readable(it), EsfColors.Surface, 4.5) }
+        everywhere { dark ->
+            fixed.forEach { check("$it $dark", EsfColors.readable(it), EsfColors.Surface, 4.5) }
         }
-        EsfThemeState.mode = ThemeMode.DARK
     }
 }

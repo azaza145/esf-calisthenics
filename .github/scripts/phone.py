@@ -53,6 +53,18 @@ def find(*labels):
     return None
 
 
+def screen():
+    """Width and height of the screen in pixels, as set by `wm size`."""
+    sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())
+    return tuple(map(int, sizes[-1])) if sizes else (1080, 2400)
+
+
+def swipe(start, end, ms=300):
+    """Moves a finger up or down the page; [start] and [end] are shares of the height, so that it works on every size."""
+    w, h = screen()
+    adb("shell", "input", "swipe", str(w // 2), str(int(h * start)), str(w // 2), str(int(h * end)), str(ms))
+
+
 class Missing(Exception):
     pass
 
@@ -78,9 +90,9 @@ def tap(*labels, tries=12, wait=2.0):
             return hit[0]
         clear_other_apps()
         if attempt >= 2:
-            adb("shell", "input", "swipe", "540", "1700", "540", "900", "300")
+            swipe(0.71, 0.375)
         time.sleep(1.5)
-    raise Missing(f"no button {' / '.join(labels)}")
+    raise Missing(f"no button {' / '.join(labels)}, on screen: {texts()[:14]}")
 
 
 def enter_name(name):

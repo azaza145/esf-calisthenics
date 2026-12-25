@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -56,6 +57,7 @@ import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.designsystem.challenge.PainStopButton
 import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.designsystem.formatClock
+import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.challenge.FramingResult
 import com.esf.calisthenics.core.domain.challenge.Landmark
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
@@ -91,7 +93,7 @@ fun poseExerciseFor(test: AssessmentTest): PoseExercise = when (test) {
  * Everything runs on the phone; frames are never stored or sent anywhere.
  */
 @Composable
-private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Unit, onError: (String) -> Unit) {
+private fun PoseCamera(modifier: Modifier, /** The pose, when, and the width of the picture divided by its height. */ onPose: (List<Landmark>?, Long, Float) -> Unit, onError: (String) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val cb by rememberUpdatedState(onPose)
@@ -108,11 +110,12 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
                     .setRunningMode(RunningMode.LIVE_STREAM)
                     .setNumPoses(1)
                     .setMinPoseDetectionConfidence(0.5f).setMinPosePresenceConfidence(0.5f).setMinTrackingConfidence(0.5f)
-                    .setResultListener { result, _ ->
+                    .setResultListener { result, picture ->
+                        val shape = picture.width.toFloat() / picture.height
                         val t = sensorNow()
                         val pose = result.landmarks().firstOrNull()?.map { Landmark(it.x().toDouble(), it.y().toDouble(), it.visibility().orElse(0f).toDouble()) }
                         val smooth = pose?.let { smoother.smooth(it, t) }
-                        ContextCompat.getMainExecutor(context).execute { cb(smooth, t) }
+                        ContextCompat.getMainExecutor(context).execute { cb(smooth, t, shape) }
                     }
                     .setErrorListener { e -> ContextCompat.getMainExecutor(context).execute { err(e.message ?: "Pose model error") } }
                     .build(),
@@ -139,6 +142,12 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
                     if (lm == null) { proxy.close(); return@setAnalyzer }
                     val bmp = proxy.toBitmap()
                     val rot = proxy.imageInfo.rotationDegrees
+                    // The phone can be turned while the camera runs: the next pictures then come upright again.
+                    val turned = previewView.display?.rotation
+                    if (turned != null && turned != analysis.targetRotation) ContextCompat.getMainExecutor(context).execute {
+                        analysis.targetRotation = turned
+                        preview.targetRotation = turned
+                    }
                     val ts = proxy.imageInfo.timestamp / 1_000_000
                     proxy.close()
                     val upright = if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, true)
@@ -197,6 +206,8 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     }
     val isHold = exercise in setOf(PoseExercise.L_SIT, PoseExercise.HOLLOW, PoseExercise.PLANK, PoseExercise.HORIZONTAL_HOLD)
     var pose by remember { mutableStateOf<List<Landmark>?>(null) }
+    // Upright until the camera says otherwise: a phone or a tablet on its side gives a wide picture.
+    var shape by remember { mutableStateOf(3f / 4f) }
     var framing by remember { mutableStateOf(FramingResult(false, "Looking for you…")) }
     var framedSince by remember { mutableStateOf<Long?>(null) }
     var countdownAt by remember(key) { mutableStateOf<Long?>(null) }
@@ -215,16 +226,17 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
         onDone(LiveResult(v, SensorMode.CAMERA, pain, capHit, counter.stopped || timer.stopped, counter.events.toList(), simulated = replay != null))
     }
 
-    fun handle(lm: List<Landmark>?, t: Long) {
+    fun handle(lm: List<Landmark>?, t: Long, widthToHeight: Double = 1.0) {
         pose = lm
         framing = PoseMath.framing(lm)
         if (framing.ok) { if (framedSince == null) framedSince = t } else if (!running) framedSince = null
-        if (running && lm != null) { if (isHold) timer.feed(lm, t) else counter.feed(lm, t) }
+        if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { if (isHold) timer.feed(it, t) else counter.feed(it, t) }
         tick++
     }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {
+        // Never higher than most of the screen, or the count and Stop are out of sight on a wide one.
+        Box(Modifier.heightIn(max = shareOfHeight(0.62f, 200.dp, 900.dp)).aspectRatio(shape).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {
             if (replay != null) {
                 // Debug replay: synthetic landmarks through the same smoother, framing check and rules.
                 val smoother = remember(key) { com.esf.calisthenics.core.domain.challenge.PoseSmoother() }
@@ -243,7 +255,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
                     fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
                 )
             } else {
-                PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t -> handle(lm, t) }, onError = { error = it })
+                PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t, s -> shape = s; handle(lm, t, s.toDouble()) }, onError = { error = it })
             }
             Canvas(Modifier.fillMaxSize()) {
                 val lm = pose ?: return@Canvas

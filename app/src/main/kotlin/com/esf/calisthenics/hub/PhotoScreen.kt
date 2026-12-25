@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.hub
 
 import android.graphics.Bitmap
@@ -10,12 +12,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
@@ -144,7 +148,7 @@ fun PhotoScreen(c: AppContainer, onBack: () -> Unit) {
         if (p == null) {
             Text("Your drawn portrait is on your passport and your profile now. You can put a photo of yourself there instead.", color = EsfColors.TextMuted)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(frame == PhotoFrame.PASSPORT, { frame = PhotoFrame.PASSPORT }, label = { Text("Passport") })
                 FilterChip(frame == PhotoFrame.PROFILE, { frame = PhotoFrame.PROFILE }, label = { Text("Profile") })
             }
@@ -164,7 +168,7 @@ fun PhotoScreen(c: AppContainer, onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Button(
             onClick = { message = null; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) { Text(if (busy) "Placing…" else if (p == null) "Choose a photo" else "Choose another photo", fontWeight = FontWeight.Bold) }
         if (p != null) TextButton(
             onClick = { message = null; photo = null; scope.launch { save(null); c.photos.keepOnly(null) } }, Modifier.fillMaxWidth(),

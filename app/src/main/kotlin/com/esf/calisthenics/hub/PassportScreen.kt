@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -119,7 +120,7 @@ fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
                     busy = false
                 }
             },
-            enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp),
+            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) { Text(if (busy) "…" else "Share my passport", fontWeight = FontWeight.Bold) }
         OutlinedButton(onClick = onPhoto, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo") }
         Text(
@@ -148,7 +149,7 @@ fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit, onPhoto: () -> Un
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("WELCOME, ${athlete.name.uppercase()}", color = EsfColors.Accent, fontWeight = FontWeight.Black, fontSize = 14.sp, textAlign = TextAlign.Center)
-        Text("Your athlete passport", fontSize = 28.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground, textAlign = TextAlign.Center)
+        Text("Your athlete passport", fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground, textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
         PassportPicture(
             passport, picture,
@@ -159,7 +160,7 @@ fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit, onPhoto: () -> Un
             },
         )
         Spacer(Modifier.height(14.dp))
-        Button(onClick = { c.voice.stop(); onEnter() }, Modifier.widthIn(max = 420.dp).fillMaxWidth().height(52.dp)) { Text("Enter", fontWeight = FontWeight.Bold) }
+        Button(onClick = { c.voice.stop(); onEnter() }, Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Enter", fontWeight = FontWeight.Bold) }
         TextButton(onClick = onPhoto) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo", color = EsfColors.Cyan) }
         Text("You find it again in the Hub, where it fills with stamps.", color = EsfColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }

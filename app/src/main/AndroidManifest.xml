@@ -3,6 +3,8 @@
     <!-- Camera verified mode (on-device pose tracking) and proof clips. The video never leaves the phone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The workout under way on the lock screen. Android 13 and later ask the athlete first. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.proximity" android:required="false" />
     <!-- The welcome voice falls back on the phone's own speech. -->
@@ -60,5 +62,17 @@
                 <data android:scheme="esf" android:host="event" />
             </intent-filter>
         </activity>
+        <receiver android:name=".live.StepReceiver" android:exported="false" />
+        <receiver
+            android:name=".live.TodayWidget"
+            android:exported="false"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget" />
+        </receiver>
     </application>
 </manifest>

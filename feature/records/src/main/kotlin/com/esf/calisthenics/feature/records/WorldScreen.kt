@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.feature.records
 
 import androidx.activity.compose.BackHandler
@@ -7,11 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -93,7 +97,7 @@ fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
     BackHandler(enabled = state.selectedId != null) { if (state.attempting) viewModel.cancelAttempt() else viewModel.open(null) }
     val scroll = rememberScrollState()
     LaunchedEffect(state.selectedId, state.attempting) { scroll.scrollTo(0) }
-    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp)) {
         val sel = state.selected
         when {
             sel == null -> Board(state, viewModel)
@@ -124,7 +128,7 @@ private fun Board(state: WorldUiState, vm: WorldViewModel) {
         )
     }
     Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RecordFilter.entries.forEach { f -> FilterChip(state.filter == f, { vm.setFilter(f) }, label = { Text(f.label) }) }
     }
     state.rows.forEach { row -> RecordRow(row) { vm.open(row.record.id) } }
@@ -203,7 +207,7 @@ private fun Detail(row: LadderRow, vm: WorldViewModel) {
             Text("No result yet.", fontWeight = FontWeight.Bold)
         } else {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(fmt(best.value, r.unit), fontSize = 36.sp, fontWeight = FontWeight.Black)
+                Text(fmt(best.value, r.unit), fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.width(10.dp))
                 Text("${"%.1f".format(row.percent)}% of WR", color = levelColor(row.level), modifier = Modifier.padding(bottom = 8.dp))
             }
@@ -222,7 +226,7 @@ private fun Detail(row: LadderRow, vm: WorldViewModel) {
         }
     }
     Spacer(Modifier.height(16.dp))
-    Button(onClick = vm::startAttempt, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+    Button(onClick = vm::startAttempt, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text(if (r.liveAttempt) "Attempt it live" else "Log a result (self-reported)", fontWeight = FontWeight.Bold)
     }
 }

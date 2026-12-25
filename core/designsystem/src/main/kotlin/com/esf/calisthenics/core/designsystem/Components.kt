@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -133,9 +134,9 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, brush: Brush? = 
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: String? = null, accent: Color = EsfColors.OnBackground) {
     EsfCard(modifier) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(11f), maxLines = 1, color = EsfColors.TextMuted)
-        Text(value, style = MaterialTheme.typography.headlineMedium, fontSize = cappedSp(28f), maxLines = 1, color = accent)
-        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, fontSize = cappedSp(12f), color = EsfColors.TextMuted)
+        LineText(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(11f), color = EsfColors.TextMuted)
+        LineText(value, style = MaterialTheme.typography.headlineMedium, fontSize = cappedSp(28f), color = accent)
+        if (sub != null) LineText(sub, style = MaterialTheme.typography.bodySmall, fontSize = cappedSp(12f), color = EsfColors.TextMuted)
     }
 }
 
@@ -223,7 +224,7 @@ fun VerifyGate(title: String, what: String, onVerify: () -> Unit, modifier: Modi
                 modifier = Modifier.padding(top = 6.dp),
             )
             androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-            androidx.compose.material3.Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            androidx.compose.material3.Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text("Start the verification circuit", fontWeight = FontWeight.Bold)
             }
         }

@@ -15,12 +15,12 @@ import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.domain.training.FocusTraining
 import com.esf.calisthenics.core.domain.training.SessionScore
 import com.esf.calisthenics.core.domain.training.SessionScoring
+import com.esf.calisthenics.core.domain.training.SessionSteps
 import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
 import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.Athlete
-import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitItem
 import com.esf.calisthenics.core.model.CircuitMode
@@ -83,6 +83,7 @@ class TrainingViewModel(
             drafts.current().countBy?.let { by -> _state.update { it.copy(countBy = CountBy.of(by)) } }
             resume(observeAthlete().first())
             launch { keepOnDisk() }
+            launch { sessions.outside.collect(::follow) }
             observeAthlete().collect { a ->
                 if (a == null) return@collect
                 _state.update { s ->
@@ -111,6 +112,12 @@ class TrainingViewModel(
                 phase = if (open.run.endedAt != null) Phase.REVIEW else Phase.ACTIVE,
             )
         }
+    }
+
+    /** A step taken on the lock screen, in the widget or in the pill at the top. */
+    private fun follow(open: OpenSession) = _state.update { s ->
+        if (s.run?.startedAt != open.run.startedAt) s
+        else s.copy(run = open.run, live = null, liveNote = null, phase = if (open.run.endedAt != null) Phase.REVIEW else Phase.ACTIVE)
     }
 
     /** Every change of the workout goes to disk at once: there may be no later moment, see [OpenSession]. */
@@ -148,6 +155,16 @@ class TrainingViewModel(
     fun start() {
         val c = _state.value.circuit ?: return
         _state.update { it.copy(phase = Phase.ACTIVE, run = SessionRun(startedAt = now(), draft = targets(c, 0), countBy = it.countBy.name), outcome = null) }
+    }
+
+    /** One tap on the widget: today's workout in [mode] at the athlete's own level, or the one that is still open. */
+    fun startToday(mode: CircuitMode) {
+        viewModelScope.launch {
+            val s = _state.first { it.athlete != null || it.inSession }
+            if (s.inSession) return@launch
+            regenerate(mode = mode, tier = s.athlete?.tier)
+            start()
+        }
     }
 
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */
@@ -225,29 +242,7 @@ class TrainingViewModel(
     fun logRound() {
         val c = _state.value.circuit ?: return
         val r = _state.value.run ?: return
-        val b = r.block
-        val block = c.blocks[b]
-        val t = now()
-        val start = r.blockStartedAt[b] ?: t
-        val logs = r.logs + (b to (r.logs[b].orEmpty() + listOf(r.draft)))
-        val round = logs.getValue(b).lastIndex
-        val measured = if (r.measured.isEmpty()) r.measuredLogs else r.measuredLogs + (b to (r.measuredLogs[b].orEmpty() + (round to r.measured)))
-        val logged = logs.getValue(b).size
-        // EMOM: a round "ends" on its minute even if the reps were done early.
-        val endedAt = if (block.format == BlockFormat.EMOM) maxOf(t, start + logged * 60_000L) else t
-        var next = r.copy(logs = logs, measured = emptyMap(), measuredLogs = measured, blockEndedAt = r.blockEndedAt + (b to endedAt), draft = targets(c, b), item = 0)
-        val blockDone = block.format != BlockFormat.AMRAP && logged >= block.rounds
-        next = if (blockDone) {
-            advance(c, next)
-        } else {
-            next.copy(
-                restUntil = when (block.format) {
-                    BlockFormat.EMOM -> (start + logged * 60_000L).takeIf { it > t }
-                    BlockFormat.AMRAP -> null
-                    else -> (t + block.restSeconds * 1000L).takeIf { block.restSeconds > 0 }
-                },
-            )
-        }
+        val next = SessionSteps.logRound(c, r, now())
         _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
 
@@ -258,15 +253,9 @@ class TrainingViewModel(
     fun endAmrap() {
         val c = _state.value.circuit ?: return
         val r = _state.value.run ?: return
-        val start = r.blockStartedAt[r.block] ?: now()
-        val end = minOf(now(), start + SessionScoring.AMRAP_SECONDS * 1000L)
-        val next = advance(c, r.copy(blockEndedAt = r.blockEndedAt + (r.block to end)))
+        val next = SessionSteps.endAmrap(c, r, now())
         _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
-
-    private fun advance(c: Circuit, r: SessionRun): SessionRun =
-        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), item = 0, restUntil = null)
-        else r.copy(restUntil = null, endedAt = now())
 
     /** Stop now and review what has been logged (unlogged rounds count as 0). */
     fun finishEarly() {

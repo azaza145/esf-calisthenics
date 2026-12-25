@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.core.designsystem.avatar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,7 +77,7 @@ fun BodyEditor(body: BodyProfile, onChange: (BodyProfile) -> Unit, modifier: Mod
         Column {
             Text("Jumping exercises", fontWeight = FontWeight.Bold)
             Text("Without jumps, workouts are easier on your knees, hips and back.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(null to "Auto", false to "With jumps", true to "No jumps").forEach { (v, label) ->
                     FilterChip(body.lowImpact == v, { onChange(body.copy(lowImpact = v)) }, label = { Text(label) })
                 }

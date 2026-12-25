@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -140,7 +141,7 @@ fun ChallengeGate(
         if (rule.tempo != null || rule.type == ChallengeType.DYNAMIC) {
             Spacer(Modifier.height(8.dp))
             Text("Tempo (down-pause-up, seconds)", style = MaterialTheme.typography.labelSmall, color = EsfColors.TextMuted)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEMPOS.forEach { tp -> FilterChip(selected = tp == tempo, onClick = { onTempo(tp) }, label = { Text(tp.label) }) }
             }
         }
@@ -154,7 +155,7 @@ fun ChallengeGate(
         }
         Text("⚠ ${ChallengeRules.SAFETY}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(14.dp))
-        Button(onClick = onReady, enabled = warm, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+        Button(onClick = onReady, enabled = warm, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
             Text(if (warm) "I'm ready" else "Tick the warm-up first", fontWeight = FontWeight.Bold)
         }
         secondaryAction?.invoke()
@@ -189,7 +190,7 @@ fun FormChecklistPanel(questions: List<String>, result: String, onDone: (noCount
         Spacer(Modifier.height(12.dp))
         val all = answers.value.all { it != null }
         val no = answers.value.count { it == false }
-        Button(onClick = { onDone(no) }, enabled = all, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Button(onClick = { onDone(no) }, enabled = all, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(
                 when {
                     !all -> "Answer each question"

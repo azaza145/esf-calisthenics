@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -125,7 +126,7 @@ fun LiveCounterPanel(
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = { startedAt = now(); lastTapAt = startedAt; count = 0; phase = Phase.RUNNING },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) { Text(if (isHold) "Start hold" else "Start", fontWeight = FontWeight.Bold) }
             }
             Phase.RUNNING -> if (isHold) {

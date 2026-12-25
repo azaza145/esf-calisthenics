@@ -1,13 +1,18 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.esf.calisthenics.feature.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -26,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -33,7 +39,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.FillingAthlete
+import com.esf.calisthenics.core.designsystem.isNarrow
 import com.esf.calisthenics.core.designsystem.ProgressBar
+import com.esf.calisthenics.core.designsystem.shareOfHeight
+import com.esf.calisthenics.core.designsystem.shineOnce
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.StatTile
 import com.esf.calisthenics.core.designsystem.TierBadge
@@ -48,6 +59,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
+import com.esf.calisthenics.core.domain.training.TrainingWeek
 import com.esf.calisthenics.core.domain.xp.XpEngine
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.CircuitMode
@@ -110,33 +122,51 @@ fun HomeScreen(
     ) {
         item {
             EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierBrush(a.tier)) {
-                if (showAthlete) AthleteStage(spec, Modifier.fillMaxWidth().height(300.dp))
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(a.name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                        Text("${title.displayName} · Level ${level.level}", color = Color.White.copy(alpha = 0.85f))
-                        Spacer(Modifier.height(8.dp))
-                        TierBadge(a.tier, unverified = !a.verified)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
+                val screen = LocalConfiguration.current
+                val hero = @Composable {
+                    val narrow = isNarrow()
+                    val buttons = @Composable {
                         TextButton(onClick = onMyAthlete) { Text("My athlete →", color = Color.White, fontWeight = FontWeight.Bold) }
                         TextButton(onClick = onEditAvatar) { Text("Edit look", color = Color.White) }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(a.name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                            Text("${title.displayName} · Level ${level.level}", color = Color.White.copy(alpha = 0.85f))
+                            Spacer(Modifier.height(8.dp))
+                            TierBadge(a.tier, unverified = !a.verified)
+                        }
+                        if (!narrow) Column(horizontalAlignment = Alignment.End) { buttons() }
+                    }
+                    if (narrow) FlowRow { buttons() }
+                    Spacer(Modifier.height(if (narrow) 4.dp else 16.dp))
+                    // White on the coloured card, by day and by night.
+                    ProgressBar(level.fraction, height = 12.dp, brush = androidx.compose.ui.graphics.SolidColor(Color.White), track = Color.White.copy(alpha = 0.25f))
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${level.xpIntoLevel} / ${level.xpForNextLevel} XP to level ${level.level + 1}",
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f),
+                    )
                 }
-                Spacer(Modifier.height(16.dp))
-                // White on the coloured card, by day and by night.
-                ProgressBar(level.fraction, height = 12.dp, brush = androidx.compose.ui.graphics.SolidColor(Color.White), track = Color.White.copy(alpha = 0.25f))
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "${level.xpIntoLevel} / ${level.xpForNextLevel} XP to level ${level.level + 1}",
-                    style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f),
-                )
+                // On a phone on its side the athlete stands next to the name, so that "Train today" stays near.
+                if (showAthlete && screen.screenHeightDp < 480 && screen.screenWidthDp > screen.screenHeightDp) Row(verticalAlignment = Alignment.CenterVertically) {
+                    AthleteStage(spec, Modifier.weight(1f).height(shareOfHeight(0.45f, 140.dp, 220.dp)))
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1.4f)) { hero() }
+                } else {
+                    if (showAthlete) AthleteStage(spec, Modifier.fillMaxWidth().height(shareOfHeight(0.36f, 170.dp, 460.dp)))
+                    Spacer(Modifier.height(12.dp))
+                    hero()
+                }
             }
         }
         item {
             Spacer(Modifier.height(12.dp))
             TodayCard(a, now() / 86_400_000L, onTrain, onPause)
+        }
+        item {
+            Spacer(Modifier.height(12.dp))
+            WeekCard(TrainingWeek.trained(a, now() / 86_400_000L))
         }
         if (a.body == null) item {
             Spacer(Modifier.height(12.dp))
@@ -310,6 +340,21 @@ fun HomeScreen(
     }
 }
 
+/** The athlete fills up with every training day: full after four, so that rest days cost nothing. */
+@Composable
+private fun WeekCard(trained: List<Boolean>) {
+    EsfCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FillingAthlete(TrainingWeek.fullness(trained), Modifier.height(88.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("This week: ${trained.count { it }} of ${TrainingWeek.FULL_DAYS} days", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                Text(TrainingWeek.fullnessWords(trained), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
+            }
+        }
+    }
+}
+
 /** The one thing most people open the app for, in reach without scrolling. */
 @Composable
 private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, onPause: () -> Unit) {
@@ -336,7 +381,10 @@ private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, o
         )
         Spacer(Modifier.height(10.dp))
         if (done) androidx.compose.material3.OutlinedButton(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth()) { Text("Train again") }
-        else Button(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Train today", fontWeight = FontWeight.Black) }
+        else {
+            val source = remember { MutableInteractionSource() }
+            Button(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth().sink(source).heightIn(min = 52.dp).shineOnce(), interactionSource = source) { Text("Train today", fontWeight = FontWeight.Black) }
+        }
         TextButton(onClick = onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
     }
 }

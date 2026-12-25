@@ -695,5 +695,8 @@ object MoveGuides {
 
     fun of(exerciseId: String): MoveGuide? = byId[exerciseId] ?: MoreMoveGuides.byId[exerciseId]
 
+    /** The positions the 3D athlete goes through: those of the drawing, unless it is drawn from an angle that hides the movement. */
+    internal fun staged(exerciseId: String): MoveGuide? = MoreMoveGuides.staged[exerciseId] ?: of(exerciseId)
+
     val ids: Set<String> get() = byId.keys + MoreMoveGuides.byId.keys
 }

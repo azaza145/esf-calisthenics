@@ -103,6 +103,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Animations quand on navigue (demande d'ANWAR du 25/12) : onglets qui glissent, pages qui passent l'une sur l'autre, cartes qui réagissent au doigt, nombres qui montent, confettis. Aussi dans le prototype.
 - [ ] **(ANWAR)** Sur le Redmi : essayer les 4 onglets et les animations, dire ce qui reste difficile à trouver ou trop lent
 
+### A octies. S'adapter à tous les téléphones (demande d'ANWAR du 25/12, « le plus important »)
+- [x] 39 pages dessinées hors de l'application en 7 tailles, puis corrigées : textes coupés, boutons hors de l'écran, pages trop larges, téléphone couché
+- [x] Caméra : image à la bonne forme quand on tourne le téléphone, angles mesurés dans les vraies proportions
+- [ ] **(Claude)** Tests GitHub verts sur 7 tailles, Android 8 et Android 16
+- [ ] **(ANWAR)** Sur le Redmi : tourner le téléphone, essayer le grand texte des réglages Android, dire ce qui est mal placé
+
 ### A sexies. Demande d'ANWAR du 25/12
 - [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
 - [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans Me
@@ -256,6 +262,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
+- Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
+
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
@@ -288,6 +296,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 25/12 : une carte du monde dans l'application, qui utilise la position (remplace le choix de ne jamais demander la position).
+- 25/12 : **« le plus important c'est il doit adapter à tous les phones »**. Chaque nouvel écran doit tenir sur un petit téléphone avec un grand texte, un téléphone pliable, un téléphone couché et une tablette.
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées (feuilles, onglets animés, cartes) en Compose.
 - 25/12 : la navigation du prototype (4 onglets : Today, Train, Compete, Me) est voulue, entière, dans l'application.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
@@ -350,11 +359,13 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 1. Tests unitaires et construction
 2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
 3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne
+4. `walk.py phones` (7 tailles d'écran) et `walk.py versions` (Android 8 et 16)
 
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **Animations** : une page se crée avec `page(...)` dans `EsfApp.kt`, pas `composable(...)`. Les pages glissent mais ne deviennent jamais transparentes, car l'athlète 3D est dessiné sur sa propre surface. Rien ne tourne sans fin, et `LocalReducedMotion` coupe tout. Les tests GitHub ont les animations coupées, sauf « Animations between the pages » qui les filme (`walk_moving.mp4`).
+- **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.

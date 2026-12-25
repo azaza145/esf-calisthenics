@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Fits every phone:** very small ones, long and narrow ones, folding phones open and closed, phones on their side, tablets, and large text.
+  - Pages are at most 640 dp wide and centred (`page(...)`, `full = true` for the welcome, the map and the athlete). Pictures follow the height of the screen (`shareOfHeight`), so Start stays in sight. On its side, the athlete stands beside the words or the choices.
+  - Buttons grow with their text instead of cutting it, rows of choices go on to the next line, and a number or a name gets a little smaller instead of breaking in two (`LineText`): "1200" could read "12", and the + for the reps was pushed off a small screen.
+  - Titles on two lines no longer touch each other.
+  - **Camera counting:** the picture has the shape of the camera's own picture and follows a phone that is turned. Joint angles are now measured in real proportions; before, they were computed as if the picture were square, which bent every angle that is not upright or level (`PoseMath.inProportion`, `V27PictureShapeTest`).
+  - Tested on GitHub at every change: `walk.py phones` (7 sizes, registration with the keyboard and a workout) and `walk.py versions` (Android 8 and 16).
 - **Simpler to find your way: 4 tabs instead of 5.** Today, Train, Compete and Me, as in the prototype. Nothing was removed; every page moved next to what it belongs to.
   - **Today:** the workout of the day starts in one tap, with the athlete showing its first exercise. "Change workout" opens a sheet over the page: goal, equipment and counting. Under it: this week, "Need a break?", and "If you want more" with the daily quest, the skill in progress (`SkillPaths.next`) and Adventure. The portrait at the top opens Me.
   - **Train:** Workout, Skills and Moves at the top. Strength, Endurance and Hybrid each have their own Start; then "Something special" and "Your own". Skills say how many steps are done.

@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -482,7 +483,8 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         Spacer(Modifier.height(8.dp))
         MoveDemo(athlete, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
         Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Under each other on a narrow phone, or the + would be pushed off the screen.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val described = Modifier.semantics { contentDescription = "Count live, ${item.exercise.name}" }
             // The way chosen for the whole workout is one tap away; someone who counts by themself can still ask the phone.
             if (counted == null || run.measured[at] != null) OutlinedButton(onClick = { vm.openLive(at, camera.ready) }, modifier = described) { Text("Count live") }
@@ -490,7 +492,6 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 onClick = { vm.openLive(at, camera.ready) }, modifier = described,
                 colors = ButtonDefaults.buttonColors(containerColor = EsfColors.Cyan, contentColor = EsfColors.Background),
             ) { Text("Count live", fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.weight(1f))
             CompactStepper(
                 value = run.draft.getOrElse(at) { 0 },
                 onValueChange = { vm.setDraft(at, it) },
@@ -628,7 +629,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     // RPE: how hard it felt. Unverified athletes start at 65% and ramp up fast when sessions feel easy.
     Text("How hard was it? (RPE)", fontWeight = FontWeight.Bold)
     Text("1 = very easy · 10 = all-out", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (1..10).forEach { v ->
             androidx.compose.material3.FilterChip(selected = state.rpe == v, onClick = { vm.setRpe(v) }, label = { Text("$v") })
         }

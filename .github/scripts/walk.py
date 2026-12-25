@@ -3,6 +3,8 @@
 
   walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
   walk.py looks      the main screens in the Day theme and with large text, and what a screen reader would say
+  walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
+  walk.py versions   the same way through the app, for the oldest and the newest Android
 """
 import glob
 import json
@@ -12,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, shot, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
 
 problems = []
 
@@ -47,7 +49,7 @@ def type_text(text):
 def to_top():
     """tap() only looks further down, so go back up before a button at the top."""
     for _ in range(4):
-        adb("shell", "input", "swipe", "540", "800", "540", "1900", "200")
+        swipe(0.33, 0.79, 200)
     time.sleep(1)
 
 
@@ -290,7 +292,7 @@ def features():
             back()
         shot("walk_record_returned")
         if not any("Rabat" in t for t in texts()):
-            adb("shell", "input", "swipe", "540", "700", "540", "1900", "300")
+            swipe(0.29, 0.79)
             time.sleep(1)
             expect("Rabat")
 
@@ -383,7 +385,7 @@ def features():
             names = [(t, x, y) for t, x, y in seen if t.endswith((" reps", " s")) and max(title, 300) < y < 2000]
             if names:
                 break
-            adb("shell", "input", "swipe", "540", "1700", "540", "1100", "300")
+            swipe(0.71, 0.46)
             time.sleep(1.5)
         else:
             raise Missing(f"no exercise in the plan: {[t for t, _, _ in seen]}")
@@ -473,7 +475,7 @@ def features():
             for _ in range(6):
                 if any(note in t for t in texts()):
                     break
-                adb("shell", "input", "swipe", "540", "1600", "540", "1100", "500")
+                swipe(0.67, 0.46, 500)
                 time.sleep(1.5)
             shot("walk_equipment_none")
             expect(note)
@@ -794,7 +796,7 @@ def features():
         shot("walk_fitted_plan")
         expect("FITTED TO YOUR BODY")
         for _ in range(3):
-            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            swipe(0.71, 0.29)
         time.sleep(1)
         shot("walk_fitted_plan_2")
 
@@ -861,7 +863,7 @@ def looks():
                 shot(f"{prefix}_{route}")
                 if audit:
                     unlabelled(route)
-                adb("shell", "input", "swipe", "540", "1900", "540", "500", "400")
+                swipe(0.79, 0.21, 400)
                 time.sleep(2)
                 shot(f"{prefix}_{route}_2")
             check(f"{prefix} {route}", steps)
@@ -875,6 +877,99 @@ def looks():
     screens("large")
 
 
+# Name, width and height in dp, size of the text.
+PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
+          ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
+PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "train_moves", "skills_all", "compete", "compete_friends", "compete_records", "me",
+                "hub_profile", "hub_quest", "hub_share", "hub_settings"]
+
+
+def squeezed(name, density):
+    """Buttons that are off the screen or too thin to hit, and words written one letter under the other."""
+    width, height = screen()
+    dp = density / 160
+    root = tree()
+    for n in root.iter("node") if root is not None else []:
+        box = bounds(n)
+        if n.get("package") != PKG or not box or box[1] < 30 * dp:
+            continue
+        w, h = (box[2] - box[0]) / dp, (box[3] - box[1]) / dp
+        text = n.get("text") or ""
+        if len(text) > 3 and w < 24 and h > 3 * w:
+            problems.append(f"{name}: '{text[:40]}' is squeezed to {w:.0f} x {h:.0f} dp")
+        # What touches an edge is only cut off by the list it is in.
+        if n.get("clickable") == "true" and w < 24 and box[0] > 2 and box[2] < width - 24 * dp and h > 24:
+            problems.append(f"{name}: the button '{spoken(n)[:40]}' is only {w:.0f} dp wide")
+
+
+def register_here(name):
+    """The first pages of a new athlete, with the keyboard open: the way on must stay in reach."""
+    adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
+    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+    try:
+        stop()
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        enter_name("Kai")
+        shot(f"phone_{name}_register")
+        tap("Continue", tries=4)
+        tap("Create my athlete", tries=4)
+        shot(f"phone_{name}_register_body")
+        tap("Next", tries=4)
+        expect("Start my test")
+        shot(f"phone_{name}_register_ready")
+    finally:
+        stop()
+        adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
+        adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
+        open_route("me", wait=5)  # check() wants the app running, now with the usual athlete
+
+
+def workout_here(name):
+    """Today's workout: Start without scrolling, one set, and out again."""
+    open_route("home_no_athlete", wait=7)
+    if name != "small_big_text" and not find("Start"):
+        raise Missing("Start is not on the screen when the app opens")
+    tabs = [t for t in ["Today", "Train", "Compete", "Me"] if not find(t)]
+    if tabs:
+        raise Missing(f"these tabs are not on the screen: {tabs}")
+    tap("Start")
+    expect("Block 1 of")
+    tap(*[t for t in texts() if t.startswith("Start ")] or ["Start the minute clock"])  # its name depends on the block
+    shot(f"phone_{name}_round")
+    tap("More", tries=8)  # the + next to the number of reps
+    back()
+    tap("Abandon")
+
+
+def phones():
+    for name, width, height, text in PHONES:
+        density = 320 if width < 800 else 240
+        adb("shell", "wm", "size", f"{width * density // 160}x{height * density // 160}")
+        adb("shell", "wm", "density", str(density))
+        adb("shell", "settings", "put", "system", "font_scale", str(text))
+        time.sleep(4)
+        for route in PHONE_ROUTES:
+            def steps():
+                open_route(route, wait=5)
+                shot(f"phone_{name}_{route}")
+                squeezed(f"{name} {route}", density)
+            check(f"{name} {route}", steps)
+        check(f"{name}: registration", lambda: register_here(name))
+        check(f"{name}: a workout", lambda: workout_here(name))
+
+
+def versions():
+    api = adb("shell", "getprop", "ro.build.version.sdk").decode().strip()
+    for route in PHONE_ROUTES:
+        def steps():
+            open_route(route, wait=7)
+            shot(f"android{api}_{route}")
+        check(f"Android API {api}: {route}", steps)
+    check(f"Android API {api}: registration", lambda: register_here(f"android{api}"))
+    check(f"Android API {api}: a workout", lambda: workout_here(f"android{api}"))
+
+
 os.makedirs("smoke", exist_ok=True)
 part = sys.argv[1]
 adb("install", "-r", glob.glob("apk/*.apk")[0], timeout=300)
@@ -883,10 +978,11 @@ adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(12)
 stop()
-athlete = open(".github/fixtures/athlete.json").read() if part == "features" else subprocess.run(
+athlete = open(".github/fixtures/athlete.json").read() if part != "looks" else subprocess.run(
     [sys.executable, ".github/scripts/elite-athlete.py"], capture_output=True, text=True, check=True).stdout
 seed("athlete.json", athlete)
 seed("growth.json", json.dumps({"gems": 200}))
-{"features": features, "looks": looks}[part]()
+adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1" if part in ("phones", "versions") else "0")
+{"features": features, "looks": looks, "phones": phones, "versions": versions}[part]()
 print(f"\n{len(problems)} problems" + "".join(f"\n- {p}" for p in problems))
 sys.exit(1 if problems else 0)

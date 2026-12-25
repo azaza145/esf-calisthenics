@@ -124,14 +124,18 @@ jobs:
           exit 1
 
   walk:
-    name: Walk through the app (${{ matrix.part }})
+    name: Walk through the app (${{ matrix.name || matrix.part }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [features, looks]   # features: duels, events, crews, videos, circuits. looks: Day theme, large text, labels.
+        part: [features, looks, phones]   # features: duels, events, crews, videos, circuits. looks: Day theme, large text, labels. phones: every size.
+        api: [34]
+        include:   # the oldest Android the app accepts, and the newest
+          - { part: versions, api: 26, name: Android 8 }
+          - { part: versions, api: 36, name: Android 16 }
     permissions:
       contents: write   # only to publish screenshots to the ci-screens branch
     steps:
@@ -148,7 +152,7 @@ jobs:
       - name: Use every feature like a person would
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -158,7 +162,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-walk-${{ matrix.part }}
+          name: emulator-walk-${{ matrix.part }}-${{ matrix.api }}
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true

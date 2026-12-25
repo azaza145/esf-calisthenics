@@ -49,6 +49,9 @@ import com.esf.calisthenics.core.model.LeaderboardEntry
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.DuelOutcome
 import com.esf.calisthenics.core.model.Tier
+import com.esf.calisthenics.core.designsystem.LineText
+import com.esf.calisthenics.core.designsystem.isNarrow
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +79,7 @@ fun RankingScreen(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
                         Text("Your place", color = EsfColors.TextMuted)
-                        Text("${state.entries.firstOrNull { it.isYou }?.rank ?: "–"} of ${state.entries.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                        LineText("${state.entries.firstOrNull { it.isYou }?.rank ?: "–"} of ${state.entries.size}", fontSize = 28.sp, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Elo ${me.rating}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
@@ -176,18 +179,18 @@ private fun EntryRow(e: LeaderboardEntry, me: com.esf.calisthenics.core.model.At
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "#${e.rank}", modifier = Modifier.width(48.dp), fontWeight = FontWeight.Black,
+        LineText(
+            "#${e.rank}", modifier = Modifier.width(48.dp), fontSize = 16.sp, fontWeight = FontWeight.Black,
             color = when (e.rank) { 1 -> EsfColors.Gold; 2 -> EsfColors.readable(Color(0xFFCFD8DC)); 3 -> EsfColors.readable(Color(0xFFFFAB76)); else -> EsfColors.TextMuted },
         )
         com.esf.calisthenics.core.designsystem.avatar.AvatarView(
             if (e.isYou) com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(me)
             else com.esf.calisthenics.core.domain.avatar.AvatarEngine.forParticipant(e.id, e.rating, e.tier),
-            size = 44.dp, animate = false,
+            size = if (isNarrow()) 32.dp else 44.dp, animate = false,
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (e.isYou) "${e.name} (you)" else e.name, fontWeight = FontWeight.SemiBold)
+            LineText(if (e.isYou) "${e.name} (you)" else e.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(sub ?: "${e.country} · ${EloTitle.of(e.rating).displayName}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         }
         if (sub == null) Text(e.rating.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

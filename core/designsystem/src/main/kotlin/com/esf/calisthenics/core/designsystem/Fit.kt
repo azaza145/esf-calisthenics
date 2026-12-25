@@ -39,3 +39,7 @@ fun LineText(
         onTextLayout = { if (it.hasVisualOverflow && scale > 0.5f) scale *= 0.92f },
     )
 }
+
+/** Room for one thing beside another: false on a narrow phone, sooner with large text. */
+@Composable
+fun isNarrow(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 300

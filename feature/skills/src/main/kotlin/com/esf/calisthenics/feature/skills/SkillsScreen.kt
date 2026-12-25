@@ -64,6 +64,7 @@ import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.domain.skills.SkillStatus
 import com.esf.calisthenics.core.model.Rarity
 import com.esf.calisthenics.core.model.SkillFamily
+import com.esf.calisthenics.core.designsystem.isNarrow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,20 +72,22 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
     val state by viewModel.state.collectAsStateWithLifecycle()
     var family by rememberSaveable { mutableStateOf<SkillFamily?>(null) }
 
+    // A long name such as "Freestanding handstand" needs the whole width when the text is large.
+    val columns = if (isNarrow()) 1 else 2
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(columns) }) {
             Column {
                 Text("Choose a skill", style = MaterialTheme.typography.headlineMedium)
                 Text("The app gives you the steps to reach it. ${state.unlockedCount} of ${state.rows.size} unlocked.", color = EsfColors.TextMuted)
             }
         }
-        item(span = { GridItemSpan(2) }) {
+        item(span = { GridItemSpan(columns) }) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(family == null, { family = null }, label = { Text("All") })
                 SkillFamily.entries.forEach { f -> FilterChip(family == f, { family = if (family == f) null else f }, label = { Text(f.displayName) }) }
@@ -93,7 +96,7 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
         Rarity.entries.forEach { rarity ->
             val rows = state.rows.filter { it.skill.rarity == rarity && (family == null || it.skill.family == family) }
             if (rows.isEmpty()) return@forEach
-            item(span = { GridItemSpan(2) }) {
+            item(span = { GridItemSpan(columns) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionHeader(rarity.displayName)
                     Spacer(Modifier.weight(1f))
@@ -103,7 +106,7 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
             items(rows, key = { it.skill.id }) { row -> SkillTile(row) { viewModel.select(row) } }
         }
         // The totals are for looking back, so they come after the choice.
-        state.totals?.let { item(span = { GridItemSpan(2) }) { MovementsCard(it) } }
+        state.totals?.let { item(span = { GridItemSpan(columns) }) { MovementsCard(it) } }
     }
 
     state.selected?.let { row ->

@@ -212,6 +212,30 @@ def features():
         shot("walk_near_map")
         back()  # from the map app, or from this screen when no app can open a map
 
+    def world_map():
+        # The emulator stands in Casablanca. The map itself comes from the internet, so its content is only photographed.
+        adb("emu", "geo", "fix", "-7.6192", "33.5860")
+        open_route("hub_map", wait=10)
+        expect("Zoom in to find parks")
+        shot("walk_map_world")
+        adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
+        tap("Use my location", wait=30)
+        shot("walk_map_here")
+        tap("City", wait=2)
+        for _ in range(12):
+            adb("shell", "input", "keyevent", "67")
+        type_text("Paris")
+        back()
+        tap("Go", wait=30)
+        shot("walk_map_city")
+        if find("Search this area in Google Maps"):
+            tap("Search this area in Google Maps", wait=6)
+            shot("walk_map_google")
+            back()
+        open_route("hub_near")
+        tap("🗺 World map", wait=8)
+        expect("World map")
+
     def weekly():
         open_route("hub_weekly")
         tap("Start")
@@ -593,6 +617,7 @@ def features():
     check("World records and the back button", world)
     check("Own events", own_events)
     check("Near you", near_you)
+    check("World map", world_map)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
@@ -607,7 +632,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 

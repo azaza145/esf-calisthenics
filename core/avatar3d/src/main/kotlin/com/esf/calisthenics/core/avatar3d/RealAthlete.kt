@@ -72,8 +72,10 @@ internal class RealAthlete private constructor(
                     AthleteAssembler.BROWS to strands(AthleteAssembler.browPart(look)),
                     AthleteAssembler.LASHES to strands(AthleteAssembler.lashPart(k.female)),
                     hair?.let { AthleteAssembler.HAIR to strands(it) },
+                    (AthleteAssembler.CROP to crop).takeIf { AthleteAssembler.hasCrop(look) },
                 ).toMap(),
                 mapOf(
+                    AthleteAssembler.CROP to AthleteAssembler.tint(LookEngine.rootsRgb(look, k.grey), AthleteAssembler.CROP_GAIN),
                     AthleteAssembler.HAIR to AthleteAssembler.tint(k.hair, AthleteAssembler.HAIR_GAIN),
                     AthleteAssembler.BROWS to AthleteAssembler.tint(k.beard, AthleteAssembler.BROW_GAIN),
                     AthleteAssembler.LASHES to floatArrayOf(0.02f, 0.02f, 0.02f),
@@ -106,6 +108,17 @@ internal class RealAthlete private constructor(
                 SkinPainter.paintFace(FACE_PIXELS, it, px, skins, marks, tone, hair, beard, k.look, k.female, LookEngine.rootsRgb(k.look, k.grey), k.beard)
             }
             return Bitmap.createBitmap(px, FACE_PIXELS, FACE_PIXELS, Bitmap.Config.ARGB_8888)
+        }
+
+        private const val CROP_PIXELS = 512
+
+        /** The strands of short hair, the same for everyone. */
+        private val crop: Bitmap by lazy {
+            // Not see-through to Android: the materials expect the colours as they are.
+            Bitmap.createBitmap(CROP_PIXELS, CROP_PIXELS, Bitmap.Config.ARGB_8888).apply {
+                isPremultiplied = false
+                setPixels(SkinPainter.strands(CROP_PIXELS), 0, CROP_PIXELS, 0, 0, CROP_PIXELS, CROP_PIXELS)
+            }
         }
 
         /** Painting is the slowest step, so all processor cores share it. */

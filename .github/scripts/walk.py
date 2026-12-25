@@ -593,9 +593,10 @@ def looks():
 
 
 def tablets():
-    """The screens for the store on a small tablet held upright and a big one on its side, in the shapes Google Play asks for."""
+    """The screens for the store on a small tablet held upright and a big one on its side. They are a little taller than the
+    9:16 and 16:9 Google Play asks for: store-pictures.py cuts off Android's bar with other apps' icons at the bottom."""
     adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
-    for size, width, height, density in (("7", 1080, 1920, 280), ("10", 1920, 1080, 240)):
+    for size, width, height, density in (("7", 1080, 1920 + 120, 280), ("10", 1920, 1080 + 100, 240)):
         stop()
         adb("shell", "wm", "size", f"{width}x{height}")
         adb("shell", "wm", "density", str(density))

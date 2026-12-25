@@ -10,7 +10,7 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
 - **0.9.0:** free first version for Google Play, camera fixed in the release build, a workout done in full never lowers Elo.
 - **Since 0.9.0:**
   - realistic and varied athletes, 20 garments, body shaped by age, height and weight;
-  - the 3D athlete performs the exercises with closed hands and balanced weight;
+  - the 3D athlete performs 279 moves with closed hands, balanced weight and equipment that moves along;
   - 289 moves, 48 skills, choice of equipment and added weight;
   - every exercise of a workout can be counted by the phone, one method for the whole workout;
   - workouts, sign-up and live tests survive the app being closed;
@@ -19,15 +19,16 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
 ## In progress
 - Exercise preview, athlete passport with your own photo, music and voices per level (PR 34).
 - World map with parks and approximate location (PR 36).
-- Short hair with depth (PR 35).
-- New navigation. The store pictures are remade after it.
+- Pause for an injury or illness, camera privacy in plain sight (PR 38).
+- Skill paths and special training that follow the chosen equipment (PR 40).
+- Faster first 3D image (PR 39).
+- New navigation with four tabs (PR 41). The store pictures are remade after it.
 
 ## Next
 - **Launch:** real phone checks, closed test (12 testers, 14 days), then production (`PLAY_LAUNCH_CHECKLIST.md`, `RELEASE.md`).
 - Camera counting tuned with real people: light, distance and angle for each exercise.
-- 3D for equipment that moves with the athlete: added weight, rope, bands, rings that move apart; flips.
-- Skill paths and special training that follow the chosen equipment.
-- Faster first 3D image (baseline profiles), smoother changes between poses.
+- 3D for the last 6 drawn moves: releases of the bar, `swing_90`, `swing_270` and the shoulder flag.
+- Smoother changes between poses.
 - App Links on a web domain, so that challenge and event links open from any messenger, with a QR code on the card.
 - Location button when the app targets Android 17 (API 37), a Google Play rule for one-time location.
 - Event Organizer Pass, sold outside the app.

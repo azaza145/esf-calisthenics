@@ -107,6 +107,9 @@ for _ in range(10):
     if tap("Next", "See my category") == "See my category":
         break
 tap("Verify my level now")
+# The athlete passport stands between the level test and the verification.
+shot("release_passport")
+tap("Enter")
 tap("Start the verification circuit")
 tap("Camera verified")
 tap("Warm-up done")

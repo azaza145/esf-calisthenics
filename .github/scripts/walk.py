@@ -366,12 +366,17 @@ def features():
         open_route("train_plan")
         tap("See the exercises")
         tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
-        adb("shell", "input", "swipe", "540", "1700", "540", "1000", "300")  # the exercises are under it
-        time.sleep(1)
-        title = find("Tap an exercise to see how it is done.")
-        names = [(t, x, y) for t, x, y in nodes() if t.endswith((" reps", " s")) and title and title[2] < y < 1700]
-        if not names:
-            raise Missing(f"no exercise in the plan: {texts()[:14]}")
+        for _ in range(4):
+            # The hint can stand at the lower edge, with the exercises still below it.
+            seen = nodes()
+            title = next((y for t, _, y in seen if t == "Tap an exercise to see how it is done."), 0)
+            names = [(t, x, y) for t, x, y in seen if t.endswith((" reps", " s")) and max(title, 300) < y < 2000]
+            if names:
+                break
+            adb("shell", "input", "swipe", "540", "1700", "540", "1100", "300")
+            time.sleep(1.5)
+        else:
+            raise Missing(f"no exercise in the plan: {[t for t, _, _ in seen]}")
         _, x, y = names[0]
         adb("shell", "input", "tap", str(x), str(y))
         time.sleep(2)

@@ -150,10 +150,10 @@ object LookEngine {
         return wear(AvatarEngine.defaultPrefs(seed).copy(presentation = if (female) Presentation.FEM else Presentation.MASC), random(seed, female))
     }
 
-    /** Hair colour as red, green, blue; natural colours turn grey with age, [grey] 0..1. */
+    /** Hair colour as red, green, blue; natural colours turn grey with age, [grey] 0..1, unless they were chosen. */
     fun hairRgb(look: AthleteLook, grey: Float = 0f): Int {
         val c = look.hairColor.coerceIn(hairColors.indices)
-        val g = if (c >= DYED) 0f else grey.coerceIn(0f, 1f)
+        val g = if (c >= DYED || look.keepsColor) 0f else grey.coerceIn(0f, 1f)
         fun ch(s: Int) = (((hairColors[c] shr s) and 0xff) * (1 - g) + ((0xA9ACB2 shr s) and 0xff) * g).toInt()
         return (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }

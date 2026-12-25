@@ -2,6 +2,13 @@
 from (ref, w), so it follows any face, age or weight shape and is posed with the same skeleton."""
 import numpy as np, json
 ARM=('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')
+def b_y(s): return s.B['spine_02'][1]
+def span(P,Q,c,use=None,inner=.040,outer=.085):
+    """Values [Q] of the points [P] near the spot [c], replaced by the smooth surface through the points around it."""
+    d=np.hypot(P[:,0]-c[0],P[:,2]-c[2]); use=np.ones(len(P),bool) if use is None else use; ring=use&(d>inner*.8)&(d<outer)
+    if ring.sum()<12: return Q
+    u,v=(P[:,0]-c[0])/outer,(P[:,2]-c[2])/outer; A=np.column_stack([np.ones(len(P)),u,v,u*u,u*v,v*v,u**3,u*u*v,u*v*v,v**3]); fit=A@np.linalg.lstsq(A[ring],Q[ring],rcond=None)[0]
+    k=(ss(inner*1.25,inner*.7,d)*use)[:,None]; return Q*(1-k)+fit*k
 class Body:
     def __init__(s,sex):
         z=np.load(f'/tmp/mh/out/all_{sex}_0.npz'); s.sex=sex; s.V=z['full'][:13380].astype('f8'); s.W=z['W'][:13380]; s.bn=[str(b) for b in z['bones']]
@@ -17,6 +24,9 @@ class Body:
         s.bump=np.zeros(13380,bool); near=np.full(13380,9.)
         for sg in(1,-1):
             c=np.where(ch&(s.V[:,0]*sg>0))[0]; o=s.V[c[np.argsort(ln[c])[:12]]].mean(0); d_=np.linalg.norm(s.V-o,axis=1); near=np.minimum(near,d_); s.bump|=d_<.034
+        # Chest and navel: details of the skin that cloth spans.
+        fr=np.where((np.abs(s.V[:,0])<.012)&(s.V[:,1]<b_y(s))&(np.abs(s.V[:,2]-s.B['pelvis'][2]-.12)<.12))[0]
+        s.spots=[s.V[(s.V[:,0]*sg>0)&(near<.012)].mean(0) for sg in(1,-1)]+[s.V[fr[np.argsort(ln[fr])[:8]]].mean(0)]
         s.near=near; s.N=np.where((near<.06)[:,None],lap(E_,13380,s.N,300,1.,near>.06),s.N); s.N/=np.linalg.norm(s.N,axis=1,keepdims=True)
         b=s.B; u,h=b['upperarm_l'],b['hand_l']; a=np.abs(s.V[:,0]); s.along=((a-u[0])*(h[0]-u[0])+(s.V[:,2]-u[2])*(h[2]-u[2])+(s.V[:,1]-u[1])*(h[1]-u[1]))/((h-u)**2).sum()
         s.hem=lambda k:b['calf_l'][2]+k*(b['thigh_l'][2]-b['calf_l'][2])
@@ -132,6 +142,8 @@ def garment(B,f,off,loose=0.,legs=None,torso=False,sleeves=0.,gather=0.,taper=.0
         for _ in range(160):
             X=X*(1-z_*.6)+lap(E,n,X,1)*z_*.6; X+=N*(np.maximum(gap-((X-S)*N).sum(1),0)*~bp)[:,None]
         X=X*(1-z_*.5)+lap(E,n,X,3,.6)*z_*.5
+    if torso or zone is not None or off<.006:
+        for c in B.spots: X[:,1:2]=span(X,X[:,1:2],c,(arm<.4)&(y<B.B['spine_02'][1]))
     if snug is not None: k_=(L(snug[:,None]*1.)[:,0]*ss(.034,.0,ed))[:,None]; X=X*(1-k_)+(S+N*.0035)*k_   # lies on the skin at this edge
     sh=np.ones(n)
     # hem: a rim folded back towards the skin gives the cloth its thickness
@@ -224,17 +236,17 @@ def shoe(B):
     hid&=B.V[:,2]<B.ankle+.12
     return dict(X=X1,ref=r2,w=w2,F=F,G=G,shade=np.ones(len(X1)),hide=hid,hide_low=hid&(B.V[:,2]<lo+top-.006))
 def wardrobe(B):
-    hm=B.hem; w_=B.waist; V=B.V; band=V[:,2]-(w_-.035); one=np.ones(13380); cl=B.B['clavicle_l'][2]
+    hm=B.hem; w_=B.waist; V=B.V; one=np.ones(13380); cl=B.B['clavicle_l'][2]
     a,b,q=B.B['thigh_l'],B.B['calf_l'],B.B['foot_l']; up=V[:,2]>b[2]; k1=(a[2]-V[:,2])/(a[2]-b[2]); k2=(b[2]-V[:,2])/(b[2]-q[2])
     cx=np.where(up,a[0]+(b[0]-a[0])*k1,b[0]+(q[0]-b[0])*k2); cy=np.where(up,a[1]+(b[1]-a[1])*k1,b[1]+(q[1]-b[1])*k2)
     side=np.minimum.reduce([(np.abs(V[:,0])-cx)*2,.017-np.abs(V[:,1]-cy),(w_-V[:,2])+.01])
     G={}
-    G['shorts']=garment(B,bot_field(B,hm(.36)),.009,1.05,legs=True,taper=-.45,wr=.0016,zone=band,seed=1)
+    G['shorts']=garment(B,bot_field(B,hm(.36)),.009,1.05,legs=True,taper=-.45,wr=.0016,seed=1)
     G['shorts_long']=garment(B,bot_field(B,hm(.02)),.010,1.0,legs=True,taper=-.35,wr=.0018,zone=side,seed=2)
-    G['tights_short']=garment(B,bot_field(B,hm(.60)),.0045,zone=band)
-    G['leggings']=garment(B,bot_field(B,B.ankle+.045,.02),.0042,zone=V[:,2]-(w_-.02))
+    G['tights_short']=garment(B,bot_field(B,hm(.60)),.0045)
+    G['leggings']=garment(B,bot_field(B,B.ankle+.045,.02),.0042)
     h2=hm(.52); G['layered']=merge(garment(B,bot_field(B,h2),.0110,1.05,legs=True,taper=-.5,wr=.0014,seed=3),garment(B,np.minimum(bot_field(B,B.ankle+.05),h2+.075-V[:,2]),.0035,zone=one))
-    cuff=.05-(V[:,2]-B.ankle-.055); G['joggers']=garment(B,bot_field(B,B.ankle+.055),.008,.8,legs=True,gather=.92,taper=1.0,wr=.0022,zone=np.maximum(np.minimum(cuff,.05),V[:,2]-(w_-.03)),seed=4)
+    cuff=.05-(V[:,2]-B.ankle-.055); G['joggers']=garment(B,bot_field(B,B.ankle+.055),.008,.8,legs=True,gather=.92,taper=1.0,wr=.0022,zone=np.minimum(cuff,.05),seed=4)
     G['track_pants']=garment(B,bot_field(B,B.ankle+.028),.008,.8,legs=True,gather=.35,taper=1.0,wr=.0018,zone=side,seed=5)
     h3=hm(.66); G['skort']=merge(skirt(B,h3),garment(B,np.minimum(bot_field(B,hm(.56),-.02),h3+.10-V[:,2]),.004,zone=one))
     G['bra']=garment(B,top_field(B,'bra'),.0045,zone=B.B['spine_02'][2]+.078-V[:,2])

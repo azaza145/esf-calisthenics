@@ -785,10 +785,15 @@ def features():
                 raise Missing(f"the training days were not kept: {saved('plans')}")
             tap("Done")
             stop()
-            seed("athlete.json", json.dumps({**json.loads(before), "streakDays": 4, "lastWorkoutEpochDay": today - 2, "movedDays": [],
+            kai = json.loads(before)
+            last = {**kai["workouts"][0], "id": "w9", "atMillis": (today - 2) * 86_400_000 + 1000}
+            seed("athlete.json", json.dumps({**kai, "workouts": [last, *kai["workouts"]], "streakDays": 4, "lastWorkoutEpochDay": today - 2, "movedDays": [],
                                              "plans": [{"days": sorted([(weekday - 1) % 7, weekday]), "sinceDay": today - 14}]}))
             open_route("home_no_athlete")
             shot("walk_missed_day")
+            if weekday > 0:  # on a Monday, yesterday is in the week before
+                names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+                expect(f"{names[weekday - 1]}: not trained")  # also when a freeze covered it
             tap("You missed yesterday. Move it to tomorrow")
             shot("walk_moved_day")
             if saved("movedDays") != [{"from": today - 1, "to": today + 1}]:

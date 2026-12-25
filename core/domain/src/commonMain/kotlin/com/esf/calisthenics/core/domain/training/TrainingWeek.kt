@@ -14,11 +14,10 @@ object TrainingWeek {
     /** 0 for Monday to 6 for Sunday. Day 0 of the epoch was a Thursday. */
     fun dayOfWeek(epochDay: Long): Int = ((epochDay + 3) % 7).toInt()
 
-    /** From Monday to Sunday: was there a workout that day? */
+    /** From Monday to Sunday: was there a workout that day? A freeze moves [Athlete.lastWorkoutEpochDay] to a day without one. */
     fun trained(a: Athlete, today: Long): List<Boolean> {
         val monday = today - dayOfWeek(today)
         val days = a.workouts.mapTo(mutableSetOf()) { it.atMillis / DAY_MS }
-        a.lastWorkoutEpochDay?.let(days::add)
         return List(7) { monday + it in days }
     }
 

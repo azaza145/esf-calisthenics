@@ -177,6 +177,13 @@ class V29TrainingDaysTest {
         assertEquals(7, nextStreak(repo.athlete.value!!, fri))
     }
 
+    @Test fun a_day_covered_by_a_freeze_is_not_shown_as_trained() {
+        val r = StreakGuard.protect(athlete(mon), GrowthState(streakFreezes = 1), thu) // Wednesday was missed
+        assertEquals(1, r.savedDays)
+        assertEquals(listOf(true, false, false, false, false, false, false), TrainingWeek.trained(r.athlete, thu))
+        assertEquals(wed, TrainingDays.missed(r.athlete, thu))
+    }
+
     @Test fun the_week_is_full_after_the_chosen_number_of_days() {
         fun week(n: Int) = List(7) { it < n }
         assertEquals(1f, TrainingWeek.fullness(week(2), 2))

@@ -8,6 +8,7 @@ import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
+import com.esf.calisthenics.core.model.Equipment
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Skill
@@ -19,8 +20,9 @@ data class PathStep(val exercise: Exercise, val goal: Int, val best: Int?, val d
 /**
  * The way from what the athlete can do today to a skill, and today's [workout] on it.
  * [current] is null when every step is done: time to try the skill itself.
+ * [note] says why the workout trains something else than the current step: missing equipment, or too young for weights.
  */
-data class SkillPath(val skillId: String, val steps: List<PathStep>, val workout: Circuit, val trainedToday: Boolean) {
+data class SkillPath(val skillId: String, val steps: List<PathStep>, val workout: Circuit, val trainedToday: Boolean, val note: String? = null) {
     val current: PathStep? get() = steps.firstOrNull { !it.done }
     val progress: Float get() = steps.count { it.done }.toFloat() / steps.size
 }
@@ -28,7 +30,9 @@ data class SkillPath(val skillId: String, val steps: List<PathStep>, val workout
 /**
  * A specific workout for each skill. Steps go from easy to the skill itself; a step is done when the log, a test or an
  * unlocked skill shows its goal, or a later step's goal on the way. The workout is short on purpose: a few fresh, heavy
- * sets of the current step with long rest, then two supporting moves. Like any self-chosen circuit it never moves Elo.
+ * sets of the current step with long rest, then two supporting moves. Both follow the athlete's equipment ([GearFit]): when
+ * the skill itself is possible, a step on the way that isn't gets a stand-in, so nobody is stuck. Like any self-chosen
+ * circuit it never moves Elo.
  */
 object SkillPaths {
     private const val DAY_MS = 86_400_000L
@@ -121,19 +125,70 @@ object SkillPaths {
         val skill = SkillCatalog.skills.firstOrNull { it.id == skillId }
         // The last step of a weighted skill counts only with the weight it asks for.
         val load = skill?.takeIf { it.loadShare > 0 }?.let { needed(a, it) }
-        val bests = plan.steps.mapIndexed { i, (id, _) -> if (load != null && i == plan.steps.lastIndex) bestWith(a, id, load, skillId) else best(a, id) }
-        val reached = plan.steps.indices.lastOrNull { i -> (bests[i] ?: 0) >= plan.steps[i].second } ?: -1
-        val steps = plan.steps.mapIndexed { i, (id, goal) -> 
-            val x = exercise(id)
-            val kg = if (load != null && i == plan.steps.lastIndex) load else if (x.weighted) GearFit.nextLoad(a, id) else 0.0
+        val gear = GearFit.of(a)
+        val asked = standIns(plan, gear)
+        fun bestOf(i: Int, id: String) = if (load != null && i == plan.steps.lastIndex) bestWith(a, id, load, skillId) else best(a, id)
+        val bests = asked.mapIndexed { i, (x, _) -> bestOf(i, x.id) }
+        val reached = asked.indices.lastOrNull { i ->
+            val (id, goal) = plan.steps[i]
+            (bests[i] ?: 0) >= asked[i].second || (bestOf(i, id) ?: 0) >= goal
+        } ?: -1
+        val steps = asked.mapIndexed { i, (x, goal) ->
+            val kg = if (load != null && i == plan.steps.lastIndex) load else if (x.weighted) GearFit.nextLoad(a, x.id) else 0.0
             PathStep(if (kg > 0) GearFit.with(x, kg) else x, goal, bests[i], i <= reached)
         }
         val name = name(skillId)
+        val today = today(a, gear, steps.firstOrNull { !it.done } ?: steps.last())
         return SkillPath(
-            skillId, steps, workout(a, skillId, name, steps, plan),
+            skillId, steps, workout(a, skillId, name, steps, plan, gear, today),
             trainedToday = a.workouts.any { it.circuitName == name && it.atMillis / DAY_MS == nowMillis / DAY_MS },
+            note = today.note,
         )
     }
+
+    /** The same pull on rings. It takes the place of a step even when the skill itself has to wait for a bar. */
+    private val onRings = mapOf("pullup" to "ring_pullup", "chinup" to "ring_pullup", "australian_row" to "ring_row")
+
+    /** The steps with their goals, as far as the equipment allows. The skill itself always stays the last one. */
+    private fun standIns(plan: Plan, gear: GearFit): List<Pair<Exercise, Int>> {
+        val reachable = gear.can(exercise(plan.steps.last().first))
+        val taken = plan.steps.map { it.first }.toMutableSet()
+        return plan.steps.mapIndexed { i, (id, goal) ->
+            val x = exercise(id)
+            val other = when {
+                i == plan.steps.lastIndex || gear.can(x) -> x
+                reachable -> gear.swap(x, taken = taken)
+                else -> onRings[id]?.let(::exercise)?.takeIf(gear::can) ?: x
+            }
+            taken += other.id
+            other to GearFit.amount(goal, x, other)
+        }
+    }
+
+    /** What today's main sets are made of. */
+    private class Today(val exercise: Exercise, val goal: Int, val best: Int?, val note: String? = null)
+
+    private fun today(a: Athlete, gear: GearFit, step: PathStep): Today {
+        val x = step.exercise
+        val young = x.weighted && GearFit.tooYoung(a)
+        if (gear.can(x) && !young) {
+            val most = a.gear?.maxKg
+            if (most == null || x.equipment == Equipment.BARBELL || x.loadKg <= most) return Today(x, step.goal, step.best)
+            return Today(
+                GearFit.with(x, GearFit.nextLoad(a, x.id)), step.goal, best(a, x.id),
+                "This step asks for ${GearFit.kg(x.loadKg)} and you can add up to ${GearFit.kg(most)}. Until you have more, you train with what you have.",
+            )
+        }
+        val other = gear.standIn(exercise(x.id), a.tier)
+        val goal = if (other.level < x.level) maxOf(GearFit.amount(step.goal, x, other), usualGoal(other)) else step.goal
+        return Today(
+            other, goal, best(a, other.id),
+            if (young) "Under 18, this path stays with your own body weight. Clean form comes first."
+            else "This step needs: ${gear.missingName(x)}. Until then, today's workout trains the same strength with what you have.",
+        )
+    }
+
+    private fun usualGoal(x: Exercise) = if (x.unit == MeasureUnit.SECONDS) 30 else 12
 
     private fun exercise(id: String) = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
 
@@ -154,20 +209,20 @@ object SkillPaths {
         },
     ).maxOrNull()
 
-    private fun workout(a: Athlete, skillId: String, name: String, steps: List<PathStep>, plan: Plan): Circuit {
-        val now = steps.firstOrNull { !it.done } ?: steps.last()
+    private fun workout(a: Athlete, skillId: String, name: String, steps: List<PathStep>, plan: Plan, gear: GearFit, now: Today): Circuit {
         val trained = steps.map { it.exercise.id }.toSet()
         val support = plan.support.map { variants ->
             val x = variants.map(::exercise)
-            x.lastOrNull { it.level <= a.tier && it.id !in trained } ?: x.first()
-        }.filter { it.id != now.exercise.id }
+            val usual = x.lastOrNull { gear.can(it) && it.level <= a.tier && it.id !in trained } ?: gear.swap(x.first(), a.tier, trained + now.exercise.id)
+            gear.heavier(usual).takeIf { it.id !in trained } ?: usual
+        }.filter { it.id != now.exercise.id }.distinctBy { it.id }
         return CircuitBuilder.build(
             "path-$skillId", name,
             listOf(
                 BlockDraft("Skill work, fresh and clean", BlockFormat.SETS, 5, 120, listOf(now.exercise to target(now.exercise, now.best, now.goal))),
                 BlockDraft(
                     "Strength that supports it", BlockFormat.SETS, 3, 90,
-                    support.map { it to target(it, best(a, it.id), if (it.unit == MeasureUnit.SECONDS) 30 else 12) },
+                    support.map { it to target(it, best(a, it.id), usualGoal(it)) },
                 ),
             ),
         )

@@ -69,6 +69,7 @@ private fun FocusDetails(p: FocusPlan, onLoad: (Circuit) -> Unit) {
                 color = if (s.done) EsfColors.Win else if (s === current) EsfColors.Accent else EsfColors.TextMuted,
             )
         }
+        path.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent) }
         Spacer(Modifier.height(8.dp))
     }
     p.workout.blocks.forEach { b ->

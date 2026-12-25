@@ -352,6 +352,20 @@ def features():
         open_route("train_plan")
         tap("Change", tries=20)
         expect("Climbing rope")
+        # Special training and skill paths follow the same choice, and say when something is missing.
+        stop()
+        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        try:
+            seed("athlete.json", json.dumps({**json.loads(saved), "gear": {"owned": [], "addWeight": False}}))
+            open_route("train_plan")
+            tap("Freestyle 360", tries=20)
+            expect("This step needs: Pull-up bar")
+            adb("shell", "input", "swipe", "540", "1700", "540", "900", "300")
+            time.sleep(1)
+            shot("walk_equipment_none")
+        finally:
+            stop()
+            seed("athlete.json", saved)
 
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""

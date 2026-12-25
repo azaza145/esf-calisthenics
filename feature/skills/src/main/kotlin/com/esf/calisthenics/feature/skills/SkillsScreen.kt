@@ -204,6 +204,7 @@ private fun PathPanel(path: com.esf.calisthenics.core.domain.skills.SkillPath, o
     }
     Spacer(Modifier.height(10.dp))
     Text("Today's workout · about ${path.workout.estimatedMinutes} min", fontWeight = FontWeight.Bold)
+    path.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent) }
     path.workout.blocks.forEach { b ->
         Text(
             "${b.rounds} sets: " + b.items.joinToString(", ") { "${it.target} ${it.exercise.unit.short} ${it.exercise.name.lowercase()}" },

@@ -42,6 +42,9 @@ internal class Stage3D private constructor(context: Context) {
     val environment = SceneView.createEnvironment(environmentLoader)
     val animeMaterials = AnimeMaterials.load(context, engine)
 
+    /** True once an athlete has been drawn, so the shaders are compiled. See [Reveal]. */
+    var warm = false
+
     private fun destroy() {
         environmentLoader.destroyEnvironment(environment)
         environmentLoader.destroy()

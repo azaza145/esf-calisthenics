@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Leaving a page with the 3D athlete right after opening the app no longer waits for all the shaders: the first athlete is drawn one part at a time, so Android has no reason to close the app. The log shows how long each part took. Not yet seen on a device.
 - **Near you** (Hub): finds workout parks, pull-up bars, gyms, training groups and competitions by opening the search in the phone's map app or browser. No location permission, no map key, no server. Found places can be saved (typed, or pasted from Google Maps) and used for one of Your events.
 - **Varied realistic athletes:** each one is put together from parts: 17 face shapes, 10 skin tones, 11 hair cuts in 12 colours, 6 beards, 12 pairs of brows, 7 eye colours and 20 garments in 16 colours. The face has its own close-up picture with pores, freckles, lips and single hairs, and the eyes shine.
   - "Edit look" has 24 ready-made athletes, "Surprise me", "New face, same style", "Undo", and a wardrobe: hoodies, T-shirts, tank tops, track jacket, sports top, shorts, joggers, track pants, leggings, skirt, headband, headscarf, trainers. The Look tab shows the face up close.

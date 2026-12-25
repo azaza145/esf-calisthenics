@@ -14,6 +14,8 @@ data class ExerciseLog(
     val total: Int,
     /** Best single round (most reps or longest hold in one go). */
     val bestRound: Int,
+    /** Added weight in kilos, 0 for bodyweight. */
+    val loadKg: Double = 0.0,
 )
 
 enum class PerformanceSource(val displayName: String) {

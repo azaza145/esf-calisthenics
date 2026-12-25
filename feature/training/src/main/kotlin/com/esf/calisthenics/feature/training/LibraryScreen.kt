@@ -65,6 +65,7 @@ import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
+import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.domain.training.ProgressPoint
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
@@ -161,7 +162,7 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(x.name + if (x.custom) " ★" else "", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOf(x.domain.displayName, x.equipment.displayName, x.muscles.take(2).joinToString { it.displayName })
+                        listOf(x.domain.displayName, x.equipmentName, x.muscles.take(2).joinToString { it.displayName })
                             .filter { it.isNotBlank() }.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -188,7 +189,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
         SectionHeader("Classification")
         EsfCard(Modifier.fillMaxWidth()) {
             Fact("Level", x.level.displayName)
-            Fact("Equipment", x.equipment.displayName)
+            Fact("Equipment", x.equipmentName)
             Fact("Muscles", x.muscles.joinToString { it.displayName }.ifBlank { "–" })
             Fact("Measured in", if (x.unit == MeasureUnit.SECONDS) "Seconds (hold)" else "Reps")
         }
@@ -199,6 +200,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
             } else {
                 stats.best?.let { Fact("Best set", "$it ${unitShort(x)}") }
                 stats.testBest?.let { Fact("Best in assessment / tests", "${it} ${unitShort(x)}") }
+                stats.heaviestKg?.let { Fact("Heaviest added weight", GearFit.kg(it)) }
                 Fact("Sessions", stats.sessions.toString())
                 Fact("Total volume", "${stats.totalVolume} ${unitShort(x)}")
                 stats.gain?.let { Fact("Since first session", (if (it >= 0) "+" else "") + "$it ${unitShort(x)}") }
@@ -353,6 +355,12 @@ private fun BuilderPage(state: LibraryUiState, vm: LibraryViewModel, onStart: (C
                             }
                         }
                         CompactStepper(target, { vm.setTarget(bi, ii, it) }, unitShort(x), step = if (x.unit == MeasureUnit.SECONDS) 5 else 1)
+                    }
+                    if (x.weighted) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Added weight", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+                        TextButton(onClick = { vm.setLoad(bi, ii, x.loadKg - GearFit.STEP_KG) }) { Text("−2.5") }
+                        Text(GearFit.kg(x.loadKg), fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { vm.setLoad(bi, ii, x.loadKg + GearFit.STEP_KG) }) { Text("+2.5") }
                     }
                 }
                 Spacer(Modifier.height(8.dp))

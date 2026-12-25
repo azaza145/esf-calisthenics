@@ -50,6 +50,19 @@ class V19WorkoutCountingTest {
         assertNotNull(plan("pistol_squat").rule.targetPoint)
     }
 
+    @Test fun `added weight and other bars are counted like the same movement without`() {
+        mapOf(
+            "weighted_pullup" to "pullup", "weighted_chinup" to "chinup", "weighted_dip" to "bar_dip", "weighted_ring_dip" to "ring_dip", "weighted_pushup" to "pushup",
+            "weighted_pistol" to "pistol_squat", "weighted_split_squat" to "bulgarian_split_squat", "weighted_plank" to "plank", "pbar_l_sit" to "l_sit", "ring_l_sit" to "l_sit",
+            "ring_planche" to "full_planche",
+        ).forEach { (more, same) ->
+            assertEquals(more, plan(same).modes, plan(more).modes)
+            assertEquals(more, plan(same).pose, plan(more).pose)
+            assertEquals(more, plan(same).perSide, plan(more).perSide)
+        }
+        assertEquals("plates hide the shoulders", listOf(SensorMode.POCKET, SensorMode.TAP), plan("barbell_squat").modes)
+    }
+
     @Test fun `opens with the mode used last when it fits`() {
         assertEquals(SensorMode.CAMERA, WorkoutCounting.startMode(plan("pullup"), SensorMode.CAMERA, cameraReady = true))
         assertEquals(SensorMode.POCKET, WorkoutCounting.startMode(plan("pullup"), SensorMode.CAMERA, cameraReady = false))

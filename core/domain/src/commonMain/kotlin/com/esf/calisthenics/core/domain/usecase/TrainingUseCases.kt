@@ -33,6 +33,7 @@ class GenerateCircuitUseCase {
             // Conservative start: unverified athletes begin at 65% of their self-report.
             adjust = (athlete.circuitMultipliers[key] ?: 1.0) * com.esf.calisthenics.core.domain.challenge.ConservativeStart.factor(athlete),
             fit = com.esf.calisthenics.core.domain.training.BodyFit.of(athlete),
+            gear = com.esf.calisthenics.core.domain.training.GearFit.of(athlete),
         )
     }
 
@@ -130,6 +131,7 @@ class CompleteWorkoutUseCase(
                         item.exercise.id, item.exercise.name, item.exercise.unit,
                         r.targetTotals.getOrElse(i) { 0 }, r.actualTotals.getOrElse(i) { 0 },
                         r.bestRounds?.getOrNull(i) ?: 0,
+                        item.exercise.loadKg,
                     )
                 }
             },

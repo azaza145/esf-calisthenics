@@ -26,6 +26,8 @@ data class MoveGuide(
     /** Milliseconds from each frame to the next (the last one leads back to the first). */
     val times: List<Int>,
     val view: String = "Seen from the side",
+    /** Shown as a drawing: the 3D athlete does not perform it well enough yet. */
+    val drawnOnly: Boolean = false,
 ) {
     val loopMillis: Int get() = times.sum()
 
@@ -54,11 +56,11 @@ object MoveGuides {
     private const val GROUND = 90f
 
     /** End of a limb. [bend] picks the side the elbow or knee points to. */
-    private class End(val at: PictoPoint, val bend: Int)
+    internal class End(val at: PictoPoint, val bend: Int)
 
-    private fun e(x: Number, y: Number, bend: Int = 1) = End(p(x, y), bend)
+    internal fun e(x: Number, y: Number, bend: Int = 1) = End(p(x, y), bend)
 
-    private fun limb(from: PictoPoint, end: End, l1: Float, l2: Float): List<PictoPoint> {
+    internal fun limb(from: PictoPoint, end: End, l1: Float, l2: Float): List<PictoPoint> {
         val dx = end.at.x - from.x
         val dy = end.at.y - from.y
         val d = hypot(dx, dy).coerceAtLeast(0.01f)
@@ -69,7 +71,7 @@ object MoveGuides {
         return listOf(p(from.x + dx / d * k + dy / d * side, from.y + dy / d * k - dx / d * side), end.at)
     }
 
-    private fun man(neck: PictoPoint, hip: PictoPoint, hands: List<End>, feet: List<End>, props: List<PictoProp>, head: PictoPoint? = null): Pictogram {
+    internal fun man(neck: PictoPoint, hip: PictoPoint, hands: List<End>, feet: List<End>, props: List<PictoProp>, head: PictoPoint? = null): Pictogram {
         val k = 11f / hypot(neck.x - hip.x, neck.y - hip.y)
         return figure(
             head ?: p(neck.x + (neck.x - hip.x) * k, neck.y + (neck.y - hip.y) * k), neck, hip,
@@ -77,11 +79,11 @@ object MoveGuides {
         )
     }
 
-    private fun man(neck: PictoPoint, hip: PictoPoint, hand: End, foot: End, props: List<PictoProp>, head: PictoPoint? = null) =
+    internal fun man(neck: PictoPoint, hip: PictoPoint, hand: End, foot: End, props: List<PictoProp>, head: PictoPoint? = null) =
         man(neck, hip, listOf(hand), listOf(foot), props, head)
 
     /** Straight body from [foot] to a neck at height [neckY]. */
-    private fun plank(foot: PictoPoint, neckY: Number, hand: End, props: List<PictoProp>, otherFoot: End? = null): Pictogram {
+    internal fun plank(foot: PictoPoint, neckY: Number, hand: End, props: List<PictoProp>, otherFoot: End? = null): Pictogram {
         val len = TORSO + THIGH + SHIN
         val dy = neckY.toFloat() - foot.y
         val neck = p(foot.x + sqrt(len * len - dy * dy), neckY)
@@ -90,14 +92,14 @@ object MoveGuides {
         return man(neck, hip, listOf(hand), listOfNotNull(End(foot, 1), otherFoot), props)
     }
 
-    private fun line(x0: Number, y0: Number, x1: Number, y1: Number, w: Float = 2.6f) = PictoProp(p(x0, y0), p(x1, y1), w)
+    internal fun line(x0: Number, y0: Number, x1: Number, y1: Number, w: Float = 2.6f) = PictoProp(p(x0, y0), p(x1, y1), w)
     /** A bar seen from its end. */
-    private fun rod(x: Number, y: Number) = line(x, y, x, y, 11f)
-    private fun bench(x0: Number, x1: Number, y: Number) =
+    internal fun rod(x: Number, y: Number) = line(x, y, x, y, 11f)
+    internal fun bench(x0: Number, x1: Number, y: Number) =
         listOf(floor(), line(x0, y, x1, y), line(x0.toFloat() + 3, y, x0.toFloat() + 3, 91), line(x1.toFloat() - 3, y, x1.toFloat() - 3, 91))
 
     /** Shrinks a tall scene toward the floor so that it fits the picture. */
-    private fun Pictogram.shrink(k: Float): Pictogram {
+    internal fun Pictogram.shrink(k: Float): Pictogram {
         fun s(q: PictoPoint) = p(50 + (q.x - 50) * k, 92 - (92 - q.y) * k)
         return Pictogram(
             s(head), headRadius * k,
@@ -106,10 +108,10 @@ object MoveGuides {
         )
     }
 
-    private fun reps(down: Int, up: Int, start: Pictogram, end: Pictogram, vararg steps: String, view: String = "Seen from the side") =
+    internal fun reps(down: Int, up: Int, start: Pictogram, end: Pictogram, vararg steps: String, view: String = "Seen from the side") =
         MoveGuide(listOf(start, start, end, end), steps.toList(), listOf(250, down, 250, up), view)
 
-    private fun hold(pic: Pictogram, vararg steps: String) = MoveGuide(listOf(pic), steps.toList(), listOf(1000))
+    internal fun hold(pic: Pictogram, vararg steps: String) = MoveGuide(listOf(pic), steps.toList(), listOf(1000))
 
     private val ground = listOf(floor())
 
@@ -691,7 +693,7 @@ object MoveGuides {
         }
     }
 
-    fun of(exerciseId: String): MoveGuide? = byId[exerciseId]
+    fun of(exerciseId: String): MoveGuide? = byId[exerciseId] ?: MoreMoveGuides.byId[exerciseId]
 
-    val ids: Set<String> get() = byId.keys
+    val ids: Set<String> get() = byId.keys + MoreMoveGuides.byId.keys
 }

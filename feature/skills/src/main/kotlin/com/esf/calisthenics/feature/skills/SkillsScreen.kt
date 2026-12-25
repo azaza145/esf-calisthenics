@@ -1,5 +1,11 @@
 package com.esf.calisthenics.feature.skills
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,11 +63,13 @@ import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.domain.skills.SkillStatus
 import com.esf.calisthenics.core.model.Rarity
+import com.esf.calisthenics.core.model.SkillFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core.model.Circuit) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var family by rememberSaveable { mutableStateOf<SkillFamily?>(null) }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -77,8 +85,15 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
                 state.totals?.let { MovementsCard(it) }
             }
         }
+        item(span = { GridItemSpan(2) }) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(family == null, { family = null }, label = { Text("All") })
+                SkillFamily.entries.forEach { f -> FilterChip(family == f, { family = if (family == f) null else f }, label = { Text(f.displayName) }) }
+            }
+        }
         Rarity.entries.forEach { rarity ->
-            val rows = state.rows.filter { it.skill.rarity == rarity }
+            val rows = state.rows.filter { it.skill.rarity == rarity && (family == null || it.skill.family == family) }
+            if (rows.isEmpty()) return@forEach
             item(span = { GridItemSpan(2) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionHeader(rarity.displayName)

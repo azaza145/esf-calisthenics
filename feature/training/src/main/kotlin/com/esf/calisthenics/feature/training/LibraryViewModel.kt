@@ -7,11 +7,13 @@ import com.esf.calisthenics.core.domain.training.BlockDraft
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
+import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.domain.usecase.LibraryUseCases
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Exercise
+import com.esf.calisthenics.core.model.GearProfile
 import com.esf.calisthenics.core.model.MeasureUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,12 +84,15 @@ class LibraryViewModel(
         _state.update { it.copy(page = LibraryPage.BROWSE, detail = null) }
     }
 
+    /** A weighted move starts with the weight that comes next. */
+    private fun ready(x: Exercise): Exercise = _state.value.athlete?.takeIf { x.weighted }?.let { GearFit.with(x, GearFit.nextLoad(it, x.id)) } ?: x
+
     // --- builder -------------------------------------------------------------------------------
 
     fun newCircuit(start: Exercise? = null) = _state.update {
         it.copy(
             page = LibraryPage.BUILDER, draftId = null, draftName = "", error = null, pickFor = null,
-            draftBlocks = listOf(BlockDraft(items = listOfNotNull(start?.let { x -> x to defaultTarget(x) }))),
+            draftBlocks = listOf(BlockDraft(items = listOfNotNull(start?.let { x -> ready(x) to defaultTarget(x) }))),
         )
     }
 
@@ -104,6 +109,10 @@ class LibraryViewModel(
     fun setTarget(block: Int, item: Int, v: Int) =
         updateBlock(block) { b -> b.copy(items = b.items.mapIndexed { j, p -> if (j == item) p.first to v.coerceAtLeast(1) else p }) }
 
+    /** Added weight of one exercise, in kilos. */
+    fun setLoad(block: Int, item: Int, kg: Double) =
+        updateBlock(block) { b -> b.copy(items = b.items.mapIndexed { j, p -> if (j == item) GearFit.with(p.first, kg.coerceIn(0.0, 300.0)) to p.second else p }) }
+
     fun removeItem(block: Int, item: Int) = updateBlock(block) { b -> b.copy(items = b.items.filterIndexed { j, _ -> j != item }) }
 
     fun moveItem(block: Int, item: Int, by: Int) = updateBlock(block) { b ->
@@ -117,7 +126,7 @@ class LibraryViewModel(
     /** Browser tap while picking: add to the block and go back to the builder. */
     fun choose(x: Exercise) {
         val b = _state.value.pickFor ?: return
-        updateBlock(b) { d -> if (d.items.size >= CircuitBuilder.MAX_ITEMS) d else d.copy(items = d.items + (x to defaultTarget(x))) }
+        updateBlock(b) { d -> if (d.items.size >= CircuitBuilder.MAX_ITEMS) d else d.copy(items = d.items + (ready(x) to defaultTarget(x))) }
         _state.update { it.copy(page = LibraryPage.BUILDER, pickFor = null) }
     }
 
@@ -127,7 +136,7 @@ class LibraryViewModel(
         if (s.draftBlocks.any { it.items.isNotEmpty() } || s.draftId != null) {
             val full = s.draftBlocks.last().items.size >= CircuitBuilder.MAX_ITEMS
             if (full) addBlock()
-            updateBlock(if (full) s.draftBlocks.size else s.draftBlocks.lastIndex) { d -> d.copy(items = d.items + (x to defaultTarget(x))) }
+            updateBlock(if (full) s.draftBlocks.size else s.draftBlocks.lastIndex) { d -> d.copy(items = d.items + (ready(x) to defaultTarget(x))) }
             _state.update { it.copy(page = LibraryPage.BUILDER) }
         } else newCircuit(x)
     }
@@ -143,6 +152,8 @@ class LibraryViewModel(
             onSaved(c)
         }
     }
+
+    fun setGear(gear: GearProfile) = viewModelScope.launch { library.saveGear(gear) }
 
     fun deleteCircuit(id: String) = viewModelScope.launch { library.deleteCircuit(id) }
 

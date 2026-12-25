@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.skills
 
+import com.esf.calisthenics.core.domain.training.MoveGuides
 /**
  * Side-view silhouettes of each skill, drawn in a 100×100 box (y grows downward).
  * The figure is a set of tapered limbs plus a head; props are the bar, pole, wall or floor.
@@ -155,7 +156,8 @@ object SkillPictograms {
         ),
     )
 
-    fun forSkill(id: String): Pictogram? = byId[id]
+    /** Its own silhouette, or the clearest moment of the exercise with the same id. */
+    fun forSkill(id: String): Pictogram? = byId[id] ?: MoveGuides.of(id)?.frames?.let { f -> if (f.size == 4 && f[0] == f[1]) f.last() else f[f.size / 2] }
 
     val ids: Set<String> get() = byId.keys
 }

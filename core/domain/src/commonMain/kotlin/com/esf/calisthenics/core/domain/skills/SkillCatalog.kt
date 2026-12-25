@@ -3,6 +3,7 @@ package com.esf.calisthenics.core.domain.skills
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Rarity
 import com.esf.calisthenics.core.model.Skill
+import com.esf.calisthenics.core.model.SkillFamily
 import com.esf.calisthenics.core.model.Tier
 
 /**
@@ -23,13 +24,13 @@ object SkillCatalog {
             progressions = listOf("Tuck sit", "One-leg L-sit", "L-sit 10 s", "L-sit 20 s")),
         Skill("pistol", "Pistol squat", Rarity.FOUNDATION, "Single-leg strength and mobility.",
             "5 reps each leg", MeasureUnit.REPS, 5,
-            progressions = listOf("Box pistol", "Assisted pistol", "Negative pistol", "Full pistol")),
+            progressions = listOf("Box pistol", "Assisted pistol", "Negative pistol", "Full pistol"), family = SkillFamily.DYNAMIC),
 
         // Iconic
         Skill("muscle_up", "Muscle-up", Rarity.ICONIC, "The signature move of street workout.",
             "1 clean bar muscle-up, no kip", MeasureUnit.REPS, 1,
             prerequisites = listOf(), minTier = Tier.INTERMEDIATE,
-            progressions = listOf("10 chest-to-bar pull-ups", "Explosive pull-ups", "Straight-bar dips", "Negative muscle-up", "Kipping muscle-up", "Strict muscle-up")),
+            progressions = listOf("10 chest-to-bar pull-ups", "Explosive pull-ups", "Straight-bar dips", "Negative muscle-up", "Kipping muscle-up", "Strict muscle-up"), family = SkillFamily.DYNAMIC),
         Skill("freestanding_handstand", "Freestanding handstand", Rarity.ICONIC, "Balance with nothing but the floor.",
             "Hold 30 s", MeasureUnit.SECONDS, 30, prerequisites = listOf("wall_handstand"),
             progressions = listOf("Wall toe-taps", "Kick-up 5 s", "Freestanding 15 s", "Freestanding 30 s")),
@@ -47,7 +48,7 @@ object SkillCatalog {
             progressions = listOf("Planche lean", "Tuck planche", "Advanced tuck", "Straddle planche")),
         Skill("one_arm_pullup", "One-arm pull-up", Rarity.ICONIC, "One hand, full range, no momentum.",
             "1 rep each arm", MeasureUnit.REPS, 1, prerequisites = listOf("muscle_up"), minTier = Tier.ADVANCED,
-            progressions = listOf("Archer pull-ups", "Assisted OAP", "OAP negatives", "One-arm pull-up")),
+            progressions = listOf("Archer pull-ups", "Assisted OAP", "OAP negatives", "One-arm pull-up"), family = SkillFamily.DYNAMIC),
 
         // Rare
         Skill("full_planche", "Full planche", Rarity.RARE,
@@ -64,7 +65,7 @@ object SkillCatalog {
             prerequisites = listOf("full_planche", "front_lever"),
             minTier = Tier.LEGEND, minRating = 2000, requiresVideoProof = true, hiddenUntilEligible = true,
             progressions = listOf("Wide full planche", "Maltese lean", "Band-assisted Maltese", "Maltese 1 s", "Maltese 3 s")),
-    )
+    ) + MoreSkills.list
 
     fun byId(id: String): Skill = skills.first { it.id == id }
 }

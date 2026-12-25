@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 30 et 33 · version 0.9.0 (code 9) · PR 31 (nouveaux mouvements) et 32 (blocage 3D) ouvertes
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 et 33 · version 0.9.0 (code 9) · PR 32 (blocage 3D) ouverte, à voir sur le PC avant la fusion
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,8 +18,8 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 30, fusionnée le 25/12 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 à 30 (installation à faire quand le PC est allumé) |
+| Tests automatiques | Tout est vert sur les PR 30, 31 et 33, fusionnées le 25/12 |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 à 33 (installation à faire quand le PC est allumé) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -78,6 +78,15 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
 - [ ] **(Claude)** Code de déblocage du Pass dans l'application, et adresse web de la page
+
+### A quinquies. Tous les mouvements et le matériel (demande d'ANWAR du 24/12, PR 31)
+- [x] 129 mouvements de plus (289 en tout) : barres parallèles, anneaux, poteau, corde, espalier, élastique, lest, barre d'haltères
+- [x] 48 mouvements dans Skills au lieu de 13, triés en Static, Dynamic et Weighted ; les 13 anciens n'ont pas changé
+- [x] « What do you train with? » : matériel et poids du corps ou lest ; les circuits et les Gates s'adaptent
+- [ ] **(ANWAR)** Regarder les dessins et la 3D des nouveaux mouvements, dire lesquels sont faux
+- [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
+- [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
+- [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -138,9 +147,9 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 160 exercices ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
-| **Skills** | 13 mouvements, un chemin d'entraînement pour chacun, notes de maîtrise. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
+| **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
@@ -175,6 +184,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
+| 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -202,7 +212,12 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
+- Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
+
 **Défauts connus**
+- 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`
+- Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
@@ -227,9 +242,9 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - L'âge, le poids et la taille changent le modèle 3D et les exercices (24/12)
 - 24/12 : athlètes plus beaux et très variés, avec de vrais vêtements d'homme et de femme ; visages proches de l'image envoyée (réalistes)
 - 24/12 : ce qui se vendra pour les événements est un « Event Organizer Pass » (créer des événements, inviter, classement privé). L'Elo mondial ne s'achète jamais. Gratuit tant que le paiement n'existe pas.
+- 24/12 : ajouter tous les mouvements statiques, dynamiques et lestés, avec leur dessin, et tout le matériel du sport ; garder tout ce qui existe dans Skills. Les chaînes andrystrong1 et Bruno Žgela servent d'exemple pour les postures : on ne copie ni vidéo, ni image, ni texte.
 - 24/12 : dans Train, l'athlète 3D exécute chaque exercice, « Next » passe au suivant.
 - 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
-- 24/12 : les chaînes YouTube Andry Strong et Bruno Žgela servent de référence pour les positions et les mouvements. On regarde la technique, on ne copie ni image ni personne.
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
@@ -243,6 +258,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
+- Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins
+- Rareté « Elite » (environ 2 % des athlètes, estimation) entre Iconic et Rare
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 
 **Règles de calcul** (source : `core/domain`)
@@ -313,6 +330,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 | Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |
 | Histoire et design | `docs/STORY_IDEAS.md`, `docs/DESIGN_RESEARCH.md` |
 | Licences des modèles 3D | `docs/ASSETS.md`, `tools/makehuman/README.md` |
+| Mouvements : sources et règles | `docs/MOVES_RESEARCH.md` |
 | Futur | `docs/ROADMAP.md`, `docs/IOS_PLAN.md`, `docs/AI_PLAN.md` |
 
 ## 7. Tenir ce fichier à jour

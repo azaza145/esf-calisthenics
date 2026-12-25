@@ -1093,8 +1093,8 @@ class MoveMotion private constructor(
     private fun ring(grip: V3, out: MutableList<MoveProp>, facing: Boolean) {
         val r = 0.11f
         val c = grip + V3(0f, r)
-        fun on(k: Int) = (k * PI.toFloat() / 6).let { c + (if (facing) V3(0f, -r * cos(it), r * sin(it)) else V3(r * sin(it), -r * cos(it))) }
-        for (k in 0 until 12) out += MoveProp.Tube(on(k), on(k + 1), 0.014f)
+        fun on(k: Int) = (k * 2 * PI.toFloat() / RING_PARTS).let { c + (if (facing) V3(0f, -r * cos(it), r * sin(it)) else V3(r * sin(it), -r * cos(it))) }
+        for (k in 0 until RING_PARTS) out += MoveProp.Tube(on(k), on(k + 1), 0.014f)
         out += MoveProp.Tube(c + V3(0f, r), V3(c.x, maxOf(c.y + 1.1f, 2.6f), c.z), 0.008f)
     }
 
@@ -1146,6 +1146,8 @@ class MoveMotion private constructor(
         const val THIGH = 0.11f
         /** Extra distance from the bar during a full turn, in metres. */
         private const val TURNING_ROOM = 0.2f
+        /** Straight pieces of a gymnastics ring: enough to look round, few enough to stay light. */
+        private const val RING_PARTS = 20
         /** A bench that a hand can hold by its edge, in metres. */
         private const val NARROW_BENCH = 0.34f
         private val SOFTEN = listOf(-50, -25, 0, 25, 50)

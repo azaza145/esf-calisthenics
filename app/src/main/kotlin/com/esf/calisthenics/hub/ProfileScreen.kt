@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,13 +46,13 @@ internal fun bestSkill(a: Athlete) = a.unlockedSkills.map { SkillCatalog.byId(it
 internal fun auraOf(g: GrowthState): Color? = Cosmetics.byId(g.equippedAura)?.let { Color(it.argb.toInt()) }
 
 @Composable
-fun ProfileScreen(c: AppContainer, onBack: () -> Unit) {
+fun ProfileScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
     val athlete = athleteOf(c) ?: return
-    ProfileContent(athlete, growthOf(c), c.clock.nowMillis() / DAY_MS, onBack)
+    ProfileContent(athlete, growthOf(c), c.clock.nowMillis() / DAY_MS, onBack, profilePhoto(c, athlete), onPhoto)
 }
 
 @Composable
-internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> Unit) {
+internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () -> Unit, photo: (@Composable (Modifier) -> Unit)? = null, onPhoto: () -> Unit = {}) {
     val r = remember(a, g, today) { EliteProfiles.of(a, g, today) }
     val spec = remember(a) { AvatarEngine.forAthlete(a) }
     val skill = remember(a) { bestSkill(a) }
@@ -61,8 +62,8 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(back).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ProfilePicture(spec, r.personality.drive, Modifier.width(220.dp), r.elite, r.inventor, skill?.let { SkillPictograms.forSkill(it.id) }, auraOf(g))
-            Spacer(Modifier.height(14.dp))
+            ProfilePicture(spec, r.personality.drive, Modifier.width(220.dp), r.elite, r.inventor, skill?.let { SkillPictograms.forSkill(it.id) }, auraOf(g), photo)
+            TextButton(onClick = onPhoto) { Text("Change picture", color = if (r.elite) Color.White else EsfColors.Cyan) }
             ProfileTitles(r)
             Text("${a.tier.displayName} · Elo ${a.rating}", color = if (r.elite) Color.White else EsfColors.OnBackground, fontWeight = FontWeight.Bold)
             skill?.let { Text("Best skill: ${it.name}", color = if (r.elite) Color(0xFFD9B8BC) else EsfColors.TextMuted, fontSize = 13.sp) }

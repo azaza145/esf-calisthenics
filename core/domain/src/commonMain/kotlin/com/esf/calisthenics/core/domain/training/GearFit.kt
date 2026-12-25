@@ -4,9 +4,13 @@ import com.esf.calisthenics.core.domain.currentYear
 import com.esf.calisthenics.core.domain.training.ExerciseLibrary.Slot
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
+import com.esf.calisthenics.core.model.Domain
 import com.esf.calisthenics.core.model.Equipment
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.GearProfile
+import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.Tier
+import kotlin.math.roundToInt
 
 /**
  * Fits a workout to the equipment an athlete has, and to added weight when they want it.
@@ -21,7 +25,12 @@ class GearFit(
 ) {
     fun has(e: Equipment): Boolean = gear == null || e in everywhere || e in gear.owned
 
-    fun can(x: Exercise): Boolean = x.id in onTheFloor || (listOf(x.equipment) + x.alsoNeeds).all(::has)
+    fun can(x: Exercise): Boolean = missing(x).isEmpty()
+
+    /** What [x] asks for that the athlete doesn't have. */
+    fun missing(x: Exercise): List<Equipment> =
+        if (x.id in onTheFloor) emptyList()
+        else (listOf(x.equipment) + x.alsoNeeds).filterNot { e -> has(e) || sameOn(x, e).any(::has) }
 
     /** [usual] itself when it can be done, otherwise what replaces it. [taken] are moves already in the workout. */
     fun fit(slot: Slot, usual: Exercise, taken: Set<String> = emptySet()): Exercise {
@@ -29,6 +38,28 @@ class GearFit(
         if (can(full)) return usual
         val options = instead.getValue(slot).map(::known).filter { can(it) && it.level <= full.level }
         return options.firstOrNull { it.id !in taken } ?: options.firstOrNull() ?: usual
+    }
+
+    /** [missing] in words, with what would do as well: "Pull-up bar or Rings". */
+    fun missingName(x: Exercise): String =
+        missing(x).joinToString(" + ") { e -> (listOf(e) + sameOn(x, e)).joinToString(" or ") { it.displayName } }
+
+    /**
+     * [x] itself when it can be done, otherwise the hardest move that trains the same thing with what the athlete has:
+     * never harder than [x] or above [tier], counted in the same unit. For workouts without slots.
+     */
+    fun swap(x: Exercise, tier: Tier = Tier.LEGEND, taken: Set<String> = emptySet()): Exercise = if (can(x)) x else standIn(x, tier, taken)
+
+    /** The move that takes the place of [x], also when only its weight is the problem. */
+    fun standIn(x: Exercise, tier: Tier = Tier.LEGEND, taken: Set<String> = emptySet()): Exercise {
+        val options = alike(x).map(::known).filter { it.id != x.id && can(it) && it.level <= minOf(x.level, tier) }
+        return options.firstOrNull { it.id !in taken } ?: options.firstOrNull() ?: x
+    }
+
+    /** [x] with added weight, when the athlete wants it and is ready for it. Otherwise [x]. */
+    fun heavier(x: Exercise): Exercise {
+        val id = loaded[x.id] ?: return x
+        return loads[id]?.let { kg -> known(id).takeIf(::can)?.let { with(it, kg) } } ?: x
     }
 
     /** The version of a main lift with added weight, or null to stay with bodyweight. */
@@ -46,7 +77,67 @@ class GearFit(
         private val everywhere = setOf(Equipment.NONE, Equipment.WALL, Equipment.BENCH)
 
         /** Parallettes make these easier, but the floor is enough. */
-        private val onTheFloor = setOf("l_sit", "tuck_l_sit", "v_sit")
+        private val onTheFloor = setOf(
+            "l_sit", "tuck_l_sit", "v_sit", "straddle_l_sit", "manna",
+            "tuck_planche", "adv_tuck_planche", "straddle_planche", "full_planche", "one_arm_planche",
+        )
+
+        /** Hangs and levers that are the same exercise on a bar and on rings. */
+        private val barOrRings = setOf(
+            "dead_hang", "flexed_arm_hang", "one_arm_hang", "inverted_hang", "german_hang", "skin_the_cat", "back_lever_tuck", "back_lever",
+            "tuck_front_lever", "adv_tuck_front_lever", "straddle_front_lever", "front_lever", "front_lever_row", "front_lever_pullup",
+            "one_arm_front_lever",
+        )
+
+        /** Other equipment on which [x] stays the same exercise as on [e]. */
+        private fun sameOn(x: Exercise, e: Equipment): List<Equipment> = when {
+            x.id in barOrRings && e == Equipment.BAR -> listOf(Equipment.RINGS)
+            x.id in barOrRings && e == Equipment.RINGS -> listOf(Equipment.BAR)
+            e == Equipment.PARALLETTES -> listOf(Equipment.DIP_BARS)
+            x.id == "pbar_handstand" -> listOf(Equipment.PARALLETTES)
+            else -> emptyList()
+        }
+
+        /** Moves that train the same thing as [x], hardest first. The last one needs no equipment. */
+        private fun alike(x: Exercise): List<String> {
+            val seconds = x.unit == MeasureUnit.SECONDS
+            return when {
+                x.id == "bar_muscle_up" -> listOf("ring_muscle_up") + pulls
+                x.id == "ring_muscle_up" -> listOf("bar_muscle_up") + pulls
+                x.id == "weighted_muscle_up" -> listOf("strict_muscle_up", "ring_strict_muscle_up") + pulls
+                x.domain == Domain.PULL && !seconds -> pulls
+                "front_lever" in x.id -> listOf("hollow_hold", "plank")
+                x.domain == Domain.PULL -> listOf("flexed_arm_hang", "arch_hold", "superman_hold")
+                "hand" in x.id || "shoulder_stand" in x.id -> listOf("handstand", "wall_handstand")
+                x.domain == Domain.PUSH && seconds -> listOf("planche_lean", "pushup_hold")
+                "dip" in x.id -> listOf("ring_dip", "bar_dip", "wall_hspu", "sphinx_pushup", "bench_dip")
+                x.domain == Domain.PUSH -> listOf("pseudo_planche_pushup", "archer_pushup", "pushup")
+                x.domain == Domain.LEGS -> listOf("pistol_squat", "bulgarian_split_squat", "air_squat")
+                "flag" in x.id -> listOf("side_plank")
+                x.domain == Domain.CORE && seconds -> listOf("hollow_hold", "plank")
+                x.domain == Domain.CORE -> listOf("v_up", "lying_leg_raise")
+                else -> listOf("devil_press_bw", "burpee", "mountain_climber")
+            }
+        }
+
+        private val pulls = listOf(
+            "ring_archer_pullup", "archer_pullup", "chest_to_bar", "ring_pullup", "pullup", "ring_row", "australian_row", "pbar_row", "table_row", "prone_pull",
+        )
+
+        /** Bodyweight move to its weighted version. The hang follows the pull-up: who is ready for one is ready for the other. */
+        private val loaded = mapOf(
+            "pullup" to "weighted_pullup", "chest_to_bar" to "weighted_pullup",
+            "bar_dip" to "weighted_dip", "straight_bar_dip" to "weighted_dip", "ring_dip" to "weighted_ring_dip",
+            "dead_hang" to "weighted_hang",
+        )
+
+        /** [amount] of [from] as an amount of the easier [to]: half as much again for each level between them. */
+        fun amount(amount: Int, from: Exercise, to: Exercise): Int {
+            val levels = from.level.ordinal - to.level.ordinal
+            if (from.id == to.id || levels <= 0) return amount
+            val more = (amount * (1 + 0.5 * levels)).roundToInt()
+            return if (to.unit == MeasureUnit.SECONDS) more.coerceAtMost(maxOf(60, amount)) else more
+        }
 
         /** Hardest first. */
         private val instead: Map<Slot, List<String>> = mapOf(
@@ -114,7 +205,9 @@ class GearFit(
         fun of(a: Athlete, year: Int = currentYear()): GearFit {
             val gear = a.gear ?: return NONE
             if (!gear.addWeight || Equipment.WEIGHT !in gear.owned || tooYoung(a, year)) return GearFit(gear)
-            return GearFit(gear, ready.filterValues { (test, reps) -> tested(a, test) >= reps }.keys.associateWith { nextLoad(a, it) })
+            val lifts = ready.filterValues { (test, reps) -> tested(a, test) >= reps }.keys
+            val holds = if ("weighted_pullup" in lifts) setOf("weighted_hang") else emptySet()
+            return GearFit(gear, (lifts + holds).associateWith { nextLoad(a, it) })
         }
 
         /** What the choice changes, in plain words. */

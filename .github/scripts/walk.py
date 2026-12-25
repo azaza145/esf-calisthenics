@@ -487,10 +487,10 @@ def features():
                     return title and title[1], button[1] if button else ""
             return None
 
-        def press(wait=3):
+        def press(wait=3, height=0.402):
             """The button, by its place: ours is the first notification, and Android opens the first one."""
             w, h = screen()
-            adb("shell", "input", "tap", str(int(w * 0.22)), str(int(h * 0.402)))
+            adb("shell", "input", "tap", str(int(w * 0.22)), str(int(h * height)))
             time.sleep(wait)
 
         if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
@@ -532,9 +532,8 @@ def features():
         shot("walk_notification_after_close")
         if notification() in (None, second):
             raise Missing(f"the notification stays at {second} when the app was closed: {notification()}")
-        adb("shell", "cmd", "statusbar", "collapse")
-        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
-        time.sleep(6)
+        press(9, 0.3)  # its title opens the app on the workout, whatever page was open before
+        shot("walk_notification_opened")
         expect("SESSION IN PROGRESS")
         back()
         tap("Abandon")

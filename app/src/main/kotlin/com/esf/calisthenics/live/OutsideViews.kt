@@ -83,7 +83,7 @@ class OutsideViews(private val context: Context, private val c: AppContainer) {
             .setContentTitle(line.title)
             .setContentText(line.detail)
             .setSubText(s.circuit.name)
-            .setContentIntent(open(context))
+            .setContentIntent(open(context, start = true))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setOngoing(true)
@@ -100,7 +100,7 @@ class OutsideViews(private val context: Context, private val c: AppContainer) {
         private const val ID = 1
         private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-        /** Opens the app; with [start], today's workout begins at once. */
+        /** Opens the app; with [start], on the workout: the one under way, or else today's, which begins at once. */
         fun open(context: Context, start: Boolean = false): PendingIntent = PendingIntent.getActivity(
             context, if (start) 2 else 1,
             Intent(context, MainActivity::class.java).setAction(if (start) MainActivity.START_TODAY else Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS,

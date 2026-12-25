@@ -88,6 +88,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] 129 mouvements de plus (289 en tout) : barres parallèles, anneaux, poteau, corde, espalier, élastique, lest, barre d'haltères
 - [x] 48 mouvements dans Skills au lieu de 13, triés en Static, Dynamic et Weighted ; les 13 anciens n'ont pas changé
 - [x] « What do you train with? » : matériel et poids du corps ou lest ; les circuits et les Gates s'adaptent
+- [x] **(Claude)** Les chemins vers un skill et les entraînements spéciaux suivent aussi le matériel et le lest
 - [ ] **(ANWAR)** Regarder les dessins et la 3D des nouveaux mouvements, dire lesquels sont faux
 - [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
@@ -218,6 +219,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
+| 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
 Détail par version : `CHANGELOG.md`.
@@ -264,11 +266,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
-- Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
+- Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
-- Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
 - Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
@@ -313,6 +314,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins
+- Chemins : un matériel manquant est remplacé par un mouvement proche et l'écran le dit ; pas de lest avant 18 ans. Les leviers comptent pareil à la barre et aux anneaux, les planches se font aussi au sol
 - Rareté « Elite » (environ 2 % des athlètes, estimation) entre Iconic et Rare
 - Le repos compte comme un bon entraînement : le profil « Obsession » ne récompense pas l'excès
 

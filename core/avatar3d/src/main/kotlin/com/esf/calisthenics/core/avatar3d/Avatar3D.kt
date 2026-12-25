@@ -216,7 +216,10 @@ fun Avatar3DView(
     val floor = remember(motion == null) { floorNodes(stage, floorResources, spec, podium = motion == null) }
     val equipmentResources = remember(motion) { Stage3D.AthleteResources(stage) }
     val equipment = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.props, humans.first().metre) }.orEmpty() }
-    val reveal = remember(built, floor, equipment) { Reveal(stage, view, floor + equipment + built.map { it.root }) }
+    // Weights, rings that move, bands and ropes follow the athlete.
+    val carried = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.carried(0), humans.first().metre) }.orEmpty() }
+    val carriedLengths = remember(motion) { motion?.carried(0).orEmpty().map { (it as? MoveProp.Tube)?.let { t -> (t.b - t.a).length() } ?: 1f } }
+    val reveal = remember(built, floor, equipment, carried) { Reveal(stage, view, floor + equipment + carried + built.map { it.root }) }
     // The clock of the movement starts again with each exercise.
     val moveStart = remember(motion) { longArrayOf(0L) }
     val momentShown = remember(motion) { intArrayOf(-1) }
@@ -268,6 +271,7 @@ fun Avatar3DView(
         childNodes = buildList {
             addAll(floor)
             addAll(equipment)
+            addAll(carried)
             built.forEach { add(it.root) }
             add(rim)
             add(fill)
@@ -298,7 +302,9 @@ fun Avatar3DView(
                 val moment = if (reducedMotion) m.positions[millis / STILL_MILLIS % m.positions.size] else millis % m.loopMillis
                 if (moment == momentShown[0] && reducedMotion) return
                 momentShown[0] = moment
-                humans.firstOrNull()?.show(m.at(moment))
+                val frame = m.at(moment)
+                humans.firstOrNull()?.show(frame)
+                if (carried.isNotEmpty()) m.carried(moment, frame).forEachIndexed { i, p -> if (p is MoveProp.Tube) carried[i].follow(p, carriedLengths[i], humans.first().metre) }
                 // A cartwheel travels, but the athlete stays in view: the marks on the floor pass by.
                 if (m.travels) equipment.forEachIndexed { i, node ->
                     val at = (m.props[i] as? MoveProp.Slab ?: return@forEachIndexed).center * humans.first().metre
@@ -433,17 +439,27 @@ private fun watch(m: MoveMotion, metre: Float): Pair<Position, Position> {
     return Position(c.x + sine * away, c.y + away * 0.16f, c.z + cosine * away) to Position(c.x, c.y, c.z)
 }
 
+/** Puts a bar, strap or plate where [p] is now. One made [length] long, in the movement's metres, stretches along itself. */
+private fun Node.follow(p: MoveProp.Tube, length: Float, metre: Float) {
+    val along = p.b - p.a
+    val mid = p.a.lerp(p.b, 0.5f) * metre
+    position = Position(mid.x, mid.y, mid.z)
+    quaternion = alignY(AvatarRig.norm(along))
+    scale = Scale(1f, along.length() / length, 1f)
+}
+
 /** The bar, rings, bench or wall of an exercise. */
 private fun equipmentNodes(stage: Stage3D, res: Stage3D.AthleteResources, props: List<MoveProp>, metre: Float): List<Node> {
     if (props.isEmpty()) return emptyList()
     val engine = stage.engine
     val steel = res.material(stage.materialLoader.createColorInstance(Color(0xFFB9C3CC), metallic = 1f, roughness = 0.3f, reflectance = 0.8f))
     val board = res.material(stage.materialLoader.createColorInstance(Color(0xFF3A4152), metallic = 0f, roughness = 0.75f, reflectance = 0.35f))
+    val cloth = if (props.any { it is MoveProp.Tube && it.soft }) res.material(stage.materialLoader.createColorInstance(Color(0xFFD9A85B), metallic = 0f, roughness = 0.9f, reflectance = 0.3f)) else board
     return props.map { p ->
         val node = when (p) {
             is MoveProp.Tube -> {
                 val along = p.b - p.a
-                CylinderNode(engine, radius = p.radius * metre, height = along.length() * metre, sideCount = 20, materialInstance = steel).apply {
+                CylinderNode(engine, radius = p.radius * metre, height = along.length() * metre, sideCount = 20, materialInstance = if (p.soft) cloth else steel).apply {
                     val mid = p.a.lerp(p.b, 0.5f) * metre
                     position = Position(mid.x, mid.y, mid.z)
                     quaternion = alignY(AvatarRig.norm(along))

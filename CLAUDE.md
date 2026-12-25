@@ -97,6 +97,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
 - [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (carte du jour) ou des réglages (« Your health »)
 - [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code)
+- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
+- [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code) ; la bibliothèque caméra de Google envoie à Google des chiffres sur son usage, jamais d'image (ses conditions, trafic non mesuré)
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
 - [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype à essayer : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
 - [ ] **(ANWAR)** Essayer le prototype ou l'application et dire ce qui reste difficile à trouver
@@ -215,6 +217,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Navigation simplifiée : 4 onglets au lieu de 5, séance en un toucher | 41 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
+| 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
 Détail par version : `CHANGELOG.md`.
@@ -259,6 +262,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
+- Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
+- Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**

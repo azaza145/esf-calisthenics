@@ -703,7 +703,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Pause for an injury or illness") }
         SectionHeader("Privacy")
         Text(
-            "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo." +
+            "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
                 (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
             color = EsfColors.TextMuted, fontSize = 13.sp,
         )

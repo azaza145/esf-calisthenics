@@ -85,7 +85,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
         SectionHeader("Movements you created")
         EsfCard(Modifier.fillMaxWidth()) {
             if (r.inventions.isEmpty()) {
-                Text("Create a movement in Train, Library, Add my own. Describe it and train it on ${EliteProfiles.INVENTION_DAYS} days to become an Inventor.", color = EsfColors.TextMuted)
+                Text("Create a movement in Train, Moves, Add my own. Describe it and train it on ${EliteProfiles.INVENTION_DAYS} days to become an Inventor.", color = EsfColors.TextMuted)
             }
             r.inventions.forEach { i ->
                 Column(Modifier.padding(vertical = 5.dp)) {

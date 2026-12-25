@@ -87,7 +87,11 @@ private fun formatDuration(s: Int) = when {
 }
 
 @Composable
-fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
+fun WorldScreen(
+    viewModel: WorldViewModel, modifier: Modifier = Modifier,
+    /** Under the planet score: the way to an official attempt (owned by the app module). */
+    official: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state.athlete ?: return
     BackHandler(enabled = state.selectedId != null) { if (state.attempting) viewModel.cancelAttempt() else viewModel.open(null) }
@@ -96,7 +100,7 @@ fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
         val sel = state.selected
         when {
-            sel == null -> Board(state, viewModel)
+            sel == null -> Board(state, viewModel, official)
             state.attempting -> Attempt(state, sel, viewModel)
             else -> Detail(sel, viewModel)
         }
@@ -107,7 +111,7 @@ fun WorldScreen(viewModel: WorldViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Board(state: WorldUiState, vm: WorldViewModel) {
+private fun Board(state: WorldUiState, vm: WorldViewModel, official: @Composable () -> Unit) {
     val score = state.planetScore
     val level = score?.let { LadderLevel.of(it) }
     EsfCard(Modifier.fillMaxWidth()) {
@@ -123,7 +127,9 @@ private fun Board(state: WorldUiState, vm: WorldViewModel) {
             style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
         )
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(8.dp))
+    official()
+    Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RecordFilter.entries.forEach { f -> FilterChip(state.filter == f, { vm.setFilter(f) }, label = { Text(f.label) }) }
     }

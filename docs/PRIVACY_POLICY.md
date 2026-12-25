@@ -18,7 +18,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 - Proof clips and record-attempt evidence that you record.
 - Optional sensor logs (off by default): motion readings during sets. You turn them on or off on the "Verify your level" screen.
 
-You can delete all of it at any time in **Hub → Settings → Delete my data**, or by uninstalling the app.
+You can delete all of it at any time in **Me → Settings → Delete my data**, or by uninstalling the app.
 
 ## Android backup
 If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Your photo, videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
@@ -66,7 +66,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 | Contains ads | No |
 | Uses an advertising ID | No (the permission is removed in `app/src/free/AndroidManifest.xml`) |
 | In-app purchases | None |
-| Can users delete their data? | Yes: Hub → Settings → Delete my data, or uninstall. No account exists. |
+| Can users delete their data? | Yes: Me → Settings → Delete my data, or uninstall. No account exists. |
 | Health apps declaration | Activity and fitness. Not a medical device. |
 
 Before turning on ads or sales, go through this table and the policy again: AdMob collects device IDs, app interactions and approximate location, and that must be declared first.

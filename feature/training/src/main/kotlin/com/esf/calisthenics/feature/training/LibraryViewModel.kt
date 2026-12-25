@@ -35,6 +35,8 @@ data class LibraryUiState(
     val draftBlocks: List<BlockDraft> = listOf(BlockDraft()),
     val error: String? = null,
 ) {
+    /** The list of all moves, not opened to pick one for a workout: the first page of Moves. */
+    val atList: Boolean get() = page == null || (page == LibraryPage.BROWSE && pickFor == null)
     val all: List<Exercise> get() = ExerciseCatalog.all(athlete)
     val visible: List<Exercise> get() = ExerciseCatalog.filter(all, filter)
     val saved: List<Circuit> get() = athlete?.savedCircuits.orEmpty()
@@ -54,7 +56,6 @@ class LibraryViewModel(
 
     // --- navigation ----------------------------------------------------------------------------
 
-    fun openLibrary() = _state.update { it.copy(page = LibraryPage.BROWSE, pickFor = null) }
     fun close() = _state.update { it.copy(page = null, pickFor = null, detail = null, error = null) }
 
     fun back() = _state.update {

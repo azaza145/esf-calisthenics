@@ -1,5 +1,6 @@
 package com.esf.calisthenics.feature.training
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.CompactStepper
 import com.esf.calisthenics.core.designsystem.EsfCard
@@ -82,7 +84,15 @@ import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Muscle
 import com.esf.calisthenics.core.model.Tier
 
-/** Library, exercise pages, "add your own" and the circuit builder, shown over the Train tab. */
+/** Every exercise, under Train. A workout built here goes to [onStart]. */
+@Composable
+fun MovesScreen(vm: LibraryViewModel, onStart: (Circuit) -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    BackHandler(enabled = !state.atList) { vm.back() }
+    LibraryContent(if (state.page == null) state.copy(page = LibraryPage.BROWSE) else state, vm, onStart)
+}
+
+/** All moves, exercise pages, "add your own" and the workout builder. */
 @Composable
 fun LibraryContent(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circuit) -> Unit) {
     // Kept while an exercise is open, so that going back shows the same place in the list.
@@ -97,8 +107,8 @@ fun LibraryContent(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circui
 }
 
 @Composable
-private fun TopBar(title: String, kicker: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun TopBar(title: String, kicker: String, onBack: (() -> Unit)?) {
+    if (onBack != null) Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onBack) { Text("← Back") }
     }
     Text(kicker, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
@@ -129,8 +139,8 @@ private fun BrowsePage(state: LibraryUiState, vm: LibraryViewModel, rows: LazyLi
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding().imePadding(), rows, contentPadding = PaddingValues(20.dp)) {
         item {
             TopBar(
-                if (state.pickFor != null) "Pick an exercise" else "Exercise library",
-                "${state.all.size} EXERCISES", vm::back,
+                if (state.pickFor != null) "Pick an exercise" else "All moves",
+                "${state.all.size} EXERCISES", if (state.atList) null else vm::back,
             )
             Text(if (state.pickFor != null) "Tap a move to see how it is done, or + to add it at once." else "Tap a move to see how it is done.", color = EsfColors.TextMuted)
             Spacer(Modifier.height(10.dp))
@@ -216,7 +226,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
         SectionHeader("My progress")
         EsfCard(Modifier.fillMaxWidth()) {
             if (stats == null || (stats.sessions == 0 && stats.testBest == null)) {
-                Text("Not trained yet. Add it to a circuit to start tracking.", color = EsfColors.TextMuted)
+                Text("Not trained yet. Add it to a workout to start tracking.", color = EsfColors.TextMuted)
             } else {
                 stats.best?.let { Fact("Best set", "$it ${unitShort(x)}") }
                 stats.testBest?.let { Fact("Best in assessment / tests", "${it} ${unitShort(x)}") }
@@ -232,7 +242,7 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
             }
         }
         Spacer(Modifier.height(16.dp))
-        if (state.pickFor == null) Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Add to a circuit", fontWeight = FontWeight.Bold) }
+        if (state.pickFor == null) Button(onClick = { vm.addToCircuit(x) }, Modifier.fillMaxWidth().height(50.dp)) { Text("Add to a workout", fontWeight = FontWeight.Bold) }
         if (x.custom) {
             TextButton(onClick = { vm.deleteExercise(x.id) }, Modifier.fillMaxWidth()) { Text("Delete my exercise") }
         }
@@ -409,15 +419,12 @@ private fun ItemButton(icon: ImageVector, description: String, onClick: () -> Un
 /** "Library & my circuits" card on the Train plan. */
 @Composable
 fun MyCircuitsCard(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circuit) -> Unit) {
-    SectionHeader("Library & my circuits")
+    SectionHeader("My own workouts")
     EsfCard(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = vm::openLibrary, Modifier.weight(1f)) { Text("Library (${state.all.size})") }
-            Button(onClick = { vm.newCircuit() }, Modifier.weight(1f)) { Text("Build circuit") }
-        }
+        OutlinedButton(onClick = { vm.newCircuit() }, Modifier.fillMaxWidth()) { Text("Make a workout") }
         if (state.saved.isEmpty()) {
             Text(
-                "Build your own circuit from any exercise: sets, circuit, EMOM or AMRAP.",
+                "Choose any moves and how many rounds. It is saved here.",
                 style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp),
             )
         }

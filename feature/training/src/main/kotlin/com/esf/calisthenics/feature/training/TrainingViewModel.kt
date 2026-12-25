@@ -137,10 +137,6 @@ class TrainingViewModel(
         _state.update { it.copy(circuit = c) }
     }
 
-    fun preselect(mode: CircuitMode?) {
-        if (mode != null && mode != _state.value.mode) regenerate(mode = mode)
-    }
-
     private fun targets(c: Circuit, block: Int) = c.blocks[block].items.map { it.target }
 
     // --- session --------------------------------------------------------------------------
@@ -148,6 +144,16 @@ class TrainingViewModel(
     fun start() {
         val c = _state.value.circuit ?: return
         _state.update { it.copy(phase = Phase.ACTIVE, run = SessionRun(startedAt = now(), draft = targets(c, 0), countBy = it.countBy.name), outcome = null) }
+    }
+
+    /** One tap on the first screen: today's workout in [mode] at the athlete's own level, or the one that is still open. */
+    fun startToday(mode: CircuitMode) {
+        viewModelScope.launch {
+            val s = _state.first { it.athlete != null || it.inSession }
+            if (s.inSession) return@launch
+            regenerate(mode = mode, tier = s.athlete?.tier)
+            start()
+        }
     }
 
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */

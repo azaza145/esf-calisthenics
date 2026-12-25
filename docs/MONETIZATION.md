@@ -12,7 +12,7 @@ ESF earns money in three honest ways. None of them changes a score, a rep count,
 | Unlocks | unlimited camera-verified tests (free: 1 a week), AI coach plans, deep analytics, Pro season track, Official Record Attempt, no ads |
 | Always free | training, 7-test assessment, Elo ranking, events, skills, weekly challenge, crews, free season track |
 
-The paywall (`Hub → ESF Pro`) shows the price after the trial, says that renewal is automatic, explains how to cancel in Google Play, and has **Restore purchases**. Settings links to Google Play's subscription page.
+The paywall (`Me → ESF Pro`) shows the price after the trial, says that renewal is automatic, explains how to cancel in Google Play, and has **Restore purchases**. Settings links to Google Play's subscription page.
 
 ### Code
 - `core/domain/.../growth/Growth.kt`: `Entitlements`, `ProFeature` (pure Kotlin, unit-tested).
@@ -36,7 +36,7 @@ The paywall (`Hub → ESF Pro`) shows the price after the trial, says that renew
 ## 3. Optional rewarded video (AdMob)
 
 The owner chose **"optional rewarded video only"**:
-- It plays only when the user taps "Watch a short video" in the Hub. There are no banners, no interstitials, and no ads during workouts or tests.
+- It plays only when the user taps "Watch a short video" under Me. There are no banners, no interstitials, and no ads during workouts or tests.
 - Reward: +25 gems or +1 streak freeze (max 3 freezes). The cap is **3 videos a day**. Pro users never see the option.
 - **Consent first:** Google UMP shows the GDPR / US-state privacy message where it is required. No ad is requested without consent. Settings → "Ad privacy choices" reopens the form.
 - **Debug builds** use Google's public test ids (`ca-app-pub-3940256099942544~3347511713`, rewarded `…/5224354917`).

@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 à 33 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 à 33 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR NN)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -73,7 +73,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
 - [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
-- [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
+- [x] « Near you » dans Compete, Friends : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [x] **(Claude)** Carte du monde dans l'application avec la position approximative (demande d'ANWAR du 25/12) : parcs, lieux gardés, événements
 - [ ] **(ANWAR)** Sur le Redmi : ouvrir « World map », toucher « Use my location », puis chercher les parcs
 - [ ] **(ANWAR)** Garder la carte gratuite ou passer à Google Maps. Google demande un compte Google Cloud avec une carte bancaire et une clé ; afficher la carte est gratuit, la recherche de lieux est payante après 5 000 par mois.
@@ -93,10 +93,11 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
 
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
-- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
+- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (carte du jour) ou des réglages (« Your health »)
 - [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code)
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
-- [ ] **(Claude)** Navigation plus simple (fil séparé)
+- [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype à essayer : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
+- [ ] **(ANWAR)** Essayer le prototype ou l'application et dire ce qui reste difficile à trouver
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -156,11 +157,11 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | Onglet | Contenu |
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
-| **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
-| **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Today** | Séance du jour lancée en un toucher, l'athlète 3D montre le premier exercice ; jours de la semaine, quête du jour, skill en cours, Adventure (Gates, enquête de la semaine, Shadow squad, « Your own case ») ; pause |
+| **Train** | Trois pages : Workout, Skills, Moves. Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
+| **Compete** | Ranking : classement Elo et duels contre 40 rivaux simulés, rangs I à V par exercice, tournois. Friends : défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`). Records : 24 records du monde, tentative officielle. |
+| **Train, Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
+| **Me** | Photo et apparence, athlète 3D, Elo, série, XP, niveaux, passeport, vérification du niveau, saison, boutique, profil et personnalité, carte et vidéo à partager, badges, derniers entraînements, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -197,6 +198,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
+| 25/12 | Navigation simplifiée : 4 onglets au lieu de 5, séance en un toucher | NN |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -226,6 +228,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 - Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
@@ -265,6 +268,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
+- 25/12 : 4 onglets (Today, Train, Compete, Me). Une nouvelle page va dans l'onglet auquel elle appartient, jamais dans un cinquième onglet ; sa route s'ajoute à `HubRoutes.ofToday` ou `ofCompete`, sinon la barre montre Me. Un onglet s'ouvre toujours sur sa première page. L'athlète 3D debout est dans Me.
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
@@ -291,7 +295,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 | Module | Rôle |
 |---|---|
-| `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
+| `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), pages derrière les onglets (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |

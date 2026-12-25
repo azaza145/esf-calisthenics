@@ -44,7 +44,7 @@ open_route hub_case story_case
 open_route hub_gates story_gates
 open_route hub_squad story_squad
 open_route hub_my_case story_my_case
-open_route hub story_hub
+open_route me story_me
 open_route train_session story_session
 open_route train_result story_result
 open_route skills_path story_skill_path
@@ -65,7 +65,7 @@ adb shell am force-stop "$PKG"
 python3 .github/scripts/elite-athlete.py | seed athlete.json
 open_route hub_profile story_elite_profile
 open_route hub_levels story_elite_levels
-open_route hub story_elite_hub
+open_route me story_elite_me
 adb shell am force-stop "$PKG"
 timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 || true
 sleep 65

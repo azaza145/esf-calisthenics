@@ -135,6 +135,19 @@ object SkillPaths {
         )
     }
 
+    /**
+     * The path to go on with: the skill trained last, or without one the skill the athlete is closest to.
+     * Null when every skill they may see is unlocked.
+     */
+    fun next(a: Athlete, nowMillis: Long): SkillPath? {
+        val open = SkillCatalog.skills.filter { s ->
+            s.id in plans && SkillEngine.status(s, a).let { it != SkillStatus.Unlocked && it != SkillStatus.Hidden }
+        }
+        val last = a.workouts.sortedByDescending { it.atMillis }.firstNotNullOfOrNull { w -> open.firstOrNull { name(it.id) == w.circuitName } }
+        if (last != null) return of(a, last.id, nowMillis)
+        return open.map { it to of(a, it.id, nowMillis) }.minWithOrNull(compareBy({ (_, path) -> -path.progress }, { (skill, _) -> skill.rarity }))?.second
+    }
+
     private fun exercise(id: String) = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
 
     /** Kilos to add for a weighted skill, in steps of 2.5 kg. Without a known body weight, 70 kg is assumed. */

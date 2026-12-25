@@ -44,6 +44,13 @@ def type_text(text):
     time.sleep(1)
 
 
+def to_top():
+    """tap() only looks further down, so go back up before a button at the top."""
+    for _ in range(4):
+        adb("shell", "input", "swipe", "540", "800", "540", "1900", "200")
+    time.sleep(1)
+
+
 def expect(*starts):
     """One of these texts must be on the screen."""
     seen = texts()
@@ -117,7 +124,7 @@ def features():
 
     def event():
         open_route("compete")
-        tap("Events")
+        tap("🏆 Tournaments")
         shot("walk_events")
         tap("Enter the bracket")
         shot("walk_event_bracket")
@@ -129,14 +136,14 @@ def features():
 
     def event_back():
         open_route("compete")
-        tap("Events")
+        tap("🏆 Tournaments")
         tap("View bracket", "Continue: Semi-final", "Continue: Quarter-final", "Enter the bracket")
         back()
         expect("This week's battles")
 
     def world():
         open_route("compete")
-        tap("World")
+        tap("Records")
         shot("walk_world")
         hit = next(((x, y) for t, x, y in nodes() if " · tap to attempt" in t or t.startswith("WR ")), None)
         if not hit:
@@ -286,17 +293,7 @@ def features():
 
     def library():
         open_route("train_plan")
-        label = None
-        for _ in range(14):
-            label = next(((x, y) for t, x, y in nodes() if t.startswith("Library (")), None)
-            if label:
-                break
-            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
-            time.sleep(1)
-        if not label:
-            raise Missing("no Library button")
-        adb("shell", "input", "tap", str(label[0]), str(label[1]))
-        time.sleep(2)
+        tap("Moves")
         shot("walk_library")
         tap("Search a move or a muscle")
         type_text("push-up")
@@ -305,11 +302,11 @@ def features():
         shot("walk_exercise")
         expect("How to do Push-up.")
         back()
-        expect("Exercise library")
+        expect("All moves")
 
     def own_circuit():
         open_route("train_plan")
-        tap("Build circuit", tries=20)
+        tap("Make a workout", tries=20)
         tap("Circuit name")
         type_text("Morning")
         back()
@@ -323,12 +320,14 @@ def features():
         expect("Morning")
         shot("walk_own_circuit")
         # One choice for the whole workout, made before it starts.
+        tap("Change workout")
         tap("Pocket", tries=20)
         shot("walk_count_choice")
         expect("How to count this workout", "The others: touch-to-score.")
         tap("Best for each", tries=20)
         expect("Used for every exercise")
-        tap("Start session", tries=20)
+        to_top()
+        tap("Start workout")
         shot("walk_own_session")
         expect("SESSION IN PROGRESS")
         # Every exercise can be counted by the phone. Here a replayed athlete does 5 push-ups for the camera rules.
@@ -365,6 +364,7 @@ def features():
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
+        tap("See the exercises")
         tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
         title = find("Tap an exercise to see how it is done.")
         names = [(t, x, y) for t, x, y in nodes() if t.endswith((" reps", " s")) and title and title[2] < y < 1700]
@@ -390,7 +390,7 @@ def features():
         time.sleep(8)
         if any("PASSPORT" in t or "IDENTITY" in t for t in texts()):
             raise Missing("the passport check does not go away")
-        expect("Hub")
+        expect("Today")
 
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
@@ -429,6 +429,7 @@ def features():
         """Added weight and equipment are chosen on the plan, kept, and used by the workout."""
         open_route("train_plan")
         shot("walk_plan_top")
+        tap("Change workout")
         tap("Added weight", tries=20)
         tap("Change")
         shot("walk_equipment")
@@ -440,6 +441,7 @@ def features():
         if not gear or not gear["addWeight"] or not {"WEIGHT", "ROPE", "RINGS"} <= set(gear["owned"]):
             raise Missing(f"the equipment was not kept: {gear}")
         open_route("train_plan")
+        tap("Change workout")
         tap("Change", tries=20)
         expect("Climbing rope")
 
@@ -470,7 +472,7 @@ def features():
 
     def killed_in_workout():
         open_route("train_plan")
-        tap("Start session", tries=20)
+        tap("Start workout")
         expect("SESSION IN PROGRESS")
         time.sleep(1)
         stop()  # as Android does when it needs the memory
@@ -626,7 +628,49 @@ def features():
         finally:
             stop()
             seed("athlete.json", before)
-            open_route("hub")  # check() wants the app running, now with the usual athlete
+            open_route("me")  # check() wants the app running, now with the usual athlete
+
+    def tabs():
+        """The way through the app without routes: today's workout in one tap, then every tab and its pages."""
+        open_route("home_no_athlete")
+        shot("walk_today")
+        tap("Start")
+        expect("SESSION IN PROGRESS")
+        tap("Today")
+        expect("Your workout is still open")
+        tap("Continue")
+        expect("SESSION IN PROGRESS")
+        back()
+        tap("Abandon")
+        tap("Skills")
+        shot("walk_tab_skills")
+        expect("SKILLS")
+        tap("Moves")
+        shot("walk_tab_moves")
+        expect("All moves")
+        tap("Workout")
+        shot("walk_tab_workout")
+        expect("Start workout")
+        tap("Compete")
+        expect("Elo ranking")
+        tap("Friends")
+        shot("walk_tab_friends")
+        expect("Friends and events")
+        tap("Me")
+        shot("walk_tab_me")
+        tap("Settings")
+        expect("Settings")
+        tap("Me")  # a tab opens on its first page
+        expect("Edit look")
+        tap("Today")
+        tap("Adventure", tries=20)
+        shot("walk_adventure")
+        expect("Gates: ")
+        tap("Today")
+        expect("Your workout today")
+        tap("Change workout")
+        expect("LEVEL")
+        shot("walk_change_workout")
 
     def fitted_workout():
         open_route("avatar_edit")
@@ -644,6 +688,7 @@ def features():
     check("Registration with age and weight, when Android closes the app", register)
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
+    check("Four tabs", tabs)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
     check("Back button during a workout", back_in_workout)
@@ -669,9 +714,9 @@ def features():
     check("Equipment and added weight", equipment)
 
 
-ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
+ROUTES = ["avatar_edit", "me", "hub_adventure", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
           "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
-          "compete", "home_no_athlete"]
+          "train_moves", "compete", "compete_friends", "compete_records", "hub_battles", "home_no_athlete"]
 
 
 def spoken(node):
@@ -706,12 +751,6 @@ def looks():
                 time.sleep(2)
                 shot(f"{prefix}_{route}_2")
             check(f"{prefix} {route}", steps)
-        for tab in ("Events", "World"):
-            def steps():
-                open_route("compete", wait=7)
-                tap(tab)
-                shot(f"{prefix}_{tab.lower()}")
-            check(f"{prefix} {tab}", steps)
 
     stop()
     seed("esf_theme.xml", day.format("LIGHT"), "shared_prefs")

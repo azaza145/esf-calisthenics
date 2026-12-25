@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +66,9 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.StatTile
 import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
+import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.CosmeticKind
@@ -74,14 +77,17 @@ import com.esf.calisthenics.core.domain.growth.LevelRoad
 import com.esf.calisthenics.core.domain.growth.Crews
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Entitlements
+import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.growth.ProFeature
 import com.esf.calisthenics.core.domain.growth.RewardedVideo
 import com.esf.calisthenics.core.domain.growth.Season
 import com.esf.calisthenics.core.domain.growth.StreakGuard
 import com.esf.calisthenics.core.domain.growth.Weekly
+import com.esf.calisthenics.core.domain.usecase.Verification
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.CrewMember
 import com.esf.calisthenics.core.model.GrowthState
+import com.esf.calisthenics.core.model.WorkoutRecord
 import com.esf.calisthenics.money.Products
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -92,7 +98,7 @@ fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** Routes inside the Hub tab. */
+/** The pages behind the four tabs. [ofToday] and [ofCompete] say which tab they light up; the others belong to Me. */
 object HubRoutes {
     const val PRO = "hub_pro"
     const val SHOP = "hub_shop"
@@ -114,7 +120,10 @@ object HubRoutes {
     const val PASSPORT = "hub_passport"
     const val PHOTO = "hub_photo"
     const val PAUSE = "hub_pause"
-    val all = setOf(CASE, CREW, EVENTS, GATES, LEVELS, MAP, MY_CASE, NEAR, PASSPORT, PAUSE, PHOTO, PRO, PROFILE, QUEST, RECORD, SEASON, SETTINGS, SHOP, SQUAD, WEEKLY)
+    const val ADVENTURE = "hub_adventure"
+    const val BATTLES = "hub_battles"
+    val ofToday = setOf(ADVENTURE, CASE, GATES, MY_CASE, PAUSE, QUEST, SQUAD)
+    val ofCompete = setOf(BATTLES, CREW, EVENTS, MAP, NEAR, WEEKLY)
 }
 
 @Composable
@@ -124,11 +133,16 @@ internal fun growthOf(c: AppContainer): GrowthState = c.growth.growth.collectAsS
 internal fun athleteOf(c: AppContainer): Athlete? = c.observeAthlete().collectAsState(null).value
 
 @Composable
-internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
         if (onBack != null) TextButton(onClick = onBack, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("← Back", color = EsfColors.Cyan) }
-        Text(kicker.uppercase(), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-        Text(title, fontSize = 28.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(kicker.uppercase(), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+                Text(title, fontSize = 28.sp, fontWeight = FontWeight.Black, color = EsfColors.OnBackground)
+            }
+            action()
+        }
         Spacer(Modifier.height(12.dp))
         content()
         Spacer(Modifier.height(32.dp))
@@ -143,9 +157,9 @@ private fun Pill(text: String, color: Color) {
     )
 }
 
-/** Hub: the athlete's card, this week's challenge, season, shop, crew, Pro, record attempt, settings. */
+/** Me: who the athlete is, what they earned, and everything they can set. */
 @Composable
-fun HubScreen(c: AppContainer, go: (String) -> Unit) {
+fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAthlete: () -> Unit, onVerify: () -> Unit, onRetest: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val g = growthOf(c)
     val now = c.clock.nowMillis()
@@ -155,27 +169,11 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
-    val incoming by c.incomingChallenge.collectAsState()
 
-    Screen("Arena hub", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("💎 ${g.gems}", EsfColors.Cyan)
-            Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
-            if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
-        }
-        incoming?.let { p ->
-            Spacer(Modifier.height(12.dp))
-            EsfCard(brush = Brush.linearGradient(listOf(EsfColors.Sakura.copy(alpha = 0.35f), EsfColors.Surface))) {
-                Text("⚔ ${p.from} challenged you!", fontWeight = FontWeight.Black, fontSize = 18.sp)
-                Text("${Weekly.forWeek(Weekly.current(now).week).takeIf { it.id == p.challengeId }?.title ?: p.challengeId}: beat ${p.score}. Their Elo: ${p.elo}.", color = EsfColors.TextMuted)
-                Row {
-                    Button(onClick = { c.incomingChallenge.value = null; go(HubRoutes.WEEKLY) }) { Text("Accept") }
-                    TextButton(onClick = { c.incomingChallenge.value = null }) { Text("Later") }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        // Trading card preview + share.
+    Screen(
+        "Me", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null,
+        action = { TextButton(onClick = { go(HubRoutes.SETTINGS) }) { Text("Settings", fontWeight = FontWeight.Bold) } },
+    ) {
         val profile = remember(athlete, g) { com.esf.calisthenics.core.domain.story.EliteProfiles.of(athlete, g, now / DAY_MS) }
         EsfCard(brush = Brush.verticalGradient(listOf(EsfColors.SurfaceHigh, EsfColors.Surface))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,52 +195,31 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    busy = "card"
-                    scope.launch {
-                        val info = ShareCard.Info(athlete, g, now)
-                        val uri = ShareCard.save(context, ShareCard.render(info, story = false), "esf_card.png")
-                        c.growth.update { it.copy(sentChallenges = it.sentChallenges + 1) }
-                        ShareCard.share(context, uri, "image/png", ShareCard.shareText(info))
-                        busy = null
-                    }
-                }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "card") "…" else "Share card") }
-                OutlinedButton(onClick = {
-                    busy = "clip"
-                    scope.launch {
-                        val info = ShareCard.Info(athlete, g, now)
-                        val png = java.io.File(java.io.File(context.cacheDir, "share").apply { mkdirs() }, "esf_story.png")
-                        png.outputStream().use { ShareCard.render(info, story = true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                        @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
-                        val uri = ShareClip.make(context, png)
-                        if (uri != null) ShareCard.share(context, uri, "video/mp4", ShareCard.shareText(info))
-                        else toast = "This phone couldn't make the video; sharing the image instead."
-                        if (uri == null) ShareCard.share(context, ShareCard.save(context, ShareCard.render(info, true), "esf_story_card.png"), "image/png", ShareCard.shareText(info))
-                        busy = null
-                    }
-                }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "clip") "Making video…" else "9:16 clip") }
+                Button(onClick = onEditLook, modifier = Modifier.weight(1f)) { Text("Edit look") }
+                OutlinedButton(onClick = onAthlete, modifier = Modifier.weight(1f)) { Text("See in 3D") }
             }
         }
-        toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
-
-        HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
-        StoryTiles(athlete, g, now / DAY_MS, go)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatTile("Elo", athlete.rating.toString(), Modifier.weight(1f), sub = if (athlete.verified) "Peak ${athlete.peakRating}" else "provisional", accent = EsfColors.Accent)
+            StatTile("Streak", "${athlete.streakDays}d", Modifier.weight(1f), sub = if (Pauses.current(athlete) != null) "safe" else "+${athlete.streakDays.coerceAtMost(10) * 5}% XP")
+            StatTile("XP", athlete.totalXp.toString(), Modifier.weight(1f), sub = "${athlete.workouts.size} workouts")
+        }
+        Spacer(Modifier.height(8.dp))
         val stage = LevelRoad.stage(athlete)
         val rewards = LevelRoad.ready(athlete, g).size
         HubTile("Level ${LevelRoad.level(athlete)} · ${stage.name}", if (rewards > 0) "$rewards level reward${if (rewards == 1) "" else "s"} to collect" else "Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
-        SectionHeader("This week")
-        val wk = Weekly.current(now)
-        HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
+        LevelCheckTile(athlete, now, onVerify, onRetest)
+        HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
+
+        SectionHeader("Rewards")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+            Pill("💎 ${g.gems}", EsfColors.Cyan)
+            Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
+            if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
+        }
         val sxp = Season.xp(athlete, now)
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
-        HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
-        HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
-        HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
-        if (g.inbox.isNotEmpty()) {
-            SectionHeader("Challenges received")
-            g.inbox.take(3).forEach { inv -> HubTile("⚔ ${inv.from} · ${inv.score}", "Elo ${inv.elo} · ${inv.tier.displayName}${if (inv.beaten) " · beaten ✓" else ""}", EsfColors.Sakura) { go(HubRoutes.WEEKLY) } }
-        }
-        SectionHeader("Rewards")
         HubTile("🛍 Shop: anime auras, card frames, titles", "Cosmetic only. Nothing you buy changes scores or Elo.", EsfColors.Gold) { go(HubRoutes.SHOP) }
         val today = now / DAY_MS
         if (c.money.ads.enabled && RewardedVideo.canOffer(g, today, now, inSession = false)) {
@@ -259,11 +236,120 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
                 }
             }
         }
-        SectionHeader("Go further")
         if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
-        HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(if (pro || !c.money.selling) HubRoutes.RECORD else HubRoutes.PRO) }
-        HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
+
+        SectionHeader("Show your progress")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                busy = "card"
+                scope.launch {
+                    val info = ShareCard.Info(athlete, g, now)
+                    val uri = ShareCard.save(context, ShareCard.render(info, story = false), "esf_card.png")
+                    c.growth.update { it.copy(sentChallenges = it.sentChallenges + 1) }
+                    ShareCard.share(context, uri, "image/png", ShareCard.shareText(info))
+                    busy = null
+                }
+            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "card") "…" else "Share card") }
+            OutlinedButton(onClick = {
+                busy = "clip"
+                scope.launch {
+                    val info = ShareCard.Info(athlete, g, now)
+                    val png = java.io.File(java.io.File(context.cacheDir, "share").apply { mkdirs() }, "esf_story.png")
+                    png.outputStream().use { ShareCard.render(info, story = true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+                    val uri = ShareClip.make(context, png)
+                    if (uri != null) ShareCard.share(context, uri, "video/mp4", ShareCard.shareText(info))
+                    else toast = "This phone couldn't make the video; sharing the image instead."
+                    if (uri == null) ShareCard.share(context, ShareCard.save(context, ShareCard.render(info, true), "esf_story_card.png"), "image/png", ShareCard.shareText(info))
+                    busy = null
+                }
+            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "clip") "Making video…" else "Share video") }
+        }
+        toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
+
+        if (athlete.badges.isNotEmpty()) {
+            SectionHeader("Badges")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                athlete.badges.forEach { Pill("🏆 $it", EsfColors.Gold) }
+            }
+        }
+        if (athlete.workouts.isNotEmpty()) SectionHeader("Last workouts")
+        athlete.workouts.take(5).forEach { LastWorkout(it) }
     }
+}
+
+/** Proving the level, testing it again after four weeks, or how long until then. */
+@Composable
+private fun LevelCheckTile(a: Athlete, now: Long, onVerify: () -> Unit, onRetest: () -> Unit) {
+    val next = Verification.nextAllowedAtMillis(a)
+    when {
+        !a.verified -> {
+            HubTile("Verify my level", "Live tests, about 25 min. They open the ranking, duels and tournaments.", EsfColors.Win, onVerify)
+            TextButton(onClick = onRetest) { Text("Answer the 7 level questions again") }
+        }
+        Verification.canVerify(a, now) -> HubTile("Check my level again", "Test yourself and move up", EsfColors.Win, onVerify)
+        next != null -> Text(
+            "Next level check in ${(next - now + DAY_MS - 1) / DAY_MS} days", color = EsfColors.TextMuted, fontSize = 13.sp,
+            modifier = Modifier.padding(vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun LastWorkout(w: WorkoutRecord) {
+    val delta = w.ratingAfter - w.ratingBefore
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(w.circuitName, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${(w.effective * 100).toInt()}% effective" + (if (w.elapsedSeconds > 0) " · ${formatClock(w.elapsedSeconds.toLong())}" else "") +
+                    (if (w.suspicious) " · flagged: too fast" else ""),
+                fontSize = 13.sp, color = if (w.suspicious) EsfColors.Loss else EsfColors.TextMuted,
+            )
+        }
+        Text("+${w.xpGained} XP", color = EsfColors.Accent)
+        if (delta != 0) Text("  ${if (delta > 0) "+" else ""}$delta Elo", color = if (delta > 0) EsfColors.Win else EsfColors.Loss, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Compete, Friends: a challenge that just arrived, this week's challenge, the crew, own events and places nearby. */
+@Composable
+fun FriendsScreen(c: AppContainer, go: (String) -> Unit) {
+    val g = growthOf(c)
+    val now = c.clock.nowMillis()
+    val incoming by c.incomingChallenge.collectAsState()
+    Screen("Friends and events", "Together", null) {
+        incoming?.let { p ->
+            EsfCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), brush = Brush.linearGradient(listOf(EsfColors.Sakura.copy(alpha = 0.35f), EsfColors.Surface))) {
+                Text("⚔ ${p.from} challenged you!", fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text("${Weekly.forWeek(Weekly.current(now).week).takeIf { it.id == p.challengeId }?.title ?: p.challengeId}: beat ${p.score}. Their Elo: ${p.elo}.", color = EsfColors.TextMuted)
+                Row {
+                    Button(onClick = { c.incomingChallenge.value = null; go(HubRoutes.WEEKLY) }) { Text("Accept") }
+                    TextButton(onClick = { c.incomingChallenge.value = null }) { Text("Later") }
+                }
+            }
+        }
+        val wk = Weekly.current(now)
+        HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
+        HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
+        HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
+        HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
+        if (g.inbox.isNotEmpty()) {
+            SectionHeader("Challenges received")
+            g.inbox.take(3).forEach { inv -> HubTile("⚔ ${inv.from} · ${inv.score}", "Elo ${inv.elo} · ${inv.tier.displayName}${if (inv.beaten) " · beaten ✓" else ""}", EsfColors.Sakura) { go(HubRoutes.WEEKLY) } }
+        }
+    }
+}
+
+/** Compete, Ranking: the way to the weekly tournaments. */
+@Composable
+fun TournamentsTile(onOpen: () -> Unit) = HubTile("🏆 Tournaments", "Eight athletes of your level, new every week", EsfColors.Gold, onOpen)
+
+/** Compete, Records: the way to an official attempt. */
+@Composable
+fun RecordAttemptTile(c: AppContainer, go: (String) -> Unit) {
+    val open = !c.money.selling || Entitlements.isPro(growthOf(c), c.clock.nowMillis())
+    HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (open) "" else " (Pro)", EsfColors.Accent) { go(if (open) HubRoutes.RECORD else HubRoutes.PRO) }
 }
 
 @Composable

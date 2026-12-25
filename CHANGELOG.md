@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Simpler to find your way: 4 tabs instead of 5.** Today, Train, Compete and Me. Nothing was removed; every page moved next to what it belongs to.
+  - **Today:** the workout of the day starts in one tap, with the athlete showing its first exercise. Under it: the days trained this week, the daily quest, the skill in progress (`SkillPaths.next`: the one trained last, or the closest one) and Adventure. Verification, advice and body details show up only when there is something to do. An open workout says Continue.
+  - **Train:** Workout, Skills and Moves at the top. One Start button; level, counting and equipment are behind "Change workout", the exercise list behind "See the exercises". The scoring is explained in plain words.
+  - **Compete:** Ranking (with the tournaments), Friends (challenges, weekly challenge, crew, your events, near you and the map) and Records (with the official attempt).
+  - **Me:** picture, look, Elo, streak, XP, level, passport, rewards, shop, sharing, badges, last workouts, and Settings at the top.
+  - A tab always opens on its first page, and the bar shows the tab a page belongs to. A challenge from a friend opens Compete, Friends.
 - **World map** (Hub, Near you): a map of the whole world inside the app, with workout parks, saved spots and your events. "Use my location" asks for the approximate location only when tapped; it is not saved. Any park can be saved, opened in Google Maps or used for an event. Free services, no key and no account: MapLibre with OpenFreeMap, parks from OpenStreetMap through overpass.private.coffee. Places taken from the map keep their exact point. The library adds about 11 MB of native code per processor type.
 - **Pause for an injury or illness** (`Pauses`, `hub_pause`): opened from today's card on Home or from Settings, Your health. The training streak and the quest streak stand still, with no time limit and without using a freeze. It can start up to 7 days back, because people who are ill don't open the app first; freezes spent on those days come back. Paused days never add to a streak. The first daily quest after a pause is half size, the training personality leaves the paused days out, and finishing a workout ends the pause.
 - **Camera privacy in plain sight:** the camera page says, before counting starts, that the video stays on the phone and is never saved or sent. Checked in the code: each picture goes to the pose model on the phone and is dropped.

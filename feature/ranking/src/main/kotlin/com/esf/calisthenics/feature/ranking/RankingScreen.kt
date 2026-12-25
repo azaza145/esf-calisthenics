@@ -46,7 +46,11 @@ import com.esf.calisthenics.core.model.Tier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
+fun RankingScreen(
+    viewModel: RankingViewModel, onVerify: () -> Unit,
+    /** Over the list: the way to the tournaments (owned by the app module). */
+    tournaments: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me = state.me ?: return
     if (!OpenEdition.canCompete(me)) {
@@ -68,6 +72,8 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
                     color = EsfColors.TextMuted,
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            tournaments()
             Spacer(Modifier.height(12.dp))
             ExerciseRanksCard(me)
             Spacer(Modifier.height(16.dp))

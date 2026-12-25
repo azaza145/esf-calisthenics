@@ -62,7 +62,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.esf.calisthenics.core.designsystem.SectionHeader
-import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.rememberTicker
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -83,24 +82,32 @@ import com.esf.calisthenics.core.model.SessionRun
 private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
 
+/** What another screen asks of Train: a [mode], a [circuit] (a gate, a skill), to [start] at once, or to show the [options]. */
+data class TrainRequest(val mode: CircuitMode? = null, val circuit: Circuit? = null, val start: Boolean = false, val options: Boolean = false)
+
 @Composable
 fun TrainingScreen(
     viewModel: TrainingViewModel,
-    initialMode: CircuitMode?,
     library: LibraryViewModel,
-    /** A circuit picked elsewhere (a gate): loaded once, then [onLoaded]. */
-    initialCircuit: Circuit? = null,
-    onLoaded: () -> Unit = {},
     camera: CameraCounter,
+    /** Done once, then [onLoaded]. */
+    request: TrainRequest? = null,
+    onLoaded: () -> Unit = {},
+    /** Under the special training: the way to the Adventure pages (owned by the app module). */
+    adventure: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
-    // Before the library check, so that a gate or a skill opens its circuit even if the library was left open here.
-    LaunchedEffect(initialMode, initialCircuit) {
-        if (initialMode == null && initialCircuit == null) return@LaunchedEffect
+    var options by rememberSaveable { mutableStateOf(false) }
+    // Before the library check, so that a gate or a skill opens its circuit even if the builder was left open here.
+    LaunchedEffect(request) {
+        if (request == null) return@LaunchedEffect
         library.close()
-        viewModel.preselect(initialMode)
-        if (initialCircuit != null) viewModel.useCircuit(initialCircuit)
+        options = request.options
+        when {
+            request.circuit != null -> viewModel.useCircuit(request.circuit)
+            request.mode != null -> if (request.start) viewModel.startToday(request.mode) else viewModel.selectMode(request.mode)
+        }
         onLoaded()
     }
     if (lib.page != null && state.phase == Phase.PLAN) {
@@ -124,8 +131,9 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel, library::setGear, camera.ready)
+                PlanContent(state, circuit, viewModel, library::setGear, camera.ready, options) { options = it }
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
+                adventure()
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
             state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera)
@@ -145,12 +153,13 @@ fun TrainingScreen(
 
 // --- plan -----------------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
-    Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-    Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(12.dp))
+private fun PlanContent(
+    state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean,
+    options: Boolean, onOptions: (Boolean) -> Unit,
+) {
+    val moves = circuit.blocks.sumOf { it.items.size }
     // A gate or a self-built circuit has its own level, so no generated mode or tier is highlighted.
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         CircuitMode.entries.forEachIndexed { i, mode ->
@@ -161,37 +170,47 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             ) { Text(mode.displayName, fontSize = cappedSp(14f, 1.1f), maxLines = 1, softWrap = false) }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.tiers.forEach { t ->
-            val label = when {
-                t == state.athlete?.tier -> t.displayName
-                t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
-                else -> "${t.displayName} ↓"
-            }
-            FilterChip(selected = !circuit.custom && state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
+    Spacer(Modifier.height(12.dp))
+    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierCardBrush(circuit.tier)) {
+        CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
+            Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
+            Text("about ${circuit.estimatedMinutes} min · $moves exercises", fontWeight = FontWeight.SemiBold)
         }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = vm::start, Modifier.fillMaxWidth().height(56.dp)) { Text("Start workout", fontWeight = FontWeight.Black) }
     }
-    if (state.athlete?.verified == false) {
-        Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-    }
-
-    if (Gates.isGate(circuit.id)) {
+    if (circuit.custom) {
         Text(
-            "Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate. Pick a mode above to leave it.",
-            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
-        )
-    } else if (circuit.custom) {
-        Text(
-            "Your circuit · earns XP and tracks progress, Elo unchanged. Pick a mode above to go back to rated circuits.",
-            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
+            if (Gates.isGate(circuit.id)) "Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate. Pick Strength, Endurance or Hybrid to leave it."
+            else "This one gives XP and never changes your Elo. Pick Strength, Endurance or Hybrid to go back to your usual workouts.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent, modifier = Modifier.padding(top = 8.dp),
         )
     }
-    CircuitSummary(circuit)
-    Spacer(Modifier.height(12.dp))
-    CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
-    Spacer(Modifier.height(12.dp))
-    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+    Spacer(Modifier.height(10.dp))
+    Fold("Change workout", "Level, counting and equipment", options, onOptions)
+    if (options) {
+        SectionHeader("Level")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.tiers.forEach { t ->
+                val label = when {
+                    t == state.athlete?.tier -> t.displayName
+                    t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
+                    else -> "${t.displayName} ↓"
+                }
+                FilterChip(selected = !circuit.custom && state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
+            }
+        }
+        if (state.athlete?.verified == false) {
+            Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        }
+        Spacer(Modifier.height(12.dp))
+        CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
+        state.athlete?.let { GearCard(it, onGear) }
+        Spacer(Modifier.height(12.dp))
+    }
+    var list by rememberSaveable { mutableStateOf(false) }
+    Fold("See the exercises", "$moves moves, and how to do each one", list) { list = it }
+    if (list) ExerciseList(state, circuit)
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
     if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
         SectionHeader("Fitted to your body")
@@ -199,8 +218,25 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
-    state.athlete?.let { GearCard(it, onGear) }
+}
 
+/** A row that opens or closes the part under it. */
+@Composable
+private fun Fold(title: String, sub: String, open: Boolean, onOpen: (Boolean) -> Unit) {
+    EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClickLabel = if (open) "Close" else "Open") { onOpen(!open) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            }
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent)
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ExerciseList(state: TrainingUiState, circuit: Circuit) {
     // One move at a time shows how it is done, right under its name.
     var shown by rememberSaveable(circuit.id) { mutableStateOf<String?>(null) }
     val look = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
@@ -240,8 +276,14 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             }
         }
     }
-    Spacer(Modifier.height(24.dp))
-    Button(onClick = vm::start, Modifier.fillMaxWidth().height(52.dp)) { Text("Start session", fontWeight = FontWeight.Bold) }
+    Spacer(Modifier.height(12.dp))
+    Text(
+        (if (circuit.custom) "Worth up to ${(circuit.baseXp * 1.75).toInt()} XP. "
+        else "Worth up to ${(circuit.baseXp * 1.75).toInt()} XP. Reach every target on time and your Elo holds against this workout (${circuit.rating}). Do more and it can go up. ") +
+            "Blocks with a clock count a little more when you are fast, a little less when you are slow.",
+        style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+    )
+    Spacer(Modifier.height(8.dp))
 }
 
 private fun blockRule(block: CircuitBlock): String = when (block.format) {
@@ -249,36 +291,6 @@ private fun blockRule(block: CircuitBlock): String = when (block.format) {
     BlockFormat.AMRAP -> "12:00 countdown. Target ${block.rounds} rounds, keep going if you have more. Time counts."
     BlockFormat.CIRCUIT -> "${block.rounds} rounds · rest ${block.restSeconds}s between rounds. Time counts."
     BlockFormat.SETS -> "${block.rounds} rounds · rest ${block.restSeconds}s. Rest is recovery: time doesn't count here."
-}
-
-@Composable
-private fun CircuitSummary(c: Circuit) {
-    Spacer(Modifier.height(16.dp))
-    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierCardBrush(c.tier)) {
-      CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TierBadge(c.tier)
-            Spacer(Modifier.weight(1f))
-            Text("~${c.estimatedMinutes} min", fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(8.dp))
-        if (c.custom) {
-            Text("Unrated · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
-            Text(
-                (if (Gates.isGate(c.id)) "Gates give XP and gems; your Elo doesn't move. " else "Your own circuit: XP and per-exercise progress only, your Elo doesn't move. ") +
-                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        } else {
-            Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
-            Text(
-                "Hit 100% of the targets on time to draw against this circuit, 150% to beat it. " +
-                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-      }
-    }
 }
 
 // --- active session ---------------------------------------------------------------------------

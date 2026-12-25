@@ -68,10 +68,10 @@ private fun fmtScore(kind: EventKind, v: Double?): String = when {
 }
 
 @Composable
-fun EventsScreen(viewModel: EventsViewModel, onVerify: () -> Unit) {
+fun EventsScreen(viewModel: EventsViewModel, onVerify: () -> Unit, onLeave: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val athlete = state.athlete ?: return
-    androidx.compose.runtime.CompositionLocalProvider(LocalMe provides athlete) { EventsContent(viewModel, onVerify) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalMe provides athlete) { EventsContent(viewModel, onVerify, onLeave) }
 }
 
 private val LocalMe = androidx.compose.runtime.staticCompositionLocalOf<com.esf.calisthenics.core.model.Athlete?> { null }
@@ -83,7 +83,7 @@ private fun participantAvatar(p: EventParticipant) =
     else com.esf.calisthenics.core.domain.avatar.AvatarEngine.forParticipant(p.id, p.rating, com.esf.calisthenics.core.domain.rivals.RivalSimulator.tierForRating(p.rating))
 
 @Composable
-private fun EventsContent(viewModel: EventsViewModel, onVerify: () -> Unit) {
+private fun EventsContent(viewModel: EventsViewModel, onVerify: () -> Unit, onLeave: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val athlete = state.athlete ?: return
     if (!OpenEdition.canCompete(athlete)) {
@@ -96,7 +96,10 @@ private fun EventsContent(viewModel: EventsViewModel, onVerify: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         val run = state.selected
-        if (run == null) Board(state, viewModel) else Detail(state, run, viewModel)
+        if (run == null) {
+            TextButton(onClick = onLeave) { Text("← Back", color = EsfColors.Cyan) }
+            Board(state, viewModel)
+        } else Detail(state, run, viewModel)
     }
     state.outcome?.let { OutcomeDialog(it, viewModel::dismissOutcome) }
 }

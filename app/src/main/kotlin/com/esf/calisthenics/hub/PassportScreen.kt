@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +57,8 @@ import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
+import com.esf.calisthenics.core.domain.avatar.PhotoFit
+import com.esf.calisthenics.core.domain.avatar.PhotoFrame
 import com.esf.calisthenics.core.domain.story.Passport
 import com.esf.calisthenics.core.domain.story.Passports
 import com.esf.calisthenics.core.domain.story.WelcomeLines
@@ -66,13 +70,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-private fun rememberPassport(a: Athlete, g: GrowthState): Pair<Passport, ImageBitmap?> {
+private fun rememberPassport(c: AppContainer, a: Athlete, g: GrowthState): Pair<Passport, ImageBitmap?> {
     val passport = remember(a, g) { Passports.of(a, g) }
     val picture by produceState<ImageBitmap?>(null, a, g) {
-        value = withContext(Dispatchers.Default) { PassportCard.render(a, g, passport) }.asImageBitmap()
+        value = withContext(Dispatchers.Default) { PassportCard.render(a, g, passport, c.passportPhoto(a)) }.asImageBitmap()
     }
     return passport to picture
 }
+
+private suspend fun AppContainer.passportPhoto(a: Athlete) = a.photo?.takeIf { PhotoFit.shows(it, PhotoFrame.PASSPORT) }?.let { photos.load(it) }
 
 /** The card. [scan] is where the light bar stands, 0 at the top and 1 at the bottom, or null without one. */
 @Composable
@@ -94,13 +100,13 @@ private fun PassportPicture(passport: Passport, picture: ImageBitmap?, modifier:
 
 /** From the Hub: the passport with its stamps, to look at or to share. */
 @Composable
-fun PassportScreen(c: AppContainer, onBack: () -> Unit) {
+fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val growth = growthOf(c)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    val (passport, picture) = rememberPassport(athlete, growth)
+    val (passport, picture) = rememberPassport(c, athlete, growth)
     Screen("Athlete passport", passport.number, onBack) {
         PassportPicture(passport, picture, Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(12.dp))
@@ -108,13 +114,14 @@ fun PassportScreen(c: AppContainer, onBack: () -> Unit) {
             onClick = {
                 busy = true
                 scope.launch {
-                    val uri = withContext(Dispatchers.Default) { ShareCard.save(context, PassportCard.render(athlete, growth, passport), "esf_passport.png") }
+                    val uri = withContext(Dispatchers.Default) { ShareCard.save(context, PassportCard.render(athlete, growth, passport, c.passportPhoto(athlete)), "esf_passport.png") }
                     ShareCard.share(context, uri, "image/png", "My athlete passport on ESF Calisthenics: ${passport.tier.displayName}, ${passport.title}, Elo ${passport.elo}.")
                     busy = false
                 }
             },
             enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp),
         ) { Text(if (busy) "…" else "Share my passport", fontWeight = FontWeight.Bold) }
+        OutlinedButton(onClick = onPhoto, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo") }
         Text(
             "Your number stays the same for life. Skills, verified levels, gates, duels and training days add stamps. Your age, height and weight are never on it.",
             color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp),
@@ -124,9 +131,9 @@ fun PassportScreen(c: AppContainer, onBack: () -> Unit) {
 
 /** Right after the level test: the athlete gets their passport, with the music and the voice of their level. */
 @Composable
-fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit) {
+fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit, onPhoto: () -> Unit) {
     val athlete = athleteOf(c) ?: return
-    val (passport, picture) = rememberPassport(athlete, growthOf(c))
+    val (passport, picture) = rememberPassport(c, athlete, growthOf(c))
     val still = LocalReducedMotion.current
     val turn = remember { Animatable(if (still) 1f else 0f) }
     var greeted by rememberSaveable { mutableStateOf(false) }
@@ -153,6 +160,7 @@ fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit) {
         )
         Spacer(Modifier.height(14.dp))
         Button(onClick = { c.voice.stop(); onEnter() }, Modifier.widthIn(max = 420.dp).fillMaxWidth().height(52.dp)) { Text("Enter", fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onPhoto) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo", color = EsfColors.Cyan) }
         Text("You find it again in the Hub, where it fills with stamps.", color = EsfColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -161,7 +169,7 @@ fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit) {
 @Composable
 fun PassportCheck(c: AppContainer, onDone: () -> Unit) {
     val athlete = athleteOf(c) ?: return
-    val (passport, picture) = rememberPassport(athlete, growthOf(c))
+    val (passport, picture) = rememberPassport(c, athlete, growthOf(c))
     val still = LocalReducedMotion.current
     val enter = remember { Animatable(if (still) 1f else 0f) }
     val scan = remember { Animatable(0f) }

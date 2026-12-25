@@ -101,6 +101,8 @@ data class Athlete(
     val body: BodyProfile? = null,
     /** Equipment and added weight, once the athlete chose them. */
     val gear: GearProfile? = null,
+    /** Their own photo for the passport and the profile. Null: the drawn portrait. */
+    val photo: AthletePhoto? = null,
 ) {
     val underReview: Boolean get() = reviewFlags.isNotEmpty()
     val isAssessed: Boolean get() = assessment != null

@@ -12,6 +12,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 ## What the app stores on your phone
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
 - Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
+- Your photo, only if you choose one for your passport and profile: a smaller copy without its place and date. The app can only read the photo you pick, and looks for the face on the phone to place it. It is not used to recognise you.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
 - Places, only if you enter them: the city you search in and the training spots you save.
 - Proof clips and record-attempt evidence that you record.
@@ -20,7 +21,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 You can delete all of it at any time in **Hub → Settings → Delete my data**, or by uninstalling the app.
 
 ## Android backup
-If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
+If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Your photo, videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
 
 ## Finding places and groups
 The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
@@ -39,7 +40,7 @@ The app is intended for people aged 13 and over and is not directed at children.
 The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
-When you share an athlete card, a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. What happens then is covered by that app's policy.
+When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. What happens then is covered by that app's policy.
 
 ## Changes and contact
 We'll update this page before the app starts collecting anything, for example if a later version adds online accounts, purchases or ads. Questions: [CONTACT EMAIL].

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Your own photo** on the passport and the profile, if you want: the app looks for the face on the phone and places each picture around it (`PhotoFit`), close like a passport photo, wider for the profile. Drag, spread, closer or further, "Place it for me", and a switch for each place. The drawn portrait stays the default. Android's photo picker, so no permission; the copy in the app has no place or date and is left out of the cloud backup.
 - **See every exercise before choosing it.** In the library and in the circuit builder, a tap on a move opens it: the 3D athlete performs it, with the steps and the key point, then "Choose this exercise". The + still adds a known move at once, and going back keeps the place in the list. In the workout plan, a tap on an exercise shows how it is done under its name.
 - **Athlete passport** (`Passports`, `PassportCard`): a number for life, level, title, Elo and stamps for skills, verified levels, gates, duels, streaks and sessions. It is given after the level test, checked when the app opens (at most every 4 hours, a tap skips it) and kept in the Hub, where it can be shared. Age, height and weight are never on it.
 - **Welcome music for every level**: four original 14-second themes, computed by `tools/welcome/music.py`. The music opens alone, then goes down under the voice. Off in the settings if not wanted.

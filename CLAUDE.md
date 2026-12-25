@@ -93,6 +93,9 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
 - [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
 - [x] Musique d'accueil originale pour chaque niveau
+- [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
+- [ ] **(Claude)** Essayer la recherche du visage avec plusieurs photos sur l'émulateur du PC, puis sur le Redmi
+- [ ] **(Claude)** Carte du monde avec la position de l'athlète (fil « Near you »)
 - [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
 - [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
 - [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
@@ -221,6 +224,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
+- Photo personnelle : règles de placement testées ; détecteur de visage d'Android jamais essayé
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
@@ -263,9 +267,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
-- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix et musique propres à chaque niveau, et une identité comme un passeport. Puis : voix faites avec une autre solution qu'ElevenLabs.
+- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix et musique propres à chaque niveau, et une identité comme un passeport. Puis : voix faites avec une autre solution qu'ElevenLabs ; photo personnelle possible sur le passeport et le profil ; carte du monde avec la position.
 
 **Choix de Claude, qu'ANWAR peut changer**
+- La photo reste sur le téléphone, hors de la sauvegarde Google ; la carte à partager garde le portrait dessiné
 - Le passeport s'affiche à l'ouverture au plus toutes les 4 heures ; jamais l'âge, la taille ou le poids dessus
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition

@@ -26,6 +26,7 @@ import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.designsystem.avatar.drawPortrait
 import com.esf.calisthenics.core.domain.avatar.AnimeEngine
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.avatar.PhotoFrame
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.story.Passport
 import com.esf.calisthenics.core.domain.story.PassportStamp
@@ -47,7 +48,7 @@ object PassportCard {
     private val ink = Color(0xFF1D2433)
     private val faded = Color(0xFF6A7080)
 
-    fun render(athlete: Athlete, growth: GrowthState, passport: Passport): Bitmap {
+    fun render(athlete: Athlete, growth: GrowthState, passport: Passport, photo: Bitmap? = null): Bitmap {
         val img = ImageBitmap(WIDTH, HEIGHT)
         val canvas = Canvas(img)
         val spec = AvatarEngine.forAthlete(athlete)
@@ -66,7 +67,9 @@ object PassportCard {
             val top = 220f
             val w = 380f
             val h = 470f
-            clipRect(left, top, left + w, top + h) {
+            val own = athlete.photo
+            if (photo != null && own != null) drawPhoto(photo, own, PhotoFrame.PASSPORT, Offset(left, top), Size(w, h))
+            else clipRect(left, top, left + w, top + h) {
                 val k = maxOf(w / 200f, h / 240f)
                 translate(left + (w - 200f * k) / 2, top + (h - 240f * k) / 2) { scale(k, pivot = Offset.Zero) { drawPortrait(spec, AnimeEngine.look(spec), aura, 0.25f, true, tint = 0f) } }
             }

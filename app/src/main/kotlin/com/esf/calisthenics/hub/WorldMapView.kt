@@ -78,6 +78,8 @@ fun WorldMapView(
             m.uiSettings.isRotateGesturesEnabled = false
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isLogoEnabled = false
+            val edge = (10 * context.resources.displayMetrics.density).toInt()
+            m.uiSettings.setAttributionMargins(edge, edge, edge, edge)
             m.addOnCameraIdleListener {
                 val p = m.cameraPosition
                 val at = p.target ?: return@addOnCameraIdleListener

@@ -229,12 +229,16 @@ def features():
         tap("Use my location", wait=30)
         shot("walk_map_here")
         tap("City", wait=2)
+        adb("shell", "input", "keyevent", "123")  # to the end of the text, then delete it
         for _ in range(12):
             adb("shell", "input", "keyevent", "67")
         type_text("Paris")
         back()
         tap("Go", wait=30)
         shot("walk_map_city")
+        # Not this app's fault when the public park server is down, but say why no parks came.
+        log = adb("logcat", "-d", "-s", "EsfMap").decode("utf-8", "replace")
+        print("\n".join(f"        {line}" for line in log.splitlines() if "Parks:" in line), flush=True)
         if find("Search this area in Google Maps"):
             tap("Search this area in Google Maps", wait=6)
             shot("walk_map_google")

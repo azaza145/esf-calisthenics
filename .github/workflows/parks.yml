@@ -11,13 +11,25 @@ concurrency:
 jobs:
   parks:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 330
     permissions:
       contents: write   # only to commit parks.bin to the same branch
     if: github.ref != 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
+      # What an earlier try downloaded, kept for a week.
+      - uses: actions/cache/restore@v4
+        with:
+          path: parks-parts
+          key: parks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: parks-
+      - run: find parks-parts -name '*.json' -mtime +7 -delete 2>/dev/null || true
       - run: python3 tools/parks/parks.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: parks-parts
+          key: parks-${{ github.run_id }}-${{ github.run_attempt }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

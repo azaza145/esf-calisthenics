@@ -9,6 +9,7 @@ the map: those are often too busy. The result is a database made from OpenStreet
 One park per line, gzipped: latitude and longitude times 100,000, equipment with commas, name; separated by tabs.
 """
 import gzip
+import http.client
 import json
 import math
 import re
@@ -21,50 +22,59 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / "app/src/main/assets/parks.bin"
 AGENT = "ESF-Calisthenics-park-list/1.0 (one download for each app release)"
-PRIVATE_COFFEE = "https://overpass.private.coffee/api/interpreter"  # free for any project
-DRESEL = ["https://ovp.dresel.systems/api" + region + "/interpreter" for region in ("", "-na", "-ca", "-sa", "-as", "-af", "-oc")]
+SERVER = "https://overpass.private.coffee/api/interpreter"  # free for any project; often busy, so be patient
+PARTS = Path("parks-parts")
+HOURS = 5
 TAGS = ('["leisure"="fitness_station"]', '["sport"="calisthenics"]', '["sport"="street_workout"]')
 SAME_PARK_M = 80
 FEWEST = 20_000  # fewer means that a server answered only in part
 
 
-def ask(server, box=None, tries=5):
-    """The elements in a box (south, west, north, east) or in all the server has; None when it doesn't manage."""
-    where = f"({','.join(map(str, box))})" if box else ""
+def ask(box):
+    """The elements in a box (south, west, north, east), "split" when it is too much for one question, None when the server is busy."""
+    where = f"({','.join(map(str, box))})"
     query = "[out:json][timeout:170][maxsize:536870912];(" + "".join(f"nwr{t}{where};" for t in TAGS) + ");out center;"
-    for n in range(tries):
-        time.sleep(3 if n == 0 else 20 * 2 ** (n - 1))
-        try:
-            request = urllib.request.Request(server, urllib.parse.urlencode({"data": query}).encode(), {"User-Agent": AGENT})
-            with urllib.request.urlopen(request, timeout=200) as answer:
-                got = json.load(answer)
-            if "remark" not in got:
-                print(f"{server} {box}: {len(got['elements'])}", flush=True)
-                return got["elements"]
-            print(f"{server} {box}: {got['remark'][:120]}", flush=True)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as e:
-            print(f"{server} {box}: {e}", flush=True)
-    return None
+    try:
+        request = urllib.request.Request(SERVER, urllib.parse.urlencode({"data": query}).encode(), {"User-Agent": AGENT})
+        with urllib.request.urlopen(request, timeout=200) as answer:
+            got = json.load(answer)
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, ValueError) as e:
+        print(f"{box}: {e}", flush=True)
+        return None
+    if "remark" in got:
+        print(f"{box}: {got['remark'][:120]}", flush=True)
+        return "split"
+    print(f"{box}: {len(got['elements'])}", flush=True)
+    return got["elements"]
 
 
-def from_boxes():
-    found = []
-    for box in [(-60, -180, 15, -30), (15, -180, 75, -30), (-60, -30, 35, 60), (35, -30, 48, 10), (35, 10, 48, 60),
-                (48, -30, 75, 10), (48, 10, 75, 60), (-60, 60, 20, 180), (20, 60, 75, 180)]:
-        part = ask(PRIVATE_COFFEE, box)
-        if part is None:
-            return None
-        found += part
-    return found
-
-
-def from_continents():
-    found = []
-    for server in DRESEL:
-        part = ask(server)
-        if part is None:
-            return None
-        found += part
+def download():
+    """One question at a time, kept on disk: a second run goes on where the first one stopped."""
+    PARTS.mkdir(exist_ok=True)
+    souths = [-60, -30, 0, 15, 30, 40, 50, 60, 75]
+    boxes = [(s, w, n, w + 30) for s, n in zip(souths, souths[1:]) for w in range(-180, 180, 30)]
+    end, busy, found = time.time() + HOURS * 3600, 0, []
+    while boxes:
+        box = boxes.pop(0)
+        part = PARTS / ("_".join(map(str, box)) + ".json")
+        if part.exists():
+            found += json.loads(part.read_text())
+            continue
+        if time.time() > end:
+            sys.exit(f"Out of time with {len(boxes) + 1} boxes to go. Run it again to go on.")
+        time.sleep(min(15 * busy, 120) or 2)
+        got = ask(box)
+        if got is None:  # busy: another place first
+            busy += 1
+            boxes.append(box)
+        elif got == "split":
+            s, w, n, e = box
+            y, x = (s + n) / 2, (w + e) / 2
+            boxes += [(s, w, y, x), (s, x, y, e), (y, w, n, x), (y, x, n, e)]
+        else:
+            busy = 0
+            part.write_text(json.dumps(got))
+            found += got
     return found
 
 
@@ -104,9 +114,7 @@ def parks(elements):
 
 
 def main():
-    elements = from_boxes() or from_continents()
-    if not elements:
-        sys.exit("No server answered. Try again later.")
+    elements = download()
     found = parks(elements)
     print(f"{len(elements)} things on the map, {len(found)} parks, {sum(bool(p[1]) for p in found)} with a name")
     if len(found) < FEWEST:

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -232,7 +233,7 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
                 }
                 if (open) Column(Modifier.bringIntoViewRequester(view)) {
                     // The lower exercises would open below the edge of the screen.
-                    LaunchedEffect(Unit) { view.bringIntoView() }
+                    LaunchedEffect(Unit) { withFrameNanos { }; view.bringIntoView() }  // after its first layout
                     if (MoveGuides.of(item.exercise.id) != null) MoveDemo(look, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
                     Steps(item.exercise)
                 }

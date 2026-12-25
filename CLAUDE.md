@@ -90,7 +90,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
 - [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
-- [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code)
+- [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code) ; la bibliothèque caméra de Google envoie à Google des chiffres sur son usage, jamais d'image (ses conditions, trafic non mesuré)
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
 - [ ] **(Claude)** Navigation plus simple (fil séparé)
 

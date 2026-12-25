@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Camera verified mode (on-device pose tracking) and proof clips. Nothing leaves the phone. -->
+    <!-- Camera verified mode (on-device pose tracking) and proof clips. The video never leaves the phone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

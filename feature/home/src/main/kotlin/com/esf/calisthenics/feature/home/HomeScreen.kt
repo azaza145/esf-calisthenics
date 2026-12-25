@@ -58,6 +58,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import com.esf.calisthenics.core.designsystem.avatar.AvatarView
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
+import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.model.PauseReason
 import com.esf.calisthenics.core.domain.records.Ladder
 import com.esf.calisthenics.core.domain.records.LadderLevel
 import androidx.compose.material.icons.filled.Public
@@ -85,6 +87,8 @@ fun HomeScreen(
     onEditAvatar: () -> Unit = {},
     onWorld: () -> Unit = {},
     onMyAthlete: () -> Unit = {},
+    /** The page to pause for an injury or an illness, and to come back. */
+    onPause: () -> Unit = {},
     /** Daily quest and case of the week (owned by the app module). */
     story: @Composable () -> Unit = {},
     /** False only in the emulator check, whose software GPU can't draw the athlete. */
@@ -132,7 +136,7 @@ fun HomeScreen(
         }
         item {
             Spacer(Modifier.height(12.dp))
-            TodayCard(a, now() / 86_400_000L, onTrain)
+            TodayCard(a, now() / 86_400_000L, onTrain, onPause)
         }
         if (a.body == null) item {
             Spacer(Modifier.height(12.dp))
@@ -152,7 +156,7 @@ fun HomeScreen(
                     "Elo", a.rating.toString(), Modifier.weight(1f),
                     sub = if (a.verified) "Peak ${a.peakRating}" else "provisional", accent = EsfColors.Accent,
                 )
-                StatTile("Streak", "${a.streakDays}d", Modifier.weight(1f), sub = "+${(a.streakDays.coerceAtMost(10) * 5)}% XP")
+                StatTile("Streak", "${a.streakDays}d", Modifier.weight(1f), sub = if (Pauses.current(a) != null) "safe" else "+${(a.streakDays.coerceAtMost(10) * 5)}% XP")
                 StatTile("XP", a.totalXp.toString(), Modifier.weight(1f), sub = "${a.workouts.size} workouts")
             }
         }
@@ -308,7 +312,19 @@ fun HomeScreen(
 
 /** The one thing most people open the app for, in reach without scrolling. */
 @Composable
-private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit) {
+private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, onPause: () -> Unit) {
+    Pauses.current(a)?.let { pause ->
+        EsfCard(Modifier.fillMaxWidth()) {
+            Text("Your training is paused", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+            Text(
+                (if (pause.reason == PauseReason.INJURY) "Let it heal." else "Get well soon.") + " Your streaks are safe until you're back.",
+                style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+            )
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.OutlinedButton(onClick = onPause, modifier = Modifier.fillMaxWidth()) { Text("Ready to come back?") }
+        }
+        return
+    }
     val mode = a.prefs?.goal?.mode ?: if (a.assessment?.recommendHybrid == true) CircuitMode.HYBRID else CircuitMode.STRENGTH
     val done = a.lastWorkoutEpochDay == today
     val hello = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
@@ -321,5 +337,6 @@ private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit) {
         Spacer(Modifier.height(10.dp))
         if (done) androidx.compose.material3.OutlinedButton(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth()) { Text("Train again") }
         else Button(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Train today", fontWeight = FontWeight.Black) }
+        TextButton(onClick = onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
     }
 }

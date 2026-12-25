@@ -1,6 +1,7 @@
 package com.esf.calisthenics.core.domain.story
 
 import com.esf.calisthenics.core.domain.growth.DAY_MS
+import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.GrowthState
 
@@ -21,7 +22,7 @@ data class Personality(val drive: TrainingDrive, val days: List<Boolean>, val fa
 /**
  * Reads the last four weeks of training. Only training counts: opening the app is shown, but never lifts the result.
  * More is not always better: seven workout days in a row without rest block Obsession, so nobody has to
- * overtrain for a title. Rushed sessions and sessions with under 30% done don't count.
+ * overtrain for a title. Days paused for an injury or an illness are left out, so older days take their place. Rushed sessions and sessions with under 30% done don't count.
  */
 object Personalities {
     const val WINDOW = 28
@@ -41,6 +42,7 @@ object Personalities {
             add("$trained training day${if (trained == 1) "" else "s"} in the last four weeks")
             add("Week by week: ${now.weeks.joinToString(", ")}")
             if (now.run > 1) add("Longest run of workouts without a light or rest day: ${now.run} days")
+            if (a.pauses.any { (it.untilDay ?: today) > today - WINDOW }) add("Days paused for an injury or an illness are left out.")
             if (opened > 0) add("App opened on $opened day${if (opened == 1) "" else "s"}. Only training counts here.")
         }
         val next = when (now.drive) {
@@ -59,14 +61,14 @@ object Personalities {
         if (today in g.openDays) g else g.copy(openDays = (g.openDays + today).takeLast(OPEN_HISTORY))
 
     private fun read(a: Athlete, g: GrowthState, today: Long): Reading {
-        val window = today - WINDOW + 1..today
+        val window = generateSequence(today) { it - 1 }.filterNot { Pauses.covers(a, it) }.take(WINDOW).toList().reversed()
         val workouts = a.workouts.filter { !it.suspicious && it.effective >= MIN_DONE }.map { it.atMillis / DAY_MS }.toSet()
         // The daily quest is a light day: it counts as training, but not as a day without rest.
         val days = window.map { it in workouts || it in g.story.clearedDays }
         val weeks = days.chunked(7).map { w -> w.count { it } }
         var run = 0
         var longest = 0
-        window.forEach { d -> run = if (d in workouts) run + 1 else 0; longest = maxOf(longest, run) }
+        window.forEach { d -> run = if (d !in workouts) 0 else if (d - 1 in workouts) run + 1 else 1; longest = maxOf(longest, run) }
         val drive = when {
             days.count { it } < 3 -> TrainingDrive.READING
             weeks.all { it >= 4 } && longest <= MAX_WORKOUT_RUN -> TrainingDrive.OBSESSION

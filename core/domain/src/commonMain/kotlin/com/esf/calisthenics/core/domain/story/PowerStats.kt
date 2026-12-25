@@ -16,7 +16,7 @@ object PowerStats {
     fun of(a: Athlete, g: GrowthState, today: Long): List<PowerStat> {
         val r = a.verification ?: a.assessment
         fun score(v: Double?) = (v ?: 0.0).roundToInt().coerceIn(0, 100)
-        val streak = DailyQuest.liveStreak(g, today)
+        val streak = DailyQuest.liveStreak(a, g, today)
         val solved = g.story.casesSolved
         return listOf(
             PowerStat("Strength", score(r?.strengthScore), "Your strength tests: pull-ups, dips, pistol squats, L-sit"),

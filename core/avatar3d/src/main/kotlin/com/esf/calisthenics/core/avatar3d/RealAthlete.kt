@@ -35,7 +35,7 @@ internal class RealAthlete private constructor(
     fun model(): ByteBuffer = ByteBuffer.allocateDirect(glb.size).order(ByteOrder.nativeOrder()).put(glb).apply { rewind() }
 
     /** The slow parts, for [AthleteFile]. */
-    fun kept() = AthleteFile.Kept(glb, pictures.getValue(AthleteAssembler.BODY), pictures.getValue(AthleteAssembler.FACE))
+    fun kept() = AthleteFile.Kept(glb, pictures.getValue(AthleteAssembler.BODY), pictures.getValue(AthleteAssembler.FACE), pictures[AthleteAssembler.CROP])
 
     private data class Key(val look: AthleteLook, val female: Boolean, val hair: Int, val beard: Int, val grey: Float)
 
@@ -96,6 +96,7 @@ internal class RealAthlete private constructor(
             val brows = strands(AthleteAssembler.browPart(look))
             val lashes = strands(AthleteAssembler.lashPart(k.female))
             val hairs = hair?.let(::strands)
+            val crops = if (AthleteAssembler.hasCrop(look)) later { kept?.crop ?: crop } else null
             val pores = later { relief(context, "facenormal_$sex.jpg") }
             val shine = later { relief(context, "facerough_$sex.jpg") }
             val painted = kept?.let { Skin(it.body, it.face) } ?: skins.get(skinKey) ?: Skin(skin(context, k, sex), face(context, k, sex))
@@ -109,8 +110,10 @@ internal class RealAthlete private constructor(
                     AthleteAssembler.BROWS to brows.join(),
                     AthleteAssembler.LASHES to lashes.join(),
                     hairs?.let { AthleteAssembler.HAIR to it.join() },
+                    crops?.let { AthleteAssembler.CROP to it.join() },
                 ).toMap(),
                 mapOf(
+                    AthleteAssembler.CROP to AthleteAssembler.tint(LookEngine.rootsRgb(look, k.grey), AthleteAssembler.CROP_GAIN),
                     AthleteAssembler.HAIR to AthleteAssembler.tint(k.hair, AthleteAssembler.HAIR_GAIN),
                     AthleteAssembler.BROWS to AthleteAssembler.tint(k.beard, AthleteAssembler.BROW_GAIN),
                     AthleteAssembler.LASHES to floatArrayOf(0.02f, 0.02f, 0.02f),
@@ -145,6 +148,17 @@ internal class RealAthlete private constructor(
                 SkinPainter.paintFace(FACE_PIXELS, it, px, skins, marks, tone, hair, beard, k.look, k.female, LookEngine.rootsRgb(k.look, k.grey), k.beard)
             }
             return Bitmap.createBitmap(px, FACE_PIXELS, FACE_PIXELS, Bitmap.Config.ARGB_8888)
+        }
+
+        private const val CROP_PIXELS = 512
+
+        /** The strands of short hair, the same for everyone. */
+        private val crop: Bitmap by lazy {
+            // Not see-through to Android: the materials expect the colours as they are.
+            Bitmap.createBitmap(CROP_PIXELS, CROP_PIXELS, Bitmap.Config.ARGB_8888).apply {
+                isPremultiplied = false
+                setPixels(SkinPainter.strands(CROP_PIXELS), 0, CROP_PIXELS, 0, 0, CROP_PIXELS, CROP_PIXELS)
+            }
         }
 
         /** Painting is the slowest step, so all processor cores share it. */

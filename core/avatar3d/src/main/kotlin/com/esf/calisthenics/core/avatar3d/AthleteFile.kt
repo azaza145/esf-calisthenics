@@ -16,7 +16,8 @@ import java.nio.channels.FileChannel
  * for any other the athlete is painted again.
  */
 internal object AthleteFile {
-    class Kept(val glb: ByteArray, val body: Bitmap, val face: Bitmap)
+    /** [crop]: the strands of short hair, for those who have it. */
+    class Kept(val glb: ByteArray, val body: Bitmap, val face: Bitmap, val crop: Bitmap?)
 
     private const val FORMAT = 1
 
@@ -34,7 +35,9 @@ internal object AthleteFile {
         RandomAccessFile(file, "r").use { f ->
             val b = f.channel.map(FileChannel.MapMode.READ_ONLY, 0, f.length())
             if (b.getInt() != FORMAT || !bytes(b).contentEquals(name(context, look))) return null
-            Kept(bytes(b), picture(b), picture(b))
+            val glb = bytes(b)
+            val pictures = List(b.getInt()) { picture(b) }
+            Kept(glb, pictures[0], pictures[1], pictures.getOrNull(2))
         }
     }.onFailure { Log.w("Avatar3D", "The kept athlete can't be read", it) }.getOrNull()
 
@@ -44,15 +47,16 @@ internal object AthleteFile {
         val new = File(file.path + ".new")
         runCatching {
             val name = name(context, look)
-            val pictures = listOf(kept.body, kept.face)
-            val size = 4L + 4 + name.size + 4 + kept.glb.size + pictures.sumOf { 8L + it.byteCount }
+            val pictures = listOfNotNull(kept.body, kept.face, kept.crop)
+            val size = 4L + 4 + name.size + 4 + kept.glb.size + 4 + pictures.sumOf { 12L + it.byteCount }
             new.delete()
             RandomAccessFile(new, "rw").use { f ->
                 val b = f.channel.map(FileChannel.MapMode.READ_WRITE, 0, size)
                 b.putInt(FORMAT)
                 for (part in listOf(name, kept.glb)) b.putInt(part.size).put(part)
+                b.putInt(pictures.size)
                 for (p in pictures) {
-                    b.putInt(p.width).putInt(p.height)
+                    b.putInt(p.width).putInt(p.height).putInt(if (p.isPremultiplied) 1 else 0)
                     p.copyPixelsToBuffer(part(b, p.byteCount))
                 }
                 b.force()
@@ -81,7 +85,10 @@ internal object AthleteFile {
     private fun bytes(b: ByteBuffer) = ByteArray(b.getInt()).also { b.get(it) }
 
     private fun picture(b: ByteBuffer): Bitmap =
-        Bitmap.createBitmap(b.getInt(), b.getInt(), Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(part(b, it.byteCount)) }
+        Bitmap.createBitmap(b.getInt(), b.getInt(), Bitmap.Config.ARGB_8888).also {
+            it.isPremultiplied = b.getInt() == 1
+            it.copyPixelsFromBuffer(part(b, it.byteCount))
+        }
 
     /** The next [size] bytes as a buffer of their own. */
     private fun part(b: ByteBuffer, size: Int): ByteBuffer {

@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * Puts one athlete together as a GLB file in memory: face, hair and clothes on one skeleton, with the age and weight
  * shapes as morph targets on every piece. The face shapes are worked into the points, so they cost nothing to draw.
  *
- * Materials are named after what they paint: [BODY], [FACE] (the front of the head, in close-up), [EYES], [HAIR], [BROWS] and [LASHES] get their picture from the
+ * Materials are named after what they paint: [BODY], [FACE] (the front of the head, in close-up), [EYES], [HAIR], [CROP] (short hair), [BROWS] and [LASHES] get their picture from the
  * app, clothes have their colour in the file.
  */
 class AthleteAssembler(private val p: AthleteParts) {
@@ -55,6 +55,10 @@ class AthleteAssembler(private val p: AthleteParts) {
         }
         add(BROWS, p.parts[browPart(look)], listOf(g.textured(BROWS, 0.8f, "BLEND")))
         add(LASHES, p.parts[lashPart(female)], listOf(g.textured(LASHES, 0.8f, "BLEND")))
+        shortHair(look)?.let { h -> p.parts["crop"]?.let { scalp ->
+            val fur = layers(scalp, position(scalp, moved, scalp.position), h)
+            g.mesh(CROP, fur.part, fur.part.position, morphs(fur.part), listOf(g.textured(CROP, 0.9f, "MASK")), tones = fur.tones)
+        } }
         hairPart(look)?.let { if (look.hair == HairCut.BUN) bun else p.parts[it] }?.let { part ->
             add(HAIR, part, listOf(g.textured(HAIR, 0.62f, "MASK")), underBand(overClothes(position(part, moved, part.position), look.top), head.takeIf { look.head == Headwear.HEADBAND }, moved))
         }
@@ -185,6 +189,57 @@ class AthleteAssembler(private val p: AthleteParts) {
 
     private val neck = p.parts.getValue("wear_headband").position.let { h -> h.filterIndexed { i, _ -> i % 3 == 1 }.average().toFloat() - 0.20f }
 
+    /** Short hair as thin layers on the scalp: each layer only keeps the strands of [SkinPainter.strands] that reach it. */
+    private class Fur(val part: AthleteParts.Part, val tones: ByteArray)
+
+    private fun layers(scalp: AthleteParts.Part, at: FloatArray, hair: ShortHair): Fur {
+        val n = scalp.points
+        val out = FloatArray(at.size)
+        val tri = scalp.zones.first().triangles
+        for (i in tri.indices step 3) {
+            val a = tri[i] * 3; val b = tri[i + 1] * 3; val c = tri[i + 2] * 3
+            val ux = at[b] - at[a]; val uy = at[b + 1] - at[a + 1]; val uz = at[b + 2] - at[a + 2]
+            val vx = at[c] - at[a]; val vy = at[c + 1] - at[a + 1]; val vz = at[c + 2] - at[a + 2]
+            val x = uy * vz - uz * vy; val y = uz * vx - ux * vz; val z = ux * vy - uy * vx
+            for (v in intArrayOf(a, b, c)) { out[v] += x; out[v + 1] += y; out[v + 2] += z }
+        }
+        val low = (0 until n).minOf { at[it * 3 + 1] }; val high = (0 until n).maxOf { at[it * 3 + 1] }
+        val position = FloatArray(at.size * LAYERS); val uv = FloatArray(n * 2 * LAYERS)
+        val tones = ByteArray(n * 4 * LAYERS)
+        val ref = IntArray(n * 3 * LAYERS) { scalp.ref[it % (n * 3)] }; val weight = FloatArray(n * 3 * LAYERS) { scalp.weight[it % (n * 3)] }
+        for (i in 0 until n) {
+            val l = sqrt(out[i * 3] * out[i * 3] + out[i * 3 + 1] * out[i * 3 + 1] + out[i * 3 + 2] * out[i * 3 + 2]).coerceAtLeast(1e-9f)
+            val nx = out[i * 3] / l; val ny = out[i * 3 + 1] / l; val nz = out[i * 3 + 2] / l
+            // Hair lies away from the crown.
+            val cu = scalp.uv!![i * 2] - 0.5f; val cv = scalp.uv[i * 2 + 1] - 0.5f
+            val away = hypot(cu, cv).coerceAtLeast(1e-4f)
+            var dx = cu / away; var dz = cv / away; var dy = 0f
+            val flat = dx * nx + dz * nz
+            dx -= nx * flat; dy -= ny * flat; dz -= nz * flat
+            val dl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-4f)
+            val up = (at[i * 3 + 1] - low) / (high - low)
+            val top = ((up - hair.fadeFrom) / 0.45f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+            val full = (scalp.shade[i].toInt() and 0xff) / 255f
+            val length = hair.sides + (hair.top - hair.sides) * top
+            for (k in 0 until LAYERS) {
+                val t = (k + 0.5f) / LAYERS
+                val v = k * n + i
+                val rise = length * (0.35f + 0.65f * full) * t; val lean = rise * hair.lean * t
+                position[v * 3] = at[i * 3] + nx * rise + dx / dl * lean
+                position[v * 3 + 1] = at[i * 3 + 1] + ny * rise + dy / dl * lean
+                position[v * 3 + 2] = at[i * 3 + 2] + nz * rise + dz / dl * lean
+                uv[v * 2] = cu * hair.tiles; uv[v * 2 + 1] = cv * hair.tiles
+                val light = (255 * (0.45f + 0.55f * t)).toInt().toByte()
+                for (c in 0..2) tones[v * 4 + c] = light
+                // Thinner and shorter towards the hairline.
+                val dense = (full * (hair.sideDensity + (1 - hair.sideDensity) * top)).coerceIn(0f, 1f)
+                tones[v * 4 + 3] = (255 * dense * (CUTOFF / (CUTOFF + (1f - CUTOFF) * t))).toInt().toByte()
+            }
+        }
+        val triangles = IntArray(tri.size * LAYERS) { tri[it % tri.size] + it / tri.size * n }
+        return Fur(AthleteParts.Part(CROP, position, ref, weight, uv, ByteArray(n * LAYERS), listOf(AthleteParts.Zone(0, triangles)), null, null, null), tones)
+    }
+
     /** Long hair falls over the back of the clothes instead of through them. */
     private fun overClothes(at: FloatArray, top: Top): FloatArray {
         for (i in at.indices step 3) {
@@ -243,19 +298,21 @@ class AthleteAssembler(private val p: AthleteParts) {
         val midZ = b.indices.filter { it % 3 == 2 }.let { z -> (z.minOf { b[it] } + z.maxOf { b[it] }) / 2 }
         val sides = 48
         fun side(x: Float, z: Float) = ((atan2(x, z) / (2 * PI.toFloat()) + 0.5f) * sides).toInt().coerceIn(0, sides - 1)
-        val low = FloatArray(sides) { Float.MAX_VALUE }; val high = FloatArray(sides) { -Float.MAX_VALUE }; val out = FloatArray(sides)
+        val low = FloatArray(sides) { Float.MAX_VALUE }; val high = FloatArray(sides) { -Float.MAX_VALUE }; val near = FloatArray(sides) { Float.MAX_VALUE }
         for (i in b.indices step 3) {
             val s = side(b[i], b[i + 2] - midZ)
             if (b[i + 1] < low[s]) low[s] = b[i + 1]
             if (b[i + 1] > high[s]) high[s] = b[i + 1]
-            out[s] = maxOf(out[s], hypot(b[i], b[i + 2] - midZ))
+            near[s] = minOf(near[s], hypot(b[i], b[i + 2] - midZ))
         }
+        // The tightest place of the band around each side, because it leans and is not round.
+        val out = FloatArray(sides) { minOf(near[it], near[(it + 1) % sides], near[(it + sides - 1) % sides]) }
         for (i in at.indices step 3) {
             val s = side(at[i], at[i + 2] - midZ)
-            if (out[s] == 0f) continue
+            if (out[s] == Float.MAX_VALUE || low[s] == Float.MAX_VALUE) continue
             val away = maxOf(low[s] - at[i + 1], at[i + 1] - high[s], 0f)
             // Flat under the band, back to its full volume 2 cm above and below it.
-            val room = out[s] - 0.005f + 0.05f * (away / 0.02f) * (away / 0.02f)
+            val room = out[s] - 0.003f + 0.05f * (away / 0.02f) * (away / 0.02f)
             val r = hypot(at[i], at[i + 2] - midZ)
             if (r > room) { at[i] *= room / r; at[i + 2] = midZ + (at[i + 2] - midZ) * room / r }
         }
@@ -280,6 +337,7 @@ class AthleteAssembler(private val p: AthleteParts) {
         const val FACE = "MI_Face"
         const val EYES = "MI_Eyes"
         const val HAIR = "MI_Hair"
+        const val CROP = "MI_Crop"
         const val BROWS = "MI_Brows"
         const val LASHES = "MI_Lashes"
 
@@ -288,6 +346,24 @@ class AthleteAssembler(private val p: AthleteParts) {
         /** The hair model that is really worn: none under a headscarf. */
         fun hairPart(look: AthleteLook) = look.hair.part.takeIf { look.head != Headwear.HEADSCARF }
 
+        /** Whether short hair stands on the scalp, also at the edge of a combed cut. */
+        fun hasCrop(look: AthleteLook) = shortHair(look) != null
+
+        /** Lengths in metres. Below [fadeFrom] (0 neck, 1 crown) hair has the length and density of the sides. */
+        private class ShortHair(val top: Float, val sides: Float, val sideDensity: Float, val fadeFrom: Float, val lean: Float, val tiles: Float = 9f)
+
+        private fun shortHair(look: AthleteLook): ShortHair? = if (look.head == Headwear.HEADSCARF) null else when (look.hair) {
+            HairCut.BUZZ -> ShortHair(0.004f, 0.004f, 0.9f, 0.35f, 0.5f)
+            // A headband presses it flat.
+            HairCut.FADE -> ShortHair(if (look.head == Headwear.HEADBAND) 0.004f else 0.013f, 0.002f, 0.36f, 0.34f, 0.9f)
+            HairCut.SLICK, HairCut.TEXTURED -> ShortHair(0.004f, 0.004f, 1f, 0f, 0.8f)
+            else -> null
+        }
+
+        private const val LAYERS = 9
+        /** A picture point is drawn where its alpha is above this. */
+        const val CUTOFF = 0.42f
+
         /** How deep skin goes under cloth, and how much of the trousers stays under a hem, in metres. */
         private const val TUCK = 0.005f
         private const val HEM = 0.012f
@@ -295,6 +371,7 @@ class AthleteAssembler(private val p: AthleteParts) {
         /** The strand pictures are dark so that they can hold highlights; this brings them back to the chosen colour. */
         const val HAIR_GAIN = 5.5f
         const val BROW_GAIN = 5f
+        const val CROP_GAIN = 1.6f
 
         /** Linear red, green and blue of an sRGB colour. */
         fun tint(rgb: Int, gain: Float = 1f): FloatArray = FloatArray(3) { (((rgb shr (16 - 8 * it)) and 0xff) / 255f).pow(2.2f) * gain }
@@ -350,7 +427,7 @@ private class Glb(private val p: AthleteParts) {
 
     /** The picture is a placeholder that the app replaces, together with its tint; with [detail] also pores and shine. */
     fun textured(name: String, rough: Float, alpha: String = "OPAQUE", detail: Boolean = false): Int {
-        val cut = if (alpha == "MASK") ""","alphaCutoff":0.42""" else ""
+        val cut = if (alpha == "MASK") ""","alphaCutoff":${AthleteAssembler.CUTOFF}""" else ""
         val normal = if (detail) ""","normalTexture":{"index":0}""" else ""
         val shine = if (detail) ""","metallicRoughnessTexture":{"index":0}""" else ""
         return material(
@@ -365,7 +442,7 @@ private class Glb(private val p: AthleteParts) {
     /** [materials] by zone; a zone without one is left out. */
     fun mesh(
         name: String, part: AthleteParts.Part, position: FloatArray, morphs: List<FloatArray>, materials: List<Int?>,
-        skip: (Int, Int, Int) -> Boolean = { _, _, _ -> false },
+        skip: (Int, Int, Int) -> Boolean = { _, _, _ -> false }, tones: ByteArray? = null,
     ) {
         val n = part.points
         val weld = weld(part.position)
@@ -378,7 +455,9 @@ private class Glb(private val p: AthleteParts) {
         skin(part, joints, weights)
         attributes.append(""","JOINTS_0":${view(n, n * 4, "VEC4", UBYTE) { joints.forEach { byte(it.toInt()) } }}""")
         attributes.append(""","WEIGHTS_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { weights.forEach { byte(it.toInt()) } }}""")
-        if (part.uv == null) {
+        if (tones != null) {
+            attributes.append(""","COLOR_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { tones.forEach { byte(it.toInt()) } }}""")
+        } else if (part.uv == null) {
             attributes.append(""","COLOR_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { part.shade.forEach { s -> repeat(3) { byte(s.toInt()) }; byte(255) } }}""")
         }
         val targets = morphs.joinToString(",") { d ->

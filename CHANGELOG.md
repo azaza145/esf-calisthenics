@@ -14,6 +14,7 @@
   - Clothes stay visible in a handstand or lever: the engine now knows where they are when the body is not standing.
   - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
   - After the first look in the app: no more dark marks at the waist and armholes of shirts, waistbands and the skirt sit under every top, chests are smooth, and short hair has a softer, less even edge at the forehead without the shine.
+  - Short hair (buzz cut, fade, and the edge of combed hair) now stands on the head as layers of small strands, with a rounded hairline, sideburns and a fade that thins out, instead of a painted cap. A headband no longer lets strands through at the front.
   - A hair colour someone chooses (colour, gallery or "Surprise me") stays as chosen. Only a colour nobody touched turns grey with age.
 - Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.

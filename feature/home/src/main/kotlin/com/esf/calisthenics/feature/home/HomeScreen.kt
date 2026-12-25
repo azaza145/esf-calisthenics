@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,15 +25,21 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +54,12 @@ import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.SessionAdvice
 import com.esf.calisthenics.core.domain.training.SessionEvaluator
@@ -93,8 +99,12 @@ fun HomeScreen(
     workoutOpen: Boolean,
     /** Starts the workout at once. */
     onStart: (CircuitMode) -> Unit,
-    /** Opens the plan of this workout with its options. */
-    onChange: (CircuitMode) -> Unit,
+    /** The kind of workout picked for today, or null for the one that fits the athlete. */
+    picked: CircuitMode?,
+    /** Goal, equipment and counting, in a sheet over this page (owned by the app module). The last argument closes it. */
+    changeWorkout: @Composable (Athlete, CircuitMode, () -> Unit) -> Unit,
+    /** The athlete's portrait at the top, a tap away from Me (owned by the app module). */
+    portrait: @Composable () -> Unit,
     onVerify: () -> Unit,
     now: () -> Long,
     onEditAvatar: () -> Unit,
@@ -127,14 +137,20 @@ fun HomeScreen(
                 Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = EsfColors.Accent)
                 Spacer(Modifier.width(4.dp))
                 Text("${a.streakDays}", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.width(14.dp))
             }
+            portrait()
         }
         Spacer(Modifier.height(12.dp))
-        if (Pauses.current(a) != null) PausedCard(a, onPause)
-        else TodayCard(a, spec, workoutOf, workoutOpen, a.lastWorkoutEpochDay == today, showAthlete, onStart, onChange, onPause)
-        Spacer(Modifier.height(12.dp))
+        val paused = Pauses.current(a) != null
+        if (paused) PausedCard(a, onPause)
+        else TodayCard(a, spec, picked ?: a.recommendedMode(), workoutOf, workoutOpen, a.lastWorkoutEpochDay == today, showAthlete, onStart, changeWorkout)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("This week", Modifier.weight(1f).padding(vertical = 14.dp), fontWeight = FontWeight.Bold)
+            if (!paused) TextButton(onClick = onPause, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Need a break?") }
+        }
         WeekRow(TrainingWeek.trained(a, today), TrainingWeek.dayOfWeek(today))
-        Spacer(Modifier.height(8.dp))
+        SectionHeader("If you want more")
         goOn()
         Notices(a, now(), lookChanged, onVerify, onEditAvatar) { viewModel.acknowledge(spec.signature) }
         Spacer(Modifier.height(12.dp))
@@ -156,13 +172,13 @@ private fun PausedCard(a: Athlete, onPause: () -> Unit) {
 }
 
 /** The one thing most people open the app for, in reach without scrolling. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TodayCard(
-    a: Athlete, spec: AvatarSpec, workoutOf: (Athlete, CircuitMode) -> Circuit, workoutOpen: Boolean, done: Boolean, showAthlete: Boolean,
-    onStart: (CircuitMode) -> Unit, onChange: (CircuitMode) -> Unit, onPause: () -> Unit,
+    a: Athlete, spec: AvatarSpec, mode: CircuitMode, workoutOf: (Athlete, CircuitMode) -> Circuit, workoutOpen: Boolean, done: Boolean, showAthlete: Boolean,
+    onStart: (CircuitMode) -> Unit, changeWorkout: @Composable (Athlete, CircuitMode, () -> Unit) -> Unit,
 ) {
-    val mode = a.recommendedMode()
+    var changing by rememberSaveable { mutableStateOf(false) }
     val workout = remember(a, mode) { workoutOf(a, mode) }
     val moves = remember(workout) { workout.blocks.flatMap { b -> b.items.map { it.exercise } } }
     EsfCard(Modifier.fillMaxWidth()) {
@@ -172,7 +188,7 @@ private fun TodayCard(
         )
         Text("${a.tier.displayName} ${mode.displayName}", fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
         Text(
-            if (done && !workoutOpen) "Rest counts too. Come back tomorrow, or go again if you feel fresh." else "about ${workout.estimatedMinutes} min · ${moves.size} exercises",
+            if (done && !workoutOpen) "Rest counts too. Come back tomorrow, or go again if you feel fresh." else "about ${workout.estimatedMinutes} min · ${moves.size} exercises · ${GearFit.summary(a.gear)}",
             color = EsfColors.TextMuted,
         )
         // The athlete does the first move that can be shown.
@@ -183,12 +199,12 @@ private fun TodayCard(
         else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
             Text(if (workoutOpen) "Continue" else "Start", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
         }
-        // Under each other when the text is large.
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { onChange(mode) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Change workout") }
-            TextButton(onClick = onPause, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
-        }
+        // A workout under way keeps its exercises.
+        if (!workoutOpen) TextButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) { Text("Change workout") }
     }
+    if (changing) ModalBottomSheet(
+        onDismissRequest = { changing = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = EsfColors.Background,
+    ) { changeWorkout(a, mode) { changing = false } }
 }
 
 @Composable

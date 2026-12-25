@@ -419,7 +419,7 @@ private fun ItemButton(icon: ImageVector, description: String, onClick: () -> Un
 /** "Library & my circuits" card on the Train plan. */
 @Composable
 fun MyCircuitsCard(state: LibraryUiState, vm: LibraryViewModel, onStart: (Circuit) -> Unit) {
-    SectionHeader("My own workouts")
+    SectionHeader("Your own")
     EsfCard(Modifier.fillMaxWidth()) {
         OutlinedButton(onClick = { vm.newCircuit() }, Modifier.fillMaxWidth()) { Text("Make a workout") }
         if (state.saved.isEmpty()) {

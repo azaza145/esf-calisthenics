@@ -1,5 +1,8 @@
 package com.esf.calisthenics.core.domain
 
+import com.esf.calisthenics.core.model.Equipment
+import com.esf.calisthenics.core.model.GearProfile
+import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.skills.SkillCatalog
 import com.esf.calisthenics.core.domain.skills.SkillEngine
@@ -77,5 +80,14 @@ class V27NavigationTest {
     @Test
     fun `nothing is left when every skill is unlocked`() {
         assertNull(SkillPaths.next(Athlete("a", "Test", unlockedSkills = SkillCatalog.skills.map { SkillUnlock(it.id, 1, atMillis = now) }), now))
+    }
+
+    @Test
+    fun `the equipment fits in a few words`() {
+        fun words(vararg e: Equipment) = GearFit.summary(GearProfile(owned = e.toSet()))
+        assertEquals("full park", GearFit.summary(null))
+        assertEquals("no equipment", words())
+        assertEquals("pull-up bar", words(Equipment.BAR))
+        assertEquals("your 3 kinds of equipment", words(Equipment.BAR, Equipment.RINGS, Equipment.ROPE))
     }
 }

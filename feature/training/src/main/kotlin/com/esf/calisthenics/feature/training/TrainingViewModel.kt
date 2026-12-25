@@ -287,7 +287,7 @@ class TrainingViewModel(
     /** Stop now and review what has been logged (unlogged rounds count as 0). */
     fun finishEarly() {
         val r = _state.value.run ?: return
-        _state.update { it.copy(phase = Phase.REVIEW, live = null, liveNote = null, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
+        _state.update { it.copy(phase = Phase.REVIEW, live = null, liveNote = null, leaving = false, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
     }
 
     fun askToLeave(ask: Boolean) = _state.update { it.copy(leaving = ask) }

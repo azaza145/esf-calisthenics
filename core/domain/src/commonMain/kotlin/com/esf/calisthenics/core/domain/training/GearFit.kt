@@ -169,6 +169,16 @@ class GearFit(
 
         private fun known(id: String): Exercise = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
 
+        /** The equipment in a few words, for a line under a workout. */
+        fun summary(gear: GearProfile?): String {
+            val owned = gear?.owned?.sortedBy { it.ordinal } ?: return "full park"
+            return when (owned.size) {
+                0 -> "no equipment"
+                1, 2 -> owned.joinToString(" and ") { it.displayName.lowercase() }
+                else -> "your ${owned.size} kinds of equipment"
+            }
+        }
+
         fun kg(x: Double): String = if (x % 1.0 == 0.0) "${x.toInt()} kg" else "$x kg"
 
         /** [x] with [kg] added. The id stays, so its progress is kept together. */

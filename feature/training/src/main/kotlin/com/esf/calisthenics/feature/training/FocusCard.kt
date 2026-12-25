@@ -31,9 +31,9 @@ import com.esf.calisthenics.core.model.Circuit
 @Composable
 fun FocusCard(plans: List<FocusPlan>, onLoad: (Circuit) -> Unit) {
     var open by rememberSaveable { mutableStateOf<Focus?>(null) }
-    SectionHeader("Special training")
+    SectionHeader("Something special")
     EsfCard(Modifier.fillMaxWidth()) {
-        Text("New exercises every Monday. Freestyle follows your own progress.", style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
+        Text("Train one thing. New exercises every Monday, and freestyle follows your own progress.", style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
         plans.forEachIndexed { i, p ->
             if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = EsfColors.TextMuted.copy(alpha = 0.2f))
             val expanded = open == p.focus

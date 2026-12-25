@@ -29,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +39,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.esf.calisthenics.core.designsystem.Dot
+import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.NumberStepper
+import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.elo.EloTitle
+import com.esf.calisthenics.core.model.LeaderboardEntry
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.DuelOutcome
 import com.esf.calisthenics.core.model.Tier
@@ -48,8 +53,8 @@ import com.esf.calisthenics.core.model.Tier
 @Composable
 fun RankingScreen(
     viewModel: RankingViewModel, onVerify: () -> Unit,
-    /** Over the list: the way to the tournaments (owned by the app module). */
-    tournaments: @Composable () -> Unit = {},
+    /** Under the athletes nearby: tournaments and the level check (owned by the app module). */
+    more: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me = state.me ?: return
@@ -61,59 +66,57 @@ fun RankingScreen(
         return
     }
 
+    var choosing by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp)) {
         item {
-            Text("LEADERBOARD", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
             Text("Elo ranking", style = MaterialTheme.typography.headlineMedium)
-            state.me?.let { me ->
-                val rank = state.entries.firstOrNull { it.isYou }?.rank
-                Text(
-                    "You are #$rank of ${state.entries.size} · ${me.rating} · ${EloTitle.of(me.rating).displayName}",
-                    color = EsfColors.TextMuted,
-                )
+            Spacer(Modifier.height(12.dp))
+            EsfCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Your place", color = EsfColors.TextMuted)
+                        Text("${state.entries.firstOrNull { it.isYou }?.rank ?: "–"} of ${state.entries.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Elo ${me.rating}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
+                        Text(EloTitle.of(me.rating).displayName, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { choosing = true }, enabled = state.rivals.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                    Text("Start a duel", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            tournaments()
-            Spacer(Modifier.height(12.dp))
+            SectionHeader("Around you")
+            state.around.forEach { EntryRow(it, me) { viewModel.openDuel(it) } }
+            SectionHeader("More")
+            more()
+            SectionHeader("Exercise ranks")
             ExerciseRanksCard(me)
-            Spacer(Modifier.height(16.dp))
+            SectionHeader("Everyone")
             Text("Tap an athlete to challenge them to a duel.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(state.filter == null, { viewModel.setFilter(null) }, label = { Text("All") })
                 Tier.entries.forEach { t -> FilterChip(state.filter == t, { viewModel.setFilter(t) }, label = { Text(t.displayName) }) }
             }
             Spacer(Modifier.height(8.dp))
         }
-        items(state.visible, key = { it.id }) { e ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (e.isYou) EsfColors.Accent.copy(alpha = 0.15f) else EsfColors.Surface)
-                    .clickable(enabled = !e.isYou) { viewModel.openDuel(e) }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "#${e.rank}", modifier = Modifier.width(48.dp), fontWeight = FontWeight.Black,
-                    color = when (e.rank) { 1 -> EsfColors.Gold; 2 -> EsfColors.readable(Color(0xFFCFD8DC)); 3 -> EsfColors.readable(Color(0xFFFFAB76)); else -> EsfColors.TextMuted },
-                )
-                com.esf.calisthenics.core.designsystem.avatar.AvatarView(
-                    if (e.isYou) com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(me)
-                    else com.esf.calisthenics.core.domain.avatar.AvatarEngine.forParticipant(e.id, e.rating, e.tier),
-                    size = 44.dp, animate = false,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (e.isYou) "${e.name} (you)" else e.name, fontWeight = FontWeight.SemiBold)
-                    Text("${e.country} · ${EloTitle.of(e.rating).displayName}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-                }
-                Text(e.rating.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
-        }
+        items(state.visible, key = { it.id }) { e -> EntryRow(e, me) { viewModel.openDuel(e) } }
     }
+
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text("Start a duel") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Pick a rival. You both do the same test, and the best score wins Elo.", color = EsfColors.TextMuted)
+                Spacer(Modifier.height(8.dp))
+                state.rivals.forEach { (e, how) -> EntryRow(e, me, "Elo ${e.rating}, $how") { choosing = false; viewModel.openDuel(e) } }
+            }
+        },
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text("Cancel") } },
+    )
 
     state.draft?.let { d ->
         AlertDialog(
@@ -159,6 +162,37 @@ fun RankingScreen(
     }
 }
 
+/** One athlete of the ranking; a tap challenges them. With [sub], the line under the name says that instead. */
+@Composable
+private fun EntryRow(e: LeaderboardEntry, me: com.esf.calisthenics.core.model.Athlete, sub: String? = null, onDuel: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (e.isYou) EsfColors.Accent.copy(alpha = 0.15f) else EsfColors.Surface)
+            .clickable(enabled = !e.isYou, onClick = onDuel)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "#${e.rank}", modifier = Modifier.width(48.dp), fontWeight = FontWeight.Black,
+            color = when (e.rank) { 1 -> EsfColors.Gold; 2 -> EsfColors.readable(Color(0xFFCFD8DC)); 3 -> EsfColors.readable(Color(0xFFFFAB76)); else -> EsfColors.TextMuted },
+        )
+        com.esf.calisthenics.core.designsystem.avatar.AvatarView(
+            if (e.isYou) com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(me)
+            else com.esf.calisthenics.core.domain.avatar.AvatarEngine.forParticipant(e.id, e.rating, e.tier),
+            size = 44.dp, animate = false,
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (e.isYou) "${e.name} (you)" else e.name, fontWeight = FontWeight.SemiBold)
+            Text(sub ?: "${e.country} · ${EloTitle.of(e.rating).displayName}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        }
+        if (sub == null) Text(e.rating.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
 /** Ranks I..V per exercise: best result next to the target for the next rank. */
 @Composable
 private fun ExerciseRanksCard(me: com.esf.calisthenics.core.model.Athlete) {
@@ -166,7 +200,6 @@ private fun ExerciseRanksCard(me: com.esf.calisthenics.core.model.Athlete) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EsfColors.Surface).padding(14.dp),
     ) {
-        Text("EXERCISE RANKS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
         Text("Best result / next target", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         Spacer(Modifier.height(8.dp))
         rows.forEach { r ->

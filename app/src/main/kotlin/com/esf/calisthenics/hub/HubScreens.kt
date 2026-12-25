@@ -122,6 +122,7 @@ object HubRoutes {
     const val PAUSE = "hub_pause"
     const val ADVENTURE = "hub_adventure"
     const val BATTLES = "hub_battles"
+    const val SHARE = "hub_share"
     val ofToday = setOf(ADVENTURE, CASE, GATES, MY_CASE, PAUSE, QUEST, SQUAD)
     val ofCompete = setOf(BATTLES, CREW, EVENTS, MAP, NEAR, WEEKLY)
 }
@@ -150,14 +151,15 @@ internal fun Screen(title: String, kicker: String, onBack: (() -> Unit)?, action
 }
 
 @Composable
-private fun Pill(text: String, color: Color) {
+internal fun Pill(text: String, color: Color) {
     Text(
         text, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = color,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
 
-/** Me: who the athlete is, what they earned, and everything they can set. */
+/** Me: who the athlete is, and five ways on. What is needed less often stands one tap further, on the page it belongs to. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAthlete: () -> Unit, onVerify: () -> Unit, onRetest: () -> Unit) {
     val athlete = athleteOf(c) ?: return
@@ -165,10 +167,6 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
     val now = c.clock.nowMillis()
     val pro = Entitlements.isPro(g, now)
     val spec = remember(athlete) { AvatarEngine.forAthlete(athlete) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf<String?>(null) }
-    var toast by remember { mutableStateOf<String?>(null) }
 
     Screen(
         "Me", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null,
@@ -178,69 +176,58 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
         EsfCard(brush = Brush.verticalGradient(listOf(EsfColors.SurfaceHigh, EsfColors.Surface))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProfilePicture(
-                    spec, profile.personality.drive, Modifier.width(130.dp).clickable { go(HubRoutes.PROFILE) }, profile.elite, profile.inventor,
+                    spec, profile.personality.drive, Modifier.width(130.dp).clickable(onClickLabel = "See your athlete in 3D", onClick = onAthlete), profile.elite, profile.inventor,
                     bestSkill(athlete)?.let { com.esf.calisthenics.core.domain.skills.SkillPictograms.forSkill(it.id) }, auraOf(g), profilePhoto(c, athlete),
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    val look = remember(spec) { com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(spec) }
                     Text(athlete.name, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                    Text(look.archetype.displayName, color = Color(look.primary.toInt()).let { if (EsfThemeState.dark) it else EsfColors.OnBackground }, fontWeight = FontWeight.Bold)
-                    Text(look.archetype.tagline, color = EsfColors.TextMuted, fontSize = 13.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Elo ${athlete.rating} · ${athlete.tier.displayName}", fontWeight = FontWeight.Bold)
-                    Text(profile.personality.drive.title + (if (profile.elite) " · Elite" else "") + (if (profile.inventor) " · Inventor" else ""), color = com.esf.calisthenics.core.designsystem.avatar.driveColor(profile.personality.drive), fontSize = 13.sp)
-                    TextButton(onClick = { go(HubRoutes.PROFILE) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("Open profile") }
+                    Text(athlete.tier.displayName, color = EsfColors.TextMuted)
+                    Text("Level ${LevelRoad.level(athlete)}", color = EsfColors.Accent, fontWeight = FontWeight.Bold)
+                    Text("Elo ${athlete.rating}", fontWeight = FontWeight.Bold)
+                    TextButton(onClick = onAthlete, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("See in 3D") }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onEditLook, modifier = Modifier.weight(1f)) { Text("Edit look") }
-                OutlinedButton(onClick = onAthlete, modifier = Modifier.weight(1f)) { Text("See in 3D") }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatTile("Elo", athlete.rating.toString(), Modifier.weight(1f), sub = if (athlete.verified) "Peak ${athlete.peakRating}" else "provisional", accent = EsfColors.Accent)
-            StatTile("Streak", "${athlete.streakDays}d", Modifier.weight(1f), sub = if (Pauses.current(athlete) != null) "safe" else "+${athlete.streakDays.coerceAtMost(10) * 5}% XP")
-            StatTile("XP", athlete.totalXp.toString(), Modifier.weight(1f), sub = "${athlete.workouts.size} workouts")
-        }
-        Spacer(Modifier.height(8.dp))
-        val stage = LevelRoad.stage(athlete)
-        val rewards = LevelRoad.ready(athlete, g).size
-        HubTile("Level ${LevelRoad.level(athlete)} · ${stage.name}", if (rewards > 0) "$rewards level reward${if (rewards == 1) "" else "s"} to collect" else "Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
-        LevelCheckTile(athlete, now, onVerify, onRetest)
-        HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
-
-        SectionHeader("Rewards")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
-            Pill("💎 ${g.gems}", EsfColors.Cyan)
-            Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
-            if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
-        }
-        val sxp = Season.xp(athlete, now)
-        HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
-        HubTile("🛍 Shop: anime auras, card frames, titles", "Cosmetic only. Nothing you buy changes scores or Elo.", EsfColors.Gold) { go(HubRoutes.SHOP) }
-        val today = now / DAY_MS
-        if (c.money.ads.enabled && RewardedVideo.canOffer(g, today, now, inSession = false)) {
-            EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text("🎬 Watch a short video (optional)", fontWeight = FontWeight.Bold)
-                Text("${RewardedVideo.left(g, today)} left today. Never during workouts or tests.", color = EsfColors.TextMuted, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    RewardedVideo.Reward.entries.forEach { r ->
-                        OutlinedButton(onClick = {
-                            val act = context.findActivity() ?: return@OutlinedButton
-                            scope.launch { toast = c.money.watch(act, r) }
-                        }) { Text(r.label) }
-                    }
+            // Under each other when the text is large.
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Edit look" to onEditLook, "Passport" to { go(HubRoutes.PASSPORT) }, "Share" to { go(HubRoutes.SHARE) }).forEach { (label, open) ->
+                    OutlinedButton(onClick = open, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text(label, maxLines = 1, softWrap = false) }
                 }
             }
         }
+        Spacer(Modifier.height(12.dp))
+        HubTile("My progress", "Training style, badges, last workouts", EsfColors.Cyan) { go(HubRoutes.PROFILE) }
+        val rewards = LevelRoad.ready(athlete, g).size
+        HubTile("Level and rewards", if (rewards > 0) "$rewards reward${if (rewards == 1) "" else "s"} to collect" else "${LevelRoad.stage(athlete).name}. Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
+        val sxp = Season.xp(athlete, now)
+        HubTile("Season", "Level ${Season.level(sxp)} of ${Season.LEVELS} · ${Season.daysLeft(now)} days left", EsfColors.Sakura) { go(HubRoutes.SEASON) }
+        HubTile("Shop", "Auras, frames and titles · 💎 ${g.gems} gems", EsfColors.Gold) { go(HubRoutes.SHOP) }
+        LevelCheckTile(athlete, now, onVerify, onRetest)
         if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
+    }
+}
 
-        SectionHeader("Show your progress")
+/** Me, Share: the card as a picture or as a short video. */
+@Composable
+fun ShareScreen(c: AppContainer, onBack: () -> Unit) {
+    val athlete = athleteOf(c) ?: return
+    val g = growthOf(c)
+    val now = c.clock.nowMillis()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf<String?>(null) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    val card by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, athlete, g) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ShareCard.render(ShareCard.Info(athlete, g, now), story = false) }
+    }
+    Screen("Share my card", "Your athlete", onBack) {
+        Text("Send your athlete card as a picture or a short video.", color = EsfColors.TextMuted)
+        Spacer(Modifier.height(12.dp))
+        PreviewBitmap(card)
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
+            Button(onClick = {
                 busy = "card"
                 scope.launch {
                     val info = ShareCard.Info(athlete, g, now)
@@ -249,7 +236,7 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
                     ShareCard.share(context, uri, "image/png", ShareCard.shareText(info))
                     busy = null
                 }
-            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "card") "…" else "Share card") }
+            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "card") "…" else "Share the picture") }
             OutlinedButton(onClick = {
                 busy = "clip"
                 scope.launch {
@@ -263,29 +250,20 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
                     if (uri == null) ShareCard.share(context, ShareCard.save(context, ShareCard.render(info, true), "esf_story_card.png"), "image/png", ShareCard.shareText(info))
                     busy = null
                 }
-            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "clip") "Making video…" else "Share video") }
+            }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "clip") "Making video…" else "Share a video") }
         }
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
-
-        if (athlete.badges.isNotEmpty()) {
-            SectionHeader("Badges")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                athlete.badges.forEach { Pill("🏆 $it", EsfColors.Gold) }
-            }
-        }
-        if (athlete.workouts.isNotEmpty()) SectionHeader("Last workouts")
-        athlete.workouts.take(5).forEach { LastWorkout(it) }
     }
 }
 
 /** Proving the level, testing it again after four weeks, or how long until then. */
 @Composable
-private fun LevelCheckTile(a: Athlete, now: Long, onVerify: () -> Unit, onRetest: () -> Unit) {
+internal fun LevelCheckTile(a: Athlete, now: Long, onVerify: () -> Unit, onRetest: (() -> Unit)?) {
     val next = Verification.nextAllowedAtMillis(a)
     when {
         !a.verified -> {
-            HubTile("Verify my level", "Live tests, about 25 min. They open the ranking, duels and tournaments.", EsfColors.Win, onVerify)
-            TextButton(onClick = onRetest) { Text("Answer the 7 level questions again") }
+            HubTile("Check my level", "7 tests, counted live, about 25 min. They open the ranking and the duels.", EsfColors.Win, onVerify)
+            if (onRetest != null) TextButton(onClick = onRetest) { Text("Answer the 7 level questions again") }
         }
         Verification.canVerify(a, now) -> HubTile("Check my level again", "Test yourself and move up", EsfColors.Win, onVerify)
         next != null -> Text(
@@ -296,7 +274,7 @@ private fun LevelCheckTile(a: Athlete, now: Long, onVerify: () -> Unit, onRetest
 }
 
 @Composable
-private fun LastWorkout(w: WorkoutRecord) {
+internal fun LastWorkout(w: WorkoutRecord) {
     val delta = w.ratingAfter - w.ratingBefore
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -317,6 +295,8 @@ private fun LastWorkout(w: WorkoutRecord) {
 fun FriendsScreen(c: AppContainer, go: (String) -> Unit) {
     val g = growthOf(c)
     val now = c.clock.nowMillis()
+    val me = athleteOf(c) ?: return
+    val context = LocalContext.current
     val incoming by c.incomingChallenge.collectAsState()
     Screen("Friends and events", "Together", null) {
         incoming?.let { p ->
@@ -331,6 +311,10 @@ fun FriendsScreen(c: AppContainer, go: (String) -> Unit) {
         }
         val wk = Weekly.current(now)
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
+        val best = g.weekly[wk.week] ?: 0
+        HubTile("⚔ Challenge a friend", if (best > 0) "Send your $best ${wk.unit}. They try to beat it" else "Do this week's challenge first, then send your score", EsfColors.Sakura) {
+            if (best > 0) sendChallenge(context, me, wk, best) else go(HubRoutes.WEEKLY)
+        }
         HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
         HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
         HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
@@ -341,9 +325,21 @@ fun FriendsScreen(c: AppContainer, go: (String) -> Unit) {
     }
 }
 
-/** Compete, Ranking: the way to the weekly tournaments. */
+/** This week's best as a message with a link that opens the app of the friend. */
+private fun sendChallenge(context: Context, me: Athlete, wk: Weekly.Challenge, best: Int) {
+    val link = ChallengeLink.build(ChallengeLink.Payload(me.name, me.rating, me.tier, wk.id, best))
+    val text = "I did $best ${wk.unit} in ${wk.title} on ESF Calisthenics. Can you beat it? $link"
+    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Challenge a friend"))
+}
+
+/** Compete, Ranking: the weekly tournaments and the level check. */
 @Composable
-fun TournamentsTile(onOpen: () -> Unit) = HubTile("🏆 Tournaments", "Eight athletes of your level, new every week", EsfColors.Gold, onOpen)
+fun RankingMore(c: AppContainer, onTournaments: () -> Unit, onVerify: () -> Unit) {
+    HubTile("🏆 Tournaments", "Eight athletes of your level, new every week", EsfColors.Gold, onTournaments)
+    val a = athleteOf(c) ?: return
+    // The seven questions are only for athletes without a checked level, who can't see the ranking.
+    LevelCheckTile(a, c.clock.nowMillis(), onVerify, onRetest = null)
+}
 
 /** Compete, Records: the way to an official attempt. */
 @Composable
@@ -442,11 +438,26 @@ fun ShopScreen(c: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { c.money.store.connect() }
-    val pro = Entitlements.isPro(g, c.clock.nowMillis())
+    val now = c.clock.nowMillis()
+    val pro = Entitlements.isPro(g, now)
     Screen("Shop", "💎 ${g.gems} gems", onBack) {
         Text("Cosmetics only: they change how your anime athlete and card look, never your reps, scores or Elo.", color = EsfColors.TextMuted, fontSize = 13.sp)
         if (discount > 0) Text("Your level gives you $discount% off gem prices.", color = EsfColors.Gold, fontSize = 13.sp)
         msg?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        if (c.money.ads.enabled && RewardedVideo.canOffer(g, now / DAY_MS, now, inSession = false)) {
+            EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text("🎬 Watch a short video (optional)", fontWeight = FontWeight.Bold)
+                Text("${RewardedVideo.left(g, now / DAY_MS)} left today. Never during workouts or tests.", color = EsfColors.TextMuted, fontSize = 13.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    RewardedVideo.Reward.entries.forEach { r ->
+                        OutlinedButton(onClick = {
+                            val act = context.findActivity() ?: return@OutlinedButton
+                            scope.launch { msg = c.money.watch(act, r) }
+                        }) { Text(r.label) }
+                    }
+                }
+            }
+        }
         CosmeticKind.entries.forEach { kind ->
             SectionHeader(when (kind) { CosmeticKind.AURA -> "Auras"; CosmeticKind.FRAME -> "Card frames"; CosmeticKind.TITLE -> "Titles" })
             Cosmetics.all.filter { it.kind == kind }.forEach { item ->
@@ -656,63 +667,79 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
     }
 }
 
+/** One line per subject. What fits on the page opens under its line, one at a time. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val athlete = athleteOf(c)
     var confirm by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    @Composable
+    fun Fold(title: String, sub: String, content: @Composable ColumnScope.() -> Unit) {
+        SettingsRow(title, sub, open = open == title) { open = if (open == title) null else title }
+        if (open == title) Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp), content = content)
+    }
     Screen("Settings", "ESF Calisthenics ${com.esf.calisthenics.BuildConfig.VERSION_NAME}", onBack) {
-        LookSettings()
-        SectionHeader("Welcome")
-        var voice by remember { mutableStateOf(c.voice.on) }
-        var music by remember { mutableStateOf(c.voice.music) }
-        Text("Music and a few words when you open the app. Every level has its own. Silent when your phone is, or while other music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        Text("Voice", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(voice, { voice = true; c.voice.on = true }, label = { Text("On") })
-            FilterChip(!voice, { voice = false; c.voice.on = false }, label = { Text("Off") })
+        Fold("Camera and privacy", "What the camera sees and what stays on this phone") {
+            Text("The camera is only used to count your reps and check your form. The counting happens on this phone, and the video is never saved or sent.", modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
+                    (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
+                color = EsfColors.TextMuted, fontSize = 13.sp,
+            )
+            if (BuildConfig.PRIVACY_URL.isNotEmpty()) TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }) { Text("Privacy policy", color = EsfColors.Cyan) }
+            if (c.money.ads.enabled) TextButton(onClick = { context.findActivity()?.let { c.money.ads.showPrivacyOptions(it) } }) { Text("Ad privacy choices", color = EsfColors.Cyan) }
         }
-        Text("Music", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(music, { music = true; c.voice.music = true }, label = { Text("On") })
-            FilterChip(!music, { music = false; c.voice.music = false }, label = { Text("Off") })
-        }
-        Text("Listen to a level", fontWeight = FontWeight.Bold)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.esf.calisthenics.core.model.Tier.entries.forEach { t ->
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        val a = c.athleteRepo.current() ?: return@launch
-                        c.voice.sample(com.esf.calisthenics.core.domain.story.WelcomeLines.forLevel(t).random(), a.name, t)
-                    }
-                }) { Text("▶ ${t.displayName}") }
+        SettingsRow("Injured or ill", "Pause and keep your streak", onClick = onPause)
+        Fold("Equipment", com.esf.calisthenics.core.domain.training.GearFit.summary(athlete?.gear).replaceFirstChar(Char::uppercase)) {
+            if (athlete != null) com.esf.calisthenics.feature.training.GearCard(athlete) { gear ->
+                scope.launch { com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo).saveGear(gear) }
             }
         }
-        SectionHeader("Your body")
-        Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }
-        if (c.money.selling) SectionHeader("Purchases")
-        if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
-        if (c.money.selling) TextButton(onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?sku=${Products.PRO}&package=${context.packageName}")))
-        }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
-        SectionHeader("Your health")
-        Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Pause for an injury or illness") }
-        SectionHeader("Privacy")
-        Text(
-            "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
-                (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
-            color = EsfColors.TextMuted, fontSize = 13.sp,
-        )
-        if (BuildConfig.PRIVACY_URL.isNotEmpty()) TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }) { Text("Privacy policy", color = EsfColors.Cyan) }
-        if (c.money.ads.enabled) TextButton(onClick = { context.findActivity()?.let { c.money.ads.showPrivacyOptions(it) } }) { Text("Ad privacy choices", color = EsfColors.Cyan) }
+        Fold("Voice and music", "When you open the app") {
+            var voice by remember { mutableStateOf(c.voice.on) }
+            var music by remember { mutableStateOf(c.voice.music) }
+            Text("Music and a few words when you open the app. Every level has its own. Silent when your phone is, or while other music plays.", color = EsfColors.TextMuted, fontSize = 13.sp)
+            Text("Voice", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(voice, { voice = true; c.voice.on = true }, label = { Text("On") })
+                FilterChip(!voice, { voice = false; c.voice.on = false }, label = { Text("Off") })
+            }
+            Text("Music", fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(music, { music = true; c.voice.music = true }, label = { Text("On") })
+                FilterChip(!music, { music = false; c.voice.music = false }, label = { Text("Off") })
+            }
+            Text("Listen to a level", fontWeight = FontWeight.Bold)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.esf.calisthenics.core.model.Tier.entries.forEach { t ->
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val a = c.athleteRepo.current() ?: return@launch
+                            c.voice.sample(com.esf.calisthenics.core.domain.story.WelcomeLines.forLevel(t).random(), a.name, t)
+                        }
+                    }) { Text("▶ ${t.displayName}") }
+                }
+            }
+        }
+        Fold("Colours", "Day or night, and the colours you like") { LookSettings() }
+        SettingsRow("Age, height and weight", "They shape your athlete and your workouts", onClick = onBody)
+        if (c.money.selling) Fold("Purchases", "Restore or manage them") {
+            TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
+            TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?sku=${Products.PRO}&package=${context.packageName}")))
+            }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
+        }
+        Fold("Delete my data", "Everything on this phone") {
+            OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
+            Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        }
         msg?.let { Text(it, color = EsfColors.Accent) }
-        SectionHeader("Danger zone")
-        OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Spacer(Modifier.height(16.dp))
+        Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -735,6 +762,21 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
     )
+}
+
+/** A line of the settings: an arrow to another page, or a sign that says whether its part is [open]. */
+@Composable
+private fun SettingsRow(title: String, sub: String, open: Boolean? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, color = EsfColors.OnBackground)
+            Text(sub, color = EsfColors.TextMuted, fontSize = 13.sp)
+        }
+        Text(when (open) { null -> "›"; true -> "−"; false -> "+" }, fontSize = 22.sp, color = EsfColors.Accent, modifier = Modifier.padding(start = 10.dp))
+    }
 }
 
 @Composable

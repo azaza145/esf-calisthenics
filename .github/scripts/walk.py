@@ -112,7 +112,13 @@ def features():
     def duel():
         open_route("compete")
         shot("walk_ranking")
-        tap("#1", "#2")
+        tap("Start a duel")
+        shot("walk_duel_rivals")
+        rival = next(((x, y) for t, x, y in nodes() if t.endswith("about the same")), None)
+        if not rival:
+            raise Missing(f"no rival to choose: {texts()[:14]}")
+        adb("shell", "input", "tap", str(rival[0]), str(rival[1]))
+        time.sleep(2)
         shot("walk_duel")
         for _ in range(3):
             tap("More", wait=0.3)
@@ -333,7 +339,7 @@ def features():
         to_top()
         tap("Start workout")
         shot("walk_own_session")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
         # Every exercise can be counted by the phone. Here a replayed athlete does 5 push-ups for the camera rules.
         start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
         if not start:
@@ -348,7 +354,7 @@ def features():
         tap("Replay: Clean reps", tries=20, wait=8)
         shot("walk_count_camera")
         for _ in range(12):
-            if find("SESSION IN PROGRESS"):
+            if find("Block 1 of"):
                 break
             time.sleep(3)
         shot("walk_count_done")
@@ -495,20 +501,20 @@ def features():
         open_route("train_session", timescale=1)
         shot("walk_session")
         back()
-        expect("Abandon this workout?")
+        expect("Stop this workout?")
         tap("Keep training")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
 
     def killed_in_workout():
         open_route("train_plan")
         tap("Start workout")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
         time.sleep(1)
         stop()  # as Android does when it needs the memory
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
         time.sleep(9)
         shot("walk_session_reopened")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
         back()
         tap("Abandon")
         time.sleep(1)
@@ -634,9 +640,7 @@ def features():
         seed("athlete.json", json.dumps({**json.loads(before), "streakDays": 6, "lastWorkoutEpochDay": today - 5}))
         try:
             open_route("hub_settings")
-            for _ in range(2):
-                adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
-            tap("Pause for an injury or illness")
+            tap("Injured or ill")
             shot("walk_pause")
             tap("I'm ill")
             tap("5 days ago")
@@ -664,16 +668,16 @@ def features():
         open_route("home_no_athlete")
         shot("walk_today")
         tap("Start")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
         tap("Today")
         expect("Your workout is still open")
         tap("Continue")
-        expect("SESSION IN PROGRESS")
+        expect("Block 1 of")
         back()
         tap("Abandon")
         tap("Skills")
         shot("walk_tab_skills")
-        expect("SKILLS")
+        expect("Choose a skill")
         tap("Moves")
         shot("walk_tab_moves")
         expect("All moves")
@@ -687,8 +691,21 @@ def features():
         expect("Friends and events")
         tap("Me")
         shot("walk_tab_me")
+        tap("Share")
+        expect("Share the picture")
+        shot("walk_share")
+        back()
+        tap("My progress")
+        shot("walk_progress")
+        expect("My progress")
+        back()
         tap("Settings")
         expect("Settings")
+        tap("Voice and music")
+        shot("walk_settings_open")
+        expect("Listen to a level")
+        tap("Equipment")
+        expect("Bodyweight")
         tap("Me")  # a tab opens on its first page
         expect("Edit look")
         tap("Today")
@@ -697,9 +714,27 @@ def features():
         expect("Gates: ")
         tap("Today")
         expect("Your workout today")
+        # The goal, the equipment and the counting change without leaving the page, and Train follows.
         tap("Change workout")
-        expect("LEVEL")
+        expect("GOAL")
         shot("walk_change_workout")
+        tap("Endurance")
+        expect("More reps, short rest")
+        tap("Taps", tries=20)
+        tap("Done", tries=20)
+        expect("Intermediate Endurance")
+        shot("walk_changed_workout")
+        tap("Start")
+        expect("Block 1 of")
+        tap("Stop")
+        expect("Stop this workout?")
+        shot("walk_stop_workout")
+        tap("Abandon")
+        expect("Pick a workout", "PICK A WORKOUT")
+        shot("walk_pick_a_workout")
+        tap("Today")
+        tap("Open my page")
+        expect("Edit look")
 
     def fitted_workout():
         open_route("avatar_edit")
@@ -743,7 +778,7 @@ def features():
     check("Equipment and added weight", equipment)
 
 
-ROUTES = ["avatar_edit", "me", "hub_adventure", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
+ROUTES = ["avatar_edit", "me", "hub_adventure", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop", "hub_share",
           "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "train_moves", "compete", "compete_friends", "compete_records", "hub_battles", "home_no_athlete"]
 

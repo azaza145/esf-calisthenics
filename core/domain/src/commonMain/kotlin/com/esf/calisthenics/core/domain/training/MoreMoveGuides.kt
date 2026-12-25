@@ -40,24 +40,12 @@ internal object MoreMoveGuides {
     /** Arms that open toward the viewer look shorter. */
     private const val SIDE_OPEN = "Seen from the side, arms opening"
 
-    /** These stay drawings: the 3D athlete can't show them truthfully yet (moving rings, ropes, walls, flips, weights). */
+    /** These stay drawings: the 3D athlete can't show them truthfully yet. */
     private val drawnOnly = setOf(
-        // Seen from above, or with a turn of the trunk that the 3D athlete doesn't make.
-        "ring_fly", "ring_archer_pushup", "bulgarian_pushup", "plank_jack", "side_plank", "russian_twist",
-        // Arms or legs that point at the viewer.
-        "l_cross", "azarian", "nakayama",
-        // Equipment that isn't built in 3D: towels, bands, boxes under the feet, ropes, wall bars, wheel, table.
-        "assisted_cross", "towel_hang", "towel_pullup", "band_pullup", "band_front_lever", "band_planche", "band_muscle_up",
-        "assisted_one_arm_pullup", "commando_pullup", "rope_climb", "lsit_rope_climb", "jump_rope", "wall_bar_leg_raise", "shoulder_flag",
-        "ab_wheel", "table_row",
-        // A wall behind the back.
-        "wall_walk", "wall_sit", "tibialis_raise",
-        // Rings that move apart: the 3D rings hang still.
-        "ring_rollout", "ring_archer_pullup", "cross_pull", "butterfly", "bulgarian_dip",
-        // The head would go through the floor, or the feet would slide back.
-        "tiger_bend", "bridge_pushup", "devil_press_bw", "l_sit_to_tuck_planche", "sprawl",
-        // Letting go of the bar with a flip.
+        // Letting go of the bar and catching it again after a flip.
         "alley_oop", "gienger", "shrimp_flip",
+        // The pole lies against the neck and shoulder, which carry the body.
+        "shoulder_flag",
     )
 
     private fun PictoPoint.to(deg: Number, len: Number): PictoPoint {
@@ -149,6 +137,9 @@ internal object MoreMoveGuides {
     // --- building the list ---
     private val made = LinkedHashMap<String, MoveGuide>()
 
+    /** For moves drawn from above or in a turn: the same positions as the 3D athlete needs them. */
+    private val stage = HashMap<String, List<Pictogram>>()
+
     private fun hold(id: String, pic: Pictogram, vararg steps: String, view: String = SIDE) {
         made[id] = MoveGuide(fit(listOf(pic)), steps.toList(), listOf(1000), view)
     }
@@ -237,7 +228,7 @@ internal object MoreMoveGuides {
         hold("bent_arm_planche", bent(behind), "Start in the bottom of a pseudo-planche push-up.", "Lean until your feet float. Elbows stay off your body.", "Elbows at 90°, body level from shoulders to toes.")
         hold("one_arm_planche", pose(h, 58, 180, Leg(168), b, leg2 = Leg(192), free = e(44, 57)), "Start from a very steady straddle planche.", "Move your weight over one hand and turn your hips as little as possible.", "Let the other hand go. Only for athletes with years of planche work.")
         hold("straddle_l_sit", pose(h, 88, 262, Leg(14), b, leg2 = Leg(0)), "Hands between your legs, arms locked.", "Open your legs wide and lift them off the floor.", "Hips up, knees straight, shoulders pushed down.")
-        thereAndBack("l_sit_to_tuck_planche", listOf(pose(h, 92, 268, Leg(18), b), pose(h, 80, 225, Leg(48, 235), b), planche(tuck, trunk = 176)), 700, 800,
+        thereAndBack("l_sit_to_tuck_planche", p(50, 76).let { high -> blocks(high).let { q -> listOf(pose(high, 92, 268, Leg(18), q), pose(high, 80, 225, Leg(48, 235), q), pose(high, 62, 176, tuck, q)) } }, 700, 800,
             "Hold an L-sit with locked arms.", "Bend your knees, lean forward and press your hips up behind you.", "Stop in a tuck planche, then return slowly to the L-sit.")
         reps("tuck_planche_pushup", 1200, 900, planche(tuck, trunk = 176), bent(tuck), "Start in a tuck planche.", "Bend your elbows and keep your hips level with your shoulders.", "Push back to locked arms without touching the floor.")
         reps("straddle_planche_pushup", 1300, 1000, planche(Leg(171), Leg(189)), bent(Leg(171), Leg(189)), "Start in a straddle planche, arms locked.", "Lower your whole body level, elbows close.", "Press up without lifting your hips first.")
@@ -277,7 +268,7 @@ internal object MoreMoveGuides {
             val hip = knee.to(deg, THIGH)
             return body(hip.to(deg, TORSO), hip, listOf(limb(hip.to(deg, TORSO), End(at, -1), UPPER_ARM, FOREARM)), listOf(listOf(knee, p(8, 89))), listOf(floor()) + ring(at))
         }
-        reps("ring_rollout", 1400, 1100, kneeling(58, p(52, 75)), kneeling(24, p(89, 66)), "Kneel with straight arms on low rings.", "Lean forward and let your arms go out in front of your head.", "Ribs in, hips straight. Pull your arms back down to return.")
+        reps("ring_rollout", 1400, 1100, kneeling(58, p(52, 75)), kneeling(24, p(91, 68)), "Kneel with straight arms on low rings.", "Lean forward and let your arms go out in front of your head.", "Ribs in, hips straight. Pull your arms back down to return.")
         val low = p(70, 80)
         val lowProps = listOf(floor()) + ring(low)
         fun ringPush(neckY: Number) = plank(p(12, 88), neckY, End(low, -1), lowProps)
@@ -290,6 +281,9 @@ internal object MoreMoveGuides {
         val top = above(50, listOf(p(38, 31), p(36, 30)), listOf(p(62, 31), p(64, 30)))
         loop("ring_archer_pushup", listOf(top, above(48, listOf(p(36, 41), p(36, 30)), listOf(p(62, 30), p(74, 28))), top, above(52, listOf(p(38, 30), p(26, 28)), listOf(p(64, 41), p(64, 30)))), listOf(1100, 900, 1100, 900),
             "Start on top of a ring push-up.", "Lower on one bent arm while the other slides out straight.", "Pull the straight arm back in as you push up. Change sides.", view = ABOVE)
+        stage["ring_fly"] = listOf(ringPush(56), ringPush(56), ringPush(73), ringPush(73))
+        stage["bulgarian_pushup"] = stage.getValue("ring_fly")
+        stage["ring_archer_pushup"] = listOf(ringPush(56), ringPush(73), ringPush(56), ringPush(73))
         // From the front.
         fun front(neckY: Number, l: End, rr: End, legs: Pair<End, End>? = null, props: List<PictoProp> = rings(l.at, rr.at), hang: Number = 34) = p(50, neckY).let { n ->
             val hip = p(50, n.y + TORSO)
@@ -327,9 +321,10 @@ internal object MoreMoveGuides {
         hold("iron_cross", front(40, a, b), "Start in a support with straight arms.", "Open your arms until your hands are at shoulder height.", "Arms locked, shoulders down. Years of preparation: use bands first.", view = FRONT)
         hold("assisted_cross", front(40, a, b, e(44, 100) to e(56, 100, -1), rings(a.at, b.at) + line(36, 103, 64, 103)), "Put your feet on a box, or a band around your feet.", "Open straight arms to the sides at shoulder height.", "Take a little less help every few weeks. Elbows never bend.", view = FRONT)
         hold("l_cross", body(p(50, 40), p(50, 68), listOf(limb(p(50, 40), a, UPPER_ARM, FOREARM), limb(p(50, 40), b, UPPER_ARM, FOREARM)), listOf(listOf(p(46, 70), p(46, 74)), listOf(p(54, 70), p(54, 74))), rings(a.at, b.at)), "Hold a clean iron cross first.", "Lift straight legs in front of you until they are level.", "Shoulders down, arms locked, chest up.", view = FRONT)
-        val atSide = front(15, e(43, 38, 1), e(57, 38, -1))
-        reps("cross_pull", 1700, 1700, front(40, a, b), atSide, "Start in an iron cross.", "Press straight arms down and in, all the way to support.", "Lower back to the cross just as slowly.", view = FRONT)
-        reps("butterfly", 1700, 1700, front(62, e(44, 38, 1), e(56, 38, -1)), front(40, a, b), "Start in a dead hang, arms straight.", "Open your arms and pull yourself up until you reach the cross.", "Elbows stay locked from start to end.", view = FRONT)
+        val wideA = e(15, 40, 1); val wideB = e(85, 40, -1)
+        val atSide = front(15, e(42, 38, 1), e(58, 38, -1))
+        reps("cross_pull", 1700, 1700, front(40, wideA, wideB), atSide, "Start in an iron cross.", "Press straight arms down and in, all the way to support.", "Lower back to the cross just as slowly.", view = FRONT)
+        reps("butterfly", 1700, 1700, front(62, e(42, 38, 1), e(58, 38, -1)), front(40, wideA, wideB), "Start in a dead hang, arms straight.", "Open your arms and pull yourself up until you reach the cross.", "Elbows stay locked from start to end.", view = FRONT)
         hold("inverted_cross", man(p(50, 60), p(50, 32), listOf(e(17.5f, 55, 1), e(82.5f, 55, -1)), listOf(e(48, -2), e(52, -2, -1)), rings(p(17.5f, 55), p(82.5f, 55))), "Start in a ring handstand.", "Open straight arms to the sides while you lower.", "Stop with your arms level, body straight upside down.", view = FRONT)
         // Arms that point at the viewer.
         fun open(neck: PictoPoint, trunk: Number, hand: PictoPoint) = neck.to(trunk, TORSO).let { hip -> body(neck, hip, listOf(listOf(p((neck.x + hand.x) / 2, (neck.y + hand.y) / 2), hand)), listOf(listOf(hip.to(trunk, THIGH), hip.to(trunk, 34))), ring(hand)) }
@@ -414,7 +409,7 @@ internal object MoreMoveGuides {
         val l = e(33, 12, 1); val r = e(67, 12, -1)
         loop("around_the_world", listOf(pulled(50, 32, l, r), pulled(42, 18, l, r), pulled(58, 18, l, r)), listOf(1000, 1100, 1100), "Wide grip, full hang.", "Pull up toward one hand, then move across with your chin over the bar.", "Lower on the other side. Change direction every rep.", view = FRONT)
         val help = wide + line(66, 12, 66, 34, 2.2f)
-        reps("assisted_one_arm_pullup", 1200, 1600, pulled(50, 35, e(44, 12, 1), e(66, 26, -1), help), pulled(47, 20, e(44, 12, 1), e(66, 32, -1), help), "One hand on the bar, the other on a towel or band.", "Pull with the top hand. The low hand helps as little as possible.", "Lower slowly, then change arms. Hold the towel lower to make it harder.", view = FRONT)
+        reps("assisted_one_arm_pullup", 1200, 1600, pulled(50, 35, e(44, 12, 1), e(66, 30, -1), help), pulled(47, 20, e(44, 12, 1), e(66, 30, -1), help), "One hand on the bar, the other on a towel or band.", "Pull with the top hand. The low hand helps as little as possible.", "Lower slowly, then change arms. Hold the towel lower to make it harder.", view = FRONT)
         fun one(x: Number, y: Number) = pulled(x, y, e(48, 12, -1), e(60, (y as Int) + 22, -1))
         reps("one_arm_pullup", 1400, 1800, one(51, 36), one(52, 19), "Hang on one arm with that shoulder pulled down.", "Drive your elbow to your hip and keep your body tight.", "Chin over the bar, then lower with control. Equal work on both arms.", view = FRONT)
         made["one_arm_chin_negative"] = made.getValue("one_arm_pullup").copy(times = listOf(250, 500, 400, 4500), steps = listOf("Pull up with both hands, palms toward you.", "Let one hand go on top and stay close to the bar.", "Lower for 5 seconds to a full hang. Change arms."))
@@ -460,16 +455,19 @@ internal object MoreMoveGuides {
         hold("shoulder_flag", body(n, n.to(3, TORSO), listOf(limb(n, e(26, 32, 1), UPPER_ARM, FOREARM)), listOf(listOf(n.to(3, 45), n.to(3, 62))), pole(26), head = p(20, 53)), "Put the pole on your shoulder and hold it behind your head.", "Squeeze your elbows in and lift your legs.", "Body straight and level. Bend your knees to make it easier.")
         val rope = listOf(line(50, 2, 50, 96, 2.8f))
         fun climb(a: Number, b: Number, neckY: Number, leg: Leg, foot: Leg) = p(47, neckY).let { k -> body(k, k.to(270, TORSO), listOf(limb(k, e(50, a, -1), UPPER_ARM, FOREARM), limb(k, e(50, b, -1), UPPER_ARM, FOREARM)), listOf(leg, foot).map { val hip = k.to(270, TORSO); listOf(hip.to(it.thigh, THIGH), hip.to(it.thigh, THIGH).to(it.shin, SHIN)) }, rope) }
-        loop("rope_climb", listOf(climb(16, 28, 40, down, Leg(275, 268)), climb(16, 28, 40, Leg(325, 262), Leg(330, 262)), climb(16, 14, 27, down, Leg(275, 268)), climb(28, 16, 40, down, Leg(275, 268))), listOf(700, 700, 500, 500),
+        val clamp = Leg(275, 268)
+        thereAndBack("rope_climb", listOf(climb(20, 30, 44, down, clamp), climb(20, 30, 44, Leg(325, 262), Leg(330, 262)), climb(20, 30, 33, down, clamp), climb(20, 10, 33, down, clamp)), 700, 700,
             "Hold the rope high, squeeze it between your feet.", "Bring your knees up, lock your feet, then stand and reach.", "Come down hand under hand. Never slide.")
-        loop("lsit_rope_climb", listOf(climb(16, 28, 40, level, Leg(2)), climb(16, 14, 27, level, Leg(2)), climb(28, 16, 40, level, Leg(2))), listOf(800, 500, 500), "Sit or hang with your legs level in front.", "Pull with your arms only, short reaches.", "Legs stay level all the way. Climb down with control.")
+        thereAndBack("lsit_rope_climb", listOf(climb(20, 30, 44, level, Leg(2)), climb(20, 30, 33, level, Leg(2)), climb(20, 10, 33, level, Leg(2))), 750, 750,
+            "Sit or hang with your legs level in front.", "Pull with your arms only, short reaches.", "Legs stay level all the way. Climb down with control.")
         val wb = p(44, 12)
         val stall = listOf(line(38, 4, 38, 96, 3.2f)) + (0..6).map { line(38, 14 + it * 13, 42, 14 + it * 13, 3f) }
         reps("wall_bar_leg_raise", 900, 1300, pose(wb, 270, 270, down, stall), pose(wb, 270, 270, Leg(12), stall), "Hang with your back flat on the wall bars.", "Raise straight legs to hip height or higher.", "Lower slowly. The bars stop you from swinging.")
+        stage["wall_bar_leg_raise"] = listOf(down, down, Leg(12), Leg(12)).map { pose(wb, 270, 270, it, bar(wb)) }
         val h = p(50, 20)
         hold("band_front_lever", lever(h, level).let { f -> f.copy(props = f.props + line(h.x, h.y, f.limbs[1].b.x + 6, f.limbs[1].b.y, 1.6f)) }, "Loop a band over the bar and under your hips or feet.", "Pull straight arms down until your body is level.", "Use a lighter band when you can hold 15 seconds.")
         val d = p(50, 60)
-        hold("band_planche", pose(d, 62, 180, behind, rails(d, 24)).let { f -> f.copy(props = f.props + line(f.limbs[1].b.x + 4, f.limbs[1].b.y + 5, 48, 61, 1.8f)) }, "Stretch a band across the bars and put it under your hips.", "Lean forward with locked arms and lift your legs.", "Body level, back round. Change to a lighter band over time.")
+        hold("band_planche", pose(d, 62, 180, behind, rails(d, 24)).let { f -> f.copy(props = f.props + line(f.limbs[1].b.x, f.limbs[1].b.y - 60, f.limbs[1].b.x, f.limbs[1].b.y + 4, 1.6f)) }, "Hang a long band from a high bar and lie in it with your hips.", "Lean forward with locked arms and lift your legs.", "Body level, back round. Change to a lighter band over time.")
         val m = p(50, 40)
         made["band_muscle_up"] = MoveGuide(fit(over(m).map { it.withBand(m) }), listOf("Loop a band over the bar and stand in it.", "Pull to your hips, then lean fast over the bar.", "Press to straight arms. Use the band to learn the turn, not to bounce."), listOf(600, 450, 700, 1600), SIDE)
     }
@@ -487,7 +485,7 @@ internal object MoreMoveGuides {
         hold("forearm_stand", forearms(el, 88, 90, Leg(90), p(56, 82)), "Forearms on the floor, elbows under your shoulders.", "Walk your feet in and kick up gently.", "Push the floor away and squeeze your glutes. Use a wall at first.")
         hold("hollow_back", forearms(el, 74, 104, Leg(62, 48), p(60, 83)), "Start from a steady forearm stand.", "Push your chest through and let your hips go the other way.", "Legs reach back as a balance. Warm up your back and shoulders well.")
         hold("forearm_planche", forearms(p(54, 90), 52, 178, Leg(178)), "Forearms on the floor, elbows under your hips.", "Lean far forward with your shoulders in front of your elbows.", "Lift your feet, body level. Start with your knees tucked.")
-        thereAndBack("tiger_bend", listOf(up(), pose(h, 118, 88, Leg(88), ground, reach = 19, elbow = 1), body(p(38.5f, 77), p(38.5f, 49), listOf(listOf(p(38, 90), p(50, 90))), listOf(listOf(p(38.5f, 32), p(38.5f, 15))), ground, p(45.5f, 84))), 900, 900,
+        thereAndBack("tiger_bend", listOf(up(), pose(h, 118, 88, Leg(88), ground, reach = 19), body(p(38.5f, 77), p(38.5f, 49), listOf(listOf(p(38, 90), p(50, 90))), listOf(listOf(p(38.5f, 32), p(38.5f, 15))), ground, p(45.5f, 84))), 900, 900,
             "Start in a steady handstand.", "Lower your elbows to the floor behind your hands, slowly.", "Lean forward and push back up to locked arms. Use a wall at first.")
         hold("headstand", man(p(50, 76), p(50, 48), listOf(e(63, 90, 1)), listOf(e(50, 14)), ground, head = p(50, 85)), "Head and hands on the floor in a triangle.", "Walk your feet in and lift your hips, then your legs.", "Most of the weight is on your hands. Stop if your neck hurts.")
         val wall = listOf(floor(), line(9, 4, 9, 92, 3.2f))
@@ -525,15 +523,18 @@ internal object MoreMoveGuides {
         fun arch(neck: PictoPoint, hip: PictoPoint, head: PictoPoint) = man(neck, hip, listOf(e(24, 90, 1)), listOf(e(71, 90, -1)), ground, head)
         val bridge = arch(p(32, 66), p(59, 58), p(25, 75))
         hold("bridge", bridge, "Lie down, feet close to your hips, hands beside your ears.", "Push up until your arms are as straight as you can.", "Push your chest toward your hands. Come down slowly.")
-        reps("bridge_pushup", 1300, 1000, bridge, arch(p(31, 73), p(57.5f, 64), p(22, 80)), "Start in a bridge.", "Bend your elbows until your head almost touches the floor.", "Push back up, chest over your hands.")
+        fun bent(neck: PictoPoint, hip: PictoPoint, head: PictoPoint) = man(neck, hip, listOf(e(24, 90, -1)), listOf(e(67, 90, 1)), ground, head)
+        reps("bridge_pushup", 1300, 1000, bent(p(32, 66), p(58, 60), p(25, 75)), bent(p(30, 77), p(56.5f, 68), p(21, 84)), "Start in a bridge.", "Bend your elbows until your head almost touches the floor.", "Push back up, chest over your hands.")
         val n = p(28, 66)
         hold("reverse_plank", body(n, n.to(340, TORSO), listOf(listOf(p(27.5f, 79), p(27, 90))), listOf(listOf(n.to(340, 45), n.to(340, 62))), ground), "Sit with straight legs, hands under your shoulders.", "Lift your hips until your body is one line, face up.", "Arms locked, chest open, glutes tight.")
         fun seated(leg: Leg) = p(59, 65).let { neck -> val hip = p(40, 85); body(neck, hip, listOf(limb(neck, e(64, 88, -1), UPPER_ARM, FOREARM)), listOf(listOf(hip.to(leg.thigh, THIGH), hip.to(leg.thigh, 34))), ground) }
         reps("compression_lift", 700, 900, seated(Leg(357)), seated(Leg(16)), "Sit with straight legs, hands on the floor beside your knees.", "Lean forward and lift both legs without leaning back.", "Hold a moment and lower. It opens the way to the V-sit.")
         fun prone(hand: End) = man(p(60, 77), p(33, 85), listOf(hand), listOf(e(-1, 87)), ground)
         reps("prone_pull", 1000, 1000, prone(e(84, 72, -1)), prone(e(61, 85, -1)), "Lie face down, arms forward, chest a little up.", "Pull your elbows down to your ribs as if you did a pull-up.", "Squeeze your shoulder blades, then reach forward again.")
-        val table = listOf(floor(), line(56, 35, 100, 35, 3.6f), line(97, 35, 97, 92, 3.4f))
-        reps("table_row", 900, 1300, plank(p(8, 88), 62, e(63, 37, -1), table), plank(p(8, 88), 47, e(63, 37, -1), table), "Check that the table is heavy and can't tip.", "Lie under it, hold the edge and pull your chest up.", "Lower with a straight body. Bend your knees to make it easier.")
+        val table = listOf(floor(), line(13, 35, 59, 35, 3.6f), line(16, 35, 16, 92, 3.4f))
+        reps("table_row", 900, 1300, plank(p(8, 88), 61, e(57, 37, -1), table), plank(p(8, 88), 50, e(57, 37, -1), table), "Check that the table is heavy and can't tip.", "Lie under it, hold the edge and pull your chest up.", "Lower with a straight body. Bend your knees to make it easier.")
+        val edge = p(57, 37)
+        stage["table_row"] = listOf(61, 61, 50, 50).map { plank(p(8, 88), it, End(edge, -1), listOf(floor(), rod(edge.x, edge.y))) }
         hold("horse_stance", body(p(50, 45), p(50, 73), listOf(listOf(p(39, 53), p(47, 60)), listOf(p(61, 53), p(53, 60))), listOf(listOf(p(33.5f, 73), p(32, 90)), listOf(p(66.5f, 73), p(68, 90))), ground), "Feet very wide, toes slightly out.", "Sit down until your thighs are level.", "Back tall, knees over your feet. Breathe slowly.", view = FRONT)
         val seat = bench(16, 42, 74)
         fun one(neck: PictoPoint, hip: PictoPoint, other: PictoPoint) = man(neck, hip, listOf(e(neck.x + 23, neck.y + 6)), listOf(e(50, 90), End(other, 1)), seat)
@@ -587,10 +588,12 @@ internal object MoreMoveGuides {
         val v = p(46, 85)
         fun twist(h: End) = man(p(32, 61), v, listOf(h), listOf(e(76, 72, 1)), ground)
         loop("russian_twist", listOf(twist(e(52, 70, -1)), twist(e(46, 80, -1)), twist(e(52, 70, -1)), twist(e(42, 78, -1))), listOf(500, 500, 500, 500), "Sit back with your feet off the floor.", "Turn your chest and hands to one side.", "Turn to the other side. Hips stay still.")
+        stage["russian_twist"] = List(4) { twist(e(52, 70, -1)) }
         hold("superman_hold", body(p(62, 81), p(35, 87), listOf(listOf(p(74, 76), p(85, 71))), listOf(listOf(p(18, 84), p(2, 79))), ground), "Lie face down, arms forward.", "Lift your arms, chest and legs together.", "Look at the floor and breathe. Hold it long.")
         hold("arch_hold", body(p(62, 80), p(35, 87), listOf(listOf(p(50, 76), p(39, 74))), listOf(listOf(p(18, 84), p(2, 79))), ground), "Lie face down, arms back beside your hips.", "Lift your chest and straight legs.", "Squeeze your glutes and keep your neck long.")
         val n = p(66, 66)
         hold("side_plank", body(n, p(40, 76), listOf(listOf(p(67, 79), p(69, 90)), listOf(p(67, 53), p(68, 41))), listOf(listOf(p(24.5f, 82.5f), p(8.5f, 88))), ground), "Lie on your side, one hand or elbow under your shoulder.", "Lift your hips until your body is one line.", "Top arm up. Hold, then change sides.")
+        stage["side_plank"] = made.getValue("side_plank").frames
         fun rock(turn: Int): Pictogram { val hip = p(50, 86); val nk = hip.to(158 - turn, TORSO); return body(nk, hip, listOf(listOf(nk.to(152 - turn, UPPER_ARM), nk.to(150 - turn, ARM))), listOf(listOf(hip.to(18 - turn, THIGH), hip.to(18 - turn, 34))), ground, nk.to(140 - turn, 11)) }
         loop("hollow_rock", listOf(rock(-10), rock(12)), listOf(550, 550), "Hold a hollow body: lower back down, arms and legs long.", "Rock gently forward and back in one piece.", "The shape never changes. Bend your knees to make it easier.")
         fun vee(a: Number, l: Number, h: End): Pictogram { val hip = p(50, 86); return man(hip.to(a, TORSO), hip, listOf(h), listOf(End(hip.to(l, 33.9f), 1)), ground) }
@@ -616,6 +619,7 @@ internal object MoreMoveGuides {
         loop("star_jump", listOf(star(44, e(42, 66, 1), e(58, 66, -1), e(40, 90), e(60, 90, -1)), star(12, e(29, -2, 1), e(71, -2, -1), e(30, 67), e(70, 67, -1))), listOf(420, 520), "Bend your knees, arms in.", "Jump and open arms and legs like a star.", "Close them before you land. Land softly.", view = FRONT)
         fun jack(f1: End, f2: End) = figure(p(50, 21), p(50, 32), p(50, 60), listOf(listOf(p(39, 30)), listOf(p(61, 30))), listOf(listOf(f1.at), listOf(f2.at)), emptyList())
         loop("plank_jack", listOf(jack(e(47, 93), e(53, 93)), jack(e(33, 89), e(67, 89))), listOf(380, 380), "Push-up or forearm plank, body tight.", "Jump your feet wide.", "Jump them back in. Hips stay level.", view = ABOVE)
+        stage["plank_jack"] = List(2) { plank(p(12, 88), 66, e(70, 90, -1), ground) }
         val tall = man(p(50, 28), p(50, 56), e(53, 53, -1), e(50, 90), ground)
         val crouch = man(p(60, 64), p(36, 76), e(69, 88, -1), e(50, 90), ground)
         val floorPlank = plank(p(12, 88), 66, e(70, 90, -1), ground)
@@ -659,7 +663,7 @@ internal object MoreMoveGuides {
         reps("weighted_dip", 1300, 900, support(r), low(r), *dip)
         reps("weighted_ring_dip", 1400, 1000, support(ring(d)), low(ring(d)), "First own 8 slow ring dips without weight.", "Lower with your elbows close and the rings still.", "Press up and turn the rings out on top.")
         val m = p(50, 40)
-        made["weighted_muscle_up"] = MoveGuide(fit(over(m).map { it.belt() }), listOf("First own 5 strict muscle-ups.", "Pull fast and high, both elbows over together.", "Lock out on top. Add weight in very small steps."), listOf(700, 500, 800, 1700), SIDE)
+        made["weighted_muscle_up"] = MoveGuide(fit(over(m).map { it.plate(0.35f, -9f) }), listOf("Wear a vest. First own 5 strict muscle-ups.", "Pull fast and high, both elbows over together.", "Lock out on top. Add weight in very small steps."), listOf(700, 500, 800, 1700), SIDE)
         from("weighted_row", "pbar_row", { it.plate(0.4f, -9f) }, "Wear a vest, or have a partner put a plate on your chest.", "Body straight, pull your chest to the bar.", "Lower to straight arms. Hips stay up.")
         from("weighted_pushup", "pushup", { it.plate(0.35f, -9f) }, "Wear a vest, or have a partner put a plate high on your back.", "Lower with your body in one line.", "Push up. Stop when your hips start to sag.")
         from("weighted_plank", "plank", { it.plate(0.8f, -9f) }, "Take the plank position, then add the plate on your lower back.", "Glutes and stomach tight, hips level.", "Take the weight off before you get up.")
@@ -675,5 +679,7 @@ internal object MoreMoveGuides {
         reps("weighted_leg_raise", 1000, 1500, feet(hang), feet(pose(h, 268, 270, level, bar(h))), "Light ankle weights, or a small ball between your feet.", "Raise straight legs until they are level.", "Lower slowly. No swing.")
     }
 
-    val byId: Map<String, MoveGuide> = made.mapValues { (id, g) -> if (id in drawnOnly || id.startsWith("weighted_") || id == "barbell_squat") g.copy(drawnOnly = true) else g }
+    val byId: Map<String, MoveGuide> = made.mapValues { (id, g) -> if (id in drawnOnly) g.copy(drawnOnly = true) else g }
+
+    val staged: Map<String, MoveGuide> = stage.mapValues { (id, frames) -> made.getValue(id).copy(frames = fit(frames), view = if (id == "side_plank") FRONT else SIDE) }
 }

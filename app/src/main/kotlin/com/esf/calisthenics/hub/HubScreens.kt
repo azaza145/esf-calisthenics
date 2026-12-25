@@ -189,10 +189,10 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
                 }
             }
             Spacer(Modifier.height(12.dp))
-            // Under each other when the text is large.
+            // Under each other when the text is very large; a longer word gets a wider button.
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Edit look" to onEditLook, "Passport" to { go(HubRoutes.PASSPORT) }, "Share" to { go(HubRoutes.SHARE) }).forEach { (label, open) ->
-                    OutlinedButton(onClick = open, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text(label, maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = open, modifier = Modifier.weight(label.length + 4f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, softWrap = false) }
                 }
             }
         }

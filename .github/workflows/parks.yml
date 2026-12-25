@@ -1,0 +1,43 @@
+# Downloads the world's workout parks again for the map in the app (tools/parks/parks.py) and commits the file.
+# Run it by hand on a working branch before a release: it also runs when the script changes there.
+name: Park list
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, ci-screens]
+    paths: ['tools/parks/**']
+concurrency:
+  group: parks-${{ github.ref }}
+jobs:
+  parks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: write   # only to commit parks.bin to the same branch
+    if: github.ref != 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      # What an earlier try downloaded, kept for a week.
+      - uses: actions/cache/restore@v4
+        with:
+          path: parks-parts
+          key: parks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: parks-
+      - run: find parks-parts -name '*.json' -mtime +7 -delete 2>/dev/null || true
+      - run: python3 tools/parks/parks.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: parks-parts
+          key: parks-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/parks.bin
+          git diff --cached --quiet && exit 0
+          git commit -qm "Workout parks of the world, from OpenStreetMap"
+          for i in 1 2 3; do
+            git push origin HEAD:${{ github.ref_name }} && exit 0
+            git pull -q --rebase origin ${{ github.ref_name }}
+          done
+          exit 1

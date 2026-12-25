@@ -123,7 +123,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Pastille de la séance en haut de l'application, séance sur l'écran verrouillé, widget, athlète qui se remplit dans la semaine
 - [ ] **(ANWAR)** Sur le Redmi : commencer une séance, verrouiller le téléphone et toucher le bouton ; ajouter le widget depuis les réglages
 
-### A decies. Jours d'entraînement et première séance courte (suite de la recherche sur X, demande « continue » du 25/12)
+### A decies. Jours d'entraînement et première séance courte (suite de la recherche sur X, demande « continue » du 25/12, PR 43)
 - [x] Choisir ses jours d'entraînement ; déplacer un jour manqué ou à venir en un geste depuis Home ; un jour de repos ne casse jamais la série
 - [x] Première séance de 2 minutes avant le test de niveau : trois questions, puis pompes, squats et planche sans matériel
 - [ ] **(ANWAR)** Sur le Redmi : choisir ses jours (Home, « This week »), puis déplacer celui d'aujourd'hui
@@ -235,7 +235,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 | 25/12 | Page Google Play : textes, politique et réponses vérifiés avec le code, images de tablette, README et feuille de route à jour | 37 |
 | 25/12 | Animations de navigation, toutes les tailles de téléphone, séance en pastille, sur l'écran verrouillé et en widget, athlète de la semaine | 41 |
-| 25/12 | Jours d'entraînement, jour manqué déplacé en un geste, première séance de 2 minutes avant le test | NN |
+| 25/12 | Jours d'entraînement, jour manqué déplacé en un geste, première séance de 2 minutes avant le test | 43 |
 
 Détail par version : `CHANGELOG.md`.
 

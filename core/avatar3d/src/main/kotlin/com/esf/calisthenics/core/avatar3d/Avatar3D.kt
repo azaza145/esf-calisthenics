@@ -2,6 +2,7 @@ package com.esf.calisthenics.core.avatar3d
 
 import android.app.ActivityManager
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -300,6 +301,27 @@ fun Avatar3DView(
         if (firstKey[0] != (powerUpKey to spec.tier)) { firstKey[0] = powerUpKey to spec.tier; burst[0] = 0f }
     }
 
+    // The surface comes last. Taking one back, or giving it a size, makes the main thread wait for everything Filament's own
+    // thread still has to do. On a busy phone the engine and the athlete keep that thread at work for seconds, and Android
+    // closes an app that waits for five. Without a surface nothing waits, so the page can be left at any moment.
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val fence = engine.createFence()
+        try {
+            while (fence.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) {
+                androidx.compose.runtime.withFrameNanos { }
+            }
+        } finally {
+            engine.destroyFence(fence)
+        }
+        android.util.Log.i("Avatar3D", "Athlete loaded after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
+        loaded = true
+    }
+    if (!loaded) {
+        Box(modifier)
+        return
+    }
+
     Scene(
         modifier = modifier.semantics { contentDescription = description },
         engine = engine,
@@ -473,10 +495,10 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
 }
 
 /**
- * Every time the surface gets a size, also its first one, SceneView makes the main thread wait until Filament's own thread has
- * finished everything it was asked for, however long that takes. While the engine starts and compiles shaders that can pass
- * five seconds, and Android then closes the app. The wait only keeps a picture of the old size from being stretched for a
- * moment. Nobody sees that before the first picture, as the drawn athlete stands in front, and later a short wait is enough.
+ * Every time the surface gets a size, SceneView makes the main thread wait until Filament's own thread has finished everything
+ * it was asked for, however long that takes, such as the shaders of a first picture or a new look. The wait only keeps a
+ * picture of the old size from being stretched for a moment. Nobody sees that before the first picture, as the drawn athlete
+ * stands in front, and later a short wait is enough.
  */
 private class QuickResize(private val scene: SceneView, private val firstFrame: FirstFrame) : UiHelper.RendererCallback {
     private val usual = checkNotNull(scene.uiHelper.renderCallback)

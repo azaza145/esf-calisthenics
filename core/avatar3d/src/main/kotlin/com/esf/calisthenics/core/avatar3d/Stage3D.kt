@@ -76,6 +76,8 @@ internal class Stage3D private constructor(context: Context) {
                 val startedAt = SystemClock.elapsedRealtime()
                 Stage3D(app).also {
                     current = it
+                    // Filament's own thread can begin now, while the athlete is still being made.
+                    it.engine.flush()
                     Log.i("Avatar3D", "3D engine started in ${SystemClock.elapsedRealtime() - startedAt} ms")
                 }
             }

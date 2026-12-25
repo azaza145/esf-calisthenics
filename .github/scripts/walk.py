@@ -468,10 +468,15 @@ def features():
             seed("athlete.json", json.dumps({**json.loads(saved), "gear": {"owned": [], "addWeight": False}}))
             open_route("train_plan")
             tap("Freestyle 360", tries=20)
-            expect("This step needs: Pull-up bar")
-            adb("shell", "input", "swipe", "540", "1700", "540", "900", "300")
-            time.sleep(1)
+            # The steps open under the title, often below the edge of the screen.
+            note = "This step needs: Pull-up bar"
+            for _ in range(6):
+                if any(note in t for t in texts()):
+                    break
+                adb("shell", "input", "swipe", "540", "1600", "540", "1100", "500")
+                time.sleep(1.5)
             shot("walk_equipment_none")
+            expect(note)
         finally:
             stop()
             seed("athlete.json", saved)

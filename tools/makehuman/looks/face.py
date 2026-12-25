@@ -42,6 +42,6 @@ def run(sex):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))/2; gy=(np.roll(h,-1,0)-np.roll(h,1,0))/2; k=.55; N=np.dstack([-gx*k,gy*k,np.ones_like(h)]); N/=np.linalg.norm(N,axis=-1,keepdims=True)
     im=Image.fromarray(((N*.5+.5)*255).round().astype('u1')); im.save(OUT+f'facenormal_{sex}.jpg',quality=90,subsampling=0)
     s=lambda a:np.asarray(Image.fromarray(a.astype('f4')).resize((512,512),Image.BILINEAR)); t=np.exp(-(ax/.016)**2)*(fwd<.05)
-    ro=.60-.13*t-.05*fr; ro=ro*(1-lips)+.36*lips; ro=ro-.12*lid+s(pores)*-.06; ed=s(edge); ro=ro*ed+.60*(1-ed)
+    ro=.60-.13*t-.05*fr; ro=ro*(1-lips)+.36*lips; ro=ro-.12*lid+s(pores)*-.06; ed=s(edge); ro=ro+(.86-ro)*.9*w[...,0]; ro=ro*ed+.70*(1-ed)   # short hair doesn't shine like skin
     Image.fromarray((np.dstack([np.ones_like(ro),ro.clip(.2,1),np.zeros_like(ro)])*255).astype('u1')).save(OUT+f'facerough_{sex}.jpg',quality=88)
 if __name__=='__main__': run(sys.argv[1])

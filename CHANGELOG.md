@@ -12,6 +12,8 @@
   - Long hair is tied up in a bun for exercises and for poses such as the handstand, so it never points at the sky. The bun can also be chosen.
   - Clothes stay visible in a handstand or lever: the engine now knows where they are when the body is not standing.
   - A new look is made in the background while the old one stays on screen, and changing clothes doesn't paint the skin again.
+  - After the first look in the app: no more dark marks at the waist and armholes of shirts, waistbands and the skirt sit under every top, chests are smooth, and short hair has a softer, less even edge at the forehead without the shine.
+  - A hair colour someone chooses (colour, gallery or "Surprise me") stays as chosen. Only a colour nobody touched turns grey with age.
 - Weight without a height now changes the body too. Greying hair no longer rebuilds the athlete for every step of the age slider.
 - **Your 3D athlete shows every exercise in Train.** A round is done one exercise at a time: the athlete performs it on a loop with the bar, rings, bench or wall it needs, and Next goes to the next one. The same before a block and during rests. Under it: three steps, the key point, how the phone can count it and what is not a rep. The exercise you are at survives the app being closed.
   - `MoveMotion` (`core/domain`) turns the drawn guides into motion for the real skeleton: hands and feet that carry weight stay in place, palms lie flat or close around the bar, knees fold their own way, the trunk follows what holds it up. 81 exercises. `swing_90` and `swing_270` stay drawn, because their turn can't be shown truthfully yet.

@@ -368,12 +368,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
+            fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
             page(HubRoutes.NEAR) {
-                com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = { place ->
-                    c.newEventPlace.value = place
-                    nav.navigate(HubRoutes.EVENTS)
-                })
+                com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt, onMap = { nav.navigate(HubRoutes.MAP) })
             }
+            page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

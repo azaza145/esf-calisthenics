@@ -39,6 +39,7 @@ import com.esf.calisthenics.core.designsystem.KeepScreenOn
 import com.esf.calisthenics.core.designsystem.LiveTestPanel
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.events.OwnEvents
+import com.esf.calisthenics.core.domain.events.WorldMap
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.Athlete
@@ -94,11 +95,11 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     val chatOk = chat.isBlank() || OwnEvents.chatLink(chat) != null
     var problem by remember { mutableStateOf<String?>(null) }
 
-    if (chosen.isNotEmpty()) Text("📍 $chosen is filled in under Create an event.", color = EsfColors.Accent, fontWeight = FontWeight.Bold)
+    if (chosen.isNotEmpty()) Text("📍 ${WorldMap.label(chosen)} is filled in under Create an event.", color = EsfColors.Accent, fontWeight = FontWeight.Bold)
     if (events.isNotEmpty()) SectionHeader("Running and finished")
     events.forEach { e ->
         val rank = OwnEvents.rank(e, OwnEvents.who(me))
-        HubTile("🏟 ${e.name}", "${e.test.title}${if (e.place.isEmpty()) "" else " · 📍 ${e.place}"} · ${timeLeft(e, now)} · ${e.results.size} result${if (e.results.size == 1) "" else "s"}${rank?.let { " · you're #$it" }.orEmpty()}", EsfColors.Cyan) { open(e.id) }
+        HubTile("🏟 ${e.name}", "${e.test.title}${if (e.place.isEmpty()) "" else " · 📍 ${WorldMap.label(e.place)}"} · ${timeLeft(e, now)} · ${e.results.size} result${if (e.results.size == 1) "" else "s"}${rank?.let { " · you're #$it" }.orEmpty()}", EsfColors.Cyan) { open(e.id) }
     }
     SectionHeader("Got an invitation?")
     Text("Copy the whole message your friend sent, then paste it here. It also brings new results.", color = EsfColors.TextMuted, fontSize = 13.sp)
@@ -133,7 +134,7 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     Text("Results travel in the messages you send each other, so nothing goes to a server. Your Elo doesn't change here.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
 }
 
-/** Opens the phone's own map app on [place]. The app itself never asks where the athlete is. */
+/** Opens the phone's own map app on [place]. This button never asks where the athlete is. */
 @Composable
 private fun MapButton(label: String, place: String) {
     val context = LocalContext.current
@@ -165,7 +166,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
         Text(if (!open) "Share the final ranking" else if (e.mine) "Invite friends and send the ranking" else "Send my result")
     }
     if (e.place.isNotEmpty()) {
-        Text("📍 ${e.place}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text("📍 ${WorldMap.label(e.place)}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
         MapButton("Open the map", e.place)
     }
     e.chat?.let { link ->

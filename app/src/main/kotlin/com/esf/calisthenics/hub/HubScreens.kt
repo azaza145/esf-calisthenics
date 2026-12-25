@@ -109,6 +109,7 @@ object HubRoutes {
     const val WEEKLY = "hub_weekly"
     const val EVENTS = "hub_events"
     const val NEAR = "hub_near"
+    const val MAP = "hub_map"
     const val RECORD = "hub_record"
     const val SETTINGS = "hub_settings"
     const val QUEST = "hub_quest"
@@ -122,7 +123,7 @@ object HubRoutes {
     const val DAYS = "hub_days"
     const val PASSPORT = "hub_passport"
     const val PHOTO = "hub_photo"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS)
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS)
 }
 
 @Composable

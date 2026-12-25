@@ -4,6 +4,7 @@ Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, 
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
 **Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -99,6 +100,17 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
 - [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype à essayer : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
 - [ ] **(ANWAR)** Essayer le prototype ou l'application et dire ce qui reste difficile à trouver
+### A sexies. Demande d'ANWAR du 25/12
+- [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
+- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
+- [x] Musique d'accueil originale pour chaque niveau
+- [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
+- [x] Recherche du visage essayée sur l'émulateur du PC avec 4 images de nos athlètes 3D (de près, de loin, sans visage) : bien placée, réglages gardés
+- [ ] **(Claude + ANWAR)** L'essayer sur le Redmi avec une vraie photo
+- [ ] **(Claude)** Carte du monde avec la position de l'athlète (fil « Near you »)
+- [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
+- [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
+- [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -201,6 +213,8 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Navigation simplifiée : 4 onglets au lieu de 5, séance en un toucher | 41 |
+| 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
+| 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
 Détail par version : `CHANGELOG.md`.
@@ -233,6 +247,18 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
+- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
+
+- Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
+- Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
+- Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
+- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
+- Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
+
+- Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
+- Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
+- Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**

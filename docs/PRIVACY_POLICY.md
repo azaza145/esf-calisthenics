@@ -1,12 +1,13 @@
 # ESF Calisthenics: Privacy Policy (draft)
 
-_Last updated: 24 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
+_Last updated: 25 December 2026. Replace [CONTACT EMAIL] and [DEVELOPER NAME] before publishing, host this page at a public URL, and put that URL in `PRIVACY_URL` in `app/build.gradle.kts`._
 
 ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains what the app does with your information.
 
 ## The short version
-- We have no servers. Your training data, scores, avatar and videos **stay on your phone**, and we can't see them.
-- The camera is only used while you use camera mode or record a proof clip. Images are analysed on the phone.
+- We have no servers. Your profile, photo, training data, scores and videos **stay on your phone** unless you share them or your phone's own backup is on, and we can't see them.
+- The camera is only used while you use camera mode or record a proof clip. Images are analysed on the phone and never sent.
+- Google's camera-counting library sends Google numbers about how it runs, never your images. Details below.
 - The app shows no ads, sells nothing and does not track you.
 
 ## What the app stores on your phone
@@ -27,8 +28,11 @@ If backup is turned on in your phone's settings, Android saves a copy of your pr
 The app never asks for your location. When you tap a search in **Near you**, the words shown there and your city, if you typed one, open in your phone's map app or browser (for example Google Maps). That app may use your location under its own settings and policy. We don't see the search or its results.
 
 ## Camera, motion and proximity sensors
-- **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to us.
+- **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
+
+### What Google's camera library sends
+Camera counting uses Google MediaPipe. Your images are not sent to Google, but the library sends Google technical data about its own use: how often it starts and runs, how fast it is, the kind of input it gets (such as the image size), the app's identifier, and the system and version of your phone. Google uses it to measure, debug and improve MediaPipe, under the [Google Privacy Policy](https://policies.google.com/privacy) (see the [MediaPipe notice](https://developers.google.com/edge/mediapipe/legal/tos)). We don't receive it. If you don't want this, don't use camera mode: every exercise can also be counted another way.
 
 ## Welcome voice
 The welcome is a recording in the app, or your phone's own speech with a voice that works offline. When it says your name, that happens on the phone. You can turn it off in **Hub → Settings**.
@@ -40,10 +44,10 @@ The app is intended for people aged 13 and over and is not directed at children.
 The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
-When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. What happens then is covered by that app's policy.
+When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. What happens then is covered by that app's policy.
 
 ## Changes and contact
-We'll update this page before the app starts collecting anything, for example if a later version adds online accounts, purchases or ads. Questions: [CONTACT EMAIL].
+We'll update this page before the app starts collecting anything more, for example if a later version adds online accounts, purchases or ads. Questions: [CONTACT EMAIL].
 
 ---
 
@@ -52,11 +56,17 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | **No.** Google counts data as collected only when it leaves the device for the developer or a third party. Shares the user starts and Android backup to the user's own account are not collection by the developer. |
+| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, training, videos) are not collection. |
+| App activity: app interactions | Collected and shared (Google MediaPipe, camera mode). Optional. Purpose: Analytics. |
+| App info and performance: diagnostics | Same as above. |
+| Device or other IDs | **Check before sending.** Google's MediaPipe notice names the app's identifier but no device identifier. Its sister library ML Kit does send one per installation. Declaring it is the cautious answer. |
+| Encrypted in transit? | Yes for what the app sends itself. Google's MediaPipe notice doesn't say; ML Kit's says HTTPS. |
 | Contains ads | No |
 | Uses an advertising ID | No (the permission is removed in `app/src/free/AndroidManifest.xml`) |
 | In-app purchases | None |
-| Can users delete their data? | Yes: Hub → Settings → Delete my data, or uninstall. No account exists. |
-| Health apps declaration | Activity and fitness. Not a medical device. |
+| Can users ask for deletion of collected data? | No: the data above goes straight to Google and we can't reach it. What is on the phone is deleted with Hub → Settings → Delete my data, or by uninstalling. No account exists. |
+| Health apps declaration | "Activity and Fitness". Not a medical device. Google asks it of every app, also in a closed test. |
+
+Sources, read on 25 December 2026: [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469), [Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291), [MediaPipe terms](https://developers.google.com/edge/mediapipe/legal/tos), [ML Kit's data list](https://developers.google.com/ml-kit/android-data-disclosure).
 
 Before turning on ads or sales, go through this table and the policy again: AdMob collects device IDs, app interactions and approximate location, and that must be declared first.

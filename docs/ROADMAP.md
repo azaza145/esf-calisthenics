@@ -1,31 +1,45 @@
 # Roadmap
 
+The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md), part 2. This page is the longer view. Details per version: [`CHANGELOG.md`](../CHANGELOG.md).
+
 ## Done
-- v1–v2: self-report test, live verification, Elo ranking, duels, events, circuits, skills, XP and streaks.
-- v3: world-record ladder (24 records, official + community), skill mastery grades, unique avatar from scores and preferences, Compete tab.
-- v4: animated splash and launcher icon; 3-page onboarding with live avatar builder; real-time 3D athlete (PBR, soft shadows, rim light, AO); My Athlete orbit view with rival comparison; reduced-motion and TalkBack support.
-
-- v5: lifelike human bodies (Quaternius CC0) posed into skills and shaped by scores.
-- v6: black skill silhouettes instead of stars.
-- v7: trustworthy assessment: rules table per challenge type, progression tree with step-up/step-down, pre-test screen, form checklist, tempo metronome, Touch-to-Score, pocket and hold sensors, MediaPipe camera mode, anti-cheat flags, conservative start + RPE, proof clips, debug simulator.
-
-- v8: anime cel-shaded athlete + 5 archetypes, anime portrait and share cards, 9:16 clips, challenge links, weekly challenge, season pass, crews, streak freeze; ESF Pro (Play Billing), cosmetics, optional rewarded video with consent; Official Record Attempt evidence pack; Night/Day themes; tablet rail; Kotlin Multiplatform core (iOS-ready); API 36.
-
-- v10: daily quest, comeback quest, status window, case of the week, gates, shadow squad and your own case (see STORY_IDEAS.md).
+- **v1 to v4:** level test, live verification, Elo, duels, events, circuits, skills, XP and streaks; world-record ladder, mastery grades; real-time 3D athlete, onboarding, reduced motion and TalkBack labels.
+- **v5 to v7:** human bodies posed into skills, black skill silhouettes; trustworthy assessment with rules, sensors, camera mode, flags and proof clips.
+- **v8:** anime style, Hub, share cards and clips, challenge links, weekly challenge, season, crews; ESF Pro, cosmetics and optional videos (off in the free version); record attempts; Day and Night; tablet rail; Kotlin Multiplatform core; API 36.
+- **v10:** daily quest, comeback quest, status window, case of the week, gates, shadow squad, your own case (see `STORY_IDEAS.md`).
+- **0.9.0:** free first version for Google Play, camera fixed in the release build, a workout done in full never lowers Elo.
+- **Since 0.9.0:**
+  - realistic and varied athletes, 20 garments, body shaped by age, height and weight;
+  - the 3D athlete performs 279 moves with closed hands, balanced weight and equipment that moves along;
+  - 289 moves, 48 skills, choice of equipment and added weight;
+  - every exercise of a workout can be counted by the phone, one method for the whole workout;
+  - workouts, sign-up and live tests survive the app being closed;
+  - Your events with friends, Near you, colours by the hour;
+  - every exercise shown before choosing it, athlete passport with your own photo, music and voices for each level;
+  - pause for an injury or illness, camera privacy in plain sight;
+  - skill paths and special training that follow the chosen equipment.
 
 ## In progress
-- Clothing variety per style (tops, ninja suit) on the human body.
+- World map with parks and approximate location (PR 36).
+- Faster first 3D image (PR 39).
+- Animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs (PR 41).
+- A film and new pictures for Google Play.
 
 ## Next
-- **Launch:** closed test (12 testers × 14 days), then production on Google Play (see PLAY_LAUNCH_CHECKLIST.md and RELEASE.md).
-- App Links on a web domain so challenge links open from any messenger, with a QR code on the card.
-- Material 3 Expressive theme once AGP 9.1 / compileSdk 37 are adopted.
-- iOS app (Compose Multiplatform UI, see IOS_PLAN.md); needs a Mac.
-- Online weekly leaderboard, online crews, brand-sponsored challenges, server-side purchase verification.
-- Train the rep-recognition model described in `docs/AI_PLAN.md` once enough opt-in sensor logs exist.
-- Camera mode tuning on real phones (lighting, distance, angle per exercise); pull-up and squat replays.
-- **Needs a backend (not offline):** cloud sync of profiles and results across phones; real leaderboards between people; coach / community review of flagged results and proof clips; upload of proof clips; server-side anti-cheat across accounts. Today everything stays on the phone.
-- Finger grip poses on the bar; animated transitions between poses (Quaternius Universal Animation Library, CC0, would need approval).
-- 2D snapshots of the 3D model for leaderboard rows.
-- Live grade-up celebration that animates the pose change in 3D.
-- Baseline profiles to cut first-frame time of the 3D view.
+- **Launch:** real phone checks, closed test (12 testers, 14 days), then production (`PLAY_LAUNCH_CHECKLIST.md`, `RELEASE.md`).
+- Camera counting tuned with real people: light, distance and angle for each exercise.
+- 3D for the last 6 drawn moves: releases of the bar, `swing_90`, `swing_270` and the shoulder flag.
+- Smoother changes between poses.
+- App Links on a web domain, so that challenge and event links open from any messenger, with a QR code on the card.
+- Location button when the app targets Android 17 (API 37), a Google Play rule for one-time location.
+- Event Organizer Pass, sold outside the app.
+- iOS app (`IOS_PLAN.md`); needs a Mac.
+- Rep-recognition model (`AI_PLAN.md`) once enough athletes share their sensor logs.
+- Material 3 Expressive theme once AGP 9.1 and compileSdk 37 are adopted.
+
+## Needs a server
+Everything stays on the phone today. A server would need user accounts, a new privacy policy and data safety form, and a web page to delete an account. It would bring:
+- real leaderboards and weekly rankings between people, online crews;
+- event chat with reporting, blocking and removal, and a public event map;
+- profiles and results on several phones;
+- reviewed proof clips, anti-cheat across accounts, purchase checks.

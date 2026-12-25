@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 37 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -21,7 +21,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Tests automatiques | Tout est vert sur les PR 30, 31 et 33, fusionnées le 25/12 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
-| Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
+| Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
 **Ce qui bloque la publication :** le compte développeur, le nom public, l'e-mail public et la clé de signature. Tout dépend d'ANWAR (étape B).
@@ -119,7 +119,11 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude)** Mettre l'adresse dans `PRIVACY_URL` (`app/build.gradle.kts`). Vide, le lien est caché dans les réglages.
 - [ ] **(ANWAR)** Créer la clé de signature (`docs/RELEASE.md`, partie 1) et la garder aussi hors du PC
 - [ ] **(ANWAR)** Écouter la musique des vidéos et valider les 8 images
-- [ ] **(Claude)** Vérifier s'il faut des images pour tablette, car l'application les prend en charge
+- [x] **(Claude)** Textes, politique et réponses « Data safety » vérifiés avec le code (PR 37). La réponse n'est plus « aucune donnée » : la caméra Google (MediaPipe) envoie à Google des mesures d'utilisation, jamais les images.
+- [x] **(Claude)** Images pour tablette : facultatives chez Google, reprises par GitHub à chaque changement (`tablets` dans `walk.py`)
+- [ ] **(Claude)** Refaire les images de téléphone avec le nouveau film (fil séparé, `docs/STORE_LISTING.md`)
+- [ ] **(Claude)** Après la PR 36 : ajouter la carte et la position approximative à la description et aux réponses « Data safety »
+- [ ] **(ANWAR)** Accepter ces mesures de Google, ou demander à Claude d'essayer de les bloquer
 
 ### C. Vrais essais sur téléphone, avant l'envoi
 - [ ] **(ANWAR)** Mode caméra : faire quelques répétitions et vérifier le compte. **Le plus important : jamais essayé avec une vraie personne.**
@@ -158,10 +162,6 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 
 ### En pause
 - **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
-
-### Dette de documentation
-- `README.md` décrit encore la première version : versions des outils, Elo d'un entraînement terminé, modules manquants, stockage. En cas de désaccord, croire le code et ce fichier.
-- `docs/ROADMAP.md` s'arrête à la v10.
 
 ## 3. Ce qui est fait
 
@@ -214,6 +214,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
+| 25/12 | Page Google Play : textes, politique et réponses vérifiés avec le code, images de tablette, README et feuille de route à jour | 37 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -342,7 +343,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 ### Tests GitHub (`.github/workflows/android.yml`, environ 30 min)
 1. Tests unitaires et construction
 2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
-3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne
+3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne, puis les écrans sur tablette
 
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 

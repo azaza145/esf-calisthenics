@@ -2,7 +2,7 @@
 """Uses the debug build like a person would, one feature after the other, and reports every one that doesn't work.
 
   walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
-  walk.py looks      the main screens in the Day theme and with large text, and what a screen reader would say
+  walk.py looks      the main screens in the Day theme and with large text, what a screen reader would say, and on tablets
 """
 import glob
 import json
@@ -725,6 +725,33 @@ def looks():
     seed("esf_theme.xml", day.format("DARK"), "shared_prefs")
     adb("shell", "settings", "put", "system", "font_scale", "1.8")
     screens("large")
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    tablets()
+
+
+def tablets():
+    """The screens for the store on a small tablet held upright and a big one on its side. They are a little taller than the
+    9:16 and 16:9 Google Play asks for: store-pictures.py cuts off Android's bar with other apps' icons at the bottom."""
+    adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
+    for size, width, height, density in (("7", 1080, 1920 + 120, 280), ("10", 1920, 1080 + 100, 240)):
+        stop()
+        adb("shell", "wm", "size", f"{width}x{height}")
+        adb("shell", "wm", "density", str(density))
+        time.sleep(4)
+        for command in ("enter", "clock -e hhmm 0941", "notifications -e visible false", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true -e mobile hide"):
+            adb("shell", f"am broadcast -a com.android.systemui.demo -e command {command}")
+        for route in ("train_plan", "train_session", "skills_path", "skills_all", "hub", "hub_gates", "hub_profile", "compete"):
+            def steps():
+                open_route(route, wait=7)
+                shot(f"tablet_{size}_{route}")
+                with open(f"smoke/tablet_{size}_{route}.png", "rb") as f:
+                    head = f.read(24)
+                got = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+                if got != (width, height):
+                    raise Missing(f"the picture is {got}, not {width}x{height}")
+            check(f"tablet {size} {route}", steps)
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
 
 
 os.makedirs("smoke", exist_ok=True)

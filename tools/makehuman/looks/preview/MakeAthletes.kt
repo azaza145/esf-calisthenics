@@ -7,6 +7,7 @@ val A = "/tmp/mh/assets/"
 fun pic(n: String) = ImageIO.read(File(A + n)).let { SkinPainter.Picture(it.width, it.height, it.getRGB(0, 0, it.width, it.height, null, 0, it.width)) }
 fun main(a: Array<String>) {
     val out = a[0]; File(out).mkdirs()
+    BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB).let { it.setRGB(0, 0, 512, 512, SkinPainter.strands(512), 0, 512); ImageIO.write(it, "png", File("$out/strands.png")) }
     val parts = mutableMapOf<Boolean, AthleteParts>()
     for (s in a.drop(1)) {
         val seed = s.trimStart('-').toInt(); val fem = s.startsWith("-"); val sex = if (fem) "female" else "male"

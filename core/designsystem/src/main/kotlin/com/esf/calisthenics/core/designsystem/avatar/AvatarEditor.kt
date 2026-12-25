@@ -102,7 +102,7 @@ fun AvatarEditor(
     // Big changes can be taken back.
     var before by remember { mutableStateOf(emptyList<AvatarPrefs>()) }
     val replace: (AvatarPrefs) -> Unit = { before = (before + prefs).takeLast(20); change(it) }
-    fun someone() = LookEngine.wear(prefs, LookEngine.random(nextFace(if (female) 1 else 0), female))
+    fun someone() = LookEngine.wear(prefs, LookEngine.random(nextFace(if (female) 1 else 0), female).copy(keepsColor = true))
     BoxWithConstraints(modifier) {
         val stage = (maxHeight * 0.38f).coerceIn(150.dp, 340.dp)
         Column(Modifier.fillMaxSize()) {
@@ -158,7 +158,7 @@ fun AvatarEditor(
                                     ) { Text("Undo") }
                                 }
                                 Label("Start from")
-                                Gallery(look) { s -> replace(LookEngine.wear(prefs.copy(presentation = if (s.female) Presentation.FEM else Presentation.MASC), s.look)) }
+                                Gallery(look) { s -> replace(LookEngine.wear(prefs.copy(presentation = if (s.female) Presentation.FEM else Presentation.MASC), s.look.copy(keepsColor = true))) }
                                 Label("Face")
                                 OutlinedButton({ replace(LookEngine.wear(prefs, look.copy(face = nextFace(look.face)))) }, Modifier.fillMaxWidth().height(48.dp)) { Text("New face, same style") }
                                 Label("Skin tone")
@@ -166,7 +166,7 @@ fun AvatarEditor(
                                 Label("Hair")
                                 Chips(HairCut.entries, look.hair, { it.displayName }) { wear(look.copy(hair = it)) }
                                 Label("Hair colour")
-                                Swatches(LookEngine.hairColors.map(AvatarPalette::rgb), look.hairColor, { LookEngine.hairColorNames[it] }) { wear(look.copy(hairColor = it)) }
+                                Swatches(LookEngine.hairColors.map(AvatarPalette::rgb), look.hairColor, { LookEngine.hairColorNames[it] }) { wear(look.copy(hairColor = it, keepsColor = true)) }
                                 if (!female) {
                                     Label("Beard")
                                     Chips(Beard.entries, look.beard, { it.displayName }) { wear(look.copy(beard = it)) }
@@ -238,7 +238,7 @@ private fun Gallery(look: AthleteLook, onSelect: (LookEngine.Starter) -> Unit) {
             val picture by produceState<ImageBitmap?>(null, s) {
                 value = withContext(Dispatchers.IO) { runCatching { assets.open("gallery/${s.name}.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap() }.getOrNull() }
             }
-            val chosen = remember(look) { look == s.look }
+            val chosen = remember(look) { look.copy(keepsColor = false) == s.look }
             val shape = RoundedCornerShape(16.dp)
             Box(
                 Modifier.size(84.dp, 104.dp).clip(shape).background(EsfColors.OnBackground.copy(alpha = 0.08f))

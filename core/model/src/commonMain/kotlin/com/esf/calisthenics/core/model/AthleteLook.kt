@@ -64,4 +64,6 @@ data class AthleteLook(
     val headColor: Int = 7,
     val shoes: Boolean = true,
     val shoeColor: Int = 6,
+    /** The hair colour was chosen, so age no longer turns it grey. */
+    val keepsColor: Boolean = false,
 )

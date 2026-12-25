@@ -38,6 +38,12 @@ class V22LookTest {
         assertEquals(LookEngine.face(42, false), LookEngine.face(42, false))
     }
 
+    @Test fun `age turns hair grey, but not a colour someone chose`() {
+        val brown = AthleteLook(hairColor = 1)
+        assertTrue(LookEngine.hairRgb(brown, 1f) != LookEngine.hairRgb(brown))
+        assertEquals(LookEngine.hairRgb(brown), LookEngine.hairRgb(brown.copy(keepsColor = true), 1f))
+    }
+
     @Test fun `long hair is tied up for training`() {
         assertEquals(HairCut.BUN, LookEngine.tiedUp(AthleteLook(hair = HairCut.LONG)).hair)
         assertEquals(HairCut.FADE, LookEngine.tiedUp(AthleteLook(hair = HairCut.FADE)).hair)
@@ -90,7 +96,7 @@ class V22LookTest {
     @Test fun `every ready-made athlete has a picture, drawn for this look`() {
         LookEngine.gallery.forEach { assertTrue(it.name, File(modules, "designsystem/src/main/assets/gallery/${it.name}.webp").exists()) }
         // When this fails, random() gives other people than the pictures show: run tools/makehuman/looks/preview/gallery.sh and update the number.
-        assertEquals(GALLERY, LookEngine.gallery.joinToString { "${it.look}${LookEngine.face(it.seed, it.female)}" }.hashCode())
+        assertEquals(GALLERY, LookEngine.gallery.joinToString { "${it.look.toString().substringBefore(", keepsColor")})${LookEngine.face(it.seed, it.female)}" }.hashCode())
     }
 
     @Test fun `everything that can be chosen is in the parts files`() {

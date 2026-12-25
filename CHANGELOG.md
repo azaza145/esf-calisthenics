@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- **The 3D athlete shows 54 more moves** (279 of the 285 drawn ones), with equipment that moves along: plates on a belt, back or chest, dumbbells, ankle weights, a barbell, bands, towels, a climbing rope, a jump rope, an ab wheel, wall bars, a table, and rings that open and close (`MoveGear`, `MoveMotion.carried`). Alley-oop, gienger, shrimp flip, shoulder flag, `swing_90` and `swing_270` stay drawings.
+- **The 3D athlete shows 52 more moves** (279 of the 285 drawn ones), with equipment that moves along: plates on a belt, back or chest, dumbbells, ankle weights, a barbell, bands, towels, a climbing rope, a jump rope, an ab wheel, wall bars, a table, and rings that open and close (`MoveGear`, `MoveMotion.carried`). Alley-oop, gienger, shrimp flip, shoulder flag, `swing_90` and `swing_270` stay drawings.
   - Arms stay straight in the crosses, forearms lie on the floor in the forearm stand, the chest turns in the Russian twist, and the bridge arches.
   - Corrected drawings: rope climb, table row, band planche (the band now hangs from a high bar), bridge push-up, tiger bend, weighted muscle-up (vest instead of belt).
 - Leaving a page with the 3D athlete right after opening the app no longer waits for all the shaders: the first athlete is drawn one part at a time, so Android has no reason to close the app. The log shows how long each part took. Not yet seen on a device.

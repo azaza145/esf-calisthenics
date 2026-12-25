@@ -10,12 +10,11 @@ import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.core.model.SessionRun
 import com.esf.calisthenics.core.model.Tier
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 /** A workout done only with the one button of the lock screen, the widget or the pill. */
 class V28SessionStepsTest {
@@ -30,15 +29,15 @@ class V28SessionStepsTest {
             var steps = 0
             while (run.endedAt == null) {
                 val line = SessionSteps.line(c, run)
-                val step = assertNotNull(line.step, "${c.name}: no way on")
+                val step = checkNotNull(line.step) { "${c.name}: no way on" }
                 assertTrue(line.button.isNotBlank() && line.progress in 0f..1f)
                 val before = SessionSteps.stamp(run)
                 run = SessionSteps.take(step, c, run, now)
-                assertNotEquals(before, SessionSteps.stamp(run).takeIf { run.endedAt == null }, "${c.name}: $step changed nothing")
+                assertNotEquals("${c.name}: $step changed nothing", before, SessionSteps.stamp(run).takeIf { run.endedAt == null })
                 now += 40_000
-                assertTrue(++steps < 500, "${c.name} never ends")
+                assertTrue("${c.name} never ends", ++steps < 500)
             }
-            c.blocks.forEachIndexed { b, block -> if (block.format != BlockFormat.AMRAP) assertEquals(block.rounds, run.roundsLogged(b), "${c.name}, ${block.name}") }
+            c.blocks.forEachIndexed { b, block -> if (block.format != BlockFormat.AMRAP) assertEquals("${c.name}, ${block.name}", block.rounds, run.roundsLogged(b)) }
             assertNull(SessionSteps.line(c, run).step)
         }
     }

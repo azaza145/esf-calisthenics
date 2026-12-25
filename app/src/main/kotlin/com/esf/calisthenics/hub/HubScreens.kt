@@ -63,6 +63,8 @@ import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.BuildConfig
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.appear
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.designsystem.EsfThemeState
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
@@ -197,12 +199,12 @@ fun MeScreen(c: AppContainer, go: (String) -> Unit, onEditLook: () -> Unit, onAt
             }
         }
         Spacer(Modifier.height(12.dp))
-        HubTile("My progress", "Training style, badges, last workouts", EsfColors.Cyan) { go(HubRoutes.PROFILE) }
+        HubTile("My progress", "Training style, badges, last workouts", EsfColors.Cyan, Modifier.appear(0)) { go(HubRoutes.PROFILE) }
         val rewards = LevelRoad.ready(athlete, g).size
-        HubTile("Level and rewards", if (rewards > 0) "$rewards reward${if (rewards == 1) "" else "s"} to collect" else "${LevelRoad.stage(athlete).name}. Higher levels ask more and give more", EsfColors.Accent) { go(HubRoutes.LEVELS) }
+        HubTile("Level and rewards", if (rewards > 0) "$rewards reward${if (rewards == 1) "" else "s"} to collect" else "${LevelRoad.stage(athlete).name}. Higher levels ask more and give more", EsfColors.Accent, Modifier.appear(1)) { go(HubRoutes.LEVELS) }
         val sxp = Season.xp(athlete, now)
-        HubTile("Season", "Level ${Season.level(sxp)} of ${Season.LEVELS} · ${Season.daysLeft(now)} days left", EsfColors.Sakura) { go(HubRoutes.SEASON) }
-        HubTile("Shop", "Auras, frames and titles · 💎 ${g.gems} gems", EsfColors.Gold) { go(HubRoutes.SHOP) }
+        HubTile("Season", "Level ${Season.level(sxp)} of ${Season.LEVELS} · ${Season.daysLeft(now)} days left", EsfColors.Sakura, Modifier.appear(2)) { go(HubRoutes.SEASON) }
+        HubTile("Shop", "Auras, frames and titles · 💎 ${g.gems} gems", EsfColors.Gold, Modifier.appear(3)) { go(HubRoutes.SHOP) }
         LevelCheckTile(athlete, now, onVerify, onRetest)
         if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
     }
@@ -349,10 +351,14 @@ fun RecordAttemptTile(c: AppContainer, go: (String) -> Unit) {
 }
 
 @Composable
-internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) {
+internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> Unit) = HubTile(title, sub, accent, Modifier, onClick)
+
+@Composable
+internal fun HubTile(title: String, sub: String, accent: Color, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),
+        modifier.fillMaxWidth().padding(vertical = 4.dp).sink(source).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).clickable(source, androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
@@ -680,7 +686,9 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
     @Composable
     fun Fold(title: String, sub: String, content: @Composable ColumnScope.() -> Unit) {
         SettingsRow(title, sub, open = open == title) { open = if (open == title) null else title }
-        if (open == title) Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp), content = content)
+        androidx.compose.animation.AnimatedVisibility(open == title) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 14.dp), content = content)
+        }
     }
     Screen("Settings", "ESF Calisthenics ${com.esf.calisthenics.BuildConfig.VERSION_NAME}", onBack) {
         Fold("Camera and privacy", "What the camera sees and what stays on this phone") {
@@ -767,8 +775,10 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
 /** A line of the settings: an arrow to another page, or a sign that says whether its part is [open]. */
 @Composable
 private fun SettingsRow(title: String, sub: String, open: Boolean? = null, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).sink(source).clip(RoundedCornerShape(18.dp)).background(EsfColors.Surface)
+            .clickable(source, androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -3,6 +3,7 @@ package com.esf.calisthenics.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,10 @@ import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.appear
+import com.esf.calisthenics.core.designsystem.pop
+import com.esf.calisthenics.core.designsystem.shineOnce
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -134,7 +139,7 @@ fun HomeScreen(
                 Modifier.clearAndSetSemantics { contentDescription = "Streak: ${a.streakDays} days" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = EsfColors.Accent)
+                Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = EsfColors.Accent, modifier = Modifier.pop())
                 Spacer(Modifier.width(4.dp))
                 Text("${a.streakDays}", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.width(14.dp))
@@ -151,7 +156,7 @@ fun HomeScreen(
         }
         WeekRow(TrainingWeek.trained(a, today), TrainingWeek.dayOfWeek(today))
         SectionHeader("If you want more")
-        goOn()
+        Column(Modifier.appear(1)) { goOn() }
         Notices(a, now(), lookChanged, onVerify, onEditAvatar) { viewModel.acknowledge(spec.signature) }
         Spacer(Modifier.height(12.dp))
     }
@@ -179,6 +184,7 @@ private fun TodayCard(
     onStart: (CircuitMode) -> Unit, changeWorkout: @Composable (Athlete, CircuitMode, () -> Unit) -> Unit,
 ) {
     var changing by rememberSaveable { mutableStateOf(false) }
+    val source = remember { MutableInteractionSource() }
     val workout = remember(a, mode) { workoutOf(a, mode) }
     val moves = remember(workout) { workout.blocks.flatMap { b -> b.items.map { it.exercise } } }
     EsfCard(Modifier.fillMaxWidth()) {
@@ -196,7 +202,7 @@ private fun TodayCard(
         if (showAthlete && first != null) MoveDemo(spec, first, Modifier.fillMaxWidth().padding(top = 10.dp).height(230.dp))
         Spacer(Modifier.height(12.dp))
         if (done && !workoutOpen) OutlinedButton(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Train again") }
-        else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().height(60.dp)) {
+        else Button(onClick = { onStart(mode) }, modifier = Modifier.fillMaxWidth().sink(source).height(60.dp).shineOnce(), interactionSource = source) {
             Text(if (workoutOpen) "Continue" else "Start", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
         }
         // A workout under way keeps its exercises.
@@ -221,7 +227,7 @@ private fun WeekRow(trained: List<Boolean>, today: Int) {
                     Modifier.size(32.dp).clip(CircleShape).background(if (trained[i]) EsfColors.Win else EsfColors.Surface)
                         .border(if (i == today) 2.dp else 1.dp, if (i == today) EsfColors.Accent else EsfColors.TextMuted.copy(alpha = 0.3f), CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { if (trained[i]) Icon(Icons.Filled.Check, contentDescription = null, tint = EsfColors.Background, modifier = Modifier.size(18.dp)) }
+                ) { if (trained[i]) Icon(Icons.Filled.Check, contentDescription = null, tint = EsfColors.Background, modifier = Modifier.pop(i).size(18.dp)) }
             }
         }
     }

@@ -3,9 +3,16 @@
 package com.esf.calisthenics.feature.training
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,12 +37,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,15 +64,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.esf.calisthenics.core.avatar3d.MoveDemo
 import com.esf.calisthenics.core.designsystem.CompactStepper
+import com.esf.calisthenics.core.designsystem.Confetti
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.KeepScreenOn
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
+import com.esf.calisthenics.core.designsystem.LocalReducedMotion
+import com.esf.calisthenics.core.designsystem.Motion
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.formatClock
+import com.esf.calisthenics.core.designsystem.pop
 import com.esf.calisthenics.core.designsystem.rememberTicker
+import com.esf.calisthenics.core.designsystem.rolling
+import com.esf.calisthenics.core.designsystem.shineOnce
+import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
@@ -217,7 +231,7 @@ private fun PlanContent(
     }
     var list by rememberSaveable { mutableStateOf(false) }
     Fold("See the exercises", "$moves moves, and how to do each one", list) { list = it }
-    if (list) ExerciseList(state, circuit)
+    AnimatedVisibility(list) { ExerciseList(state, circuit) }
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
     if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
         SectionHeader("Fitted to your body")
@@ -230,20 +244,22 @@ private fun PlanContent(
 /** The workout that is chosen, ready to start. */
 @Composable
 private fun PlanCard(circuit: Circuit, title: String, sub: String, onStart: () -> Unit) {
-    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierCardBrush(circuit.tier)) {
+    EsfCard(Modifier.fillMaxWidth().pop(from = 0.94f), brush = EsfColors.tierCardBrush(circuit.tier)) {
         CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
             Text(sub, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onStart, Modifier.fillMaxWidth().height(56.dp)) { Text("Start workout", fontWeight = FontWeight.Black) }
+        val source = remember { MutableInteractionSource() }
+        Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).height(56.dp).shineOnce(), interactionSource = source) { Text("Start workout", fontWeight = FontWeight.Black) }
     }
 }
 
 /** Another kind of workout: a tap shows it, the button starts it at once. */
 @Composable
 private fun ModeRow(mode: CircuitMode, onShow: () -> Unit, onStart: () -> Unit) {
-    EsfCard(Modifier.fillMaxWidth().clickable(onClickLabel = "Show this workout", onClick = onShow)) {
+    val source = remember { MutableInteractionSource() }
+    EsfCard(Modifier.fillMaxWidth().sink(source).clickable(source, LocalIndication.current, onClickLabel = "Show this workout", onClick = onShow)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(mode.displayName, fontWeight = FontWeight.Bold)
@@ -257,13 +273,15 @@ private fun ModeRow(mode: CircuitMode, onShow: () -> Unit, onStart: () -> Unit) 
 /** A row that opens or closes the part under it. */
 @Composable
 private fun Fold(title: String, sub: String, open: Boolean, onOpen: (Boolean) -> Unit) {
-    EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClickLabel = if (open) "Close" else "Open") { onOpen(!open) }) {
+    val source = remember { MutableInteractionSource() }
+    val turn = animateFloatAsState(if (open) 180f else 0f, if (LocalReducedMotion.current) tween(0) else Motion.bouncy(), label = "arrow")
+    EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).sink(source).clickable(source, LocalIndication.current, onClickLabel = if (open) "Close" else "Open") { onOpen(!open) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.Bold)
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             }
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent)
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent, modifier = Modifier.graphicsLayer { rotationZ = turn.value })
         }
     }
 }
@@ -636,11 +654,12 @@ private fun OutcomeDialog(o: WorkoutOutcome, daysThisWeek: Int, onDismiss: () ->
         dismissButton = { TextButton(onClick = onShare) { Text("Share my result") } },
         title = { Text("Workout done") },
         text = {
+            Box {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text("+${o.xp.total} XP", style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent, fontWeight = FontWeight.Black)
+                    Text("+${rolling(o.xp.total)} XP", style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent, fontWeight = FontWeight.Black)
                     if (delta != 0) Text(
-                        "${if (delta > 0) "+" else ""}$delta Elo", style = MaterialTheme.typography.headlineSmall,
+                        "${if (delta > 0) "+" else ""}${rolling(delta)} Elo", style = MaterialTheme.typography.headlineSmall,
                         color = if (delta > 0) EsfColors.Win else EsfColors.Loss, fontWeight = FontWeight.Black,
                     )
                 }
@@ -677,6 +696,9 @@ private fun OutcomeDialog(o: WorkoutOutcome, daysThisWeek: Int, onDismiss: () ->
                 if (o.levelAfter > o.levelBefore) Text("LEVEL UP! You are level ${o.levelAfter}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
                 o.advice?.let { Text(it.message, color = EsfColors.Accent) }
                 if (o.readyForReassessment) Text("Your rating has caught up with the next tier. Re-verify to move up.", color = EsfColors.Accent)
+            }
+            // Not for a workout that was cut short or lost points.
+            if (delta >= 0 && !s.suspicious && s.completion >= 0.85) Confetti(Modifier.matchParentSize())
             }
         },
     )

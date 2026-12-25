@@ -176,6 +176,7 @@ jobs:
           fi
           dir="/tmp/screens/runs/${SHA::7}"
           mkdir -p "$dir" && cp smoke/*.png "$dir/"
+          cp smoke/*.mp4 "$dir/" 2>/dev/null || true
           cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}"
           # Several PRs can publish at once: rebase onto the latest ci-screens and retry.
           for i in 1 2 3 4 5; do

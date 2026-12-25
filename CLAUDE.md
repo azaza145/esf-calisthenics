@@ -100,7 +100,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
 - [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
 - [x] Tout le prototype dans l'application (demande d'ANWAR du 25/12), comparé écran par écran : feuille « Change workout », trois séances avec leur Start, « Start a duel », « Challenge a friend », Me et réglages courts, fin de séance
-- [ ] **(ANWAR)** Sur le Redmi : essayer les 4 onglets et dire ce qui reste difficile à trouver
+- [x] Animations quand on navigue (demande d'ANWAR du 25/12) : onglets qui glissent, pages qui passent l'une sur l'autre, cartes qui réagissent au doigt, nombres qui montent, confettis. Aussi dans le prototype.
+- [ ] **(ANWAR)** Sur le Redmi : essayer les 4 onglets et les animations, dire ce qui reste difficile à trouver ou trop lent
 
 ### A sexies. Demande d'ANWAR du 25/12
 - [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
@@ -213,7 +214,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
-| 25/12 | Navigation à 4 onglets au lieu de 5, tout le prototype : séance en un toucher, choix sans quitter la page, duels, Me et réglages courts | 41 |
+| 25/12 | Navigation à 4 onglets au lieu de 5, tout le prototype : séance en un toucher, choix sans quitter la page, duels, Me et réglages courts, animations | 41 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
@@ -244,6 +245,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 - Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
+- Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
@@ -286,6 +288,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 25/12 : une carte du monde dans l'application, qui utilise la position (remplace le choix de ne jamais demander la position).
+- 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées (feuilles, onglets animés, cartes) en Compose.
 - 25/12 : la navigation du prototype (4 onglets : Today, Train, Compete, Me) est voulue, entière, dans l'application.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
@@ -351,6 +354,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
+- **Animations** : une page se crée avec `page(...)` dans `EsfApp.kt`, pas `composable(...)`. Les pages glissent mais ne deviennent jamais transparentes, car l'athlète 3D est dessiné sur sa propre surface. Rien ne tourne sans fin, et `LocalReducedMotion` coupe tout. Les tests GitHub ont les animations coupées, sauf « Animations between the pages » qui les filme (`walk_moving.mp4`).
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.

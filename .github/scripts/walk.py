@@ -482,6 +482,7 @@ def features():
             seed("athlete.json", saved)
         # Back to the first choice, with the app open: a check ends by looking whether it still runs.
         open_route("train_plan")
+        tap("Change workout")
         tap("Change", tries=20)
         expect("Climbing rope")
 
@@ -668,6 +669,49 @@ def features():
             seed("athlete.json", before)
             open_route("me")  # check() wants the app running, now with the usual athlete
 
+    def moving():
+        """The only check with the phone's animations on. Films the way through the tabs, and taps faster than the pages move."""
+        open_route("home_no_athlete")
+        bar = {}
+        for label in ["Today", "Train", "Compete", "Me"]:
+            hit = find(label)
+            if not hit:
+                raise Missing(f"no tab {label}")
+            bar[label] = hit[1:]
+
+        def quick(label, wait):
+            adb("shell", "input", "tap", str(bar[label][0]), str(bar[label][1]))
+            time.sleep(wait)
+
+        film = None
+        try:
+            adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
+            open_route("home_no_athlete")
+            film = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", "--size", "540x1200", "--bit-rate", "6000000", "/sdcard/moving.mp4"])
+            time.sleep(2)
+            for label in ["Train", "Compete", "Me", "Today", "Me"]:
+                quick(label, 2.0)
+            shot("walk_moving_me")
+            tap("My progress")
+            back()
+            tap("Settings")
+            tap("Voice and music")
+            quick("Compete", 2.0)
+            tap("Friends")
+            tap("Records")
+            for _ in range(3):
+                for label in ["Today", "Train", "Me", "Compete"]:
+                    quick(label, 0.05)
+            quick("Today", 3)
+            expect("Your workout today", "Today's training is done")
+            film.wait(timeout=60)
+            subprocess.run(["adb", "pull", "/sdcard/moving.mp4", "smoke/walk_moving.mp4"], capture_output=True, timeout=60)
+        finally:
+            if film and film.poll() is None:
+                film.kill()
+            adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
+        open_route("me")
+
     def tabs():
         """The way through the app without routes: today's workout in one tap, then every tab and its pages."""
         open_route("home_no_athlete")
@@ -758,6 +802,7 @@ def features():
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
     check("Four tabs", tabs)
+    check("Animations between the pages", moving)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
     check("Back button during a workout", back_in_workout)

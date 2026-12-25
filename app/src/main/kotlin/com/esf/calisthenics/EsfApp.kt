@@ -25,9 +25,6 @@ import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
@@ -47,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
@@ -103,6 +99,10 @@ private const val MY_ATHLETE = "my_athlete"
 private const val PASSPORT_HOME = "passport_new_home"
 private const val PASSPORT_VERIFY = "passport_new_verify"
 private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD, HubRoutes.PHOTO, PASSPORT_HOME, PASSPORT_VERIFY)
+
+private val TABS = Dest.entries.map { it.route }
+private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.step(): Int? =
+    PageMotion.step(TABS, initialState.destination.route, targetState.destination.route)
 
 private class Loaded(val athlete: Athlete?, val draft: com.esf.calisthenics.core.model.Draft)
 
@@ -203,20 +203,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         modifier = Modifier.weight(1f),
         bottomBar = {
             if (showNav && !wide && !typing) {
-                NavigationBar(containerColor = EsfColors.Surface) {
-                    Dest.entries.forEach { d ->
-                        NavigationBarItem(
-                            selected = d == Dest.of(route),
-                            onClick = { navTo(d) },
-                            icon = { Icon(d.icon, contentDescription = d.label) },
-                            label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = EsfColors.OnAccent,
-                                indicatorColor = EsfColors.Accent,
-                            ),
-                        )
-                    }
-                }
+                GlideBar(Dest.entries.map { it.label to it.icon }, Dest.of(route).ordinal) { navTo(Dest.entries[it]) }
             }
         },
     ) { padding ->
@@ -225,8 +212,12 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             startDestination = start,
             // Consumed, so that screens with their own statusBarsPadding don't leave the gap twice.
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            enterTransition = { step()?.let { PageMotion.sideIn(it) } ?: PageMotion.overIn },
+            exitTransition = { step()?.let { PageMotion.sideOut(it) } ?: PageMotion.underOut },
+            popEnterTransition = { step()?.let { PageMotion.sideIn(it) } ?: PageMotion.underIn },
+            popExitTransition = { step()?.let { PageMotion.sideOut(it) } ?: PageMotion.overOut },
         ) {
-            composable(WELCOME) {
+            page(WELCOME) {
                 suspend fun keep(prefs: com.esf.calisthenics.core.model.AvatarPrefs, name: String, body: com.esf.calisthenics.core.model.BodyProfile?, testing: Boolean) = c.drafts.update {
                     it.copy(signup = (it.signup ?: com.esf.calisthenics.core.model.SignupDraft()).copy(name = name, prefs = prefs, body = body, testing = testing))
                 }
@@ -243,7 +234,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     },
                 )
             }
-            composable(ASSESSMENT) {
+            page(ASSESSMENT) {
                 val vm = viewModel { AssessmentViewModel(c.submitAssessment, c.observeAthlete, c.savePrefs, c.drafts) }
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 // The look picked during onboarding is already saved with the athlete; without one, design it now.
@@ -261,16 +252,16 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             }
             // The level test ends with the athlete's passport.
             listOf(PASSPORT_HOME to Dest.TODAY.route, PASSPORT_VERIFY to VERIFY).forEach { (r, then) ->
-                composable(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+                page(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             }
-            composable(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
-            composable(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }) }
-            composable(MY_ATHLETE) {
+            page(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+            page(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }) }
+            page(MY_ATHLETE) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
                 MyAthleteScreen(vm, onBack = { nav.popBackStack() }, onEdit = { nav.navigate(AVATAR_EDIT) })
             }
             listOf(AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT).forEach { r ->
-                composable(r) {
+                page(r) {
                     val vm = viewModel { AvatarViewModel(c.observeAthlete, c.savePrefs, c.acknowledgeLook) }
                     AvatarScreen(vm, onboarding = r != AVATAR_EDIT, onPhoto = { nav.navigate(HubRoutes.PHOTO) }, onDone = {
                         when (r) {
@@ -281,13 +272,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     })
                 }
             }
-            composable(VERIFY) {
+            page(VERIFY) {
                 val vm = viewModel { VerificationViewModel(c.observeAthlete, c.verifyLevel, c.clock, c.drafts) }
                 VerificationScreen(vm, onDone = {
                     nav.navigate(Dest.TODAY.route) { popUpTo(0) { inclusive = true } }
                 })
             }
-            composable(Dest.TODAY.route) {
+            page(Dest.TODAY.route) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
                 val now = c.clock.nowMillis()
                 val open by androidx.compose.runtime.produceState(false) {
@@ -328,7 +319,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     },
                 )
             }
-            composable(Dest.TRAIN.route) {
+            page(Dest.TRAIN.route) {
                 val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions, c.drafts) }
                 val lib = viewModel {
                     com.esf.calisthenics.feature.training.LibraryViewModel(
@@ -378,7 +369,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     moves = { com.esf.calisthenics.feature.training.MovesScreen(lib, onStart = { train(TrainRequest(circuit = it)) }) },
                 )
             }
-            composable(Dest.COMPETE.route) {
+            page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
                 val world = viewModel { WorldViewModel(c.observeAthlete, c.recordAttempt, c.clock) }
                 CompeteScreen(
@@ -388,41 +379,41 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     records = { WorldScreen(world, official = { com.esf.calisthenics.hub.RecordAttemptTile(c, go = { nav.navigate(it) }) }) },
                 )
             }
-            composable(HubRoutes.BATTLES) {
+            page(HubRoutes.BATTLES) {
                 val events = viewModel { EventsViewModel(c.observeAthlete, c.weeklyEvents, c.enterEvent, c.playEventMatch, c.clock) }
                 EventsScreen(events, onVerify = { verify() }, onLeave = { nav.popBackStack() })
             }
-            composable(Dest.ME.route) {
+            page(Dest.ME.route) {
                 MeScreen(
                     c, go = { nav.navigate(it) }, onEditLook = { nav.navigate(AVATAR_EDIT) }, onAthlete = { nav.navigate(MY_ATHLETE) },
                     onVerify = { verify() }, onRetest = { nav.navigate(ASSESSMENT) },
                 )
             }
-            composable(HubRoutes.ADVENTURE) { com.esf.calisthenics.hub.AdventureScreen(c, onBack = { nav.popBackStack() }, go = { nav.navigate(it) }) }
-            composable(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.SHARE) { com.esf.calisthenics.hub.ShareScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
-            composable(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.ADVENTURE) { com.esf.calisthenics.hub.AdventureScreen(c, onBack = { nav.popBackStack() }, go = { nav.navigate(it) }) }
+            page(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.SHARE) { com.esf.calisthenics.hub.ShareScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
+            page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
             fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
-            composable(HubRoutes.NEAR) {
+            page(HubRoutes.NEAR) {
                 com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt, onMap = { nav.navigate(HubRoutes.MAP) })
             }
-            composable(HubRoutes.MAP) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
-            composable(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
-            composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.PAUSE) { com.esf.calisthenics.hub.PauseScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.GATES) {
+            page(HubRoutes.MAP) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
+            page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+            page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.PAUSE) { com.esf.calisthenics.hub.PauseScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.GATES) {
                 com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { train(TrainRequest(circuit = it)) })
             }
-            composable(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
-            composable(HubRoutes.SETTINGS) {
+            page(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.SETTINGS) {
                 SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }

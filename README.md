@@ -1,39 +1,42 @@
 # ESF Calisthenics
 
-Android app (Kotlin + Jetpack Compose) that tests an athlete, places them in a category, adapts training
-circuits to them, gives XP for every workout, ranks everyone with chess-style Elo, and tracks a tree of
-iconic skills including one **Rare** and one **Ultra Rare**.
+Android app (Kotlin, Jetpack Compose) that tests an athlete, places them in a category, adapts their training,
+rates them with chess-style Elo and takes them step by step to rare calisthenics skills. Everything runs on the
+phone: no server and no account.
+
+Progress, next steps and working rules are in [`CLAUDE.md`](CLAUDE.md) (French). Changes per version are in
+[`CHANGELOG.md`](CHANGELOG.md). When a document and the code disagree, believe the code.
 
 ## Open and run
 
-1. Open this folder in Android Studio (Ladybug or newer).
-2. Let Gradle sync (AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, minSdk 26, targetSdk 35).
-3. Run the `app` configuration on a device or emulator.
+1. Install **Java 17**. The Java 25 that comes with recent Android Studio versions is too new for Gradle 8.14.3.
+2. Open this folder in Android Studio and let Gradle sync. Versions are in `gradle/libs.versions.toml`
+   (AGP 8.13, Kotlin 2.3, Compose BOM 2025.10; minSdk 26, targetSdk 36).
+3. Run the `app` configuration on a phone or emulator.
 
-Pure-Kotlin logic tests run without a device: `./gradlew :core:domain:test :core:data:test`.
+```bash
+./gradlew :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest   # tests
+./gradlew :app:assembleDebug -PfreeEdition   # looks like the first public version
+./gradlew :app:bundleRelease                 # file for Google Play, see docs/RELEASE.md
+```
 
 ## Architecture
 
-Inspired by the three references: Clean Architecture layering (android10/Android-CleanArchitecture),
-a modular Compose app with a `core:model` / `core:data` / `core:designsystem` / `feature:*` split
-(android/nowinandroid), and a dark, gradient-heavy polished UI (SimpMusic).
+Dependencies point inwards: `feature → domain → model` and `data → domain`. The domain has no Android code.
 
-```
-app                     MainActivity, navigation, manual DI (AppContainer)
-feature/assessment      7-test onboarding + result reveal
-feature/home            profile, level/XP, Elo, streak, recent sessions
-feature/training        adaptive circuits (Strength / Endurance / Hybrid), session logging
-feature/ranking         Elo leaderboard + head-to-head duels
-feature/skills          skill tree with rarities, claim flow, video proof for Ultra Rare
-core/designsystem       theme, tier/rarity colours, shared components
-core/domain   (JVM)     engines + use cases + repository interfaces  ← all the maths lives here
-core/data     (JVM)     JSON-file repositories (offline first), rival seeding
-core/model    (JVM)     plain @Serializable data classes
-```
+| Module | Role |
+|---|---|
+| `app` | Navigation, dependencies by hand (`AppContainer`), the Hub (`hub/`), purchases and ads (`money/`, off in the free version) |
+| `core/model` | Plain `@Serializable` data (Kotlin Multiplatform) |
+| `core/domain` | All the rules: tests, Elo, XP, circuits, skills, movements, events, story (Kotlin Multiplatform) |
+| `core/data` | JSON files on the phone: `athlete`, `growth`, `rivals`, `session`, `draft` (Kotlin Multiplatform) |
+| `core/designsystem` | Theme, shared components, 2D athlete, live tests with sensors |
+| `core/avatar3d` | 3D athlete (Filament, SceneView) |
+| `feature/*` | Screens: assessment, home, training, ranking, skills, events, records |
 
-Dependencies point inwards: `feature → domain → model`, `data → domain`. Domain has no Android code.
+## The rules
 
-## 1. Assessment → category
+### 1. Assessment
 
 | Test | Score 25 | Score 50 | Score 75 | Score 100 | Weight |
 |---|---|---|---|---|---|
@@ -45,69 +48,53 @@ Dependencies point inwards: `feature → domain → model`, `data → domain`. D
 | Hollow hold (s) | 20 | 45 | 90 | 150 | 0.7 |
 | Burpees in 3 min | 30 | 50 | 70 | 90 | 1.0 |
 
-* Each result is interpolated linearly between those anchors to 0–100.
-* **Composite** = weighted average. Beginner < 35 ≤ Intermediate < 60 ≤ Advanced < 85 ≤ **Legend**.
-* **Balance floor**: Advanced needs every test ≥ 25, Legend every test ≥ 50, otherwise the athlete drops a tier
-  (a huge upper body with no legs is not a Legend).
-* The two lowest domains become **focus areas**; a strength/endurance gap ≥ 15 recommends Hybrid.
-* **Starting Elo** = 600 + 12 × composite (0 → 600, 50 → 1200, 85 → 1620, 100 → 1800).
-* A re-test changes the tier only; rating must be earned.
+* Results between two columns are interpolated. The **composite** is the weighted average.
+* Beginner < 35 ≤ Intermediate < 60 ≤ Advanced < 85 ≤ **Legend**. Advanced also needs every test ≥ 25, Legend every test ≥ 50.
+* The two lowest domains become the athlete's focus.
+* **Starting Elo** = 600 + 12 × composite.
+* A level is only verified after live tests: camera, motion and proximity sensors, tap counter or timer.
 
-## 2. XP and levels
+### 2. XP and levels
 
 ```
-performance  = circuit base XP × completion (capped 150%)
-completion   = +25% of base when 100% of the targets are done
-streak       = +5% per consecutive training day (max +50%)
-record       = +50 when you beat your best completion on that circuit type
-skill unlock = Foundation 200 · Iconic 600 · Rare 2,000 · Ultra Rare 10,000
+performance  = circuit base XP × completion (capped at 150%)
+completion   = +25% of base when the full target is done
+streak       = +5% per training day in a row (max +50%)
+record       = +50 for beating your best completion on that circuit type
 ```
 
-Base XP per circuit: Beginner 100, Intermediate 150, Advanced 220, Legend 300, Hybrid ×1.2.
-Level L → L+1 costs `100 + 40 × (L − 1)` XP (level 10 at 2,340 XP, level 50 at ~52k).
+Base XP: Beginner 100, Intermediate 150, Advanced 220, Legend 300, Hybrid ×1.2. Completion counts the time of circuits,
+EMOM and AMRAP blocks (×0.8 to ×1.2). A session that is too fast to be true gets half the XP and no Elo.
+Going from level L to L + 1 costs `100 + 40 × (L − 1)` XP.
 
-## 3. Elo ranking (same maths as chess)
+### 3. Elo
 
 ```
 Expected  E  = 1 / (1 + 10^((R_opponent − R) / 400))
 New       R' = R + K × (S − E)
-K = 40 for the first 30 rated games, 20 after, 10 at 2400+
+K = 40 for the first 30 rated games, then 20, and 10 from 2400
 ```
 
-Two kinds of rated "games":
+* **Workouts** play against the circuit: Beginner 900, Intermediate 1200, Advanced 1500, Legend 1800, +50 for Hybrid,
+  −50 without its jumps, −50 with easier moves for missing equipment. `S = clamp(completion − 0.5, 0, 1)`.
+  A workout done in full never lowers the rating.
+* **Duels** on a test: the higher result wins. The 40 rivals are simulated.
+* Quests, gates, skill paths and own circuits give XP but never Elo.
+* Titles: Rookie < 1000 ≤ Contender < 1400 ≤ Expert < 1800 ≤ Master < 2200 ≤ Grandmaster.
 
-* **Workouts vs the circuit.** Every circuit has a rating: Beginner 900, Intermediate 1200, Advanced 1500,
-  Legend 1800 (+50 for Hybrid). Score `S = clamp(completion − 0.5, 0, 1)`: 50% done is a loss, exactly 100%
-  is a draw, 150% is a win. So a 1100 athlete who just finishes a Beginner circuit *loses* a few points, and
-  the only way up is beating harder circuits or out-performing the targets. Ratings converge on true level.
-* **Duels vs another athlete** on any assessment test: higher result wins (1), equal draws (0.5). Both move.
+### 4. Circuits
 
-Titles: Rookie < 1000 ≤ Contender < 1400 ≤ Expert < 1800 ≤ Master < 2200 ≤ Grandmaster.
-When your rating gets within 100 of the next tier's circuit rating the app tells you to re-test.
+* **Strength** (sets, long rests), **Endurance** (one big circuit) and **Hybrid** (EMOM, then a 12-minute AMRAP).
+* Each slot has one exercise per category. The athlete's place inside the category sets the target.
+* Weak domains come first and get more sets. Targets grow by 5% per completed session, up to 30%, and follow how the last one went.
+* Age, height and weight (optional), equipment and added weight change exercises, targets and rests (`BodyFit`, `GearFit`).
 
-Rivals are simulated offline (40 seeded athletes; their duel result comes from their rating with ±15% noise).
-Replace `RivalRepository` with a backend to get real people.
+### 5. Skills and movements
 
-## 4. Adaptive circuits
+* 289 exercises in the library and 48 skills: Static, Dynamic and Weighted, each with a training path.
+* Rarities: Foundation, Iconic, Elite, Rare (Full planche) and Ultra Rare (Maltese, hidden until Legend).
 
-* Each movement slot has a 4-step progression, one per tier (e.g. pull: Australian row → pull-up →
-  chest-to-bar → archer pull-up).
-* Target reps come from a per-tier, per-mode range; where the athlete sits inside their tier for that domain
-  picks the point in the range.
-* Focus (weak) domains go first, are flagged, and get an extra set/round.
-* +5% targets per session where 100% was hit, up to +30% (progressive overload).
-* You can pick your tier, one below (deload) or one above (play up: harder exercises, higher-rated circuit).
-* **Strength**: straight sets, long rest. **Endurance**: one big circuit, short rest.
-  **Hybrid**: strength EMOM, then a 12-minute conditioning AMRAP (×1.2 XP, +50 circuit rating).
+## Limits without a server
 
-## 5. Skills
-
-Foundation: crow, wall handstand, L-sit, pistol squat.
-Iconic: muscle-up, freestanding handstand, human flag, back lever, front lever, straddle planche, one-arm pull-up.
-**Rare — Full planche**: needs straddle planche + freestanding handstand, Advanced tier, 1700 Elo.
-**Ultra Rare — Maltese**: hidden ("???") until Legend; needs full planche + front lever, 2000 Elo and a video proof link.
-
-## Not done yet
-
-* No backend: leaderboard rivals are simulated, video proof is a link that is not reviewed.
-* Manual DI instead of Hilt, JSON files instead of Room: both are easy swaps behind the repository interfaces.
+Rivals are simulated, crews live on one phone, events travel in messages, and nobody reviews video proofs.
+What comes next is in [`docs/ROADMAP.md`](docs/ROADMAP.md).

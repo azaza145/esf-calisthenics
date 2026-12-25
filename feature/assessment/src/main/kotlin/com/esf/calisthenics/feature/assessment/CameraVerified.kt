@@ -176,7 +176,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     val replay = com.esf.calisthenics.core.designsystem.challenge.SensorSimulator.replay
         ?.takeIf { com.esf.calisthenics.core.domain.challenge.PoseReplay.supports(exercise, it) }
     if (!granted && replay == null) {
-        Text("Camera mode needs the camera. Video is analysed on the phone and never saved or sent.", color = EsfColors.TextMuted)
+        Text("Camera mode needs the camera. Video is analysed on the phone and never saved or sent. Google's camera library sends Google numbers about its own speed and use.", color = EsfColors.TextMuted)
         Spacer(Modifier.height(8.dp))
         Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Use another mode") }

@@ -141,6 +141,6 @@ object OwnEvents {
             else -> "Join \"${e.name}\" in ESF Calisthenics: ${e.test.title}."
         }
         val where = if (e.place.isEmpty() || !isOpen(e, now)) "" else "\nWhere: ${e.place}"
-        return "$head$where\n\nTo open it: copy this message, then in the app go to Compete, Friends, Your events, Paste.\n${link(e)}"
+        return "$head$where\n\nTo open it: copy this message, then in the app go to Hub, Your events, Paste.\n${link(e)}"
     }
 }

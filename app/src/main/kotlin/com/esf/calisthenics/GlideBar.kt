@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.designsystem.glidingPill
@@ -47,7 +48,7 @@ internal fun GlideBar(tabs: List<Pair<String, ImageVector>>, selected: Int, onTa
     fun px(dp: Int) = with(density) { dp.dp.toPx() }
     Row(
         Modifier.fillMaxWidth().background(EsfColors.Surface).navigationBarsPadding().height(80.dp).selectableGroup()
-            .glidingPill(selected, tabs.size, EsfColors.Accent, { px(64) }, { px(32) }, { px(12) }),
+            .glidingPill(selected, tabs.size, EsfColors.Accent, { minOf(px(64), it - px(6)) }, { px(32) }, { px(12) }),
     ) {
         tabs.forEachIndexed { i, (label, icon) ->
             val source = remember { MutableInteractionSource() }
@@ -64,8 +65,8 @@ internal fun GlideBar(tabs: List<Pair<String, ImageVector>>, selected: Int, onTa
                     // The label under it already says the name.
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.jumpWhen(on))
                 }
-                Text(
-                    label, fontSize = cappedSp(12f), maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp),
+                LineText(
+                    label, fontSize = cappedSp(12f), modifier = Modifier.padding(top = 4.dp),
                     color = if (on) EsfColors.OnBackground else EsfColors.TextMuted, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                 )
             }

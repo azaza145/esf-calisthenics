@@ -40,8 +40,6 @@ import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.growth.Weekly
-import com.esf.calisthenics.core.domain.skills.SkillCatalog
-import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.domain.story.CaseFiles
 import com.esf.calisthenics.core.domain.story.DailyQuest
 import com.esf.calisthenics.core.domain.story.Gates
@@ -62,41 +60,11 @@ import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.launch
 
-/** Under today's workout: the daily quest, the skill in progress and the adventure, one tap each. */
+/** Home shortcut: today's quest progress and this week's case. */
 @Composable
-fun GoOnTiles(c: AppContainer, go: (String) -> Unit, onSkill: (String) -> Unit) {
-    val a = athleteOf(c) ?: return
-    val g = growthOf(c)
-    val now = c.clock.nowMillis()
-    val today = now / DAY_MS
-    val q = DailyQuest.today(a, g, today)
-    HubTile(
-        DailyQuest.kind(a, g, today).title,
-        if (q.cleared) "Cleared today ✓"
-        else "${(DailyQuest.fraction(q) * 100).toInt()}% done · " + QuestMove.entries.joinToString(", ") { "${q.targets[it.name]}${if (it.unit == "s") " s" else ""} ${DailyQuest.title(a, it).lowercase()}" },
-        if (q.cleared) EsfColors.Win else EsfColors.Cyan,
-    ) { go(HubRoutes.QUEST) }
-    val path = remember(a, today) { SkillPaths.next(a, now) }
-    if (path != null) HubTile(
-        "Your skill: ${SkillCatalog.byId(path.skillId).name}",
-        path.current?.let { "Step ${path.steps.indexOf(it) + 1} of ${path.steps.size}: ${it.exercise.name}, ${it.best ?: 0} of ${it.goal} ${it.exercise.unit.short}" } ?: "Every step is done. Time to try it!",
-        EsfColors.Sakura,
-    ) { onSkill(path.skillId) }
-    AdventureTile(c, go)
-}
-
-/** The way to the gates, the cases and the shadow squad, from Today and from Train. */
-@Composable
-fun AdventureTile(c: AppContainer, go: (String) -> Unit) {
-    val a = athleteOf(c) ?: return
-    val week = Weekly.weekIndex(c.clock.nowMillis() / DAY_MS)
-    HubTile("Adventure", "${CaseFiles.forWeek(week).title}: ${CaseFiles.cluesFound(a, growthOf(c), week)} of ${CaseFiles.CLUES} clues · gates, shadow squad", EsfColors.Gold) { go(HubRoutes.ADVENTURE) }
-}
-
-@Composable
-fun AdventureScreen(c: AppContainer, onBack: () -> Unit, go: (String) -> Unit) {
+fun StoryHomeCard(c: AppContainer, onQuest: () -> Unit, onCase: () -> Unit) {
     val athlete = athleteOf(c) ?: return
-    Screen("Adventure", "Your story", onBack) { StoryTiles(athlete, growthOf(c), c.clock.nowMillis() / DAY_MS, go) }
+    StoryHomeContent(athlete, growthOf(c), c.clock.nowMillis() / DAY_MS, onQuest, onCase)
 }
 
 @Composable
@@ -111,6 +79,38 @@ fun CaseScreen(c: AppContainer, onBack: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val scope = rememberCoroutineScope()
     CaseContent(athlete, growthOf(c), c.clock.nowMillis() / DAY_MS, onBack) { id -> scope.launch { c.story.accuse(id) } }
+}
+
+@Composable
+internal fun StoryHomeContent(a: Athlete, g: GrowthState, today: Long, onQuest: () -> Unit, onCase: () -> Unit) {
+    val q = DailyQuest.today(a, g, today)
+    val week = Weekly.weekIndex(today)
+    val case = CaseFiles.forWeek(week)
+    Column(Modifier.padding(top = 12.dp)) {
+        EsfCard(Modifier.fillMaxWidth().clickable(onClick = onQuest)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(DailyQuest.kind(a, g, today).title, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                Text(
+                    if (q.cleared) "Cleared ✓" else "${(DailyQuest.fraction(q) * 100).toInt()}%",
+                    color = if (q.cleared) EsfColors.Win else EsfColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(QuestMove.entries.joinToString(" · ") { "${q.targets[it.name]}${if (it.unit == "s") " s" else ""} ${DailyQuest.title(a, it).lowercase()}" }, color = EsfColors.TextMuted, fontSize = 13.sp)
+            ProgressBar(DailyQuest.fraction(q), Modifier.padding(top = 8.dp), height = 8.dp)
+        }
+        Spacer(Modifier.height(10.dp))
+        EsfCard(Modifier.fillMaxWidth().clickable(onClick = onCase)) {
+            val solved = CaseFiles.progress(g, week).solved
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(case.title, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                Text(
+                    if (solved) "Solved ✓" else "${CaseFiles.cluesFound(a, g, week)}/${CaseFiles.CLUES} clues",
+                    color = if (solved) EsfColors.Win else EsfColors.Gold, fontWeight = FontWeight.Bold,
+                )
+            }
+            Text("This week's case. Each training day finds a clue.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        }
+    }
 }
 
 @Composable
@@ -272,12 +272,13 @@ private fun Reveal(label: String, text: String) {
 
 // --- gates, shadow squad and the athlete's own case -------------------------------------------
 
-/** Everything of the story, one row each. */
+/** The Hub's adventure section. */
 @Composable
 internal fun StoryTiles(a: Athlete, g: GrowthState, today: Long, go: (String) -> Unit) {
     val week = Weekly.weekIndex(today)
     val squad = remember(a) { ShadowSquad.of(a) }
     val mine = remember(a) { PersonalCases.investigate(a) }
+    SectionHeader("Adventure")
     HubTile(
         DailyQuest.kind(a, g, today).title,
         if (DailyQuest.today(a, g, today).cleared) "Cleared today ✓ · see your status" else "Four moves sized for you · +${DailyQuest.XP} XP",

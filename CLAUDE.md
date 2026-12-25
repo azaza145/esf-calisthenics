@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 34 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -19,7 +19,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur les PR 30, 31 et 33, fusionnées le 25/12 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 24/12 à 21 h 04 avec les PR 21 à 26, **sans** les PR 27 à 33 (installation à faire quand le PC est allumé) |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Prêtes, à valider par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -56,28 +56,27 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [x] Premier regard dans l'application (émulateur du PC) : pas de plantage, visages crédibles, première apparition en 3,2 à 4,2 s puis 0,8 s, vêtement changé en 0,4 à 0,6 s
 - [x] Corriger ce que ce regard a montré : marques sombres sur les hauts, taille des shorts et de la jupe, couleur de cheveux choisie qui grisonnait, bord dur des cheveux courts
-- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [x] Sur le Redmi : athlète visible en 2,4 s, 59 images par seconde, pas de plantage
+- [x] Cheveux courts en relief, car ils ressemblaient à un bonnet dans l'application
+- [ ] **(Claude)** Revoir les cheveux courts sur l'émulateur du PC, puis sur le Redmi (vitesse)
 - [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
 
 ### A quater. Demandes d'ANWAR du 24/12 au soir
 - [x] L'athlète 3D montre chaque exercice dans Train, un par un, avec « Next », les étapes et le mode de comptage
 - [x] Entraînements spéciaux différents chaque semaine
 - [x] **(Claude)** Voir les mouvements dans l'application sur l'émulateur du PC : 14 exercices justes, 60 images/s, sans plantage
-- [ ] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi
+- [x] **(Claude + ANWAR)** Mesurer la fluidité, la chaleur et la mémoire sur le Redmi (Home, 25/12)
 - [x] **(ANWAR)** Dire si les mouvements sont justes : « adjust the hands in the bar », « the position of the body also » (24/12)
 - [x] **(Claude)** Premières corrections vues de près sur l'émulateur du PC (22 exercices, 24/12) : prise fermée juste en haut et en bas, mais mains décalées pendant les mouvements rapides, barre à travers le corps (chest-to-bar, straight-bar dip), ancienne pose sur Home
 - [x] **(Claude)** Points corrigés revus sur l'émulateur du PC (24/12, commit 8e0ba08) : les mains restent sur la barre pendant tout le mouvement
-- [ ] **(Claude + ANWAR)** Les voir sur le Redmi
+- [x] **(Claude + ANWAR)** Installer cette version sur le Redmi (25/12)
+- [ ] **(ANWAR)** Dire si les positions sont justes maintenant
 - [x] **(Claude)** Choix du comptage vu sur l'émulateur du PC : gardé après fermeture, modifiable en cours de séance
 - [x] **(Claude)** Vu sur l'émulateur du PC : couleurs lisibles de jour et de nuit ; voix lancée à l'ouverture, pas deux fois de suite, muette quand le téléphone l'est (sans l'entendre, car l'émulateur n'a pas de son)
 - [ ] **(ANWAR)** Écouter la voix et regarder les couleurs sur le Redmi
-- [ ] **(ANWAR)** Voix ElevenLabs : choisir la langue (anglais prévu) et prendre l'offre Starter, la gratuite n'ayant pas de licence commerciale. Phrases dans les fichiers du projet, `voice/sentences.md` ; déposer les sons dans `app/src/main/assets/voice/<id>.mp3`. En attendant, la voix du téléphone parle.
+- [x] Voix d'accueil : ANWAR a demandé le 25/12 une autre solution puissante qu'ElevenLabs. 72 phrases dites par Kokoro-82M (libre, Apache 2.0), une voix par niveau, `tools/welcome/voices.py`
 - [ ] **(Claude)** Recherche sur X : besoins et critiques des applications de callisthénie (fil séparé)
-- [x] « Near you » dans Compete, Friends : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
-- [x] **(Claude)** Carte du monde dans l'application avec la position approximative (demande d'ANWAR du 25/12) : parcs, lieux gardés, événements
-- [ ] **(ANWAR)** Sur le Redmi : ouvrir « World map », toucher « Use my location », puis chercher les parcs
-- [ ] **(ANWAR)** Garder la carte gratuite ou passer à Google Maps. Google demande un compte Google Cloud avec une carte bancaire et une clé ; afficher la carte est gratuit, la recherche de lieux est payante après 5 000 par mois.
-- [ ] **(Claude)** Avant le lancement public : prévenir private.coffee si beaucoup d'utilisateurs sont attendus, car il le demande
+- [x] « Near you » dans le Hub : parcs, barres, salles, groupes et compétitions cherchés dans Google Maps ou le navigateur ; lieux gardés ; « Make an event here »
 - [ ] **(ANWAR)** Sur le Redmi : chercher un parc, le copier depuis Google Maps, le garder et créer un événement là
 - [x] **(Claude)** Première version de la page pour vendre l'« Event Organizer Pass » (privée, 4,99 $/mois proposé)
 - [ ] **(ANWAR)** Valider le prix, le nom et l'e-mail publics, puis ouvrir le compte Paddle
@@ -94,17 +93,28 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, cordes, élastiques, roue, anneaux qui s'écartent (52 mouvements de plus, 279 sur 285)
 - [ ] **(Claude + ANWAR)** Voir ces 52 mouvements sur l'émulateur du PC puis sur le Redmi
 
+### A sexies. Demande d'ANWAR du 25/12
+- [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
+- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
+- [x] Musique d'accueil originale pour chaque niveau
+- [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
+- [x] Recherche du visage essayée sur l'émulateur du PC avec 4 images de nos athlètes 3D (de près, de loin, sans visage) : bien placée, réglages gardés
+- [ ] **(Claude + ANWAR)** L'essayer sur le Redmi avec une vraie photo
+- [ ] **(Claude)** Carte du monde avec la position de l'athlète (fil « Near you »)
+- [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
+- [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
+- [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
+
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
-- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (« Need a break? ») ou des réglages (« Injured or ill »)
+- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
 - [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code) ; la bibliothèque caméra de Google envoie à Google des chiffres sur son usage, jamais d'image (ses conditions, trafic non mesuré)
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
-- [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
-- [x] Tout le prototype dans l'application (demande d'ANWAR du 25/12), comparé écran par écran : feuille « Change workout », trois séances avec leur Start, « Start a duel », « Challenge a friend », Me et réglages courts, fin de séance
-- [x] Animations quand on navigue (demande d'ANWAR du 25/12) : onglets qui glissent, pages qui passent l'une sur l'autre, cartes qui réagissent au doigt, nombres qui montent, confettis. Aussi dans le prototype.
-- [ ] **(ANWAR)** Sur le Redmi : essayer les 4 onglets et les animations, dire ce qui reste difficile à trouver ou trop lent
+- [x] Navigation plus simple à 4 onglets : essayée, puis **refusée par ANWAR le 25/12** (« i like what i have the simpler version is boring »). Les 5 onglets et toutes leurs pages restent.
+- [x] Animations quand on navigue : onglets qui glissent, pages qui passent l'une sur l'autre, cartes qui réagissent au doigt, nombres qui montent, confettis
+- [ ] **(ANWAR)** Sur le Redmi : dire si les animations plaisent et si quelque chose est trop lent
 
 ### A octies. S'adapter à tous les téléphones (demande d'ANWAR du 25/12, « le plus important »)
-- [x] 39 pages dessinées hors de l'application en 7 tailles, puis corrigées : textes coupés, boutons hors de l'écran, pages trop larges, téléphone couché
+- [x] Pages dessinées hors de l'application en 7 tailles, puis corrigées : textes coupés, boutons hors de l'écran, pages trop larges, téléphone couché
 - [x] Caméra : image à la bonne forme quand on tourne le téléphone, angles mesurés dans les vraies proportions
 - [ ] **(Claude)** Tests GitHub verts sur 7 tailles, Android 8 et Android 16
 - [ ] **(ANWAR)** Sur le Redmi : tourner le téléphone, essayer le grand texte des réglages Android, dire ce qui est mal placé
@@ -112,17 +122,6 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A nonies. Idées de la vidéo envoyée par ANWAR le 25/12
 - [x] Pastille de la séance en haut de l'application, séance sur l'écran verrouillé, widget, athlète qui se remplit dans la semaine
 - [ ] **(ANWAR)** Sur le Redmi : commencer une séance, verrouiller le téléphone et toucher le bouton ; ajouter le widget depuis les réglages
-
-### A sexies. Demande d'ANWAR du 25/12
-- [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
-- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans Me
-- [x] Musique d'accueil originale pour chaque niveau
-- [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
-- [x] Recherche du visage essayée sur l'émulateur du PC avec 4 images de nos athlètes 3D (de près, de loin, sans visage) : bien placée, réglages gardés
-- [ ] **(Claude + ANWAR)** L'essayer sur le Redmi avec une vraie photo
-- [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
-- [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
-- [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -182,11 +181,11 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | Onglet | Contenu |
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Today** | Séance du jour lancée en un toucher, l'athlète 3D montre le premier exercice ; « Change workout » (but, matériel, comptage) sans quitter la page ; jours de la semaine, quête du jour, skill en cours, Adventure (Gates, enquête de la semaine, Shadow squad, « Your own case ») ; pause |
-| **Train** | Trois pages : Workout, Skills, Moves. Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
-| **Compete** | Ranking : classement Elo et duels contre 40 rivaux simulés, rangs I à V par exercice, tournois. Friends : défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`). Records : 24 records du monde, tentative officielle. |
-| **Train, Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Me** | Photo et apparence, athlète 3D, Elo, série, XP, niveaux, passeport, vérification du niveau, saison, boutique, profil et personnalité, carte et vidéo à partager, badges, derniers entraînements, réglages |
+| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
+| **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
+| **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -222,13 +221,12 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 25/12 | Cheveux courts en relief (couches de petites mèches), ligne de cheveux naturelle | 35 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
-| 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
-| 25/12 | Navigation à 4 onglets au lieu de 5, tout le prototype : séance en un toucher, choix sans quitter la page, duels, Me et réglages courts, animations | 41 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
+| 25/12 | Animations de navigation, toutes les tailles de téléphone, séance en pastille, sur l'écran verrouillé et en widget, athlète de la semaine | 41 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -248,37 +246,34 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Une Gate jouée du début à la fin
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
-- Carte du monde : jamais vue sur un vrai téléphone ; parcs réels, position et poids en mémoire à vérifier sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
-- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
-- Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
-- Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
-- Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
-- Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
+- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
+
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
+- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
+- Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
+
+- Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
+- Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
+- Séance sur l'écran verrouillé et widget : jamais vus sur un vrai téléphone. Xiaomi peut cacher la notification ou demander une autorisation de plus. Après la fin du repos, le compteur de la notification continue en négatif, car rien ne réveille l'application.
+- Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
-- Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
-
-- Séance sur l'écran verrouillé et widget : jamais vus sur un vrai téléphone. Xiaomi peut cacher la notification ou demander une autorisation de plus. Après la fin du repos, le compteur de la notification continue en négatif, car rien ne réveille l'application.
-
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
-- Quitter Home environ 5 s après l'ouverture, avant la première image 3D, a bloqué l'application une fois sur l'émulateur du PC (24/12) : l'écran attendait la préparation de tous les matériaux. Correction écrite (`Reveal` dans `Avatar3D.kt`, une partie à la fois), **pas encore vue sur un appareil**.
+- Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC, version de mise au point). Version finale, première ouverture : 5,1 s sur l'émulateur, 2,4 s sur le Redmi (25/12)
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
-- Un bandeau peut laisser passer quelques mèches dans les cheveux
+- À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone
@@ -301,22 +296,24 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : les athlètes 3D doivent ressembler aux démos Humanoit, Mesh2Hair et Handcraft (visages, cheveux, mains réalistes), autant que le Redmi le permet.
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
-- 25/12 : une carte du monde dans l'application, qui utilise la position (remplace le choix de ne jamais demander la position).
-- 25/12 : **« le plus important c'est il doit adapter à tous les phones »**. Chaque nouvel écran doit tenir sur un petit téléphone avec un grand texte, un téléphone pliable, un téléphone couché et une tablette.
-- 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées (feuilles, onglets animés, cartes) en Compose.
-- 25/12 : la navigation du prototype (4 onglets : Today, Train, Compete, Me) est voulue, entière, dans l'application.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
+- 25/12 : on voit comment se fait un exercice avant de le choisir ; accueil avec voix et musique propres à chaque niveau, et une identité comme un passeport. Puis : voix faites avec une autre solution qu'ElevenLabs ; photo personnelle possible sur le passeport et le profil ; carte du monde avec la position.
+- 25/12 : **« le plus important c'est il doit adapter à tous les phones »**. Chaque nouvel écran doit tenir sur un petit téléphone avec un grand texte, un téléphone pliable, un téléphone couché et une tablette.
+- 25/12, 16 h 32 : **les 5 onglets restent** (Home, Train, Compete, Skills, Hub), avec toutes leurs pages. ANWAR a vu la version simplifiée à 4 onglets et la trouve ennuyeuse : ne pas la reproposer.
+- 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
+
 **Choix de Claude, qu'ANWAR peut changer**
-- 25/12 : une nouvelle page va dans l'onglet auquel elle appartient, jamais dans un cinquième onglet ; sa route s'ajoute à `HubRoutes.ofToday` ou `ofCompete`, sinon la barre montre Me. Un onglet s'ouvre toujours sur sa première page. L'athlète 3D debout est dans Me.
-- Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - L'athlète de la semaine est plein après 4 jours d'entraînement, pour ne pas pousser à s'entraîner tous les jours
+- La photo reste sur le téléphone, hors de la sauvegarde Google ; la carte à partager garde le portrait dessiné
+- Le passeport s'affiche à l'ouverture au plus toutes les 4 heures ; jamais l'âge, la taille ou le poids dessus
+- Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
-- Carte du monde : MapLibre et OpenFreeMap (gratuits, sans compte), parcs d'OpenStreetMap par overpass.private.coffee. Position approximative seulement, demandée quand on touche le bouton, jamais gardée. Les recherches de « Near you » s'ouvrent dans Google Maps ou le navigateur. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
+- « Near you » ne demande jamais la position : l'application écrit la recherche, Google Maps ou le navigateur répond. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins
@@ -337,7 +334,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 | Module | Rôle |
 |---|---|
-| `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), pages derrière les onglets (`hub/`), achats et publicité (`money/`) |
+| `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |
@@ -382,7 +379,6 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
-- **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.

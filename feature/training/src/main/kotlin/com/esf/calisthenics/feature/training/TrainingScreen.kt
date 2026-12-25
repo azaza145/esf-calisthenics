@@ -3,11 +3,7 @@
 package com.esf.calisthenics.feature.training
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,9 +35,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,8 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -71,29 +67,25 @@ import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.designsystem.KeepScreenOn
-import com.esf.calisthenics.core.designsystem.LocalReducedMotion
-import com.esf.calisthenics.core.designsystem.Motion
+import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.designsystem.formatClock
-import com.esf.calisthenics.core.designsystem.pop
 import com.esf.calisthenics.core.designsystem.rememberTicker
 import com.esf.calisthenics.core.designsystem.rolling
 import com.esf.calisthenics.core.designsystem.shineOnce
 import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
-import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.SessionScoring
-import com.esf.calisthenics.core.domain.training.TrainingWeek
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitBlock
 import com.esf.calisthenics.core.model.CircuitMode
-import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.GearProfile
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.SessionRun
@@ -101,40 +93,26 @@ import com.esf.calisthenics.core.model.SessionRun
 private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
 
-/** What another screen asks of Train: a [mode], a [circuit] (a gate, a skill), to [start] at once, or to show the [options]. */
-data class TrainRequest(
-    val mode: CircuitMode? = null, val circuit: Circuit? = null, val start: Boolean = false, val options: Boolean = false,
-    /** Chosen on the first screen; null leaves the counting as it is. */
-    val countBy: CountBy? = null,
-)
-
 @Composable
 fun TrainingScreen(
     viewModel: TrainingViewModel,
+    initialMode: CircuitMode?,
     library: LibraryViewModel,
-    camera: CameraCounter,
-    /** Done once, then [onLoaded]. */
-    request: TrainRequest? = null,
+    /** A circuit picked elsewhere (a gate): loaded once, then [onLoaded]. */
+    initialCircuit: Circuit? = null,
     onLoaded: () -> Unit = {},
-    /** Under the special training: the way to the Adventure pages (owned by the app module). */
-    adventure: @Composable () -> Unit = {},
-    /** After a finished workout: back to the first screen, or the page to share the result. */
-    onToday: () -> Unit = {},
-    onShare: () -> Unit = {},
+    camera: CameraCounter,
+    /** Starts [initialMode] at once: "Start" on the home screen widget. */
+    startNow: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
-    var options by rememberSaveable { mutableStateOf(false) }
-    // Before the library check, so that a gate or a skill opens its circuit even if the builder was left open here.
-    LaunchedEffect(request) {
-        if (request == null) return@LaunchedEffect
+    // Before the library check, so that a gate or a skill opens its circuit even if the library was left open here.
+    LaunchedEffect(initialMode, initialCircuit) {
+        if (initialMode == null && initialCircuit == null) return@LaunchedEffect
         library.close()
-        options = request.options
-        request.countBy?.let(viewModel::countBy)
-        when {
-            request.circuit != null -> viewModel.useCircuit(request.circuit)
-            request.mode != null -> if (request.start) viewModel.startToday(request.mode) else viewModel.selectMode(request.mode)
-        }
+        if (startNow && initialMode != null) viewModel.startToday(initialMode) else viewModel.preselect(initialMode)
+        if (initialCircuit != null) viewModel.useCircuit(initialCircuit)
         onLoaded()
     }
     if (lib.page != null && state.phase == Phase.PLAN) {
@@ -158,9 +136,8 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel, library::setGear, camera.ready, options) { options = it }
+                PlanContent(state, circuit, viewModel, library::setGear, camera.ready)
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
-                adventure()
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
             state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera)
@@ -168,73 +145,71 @@ fun TrainingScreen(
         }
     }
 
-    state.outcome?.let { o ->
-        val days = state.athlete?.let { a -> TrainingWeek.trained(a, viewModel.now() / 86_400_000L).count { it } } ?: 0
-        OutcomeDialog(
-            o, days, viewModel::dismissOutcome,
-            onToday = { viewModel.dismissOutcome(); onToday() }, onShare = { viewModel.dismissOutcome(); onShare() },
-        )
-    }
+    state.outcome?.let { OutcomeDialog(it, viewModel::dismissOutcome) }
     if (state.leaving) AlertDialog(
         onDismissRequest = { viewModel.askToLeave(false) },
-        title = { Text("Stop this workout?") },
-        text = { Text("Finish now to keep the rounds you logged. Abandon it and nothing is saved.") },
+        title = { Text("Abandon this workout?") },
+        text = { Text("The rounds you logged won't be saved. To keep them, go back and choose Finish & review.") },
         confirmButton = { Button(onClick = { viewModel.askToLeave(false) }) { Text("Keep training") } },
-        dismissButton = {
-            // One more tap for a workout that can still count: it goes to the review, not into the bin.
-            if (state.phase == Phase.ACTIVE) TextButton(onClick = viewModel::finishEarly) { Text("Finish now") }
-            TextButton(onClick = viewModel::cancel) { Text("Abandon", color = EsfColors.Loss) }
-        },
+        dismissButton = { TextButton(onClick = viewModel::cancel) { Text("Abandon", color = EsfColors.Loss) } },
     )
 }
 
 // --- plan -----------------------------------------------------------------------------------
 
 @Composable
-private fun PlanContent(
-    state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean,
-    options: Boolean, onOptions: (Boolean) -> Unit,
-) {
-    val moves = circuit.blocks.sumOf { it.items.size }
-    // A gate or a self-built circuit has its own level, so none of the three is the chosen one.
-    if (circuit.custom) PlanCard(circuit, circuit.name, "about ${circuit.estimatedMinutes} min · $moves exercises", vm::start)
-    if (circuit.custom) {
+private fun StartButton(onStart: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).heightIn(min = 52.dp).shineOnce(), interactionSource = source) { Text("Start session", fontWeight = FontWeight.Bold) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
+    Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(12.dp))
+    // A gate or a self-built circuit has its own level, so no generated mode or tier is highlighted.
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        CircuitMode.entries.forEachIndexed { i, mode ->
+            SegmentedButton(
+                selected = !circuit.custom && state.mode == mode,
+                onClick = { vm.selectMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(i, CircuitMode.entries.size),
+            ) { LineText(mode.displayName, fontSize = cappedSp(14f, 1.1f)) }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.tiers.forEach { t ->
+            val label = when {
+                t == state.athlete?.tier -> t.displayName
+                t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
+                else -> "${t.displayName} ↓"
+            }
+            FilterChip(selected = !circuit.custom && state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
+        }
+    }
+    if (state.athlete?.verified == false) {
+        Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    }
+
+    if (Gates.isGate(circuit.id)) {
         Text(
-            if (Gates.isGate(circuit.id)) "Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate. Pick Strength, Endurance or Hybrid to leave it."
-            else "This one gives XP and never changes your Elo. Pick Strength, Endurance or Hybrid to go back to your usual workouts.",
-            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent, modifier = Modifier.padding(top = 8.dp),
+            "Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate. Pick a mode above to leave it.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
+        )
+    } else if (circuit.custom) {
+        Text(
+            "Your circuit · earns XP and tracks progress, Elo unchanged. Pick a mode above to go back to rated circuits.",
+            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
         )
     }
-    SectionHeader("Pick a workout")
-    CircuitMode.entries.forEach { mode ->
-        if (!circuit.custom && state.mode == mode) PlanCard(circuit, mode.displayName, "${mode.plain} · about ${circuit.estimatedMinutes} min · $moves exercises", vm::start)
-        else ModeRow(mode, onShow = { vm.selectMode(mode) }, onStart = { vm.selectMode(mode); vm.start() })
-        Spacer(Modifier.height(8.dp))
-    }
-    Fold("Change workout", "Level, counting and equipment", options, onOptions)
-    if (options) {
-        SectionHeader("Level")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.tiers.forEach { t ->
-                val label = when {
-                    t == state.athlete?.tier -> t.displayName
-                    t.ordinal > (state.athlete?.tier?.ordinal ?: 0) -> "${t.displayName} ↑"
-                    else -> "${t.displayName} ↓"
-                }
-                FilterChip(selected = !circuit.custom && state.tier == t, onClick = { vm.selectTier(t) }, label = { Text(label) })
-            }
-        }
-        if (state.athlete?.verified == false) {
-            Text("Verify your level to play up a tier.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-        }
-        Spacer(Modifier.height(12.dp))
-        CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
-        state.athlete?.let { GearCard(it, onGear) }
-        Spacer(Modifier.height(12.dp))
-    }
-    var list by rememberSaveable { mutableStateOf(false) }
-    Fold("See the exercises", "$moves moves, and how to do each one", list) { list = it }
-    AnimatedVisibility(list) { ExerciseList(state, circuit) }
+    CircuitSummary(circuit)
+    Spacer(Modifier.height(12.dp))
+    CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
+    Spacer(Modifier.height(12.dp))
+    StartButton(vm::start)
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
     if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
         SectionHeader("Fitted to your body")
@@ -242,56 +217,8 @@ private fun PlanContent(
             fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
-}
+    state.athlete?.let { GearCard(it, onGear) }
 
-/** The workout that is chosen, ready to start. */
-@Composable
-private fun PlanCard(circuit: Circuit, title: String, sub: String, onStart: () -> Unit) {
-    EsfCard(Modifier.fillMaxWidth().pop(from = 0.94f), brush = EsfColors.tierCardBrush(circuit.tier)) {
-        CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-            Text(sub, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(12.dp))
-        val source = remember { MutableInteractionSource() }
-        Button(onClick = onStart, Modifier.fillMaxWidth().sink(source).heightIn(min = 56.dp).shineOnce(), interactionSource = source) { Text("Start workout", fontWeight = FontWeight.Black) }
-    }
-}
-
-/** Another kind of workout: a tap shows it, the button starts it at once. */
-@Composable
-private fun ModeRow(mode: CircuitMode, onShow: () -> Unit, onStart: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    EsfCard(Modifier.fillMaxWidth().sink(source).clickable(source, LocalIndication.current, onClickLabel = "Show this workout", onClick = onShow)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(mode.displayName, fontWeight = FontWeight.Bold)
-                Text(mode.plain, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-            }
-            OutlinedButton(onClick = onStart, modifier = Modifier.semantics { contentDescription = "Start ${mode.displayName}" }) { Text("Start") }
-        }
-    }
-}
-
-/** A row that opens or closes the part under it. */
-@Composable
-private fun Fold(title: String, sub: String, open: Boolean, onOpen: (Boolean) -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val turn = animateFloatAsState(if (open) 180f else 0f, if (LocalReducedMotion.current) tween(0) else Motion.bouncy(), label = "arrow")
-    EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).sink(source).clickable(source, LocalIndication.current, onClickLabel = if (open) "Close" else "Open") { onOpen(!open) }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold)
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
-            }
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = EsfColors.Accent, modifier = Modifier.graphicsLayer { rotationZ = turn.value })
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ExerciseList(state: TrainingUiState, circuit: Circuit) {
     // One move at a time shows how it is done, right under its name.
     var shown by rememberSaveable(circuit.id) { mutableStateOf<String?>(null) }
     val look = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
@@ -331,14 +258,8 @@ private fun ExerciseList(state: TrainingUiState, circuit: Circuit) {
             }
         }
     }
-    Spacer(Modifier.height(12.dp))
-    Text(
-        (if (circuit.custom) "Worth up to ${(circuit.baseXp * 1.75).toInt()} XP. "
-        else "Worth up to ${(circuit.baseXp * 1.75).toInt()} XP. Reach every target on time and your Elo holds against this workout (${circuit.rating}). Do more and it can go up. ") +
-            "Blocks with a clock count a little more when you are fast, a little less when you are slow.",
-        style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
-    )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(24.dp))
+    StartButton(vm::start)
 }
 
 private fun blockRule(block: CircuitBlock): String = when (block.format) {
@@ -346,6 +267,36 @@ private fun blockRule(block: CircuitBlock): String = when (block.format) {
     BlockFormat.AMRAP -> "12:00 countdown. Target ${block.rounds} rounds, keep going if you have more. Time counts."
     BlockFormat.CIRCUIT -> "${block.rounds} rounds · rest ${block.restSeconds}s between rounds. Time counts."
     BlockFormat.SETS -> "${block.rounds} rounds · rest ${block.restSeconds}s. Rest is recovery: time doesn't count here."
+}
+
+@Composable
+private fun CircuitSummary(c: Circuit) {
+    Spacer(Modifier.height(16.dp))
+    EsfCard(Modifier.fillMaxWidth(), brush = EsfColors.tierCardBrush(c.tier)) {
+      CompositionLocalProvider(LocalContentColor provides androidx.compose.ui.graphics.Color.White) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TierBadge(c.tier)
+            Spacer(Modifier.width(8.dp))
+            LineText("~${c.estimatedMinutes} min", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Bold, style = LocalTextStyle.current.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+        }
+        Spacer(Modifier.height(8.dp))
+        if (c.custom) {
+            Text("Unrated · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+            Text(
+                (if (Gates.isGate(c.id)) "Gates give XP and gems; your Elo doesn't move. " else "Your own circuit: XP and per-exercise progress only, your Elo doesn't move. ") +
+                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+            Text(
+                "Hit 100% of the targets on time to draw against this circuit, 150% to beat it. " +
+                    "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+      }
+    }
 }
 
 // --- active session ---------------------------------------------------------------------------
@@ -360,22 +311,9 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
     val estimated = SessionScoring.estimatedSeconds(c)
     val athlete = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { vm.askToLeave(true) }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Stop", fontWeight = FontWeight.Bold) }
-        Text(
-            "${formatClock((t - run.startedAt) / 1000)} of about ${formatClock(estimated.toLong())}",
-            Modifier.weight(1f), color = EsfColors.TextMuted, textAlign = androidx.compose.ui.text.style.TextAlign.End,
-        )
-    }
-    // One piece per block, filled round by round: how far the workout is, at a glance.
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        c.blocks.forEachIndexed { b, it ->
-            val part = if (b < run.block) 1f else run.roundsLogged(b).toFloat() / it.rounds.coerceAtLeast(1)
-            com.esf.calisthenics.core.designsystem.ProgressBar(part, Modifier.weight(1f), brush = androidx.compose.ui.graphics.SolidColor(EsfColors.Accent), height = 6.dp)
-        }
-    }
-    Text("Block ${run.block + 1} of ${c.blocks.size} · ${block.name}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-    Text(c.name, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 10.dp))
+    Text("SESSION IN PROGRESS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Text("${formatClock((t - run.startedAt) / 1000)} total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted)
+    Text(c.name, style = MaterialTheme.typography.titleMedium)
     if (Gates.isGate(c.id)) {
         val left = Gates.TIME_LIMIT_SECONDS - (t - run.startedAt) / 1000
         Text(
@@ -391,6 +329,8 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             )
         }
     }
+    SectionHeader("Block ${run.block + 1} of ${c.blocks.size} · ${block.name}")
+
     val moves = remember(block) { block.items.map { it.exercise }.distinctBy { it.id } }
     val start = run.blockStartedAt[run.block]
     if (start == null) {
@@ -476,9 +416,10 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             Text("EXERCISE ${at + 1} OF ${block.items.size}", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
             MoveChips(block.items.map { it.exercise.name }, at, vm::showItem)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(item.exercise.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.headlineMedium, color = EsfColors.Accent, fontWeight = FontWeight.Black)
+        // A long name takes the line to itself, or it would be cut in the middle of a word.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(item.exercise.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("${item.target} ${item.exercise.unit.short}", style = MaterialTheme.typography.titleLarge, color = EsfColors.Accent, fontWeight = FontWeight.Black)
         }
         Spacer(Modifier.height(8.dp))
         MoveDemo(athlete, item.exercise, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
@@ -520,7 +461,6 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             fontWeight = FontWeight.Bold,
         )
     }
-    CountingButton(state.countBy, moves, camera.ready, vm::countBy)
     if (block.format == BlockFormat.AMRAP) {
         OutlinedButton(onClick = vm::endAmrap, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("End AMRAP now") }
     }
@@ -543,25 +483,11 @@ private fun BigTimer(label: String, value: String, sub: String, late: Boolean = 
     }
 }
 
-/** How the exercises are counted, one tap away from changing it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CountingButton(by: CountBy, moves: List<Exercise>, cameraReady: Boolean, onChoose: (CountBy) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text("Counting: ${by.title}") }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = EsfColors.Background) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            CountCard(by, moves, cameraReady, onChoose)
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Done", fontWeight = FontWeight.Bold) }
-        }
-    }
-}
-
 @Composable
 private fun SessionFooter(vm: TrainingViewModel) {
     Spacer(Modifier.height(24.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = { vm.askToLeave(true) }, Modifier.weight(1f)) { Text("Abandon") }
         OutlinedButton(onClick = vm::finishEarly, Modifier.weight(1f)) { Text("Finish & review") }
     }
 }
@@ -648,26 +574,16 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 }
 
 @Composable
-private fun OutcomeDialog(o: WorkoutOutcome, daysThisWeek: Int, onDismiss: () -> Unit, onToday: () -> Unit, onShare: () -> Unit) {
+private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
     val delta = o.ratingAfter - o.ratingBefore
     val s = o.score
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { Button(onClick = onToday) { Text("Back to Today") } },
-        dismissButton = { TextButton(onClick = onShare) { Text("Share my result") } },
-        title = { Text("Workout done") },
+        confirmButton = { Button(onClick = onDismiss) { Text("Nice") } },
+        title = { Text("+${rolling(o.xp.total)} XP") },
         text = {
             Box {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text("+${rolling(o.xp.total)} XP", style = MaterialTheme.typography.headlineSmall, color = EsfColors.Accent, fontWeight = FontWeight.Black)
-                    if (delta != 0) Text(
-                        "${if (delta > 0) "+" else ""}${rolling(delta)} Elo", style = MaterialTheme.typography.headlineSmall,
-                        color = if (delta > 0) EsfColors.Win else EsfColors.Loss, fontWeight = FontWeight.Black,
-                    )
-                }
-                if (daysThisWeek > 0) Text("That is $daysThisWeek day${if (daysThisWeek == 1) "" else "s"} this week.", color = EsfColors.TextMuted)
-                Spacer(Modifier.height(10.dp))
                 Text(o.message.fact, color = EsfColors.Cyan, fontWeight = FontWeight.Bold)
                 Text(
                     "“${o.message.quote}”", style = MaterialTheme.typography.titleMedium,

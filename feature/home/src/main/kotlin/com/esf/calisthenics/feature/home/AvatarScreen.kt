@@ -2,7 +2,6 @@ package com.esf.calisthenics.feature.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,12 +61,7 @@ class AvatarViewModel(
 
 /** Character creation (onboarding) and editing (from Home). */
 @Composable
-fun AvatarScreen(
-    viewModel: AvatarViewModel, onboarding: Boolean,
-    /** The page to use an own photo on the passport and the profile. Not while signing up. */
-    onPhoto: () -> Unit = {},
-    onDone: () -> Unit,
-) {
+fun AvatarScreen(viewModel: AvatarViewModel, onboarding: Boolean, onDone: () -> Unit) {
     val athlete by viewModel.athlete.collectAsStateWithLifecycle()
     val a = athlete ?: return
     val spec = remember(a) { AvatarEngine.forAthlete(a) }
@@ -79,13 +72,7 @@ fun AvatarScreen(
     if (touched && !onboarding) LaunchedEffect(prefs, body) { delay(500); viewModel.keep(prefs, body) }
     if (!onboarding) BackHandler { viewModel.save(prefs, body, onDone) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (onboarding) "Make it yours" else "Edit your athlete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black,
-                modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-            )
-            if (!onboarding) TextButton(onClick = { viewModel.keep(prefs, body); onPhoto() }) { Text("Use my photo") }
-        }
+        Text(if (onboarding) "Make it yours" else "Edit your athlete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 10.dp))
         var powerUps by remember { mutableStateOf(0) }
         AvatarEditor(
             spec, prefs, { prefs = it; touched = true }, body, { body = it; touched = true },

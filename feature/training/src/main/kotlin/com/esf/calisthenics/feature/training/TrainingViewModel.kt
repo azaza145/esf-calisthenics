@@ -16,7 +16,6 @@ import com.esf.calisthenics.core.domain.training.FocusTraining
 import com.esf.calisthenics.core.domain.training.SessionScore
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.training.SessionSteps
-import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
 import com.esf.calisthenics.core.domain.usecase.GenerateCircuitUseCase
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
@@ -76,9 +75,6 @@ class TrainingViewModel(
     private val _state = MutableStateFlow(TrainingUiState())
     val state: StateFlow<TrainingUiState> = _state
 
-    /** Until the athlete picks a mode, the plan shows the same workout as the first screen. */
-    private var modePicked = false
-
     fun now(): Long = clock.nowMillis()
 
     init {
@@ -93,16 +89,14 @@ class TrainingViewModel(
                 _state.update { s ->
                     val tiers = generate.selectableTiers(a)
                     val tier = s.tier?.takeIf { it in tiers } ?: a.tier
-                    val mode = if (modePicked || s.inSession) s.mode else a.recommendedMode()
                     s.copy(
                         athlete = a,
                         focus = FocusTraining.all(a, now()),
                         tiers = tiers,
                         tier = tier,
-                        mode = mode,
                         // Don't swap the circuit under an athlete who is mid-session.
                         // Don't swap a self-built circuit the athlete just loaded either.
-                        circuit = if (s.inSession || s.circuit?.custom == true) s.circuit else generate(a, tier, mode),
+                        circuit = if (s.inSession || s.circuit?.custom == true) s.circuit else generate(a, tier, s.mode),
                     )
                 }
             }
@@ -133,10 +127,7 @@ class TrainingViewModel(
         .conflate()
         .collect { if (it != null) sessions.save(it) else sessions.clear() }
 
-    fun selectMode(mode: CircuitMode) {
-        modePicked = true
-        regenerate(mode = mode)
-    }
+    fun selectMode(mode: CircuitMode) = regenerate(mode = mode)
     fun selectTier(tier: Tier) = regenerate(tier = tier)
 
     private fun regenerate(mode: CircuitMode = _state.value.mode, tier: Tier? = _state.value.tier) {
@@ -153,6 +144,10 @@ class TrainingViewModel(
         _state.update { it.copy(circuit = c) }
     }
 
+    fun preselect(mode: CircuitMode?) {
+        if (mode != null && mode != _state.value.mode) regenerate(mode = mode)
+    }
+
     private fun targets(c: Circuit, block: Int) = c.blocks[block].items.map { it.target }
 
     // --- session --------------------------------------------------------------------------
@@ -162,12 +157,11 @@ class TrainingViewModel(
         _state.update { it.copy(phase = Phase.ACTIVE, run = SessionRun(startedAt = now(), draft = targets(c, 0), countBy = it.countBy.name), outcome = null) }
     }
 
-    /** One tap on the first screen: today's workout in [mode] at the athlete's own level, or the one that is still open. */
+    /** One tap on the widget: today's workout in [mode] at the athlete's own level, or the one that is still open. */
     fun startToday(mode: CircuitMode) {
         viewModelScope.launch {
             val s = _state.first { it.athlete != null || it.inSession }
             if (s.inSession) return@launch
-            modePicked = true
             regenerate(mode = mode, tier = s.athlete?.tier)
             start()
         }
@@ -266,7 +260,7 @@ class TrainingViewModel(
     /** Stop now and review what has been logged (unlogged rounds count as 0). */
     fun finishEarly() {
         val r = _state.value.run ?: return
-        _state.update { it.copy(phase = Phase.REVIEW, live = null, liveNote = null, leaving = false, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
+        _state.update { it.copy(phase = Phase.REVIEW, live = null, liveNote = null, run = r.copy(restUntil = null, endedAt = r.endedAt ?: now())) }
     }
 
     fun askToLeave(ask: Boolean) = _state.update { it.copy(leaving = ask) }

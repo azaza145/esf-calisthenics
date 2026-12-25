@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 data class DuelDraft(
     val rival: LeaderboardEntry,
@@ -26,9 +25,6 @@ data class DuelDraft(
     val yourResult: Int = 0,
     val expectedWin: Double,
 )
-
-/** How many Elo points away the stronger and the easier rival should be. */
-private const val STEP = 60
 
 data class RankingUiState(
     val entries: List<LeaderboardEntry> = emptyList(),
@@ -39,23 +35,6 @@ data class RankingUiState(
     /** A result is being scored: a second tap must not play a second rated game. */
     val fighting: Boolean = false,
 ) {
-    /** The athlete and the two on each side of them. */
-    val around: List<LeaderboardEntry> get() {
-        val at = entries.indexOfFirst { it.isYou }
-        return if (at < 0) emptyList() else entries.subList(maxOf(0, at - 2), minOf(entries.size, at + 3))
-    }
-
-    /** Three to choose from for a duel: a little stronger, about the same, a little easier. */
-    val rivals: List<Pair<LeaderboardEntry, String>> get() {
-        val mine = me?.rating ?: return emptyList()
-        val others = entries.filter { !it.isYou }
-        val same = others.minByOrNull { abs(it.rating - mine) } ?: return emptyList()
-        val rest = others - same
-        val stronger = rest.filter { it.rating > mine }.minByOrNull { abs(it.rating - mine - STEP) }
-        val easier = rest.filter { it.rating <= mine }.minByOrNull { abs(it.rating - mine + STEP) }
-        return listOfNotNull(stronger?.let { it to "a little stronger" }, same to "about the same", easier?.let { it to "a little easier" })
-    }
-
     val visible: List<LeaderboardEntry> get() = entries.filter { filter == null || it.tier == filter || it.isYou }
 }
 

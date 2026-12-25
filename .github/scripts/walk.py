@@ -17,6 +17,7 @@ import time
 from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
 
 problems = []
+TABS = ["Home", "Train", "Compete", "Skills", "Hub"]
 
 
 def seed(name, text, folder="files"):
@@ -43,13 +44,6 @@ def back(wait=2):
 
 def type_text(text):
     adb("shell", "input", "text", text)
-    time.sleep(1)
-
-
-def to_top():
-    """tap() only looks further down, so go back up before a button at the top."""
-    for _ in range(4):
-        swipe(0.33, 0.79, 200)
     time.sleep(1)
 
 
@@ -114,13 +108,7 @@ def features():
     def duel():
         open_route("compete")
         shot("walk_ranking")
-        tap("Start a duel")
-        shot("walk_duel_rivals")
-        rival = next(((x, y) for t, x, y in nodes() if t.endswith("about the same")), None)
-        if not rival:
-            raise Missing(f"no rival to choose: {texts()[:14]}")
-        adb("shell", "input", "tap", str(rival[0]), str(rival[1]))
-        time.sleep(2)
+        tap("#1", "#2")
         shot("walk_duel")
         for _ in range(3):
             tap("More", wait=0.3)
@@ -132,7 +120,7 @@ def features():
 
     def event():
         open_route("compete")
-        tap("🏆 Tournaments")
+        tap("Events")
         shot("walk_events")
         tap("Enter the bracket")
         shot("walk_event_bracket")
@@ -144,14 +132,14 @@ def features():
 
     def event_back():
         open_route("compete")
-        tap("🏆 Tournaments")
+        tap("Events")
         tap("View bracket", "Continue: Semi-final", "Continue: Quarter-final", "Enter the bracket")
         back()
         expect("This week's battles")
 
     def world():
         open_route("compete")
-        tap("Records")
+        tap("World")
         shot("walk_world")
         hit = next(((x, y) for t, x, y in nodes() if " · tap to attempt" in t or t.startswith("WR ")), None)
         if not hit:
@@ -227,34 +215,6 @@ def features():
         shot("walk_near_map")
         back()  # from the map app, or from this screen when no app can open a map
 
-    def world_map():
-        # The emulator stands in Casablanca. The map itself comes from the internet, so its content is only photographed.
-        adb("emu", "geo", "fix", "-7.6192", "33.5860")
-        open_route("hub_map", wait=10)
-        expect("Zoom in to find parks")
-        shot("walk_map_world")
-        adb("shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION")
-        tap("Use my location", wait=30)
-        shot("walk_map_here")
-        tap("City", wait=2)
-        adb("shell", "input", "keyevent", "123")  # to the end of the text, then delete it
-        for _ in range(12):
-            adb("shell", "input", "keyevent", "67")
-        type_text("Paris")
-        back()
-        tap("Go", wait=30)
-        shot("walk_map_city")
-        # Not this app's fault when the public park server is down, but say why no parks came.
-        log = adb("logcat", "-d", "-s", "EsfMap").decode("utf-8", "replace")
-        print("\n".join(f"        {line}" for line in log.splitlines() if "Parks:" in line), flush=True)
-        if find("Search this area in Google Maps"):
-            tap("Search this area in Google Maps", wait=6)
-            shot("walk_map_google")
-            back()
-        open_route("hub_near")
-        tap("🗺 World map", wait=8)
-        expect("World map")
-
     def weekly():
         open_route("hub_weekly")
         tap("Start")
@@ -305,7 +265,17 @@ def features():
 
     def library():
         open_route("train_plan")
-        tap("Moves")
+        label = None
+        for _ in range(14):
+            label = next(((x, y) for t, x, y in nodes() if t.startswith("Library (")), None)
+            if label:
+                break
+            adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            time.sleep(1)
+        if not label:
+            raise Missing("no Library button")
+        adb("shell", "input", "tap", str(label[0]), str(label[1]))
+        time.sleep(2)
         shot("walk_library")
         tap("Search a move or a muscle")
         type_text("push-up")
@@ -314,11 +284,11 @@ def features():
         shot("walk_exercise")
         expect("How to do Push-up.")
         back()
-        expect("All moves")
+        expect("Exercise library")
 
     def own_circuit():
         open_route("train_plan")
-        tap("Make a workout", tries=20)
+        tap("Build circuit", tries=20)
         tap("Circuit name")
         type_text("Morning")
         back()
@@ -332,16 +302,14 @@ def features():
         expect("Morning")
         shot("walk_own_circuit")
         # One choice for the whole workout, made before it starts.
-        tap("Change workout")
         tap("Pocket", tries=20)
         shot("walk_count_choice")
         expect("How to count this workout", "The others: touch-to-score.")
         tap("Best for each", tries=20)
         expect("Used for every exercise")
-        to_top()
-        tap("Start workout")
+        tap("Start session", tries=20)
         shot("walk_own_session")
-        expect("Block 1 of")
+        expect("SESSION IN PROGRESS")
         # Every exercise can be counted by the phone. Here a replayed athlete does 5 push-ups for the camera rules.
         start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
         if not start:
@@ -356,7 +324,7 @@ def features():
         tap("Replay: Clean reps", tries=20, wait=8)
         shot("walk_count_camera")
         for _ in range(12):
-            if find("Block 1 of"):
+            if find("SESSION IN PROGRESS"):
                 break
             time.sleep(3)
         shot("walk_count_done")
@@ -376,8 +344,6 @@ def features():
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
-        tap("See the exercises")
-        shot("walk_plan_list")  # open or still closed: tells a lost tap from a list that closes by itself
         tap("Tap an exercise to see how it is done.", tries=20)  # only scrolls to it: the text does nothing
         for _ in range(4):
             # The hint can stand at the lower edge, with the exercises still below it.
@@ -410,7 +376,7 @@ def features():
         time.sleep(8)
         if any("PASSPORT" in t or "IDENTITY" in t for t in texts()):
             raise Missing("the passport check does not go away")
-        expect("Today")
+        expect("Hub")
 
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
@@ -449,7 +415,6 @@ def features():
         """Added weight and equipment are chosen on the plan, kept, and used by the workout."""
         open_route("train_plan")
         shot("walk_plan_top")
-        tap("Change workout")
         tap("Added weight", tries=20)
         tap("Change")
         shot("walk_equipment")
@@ -461,7 +426,6 @@ def features():
         if not gear or not gear["addWeight"] or not {"WEIGHT", "ROPE", "RINGS"} <= set(gear["owned"]):
             raise Missing(f"the equipment was not kept: {gear}")
         open_route("train_plan")
-        tap("Change workout")
         tap("Change", tries=20)
         expect("Climbing rope")
         # Special training and skill paths follow the same choice, and say when something is missing.
@@ -485,7 +449,6 @@ def features():
             seed("athlete.json", saved)
         # Back to the first choice, with the app open: a check ends by looking whether it still runs.
         open_route("train_plan")
-        tap("Change workout")
         tap("Change", tries=20)
         expect("Climbing rope")
 
@@ -510,26 +473,26 @@ def features():
         open_route("train_session", timescale=1)
         shot("walk_session")
         back()
-        expect("Stop this workout?")
+        expect("Abandon this workout?")
         tap("Keep training")
-        expect("Block 1 of")
+        expect("SESSION IN PROGRESS")
 
     def outside_the_app():
         """The workout goes on from the pill, from the lock screen's notification and in the widget's receiver, one step a tap."""
         if int(adb("shell", "getprop", "ro.build.version.sdk")) >= 33:
             adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
         open_route("home_no_athlete")
-        tap("Start")
-        expect("Block 1 of")
-        tap("Me")
+        tap("Train today", "Train again")
+        tap("Start session", tries=20)
+        expect("SESSION IN PROGRESS")
+        tap("Hub")
         expect("Workout under way")
         shot("walk_pill")
         tap("Workout under way")
         shot("walk_pill_open")
-        before = texts()
+        expect("Open the workout")
         tap("Start")
-        if texts() == before:
-            raise Missing("the button of the pill changes nothing")
+        expect("Next: ", "Round done")
         adb("shell", "input", "keyevent", "HOME")
         adb("shell", "cmd", "statusbar", "expand-notifications")
         time.sleep(3)
@@ -555,7 +518,7 @@ def features():
         adb("shell", "cmd", "statusbar", "collapse")
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
         time.sleep(6)
-        expect("Block 1 of")
+        expect("SESSION IN PROGRESS")
         back()
         tap("Abandon")
         if PKG in adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace").split("Notification List:")[-1].split("mArchive")[0]:
@@ -564,7 +527,11 @@ def features():
     def widget():
         """Added from Settings, as a person would, then today's workout started from the home screen."""
         open_route("hub_settings")
-        tap("Lock screen and widget")
+        for _ in range(8):
+            if find("Add the widget"):
+                break
+            swipe(0.71, 0.46)
+            time.sleep(1.5)
         shot("walk_settings_widget")
         tap("Add the widget")
         time.sleep(2)
@@ -584,22 +551,22 @@ def features():
         adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")
         if find("Start"):
             tap("Start", wait=9)
-            expect("Block 1 of")
+            expect("SESSION IN PROGRESS")
             back()
             tap("Abandon")
         else:  # today's training is already done
-            open_route("me")
+            open_route("hub")
 
     def killed_in_workout():
         open_route("train_plan")
-        tap("Start workout")
-        expect("Block 1 of")
+        tap("Start session", tries=20)
+        expect("SESSION IN PROGRESS")
         time.sleep(1)
         stop()  # as Android does when it needs the memory
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
         time.sleep(9)
         shot("walk_session_reopened")
-        expect("Block 1 of")
+        expect("SESSION IN PROGRESS")
         back()
         tap("Abandon")
         time.sleep(1)
@@ -725,7 +692,9 @@ def features():
         seed("athlete.json", json.dumps({**json.loads(before), "streakDays": 6, "lastWorkoutEpochDay": today - 5}))
         try:
             open_route("hub_settings")
-            tap("Injured or ill")
+            for _ in range(2):
+                adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+            tap("Pause for an injury or illness")
             shot("walk_pause")
             tap("I'm ill")
             tap("5 days ago")
@@ -746,13 +715,13 @@ def features():
         finally:
             stop()
             seed("athlete.json", before)
-            open_route("me")  # check() wants the app running, now with the usual athlete
+            open_route("hub")  # check() wants the app running, now with the usual athlete
 
     def moving():
         """The only check with the phone's animations on. Films the way through the tabs, and taps faster than the pages move."""
         open_route("home_no_athlete")
         bar = {}
-        for label in ["Today", "Train", "Compete", "Me"]:
+        for label in TABS:
             hit = find(label)
             if not hit:
                 raise Missing(f"no tab {label}")
@@ -768,101 +737,26 @@ def features():
             open_route("home_no_athlete")
             film = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "40", "--size", "540x1200", "--bit-rate", "6000000", "/sdcard/moving.mp4"])
             time.sleep(2)
-            for label in ["Train", "Compete", "Me", "Today", "Me"]:
+            for label in ["Train", "Skills", "Hub", "Compete"]:
                 quick(label, 2.0)
-            shot("walk_moving_me")
-            tap("My progress")
+            tap("Events")
+            tap("World")
+            quick("Hub", 2.0)
+            shot("walk_moving_hub")
+            tap("Open profile")
             back()
-            tap("Settings")
-            tap("Voice and music")
-            quick("Compete", 2.0)
-            tap("Friends")
-            tap("Records")
             for _ in range(3):
-                for label in ["Today", "Train", "Me", "Compete"]:
+                for label in TABS:
                     quick(label, 0.05)
-            quick("Today", 3)
-            expect("Your workout today", "Today's training is done")
+            quick("Home", 3)
+            expect("Good morning, ", "Good afternoon, ", "Good evening, ", "Today's training is done")
             film.wait(timeout=60)
             subprocess.run(["adb", "pull", "/sdcard/moving.mp4", "smoke/walk_moving.mp4"], capture_output=True, timeout=60)
         finally:
             if film and film.poll() is None:
                 film.kill()
             adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
-        open_route("me")
-
-    def tabs():
-        """The way through the app without routes: today's workout in one tap, then every tab and its pages."""
-        open_route("home_no_athlete")
-        shot("walk_today")
-        tap("Start")
-        expect("Block 1 of")
-        tap("Today")
-        expect("Your workout is still open")
-        tap("Continue")
-        expect("Block 1 of")
-        back()
-        tap("Abandon")
-        tap("Skills")
-        shot("walk_tab_skills")
-        expect("Choose a skill")
-        tap("Moves")
-        shot("walk_tab_moves")
-        expect("All moves")
-        tap("Workout")
-        shot("walk_tab_workout")
-        expect("Start workout")
-        tap("Compete")
-        expect("Elo ranking")
-        tap("Friends")
-        shot("walk_tab_friends")
-        expect("Friends and events")
-        tap("Me")
-        shot("walk_tab_me")
-        tap("Share")
-        expect("Share the picture")
-        shot("walk_share")
-        back()
-        tap("My progress")
-        shot("walk_progress")
-        expect("My progress")
-        back()
-        tap("Settings")
-        expect("Settings")
-        tap("Voice and music")
-        shot("walk_settings_open")
-        expect("Listen to a level")
-        tap("Equipment")
-        expect("Bodyweight")
-        tap("Me")  # a tab opens on its first page
-        expect("Edit look")
-        tap("Today")
-        tap("Adventure", tries=20)
-        shot("walk_adventure")
-        expect("Gates: ")
-        tap("Today")
-        expect("Your workout today")
-        # The goal, the equipment and the counting change without leaving the page, and Train follows.
-        tap("Change workout")
-        expect("GOAL")
-        shot("walk_change_workout")
-        tap("Endurance")
-        expect("More reps, short rest")
-        tap("Taps", tries=20)
-        tap("Done", tries=20)
-        expect("Intermediate Endurance")
-        shot("walk_changed_workout")
-        tap("Start")
-        expect("Block 1 of")
-        tap("Stop")
-        expect("Stop this workout?")
-        shot("walk_stop_workout")
-        tap("Abandon")
-        expect("Pick a workout", "PICK A WORKOUT")
-        shot("walk_pick_a_workout")
-        tap("Today")
-        tap("Open my page")
-        expect("Edit look")
+        open_route("hub")
 
     def fitted_workout():
         open_route("avatar_edit")
@@ -880,7 +774,6 @@ def features():
     check("Registration with age and weight, when Android closes the app", register)
     check("Age, height and weight", body)
     check("Look and clothes", wardrobe)
-    check("Four tabs", tabs)
     check("Animations between the pages", moving)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
@@ -895,7 +788,6 @@ def features():
     check("World records and the back button", world)
     check("Own events", own_events)
     check("Near you", near_you)
-    check("World map", world_map)
     check("Crew", crew)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
@@ -909,9 +801,9 @@ def features():
     check("Equipment and added weight", equipment)
 
 
-ROUTES = ["avatar_edit", "me", "hub_adventure", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop", "hub_share",
-          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
-          "train_moves", "compete", "compete_friends", "compete_records", "hub_battles", "home_no_athlete"]
+ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
+          "hub_crew", "hub_near", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "compete", "home_no_athlete"]
 
 
 def spoken(node):
@@ -946,6 +838,12 @@ def looks():
                 time.sleep(2)
                 shot(f"{prefix}_{route}_2")
             check(f"{prefix} {route}", steps)
+        for tab in ("Events", "World"):
+            def steps():
+                open_route("compete", wait=7)
+                tap(tab)
+                shot(f"{prefix}_{tab.lower()}")
+            check(f"{prefix} {tab}", steps)
 
     stop()
     seed("esf_theme.xml", day.format("LIGHT"), "shared_prefs")
@@ -959,8 +857,8 @@ def looks():
 # Name, width and height in dp, size of the text.
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
-PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "train_moves", "skills_all", "compete", "compete_friends", "compete_records", "me",
-                "hub_profile", "hub_quest", "hub_share", "hub_settings"]
+PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
+                "hub_profile", "hub_quest", "hub_near", "hub_season", "hub_settings"]
 
 
 def squeezed(name, density):
@@ -1001,22 +899,22 @@ def register_here(name):
         stop()
         adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
         adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
-        open_route("me", wait=5)  # check() wants the app running, now with the usual athlete
+        open_route("hub", wait=5)  # check() wants the app running, now with the usual athlete
 
 
 def workout_here(name):
-    """Today's workout: Start without scrolling, one set, and out again."""
+    """Today's workout from Home, one exercise, and out again. On a phone on its side the tabs stand at the left, without names."""
     open_route("home_no_athlete", wait=7)
-    if name != "small_big_text" and not find("Start"):
-        raise Missing("Start is not on the screen when the app opens")
-    tabs = [t for t in ["Today", "Train", "Compete", "Me"] if not find(t)]
-    if tabs:
-        raise Missing(f"these tabs are not on the screen: {tabs}")
-    tap("Start")
-    expect("Block 1 of")
-    tap(*[t for t in texts() if t.startswith("Start ")] or ["Start the minute clock"])  # its name depends on the block
+    missing = [t for t in TABS if not find(t)]
+    if missing:
+        raise Missing(f"these tabs are not on the screen: {missing}")
+    tap("Train today", "Train again")
+    tap("Start session", tries=20)
+    expect("SESSION IN PROGRESS")
+    # Its name depends on the first block. The steps of a move can begin with "Start" too, so no search for that word alone.
+    tap("Start Main lifts", "Start Engine circuit", "Start the minute clock", "Start 12:00 countdown")
     shot(f"phone_{name}_round")
-    tap("More", tries=8)  # the + next to the number of reps
+    tap("More", tries=10)  # the + next to the number of reps
     back()
     tap("Abandon")
 

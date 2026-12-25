@@ -83,8 +83,9 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
     ) {
         item(span = { GridItemSpan(columns) }) {
             Column {
-                Text("Choose a skill", style = MaterialTheme.typography.headlineMedium)
-                Text("The app gives you the steps to reach it. ${state.unlockedCount} of ${state.rows.size} unlocked.", color = EsfColors.TextMuted)
+                Text("SKILLS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+                Text("${state.unlockedCount} / ${state.rows.size} unlocked", style = MaterialTheme.typography.headlineMedium)
+                state.totals?.let { MovementsCard(it) }
             }
         }
         item(span = { GridItemSpan(columns) }) {
@@ -105,8 +106,6 @@ fun SkillsScreen(viewModel: SkillsViewModel, onTrain: (com.esf.calisthenics.core
             }
             items(rows, key = { it.skill.id }) { row -> SkillTile(row) { viewModel.select(row) } }
         }
-        // The totals are for looking back, so they come after the choice.
-        state.totals?.let { item(span = { GridItemSpan(columns) }) { MovementsCard(it) } }
     }
 
     state.selected?.let { row ->
@@ -260,15 +259,6 @@ private fun SkillTile(row: SkillRow, onClick: () -> Unit) {
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (unlocked) gradeColor(row.mastery.grade) else EsfColors.TextMuted,
-        )
-        val step = row.path.current
-        if (!unlocked && row.status != SkillStatus.Hidden) Text(
-            when {
-                step == null -> "Ready to try"
-                row.path.progress == 0f && (step.best ?: 0) == 0 -> "${row.path.steps.size} steps, not started"
-                else -> "Step ${row.path.steps.indexOf(step) + 1} of ${row.path.steps.size}"
-            },
-            style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent, fontWeight = FontWeight.Bold,
         )
         if (unlocked && row.mastery.nextThreshold != null) {
             ProgressBar(row.mastery.progress, Modifier.padding(top = 6.dp), height = 5.dp)

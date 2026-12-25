@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun FocusCard(plans: List<FocusPlan>, onLoad: (Circuit) -> Unit) {
     var open by rememberSaveable { mutableStateOf<Focus?>(null) }
-    SectionHeader("Something special")
+    SectionHeader("Special training")
     EsfCard(Modifier.fillMaxWidth()) {
-        Text("Train one thing. New exercises every Monday, and freestyle follows your own progress.", style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
+        Text("New exercises every Monday. Freestyle follows your own progress.", style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent)
         plans.forEachIndexed { i, p ->
             if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = EsfColors.TextMuted.copy(alpha = 0.2f))
             val expanded = open == p.focus

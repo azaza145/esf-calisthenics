@@ -146,19 +146,6 @@ object SkillPaths {
         )
     }
 
-    /**
-     * The path to go on with: the skill trained last, or without one the skill the athlete is closest to.
-     * Null when every skill they may see is unlocked.
-     */
-    fun next(a: Athlete, nowMillis: Long): SkillPath? {
-        val open = SkillCatalog.skills.filter { s ->
-            s.id in plans && SkillEngine.status(s, a).let { it != SkillStatus.Unlocked && it != SkillStatus.Hidden }
-        }
-        val last = a.workouts.sortedByDescending { it.atMillis }.firstNotNullOfOrNull { w -> open.firstOrNull { name(it.id) == w.circuitName } }
-        if (last != null) return of(a, last.id, nowMillis)
-        return open.map { it to of(a, it.id, nowMillis) }.minWithOrNull(compareBy({ (_, path) -> -path.progress }, { (skill, _) -> skill.rarity }))?.second
-    }
-
     /** The same pull on rings. It takes the place of a step even when the skill itself has to wait for a bar. */
     private val onRings = mapOf("pullup" to "ring_pullup", "chinup" to "ring_pullup", "australian_row" to "ring_row")
 

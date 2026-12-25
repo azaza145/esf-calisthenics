@@ -136,7 +136,7 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
     EsfCard(modifier) {
         LineText(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontSize = cappedSp(11f), color = EsfColors.TextMuted)
         LineText(value, style = MaterialTheme.typography.headlineMedium, fontSize = cappedSp(28f), color = accent)
-        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, fontSize = cappedSp(12f), color = EsfColors.TextMuted)
+        if (sub != null) LineText(sub, style = MaterialTheme.typography.bodySmall, fontSize = cappedSp(12f), color = EsfColors.TextMuted)
     }
 }
 

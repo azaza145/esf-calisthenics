@@ -162,7 +162,7 @@ fun PassportIssuedScreen(c: AppContainer, onEnter: () -> Unit, onPhoto: () -> Un
         Spacer(Modifier.height(14.dp))
         Button(onClick = { c.voice.stop(); onEnter() }, Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Enter", fontWeight = FontWeight.Bold) }
         TextButton(onClick = onPhoto) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo", color = EsfColors.Cyan) }
-        Text("You find it again under Me, where it fills with stamps.", color = EsfColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Text("You find it again in the Hub, where it fills with stamps.", color = EsfColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

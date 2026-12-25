@@ -2,8 +2,6 @@ package com.esf.calisthenics.hub
 
 import com.esf.calisthenics.core.domain.OpenEdition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,14 +27,12 @@ import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.SectionHeader
-import com.esf.calisthenics.core.designsystem.StatTile
 import com.esf.calisthenics.core.designsystem.avatar.EliteColors
 import com.esf.calisthenics.core.designsystem.avatar.ProfilePicture
 import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.growth.DAY_MS
-import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.skills.SkillCatalog
 import com.esf.calisthenics.core.domain.skills.SkillPictograms
 import com.esf.calisthenics.core.domain.story.EliteProfiles
@@ -60,7 +56,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
     val r = remember(a, g, today) { EliteProfiles.of(a, g, today) }
     val spec = remember(a) { AvatarEngine.forAthlete(a) }
     val skill = remember(a) { bestSkill(a) }
-    Screen("My progress", if (r.elite) "Elite profile" else a.name, onBack) {
+    Screen(a.name, if (r.elite) "Elite profile" else "Your profile", onBack) {
         val back = if (r.elite) EliteColors.card else SolidColor(EsfColors.Surface)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(back).padding(20.dp),
@@ -72,23 +68,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
             Text("${a.tier.displayName} · Elo ${a.rating}", color = if (r.elite) Color.White else EsfColors.OnBackground, fontWeight = FontWeight.Bold)
             skill?.let { Text("Best skill: ${it.name}", color = if (r.elite) Color(0xFFD9B8BC) else EsfColors.TextMuted, fontSize = 13.sp) }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-            StatTile("Elo", a.rating.toString(), Modifier.weight(1f), sub = if (a.verified) "Peak ${a.peakRating}" else "provisional", accent = EsfColors.Accent)
-            StatTile("Streak", "${a.streakDays}d", Modifier.weight(1f), sub = if (Pauses.current(a) != null) "safe" else "+${a.streakDays.coerceAtMost(10) * 5}% XP")
-            StatTile("XP", a.totalXp.toString(), Modifier.weight(1f), sub = "${a.workouts.size} workouts")
-        }
-        Text("❄ ${g.streakFreezes} streak freeze${if (g.streakFreezes == 1) "" else "s"} left", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        SectionHeader("Training style")
         PersonalityCard(r.personality)
-        SectionHeader("Badges")
-        if (a.badges.isEmpty()) Text("None yet. They come with your training.", color = EsfColors.TextMuted)
-        else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            a.badges.forEach { Pill("🏆 $it", EsfColors.Gold) }
-        }
-        SectionHeader("Last workouts")
-        if (a.workouts.isEmpty()) Text("None yet.", color = EsfColors.TextMuted)
-        a.workouts.take(5).forEach { LastWorkout(it) }
         SectionHeader(if (OpenEdition.on) "How it is earned in the normal version" else if (r.elite) "Elite, and why" else "The way to an elite profile")
         EsfCard(Modifier.fillMaxWidth()) {
             r.conditions.forEach {
@@ -105,7 +85,7 @@ internal fun ProfileContent(a: Athlete, g: GrowthState, today: Long, onBack: () 
         SectionHeader("Movements you created")
         EsfCard(Modifier.fillMaxWidth()) {
             if (r.inventions.isEmpty()) {
-                Text("Create a movement in Train, Moves, Add my own. Describe it and train it on ${EliteProfiles.INVENTION_DAYS} days to become an Inventor.", color = EsfColors.TextMuted)
+                Text("Create a movement in Train, Library, Add my own. Describe it and train it on ${EliteProfiles.INVENTION_DAYS} days to become an Inventor.", color = EsfColors.TextMuted)
             }
             r.inventions.forEach { i ->
                 Column(Modifier.padding(vertical = 5.dp)) {

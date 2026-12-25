@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.NavigationRail
@@ -12,7 +14,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.ui.platform.LocalConfiguration
 import com.esf.calisthenics.hub.CrewScreen
 import com.esf.calisthenics.hub.HubRoutes
-import com.esf.calisthenics.hub.MeScreen
+import com.esf.calisthenics.hub.HubScreen
 import com.esf.calisthenics.hub.ProScreen
 import com.esf.calisthenics.hub.RecordAttemptScreen
 import com.esf.calisthenics.hub.SeasonScreen
@@ -22,7 +24,6 @@ import com.esf.calisthenics.hub.WeeklyScreen
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,7 +37,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,9 +49,8 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.esf.calisthenics.core.designsystem.EsfColors
-import com.esf.calisthenics.core.domain.challenge.CountBy
-import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.domain.training.recommendedMode
+import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.feature.assessment.AssessmentScreen
 import com.esf.calisthenics.feature.assessment.AssessmentViewModel
@@ -72,21 +71,19 @@ import com.esf.calisthenics.feature.ranking.RankingScreen
 import com.esf.calisthenics.feature.ranking.RankingViewModel
 import com.esf.calisthenics.feature.skills.SkillsScreen
 import com.esf.calisthenics.feature.skills.SkillsViewModel
-import com.esf.calisthenics.feature.training.TrainRequest
 import com.esf.calisthenics.feature.training.TrainingScreen
 import com.esf.calisthenics.feature.training.TrainingViewModel
-import com.esf.calisthenics.feature.training.WorkoutSheet
 
 private enum class Dest(val route: String, val label: String, val icon: ImageVector) {
-    TODAY("home", "Today", Icons.Filled.Home),
+    HOME("home", "Home", Icons.Filled.Home),
     TRAIN("train", "Train", Icons.Filled.FitnessCenter),
     COMPETE("compete", "Compete", Icons.Filled.Leaderboard),
-    ME("me", "Me", Icons.Filled.Person);
+    SKILLS("skills", "Skills", Icons.Filled.EmojiEvents),
+    HUB("hub", "Hub", Icons.Filled.Bolt);
 
     companion object {
-        /** The tab a page belongs to, so that the bar always says where the athlete is. */
-        fun of(route: String?): Dest = entries.firstOrNull { it.route == route }
-            ?: if (route in HubRoutes.ofToday) TODAY else if (route in HubRoutes.ofCompete) COMPETE else ME
+        /** The tab that is lit for a page; -1 for a page that belongs to none. */
+        fun indexOf(route: String?) = if (route in HubRoutes.all) HUB.ordinal else entries.indexOfFirst { it.route == route }
     }
 }
 
@@ -123,20 +120,17 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             ready.athlete.prefs == null -> AVATAR_NEW_HOME // existing athletes design their character once
             // Closed in the middle of the live tests: go on with the next one.
             ready.draft.verification?.resumable(c.clock.nowMillis()) == true -> VERIFY
-            else -> Dest.TODAY.route
+            else -> Dest.HOME.route
         }
     }
 
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
-    var trainRequest by remember { mutableStateOf<TrainRequest?>(null) }
-    // Chosen under "Change workout" on Today, for as long as the app is open.
-    var goal by rememberSaveable { mutableStateOf<CircuitMode?>(null) }
-    var countBy by rememberSaveable { mutableStateOf<CountBy?>(null) }
-    var skillToOpen by remember { mutableStateOf<String?>(null) }
-    var trainTab by rememberSaveable { mutableStateOf(TrainTab.WORKOUT) }
-    var competeTab by rememberSaveable { mutableStateOf(CompeteTab.RANKING) }
+    var pendingMode by remember { mutableStateOf<CircuitMode?>(null) }
+    var pendingCircuit by remember { mutableStateOf<com.esf.calisthenics.core.model.Circuit?>(null) }
+    var startNow by remember { mutableStateOf(false) }
+    var competeTab by remember { mutableStateOf(CompeteTab.RANKING) }
     val vscope = androidx.compose.runtime.rememberCoroutineScope()
     /** Free: one camera-verified test a week; Pro: unlimited. Out of free tests → the paywall. */
     fun verify() {
@@ -171,20 +165,12 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     // The workout under way, unless it is too old or already saved.
     val workout = session?.takeIf { it.resumable(c.clock.nowMillis(), ready.athlete?.workouts?.maxOfOrNull { w -> w.atMillis }) }
     val showNav = route != null && route !in NO_BAR
-    /** A tab always opens on its first page, never on a page someone left open in it days ago. */
-    fun navTo(d: Dest) {
+    val navTo: (Dest) -> Unit = { d ->
         nav.navigate(d.route) {
-            popUpTo(Dest.TODAY.route) { saveState = true }
+            popUpTo(Dest.HOME.route) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
-        nav.popBackStack(d.route, inclusive = false)
-    }
-    /** A gate, a skill or today's workout: opens it on Train. */
-    fun train(request: TrainRequest) {
-        trainRequest = request
-        trainTab = TrainTab.WORKOUT
-        navTo(Dest.TRAIN)
     }
     Row(Modifier.fillMaxSize().imePadding()) {
     if (wide && showNav) {
@@ -192,10 +178,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             Dest.entries.forEach { d ->
                 NavigationRailItem(
-                    selected = d == Dest.of(route),
+                    selected = d.ordinal == Dest.indexOf(route),
                     onClick = { navTo(d) },
                     icon = { Icon(d.icon, contentDescription = d.label) },
-                    label = { Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) },
+                    label = if (LocalConfiguration.current.screenHeightDp < 380) null else ({ Text(d.label, fontSize = com.esf.calisthenics.core.designsystem.cappedSp(12f), maxLines = 1, softWrap = false) }),
                     colors = NavigationRailItemDefaults.colors(selectedIconColor = EsfColors.OnAccent, indicatorColor = EsfColors.Accent),
                 )
             }
@@ -207,7 +193,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         modifier = Modifier.weight(1f),
         bottomBar = {
             if (showNav && !wide && !typing) {
-                GlideBar(Dest.entries.map { it.label to it.icon }, Dest.of(route).ordinal) { navTo(Dest.entries[it]) }
+                GlideBar(Dest.entries.map { it.label to it.icon }, Dest.indexOf(route)) { navTo(Dest.entries[it]) }
             }
         },
     ) { padding ->
@@ -257,7 +243,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 )
             }
             // The level test ends with the athlete's passport.
-            listOf(PASSPORT_HOME to Dest.TODAY.route, PASSPORT_VERIFY to VERIFY).forEach { (r, then) ->
+            listOf(PASSPORT_HOME to Dest.HOME.route, PASSPORT_VERIFY to VERIFY).forEach { (r, then) ->
                 page(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             }
             page(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
@@ -269,11 +255,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             listOf(AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT).forEach { r ->
                 page(r, full = true) {
                     val vm = viewModel { AvatarViewModel(c.observeAthlete, c.savePrefs, c.acknowledgeLook) }
-                    AvatarScreen(vm, onboarding = r != AVATAR_EDIT, onPhoto = { nav.navigate(HubRoutes.PHOTO) }, onDone = {
+                    AvatarScreen(vm, onboarding = r != AVATAR_EDIT, onDone = {
                         when (r) {
                             AVATAR_EDIT -> nav.popBackStack()
                             AVATAR_NEW_VERIFY -> nav.navigate(VERIFY) { popUpTo(0) { inclusive = true } }
-                            else -> nav.navigate(Dest.TODAY.route) { popUpTo(0) { inclusive = true } }
+                            else -> nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
                         }
                     })
                 }
@@ -281,44 +267,31 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(VERIFY) {
                 val vm = viewModel { VerificationViewModel(c.observeAthlete, c.verifyLevel, c.clock, c.drafts) }
                 VerificationScreen(vm, onDone = {
-                    nav.navigate(Dest.TODAY.route) { popUpTo(0) { inclusive = true } }
+                    nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
                 })
             }
-            page(Dest.TODAY.route) {
+            page(Dest.HOME.route) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
-                val now = c.clock.nowMillis()
                 HomeScreen(
                     vm,
-                    workoutOf = { a, mode -> c.generateCircuit(a, a.tier, mode) },
-                    workoutOpen = workout != null,
-                    onStart = { mode -> train(TrainRequest(mode, start = true, countBy = countBy)) },
-                    picked = goal,
-                    portrait = { com.esf.calisthenics.hub.PortraitButton(c) { navTo(Dest.ME) } },
-                    changeWorkout = { a, mode, close ->
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        val camera = remember { com.esf.calisthenics.feature.assessment.PoseModel.installed(context) }
-                        androidx.compose.runtime.LaunchedEffect(Unit) { if (countBy == null) countBy = c.drafts.current().countBy?.let(CountBy::of) }
-                        WorkoutSheet(
-                            a, mode, { x, m -> c.generateCircuit(x, x.tier, m) }, countBy ?: CountBy.AUTO, camera,
-                            // Train shows the same choice when it is opened from the bar.
-                            onMode = { goal = it; trainRequest = TrainRequest(it, countBy = countBy) },
-                            onGear = { gear -> vscope.launch { com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo).saveGear(gear) } },
-                            onCountBy = { by -> countBy = by; trainRequest = TrainRequest(mode, countBy = by); vscope.launch { c.drafts.update { it.copy(countBy = by.name) } } },
-                            onMore = { close(); train(TrainRequest(mode, options = true, countBy = countBy)) },
-                            onDone = close,
-                        )
+                    onTrain = { mode ->
+                        pendingMode = mode
+                        navTo(Dest.TRAIN)
                     },
+                    onRetest = { nav.navigate(ASSESSMENT) },
                     onVerify = { verify() },
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onPause = { nav.navigate(HubRoutes.PAUSE) },
+                    onMyAthlete = { nav.navigate(MY_ATHLETE) },
                     showAthlete = debugRoute != "home_no_athlete",
-                    goOn = {
-                        com.esf.calisthenics.hub.GoOnTiles(c, go = { nav.navigate(it) }, onSkill = {
-                            skillToOpen = it
-                            trainTab = TrainTab.SKILLS
-                            navTo(Dest.TRAIN)
-                        })
+                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
+                    onWorld = {
+                        competeTab = CompeteTab.WORLD
+                        nav.navigate(Dest.COMPETE.route) {
+                            popUpTo(Dest.HOME.route) { saveState = true }
+                            launchSingleTop = true
+                        }
                     },
                 )
             }
@@ -332,13 +305,13 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 // Debug builds only (see MainActivity): opens a running session or a finished one for the CI screenshots.
                 if (debugRoute == "train_session" || debugRoute == "train_result") androidx.compose.runtime.LaunchedEffect(Unit) {
                     vm.state.first { it.circuit != null }
-                    vm.selectMode(CircuitMode.STRENGTH); vm.start(); vm.startBlock()
+                    vm.start(); vm.startBlock()
                     if (debugRoute == "train_result") { vm.logRound(); vm.finishEarly(); vm.submit() }
                 }
                 // The whole session, done as planned. Run it at timescale 60 (the maximum), or the pace check flags it as rushed.
                 if (debugRoute == "train_win") androidx.compose.runtime.LaunchedEffect(Unit) {
                     vm.state.first { it.circuit != null }
-                    vm.selectMode(CircuitMode.STRENGTH); vm.start()
+                    vm.start()
                     while (true) {
                         val run = vm.state.value.run?.takeIf { it.endedAt == null } ?: break
                         if (!run.blockStarted(run.block)) vm.startBlock()
@@ -353,57 +326,43 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
                     }
                 }
-                val skills = viewModel { SkillsViewModel(c.observeAthlete, c.claimSkill, c.logSkillAttempt, c.clock) }
-                androidx.compose.runtime.LaunchedEffect(skillToOpen) {
-                    val id = skillToOpen ?: return@LaunchedEffect
-                    skills.select(skills.state.first { it.rows.isNotEmpty() }.rows.firstOrNull { it.skill.id == id })
-                    skillToOpen = null
-                }
-                TrainScreen(
-                    trainTab, { trainTab = it }, vm, lib,
-                    workout = {
-                        TrainingScreen(
-                            vm, lib, camera, trainRequest, onLoaded = { trainRequest = null },
-                            adventure = { com.esf.calisthenics.hub.AdventureTile(c, go = { nav.navigate(it) }) },
-                            onToday = { navTo(Dest.TODAY) }, onShare = { nav.navigate(HubRoutes.SHARE) },
-                        )
-                    },
-                    skills = { SkillsScreen(skills, onTrain = { train(TrainRequest(circuit = it)) }) },
-                    moves = { com.esf.calisthenics.feature.training.MovesScreen(lib, onStart = { train(TrainRequest(circuit = it)) }) },
-                )
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow)
             }
             page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
+                val events = viewModel { EventsViewModel(c.observeAthlete, c.weeklyEvents, c.enterEvent, c.playEventMatch, c.clock) }
                 val world = viewModel { WorldViewModel(c.observeAthlete, c.recordAttempt, c.clock) }
                 CompeteScreen(
                     competeTab, { competeTab = it },
-                    ranking = { RankingScreen(ranking, onVerify = { verify() }, more = { com.esf.calisthenics.hub.RankingMore(c, onTournaments = { nav.navigate(HubRoutes.BATTLES) }, onVerify = { verify() }) }) },
-                    friends = { com.esf.calisthenics.hub.FriendsScreen(c, go = { nav.navigate(it) }) },
-                    records = { WorldScreen(world, official = { com.esf.calisthenics.hub.RecordAttemptTile(c, go = { nav.navigate(it) }) }) },
+                    ranking = { RankingScreen(ranking, onVerify = { verify() }) },
+                    events = { EventsScreen(events, onVerify = { verify() }) },
+                    world = { WorldScreen(world) },
                 )
             }
-            page(HubRoutes.BATTLES) {
-                val events = viewModel { EventsViewModel(c.observeAthlete, c.weeklyEvents, c.enterEvent, c.playEventMatch, c.clock) }
-                EventsScreen(events, onVerify = { verify() }, onLeave = { nav.popBackStack() })
+            page(Dest.SKILLS.route) {
+                val vm = viewModel { SkillsViewModel(c.observeAthlete, c.claimSkill, c.logSkillAttempt, c.clock) }
+                // Debug builds only: opens one skill for the CI screenshots.
+                if (debugRoute == "skills_path") androidx.compose.runtime.LaunchedEffect(Unit) {
+                    vm.select(vm.state.first { it.rows.isNotEmpty() }.rows.first { it.skill.id == "muscle_up" })
+                }
+                SkillsScreen(vm, onTrain = { circuit ->
+                    pendingMode = null
+                    pendingCircuit = circuit
+                    navTo(Dest.TRAIN)
+                })
             }
-            page(Dest.ME.route) {
-                MeScreen(
-                    c, go = { nav.navigate(it) }, onEditLook = { nav.navigate(AVATAR_EDIT) }, onAthlete = { nav.navigate(MY_ATHLETE) },
-                    onVerify = { verify() }, onRetest = { nav.navigate(ASSESSMENT) },
-                )
-            }
-            page(HubRoutes.ADVENTURE) { com.esf.calisthenics.hub.AdventureScreen(c, onBack = { nav.popBackStack() }, go = { nav.navigate(it) }) }
+            page(Dest.HUB.route) { HubScreen(c, go = { nav.navigate(it) }) }
             page(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
-            page(HubRoutes.SHARE) { com.esf.calisthenics.hub.ShareScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
-            fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
             page(HubRoutes.NEAR) {
-                com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt, onMap = { nav.navigate(HubRoutes.MAP) })
+                com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = { place ->
+                    c.newEventPlace.value = place
+                    nav.navigate(HubRoutes.EVENTS)
+                })
             }
-            page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
@@ -411,7 +370,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.PAUSE) { com.esf.calisthenics.hub.PauseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.GATES) {
-                com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { train(TrainRequest(circuit = it)) })
+                com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { circuit ->
+                    pendingMode = null
+                    pendingCircuit = circuit
+                    navTo(Dest.TRAIN)
+                })
             }
             page(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
@@ -429,29 +392,28 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
         val athlete = ready.athlete ?: return@LaunchedEffect
         if (!startToday) return@LaunchedEffect
         c.startToday.value = false
-        if (start == Dest.TODAY.route) train(TrainRequest(goal ?: athlete.recommendedMode(), start = true, countBy = countBy))
-    }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) {
-            // Pages inside a tab have no route of their own.
-            when (debugRoute) {
-                "skills_path" -> { trainTab = TrainTab.SKILLS; skillToOpen = "muscle_up" }
-                "skills_all" -> trainTab = TrainTab.SKILLS
-                "train_moves" -> trainTab = TrainTab.MOVES
-                "compete_friends" -> competeTab = CompeteTab.FRIENDS
-                "compete_records" -> competeTab = CompeteTab.RECORDS
-            }
-            nav.navigate(
-                when {
-                    debugRoute.startsWith("train_") || debugRoute.startsWith("skills_") -> Dest.TRAIN.route
-                    debugRoute.startsWith("compete_") -> Dest.COMPETE.route
-                    else -> debugRoute
-                },
-            )
+        if (start == Dest.HOME.route) {
+            startNow = true
+            pendingCircuit = null
+            pendingMode = athlete.recommendedMode()
+            navTo(Dest.TRAIN)
         }
     }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (debugRoute != null && ready.athlete != null && !debugRoute.startsWith(start)) nav.navigate(
+            when {
+                debugRoute.startsWith("train_") -> Dest.TRAIN.route
+                debugRoute.startsWith("skills_") -> Dest.SKILLS.route
+                debugRoute.startsWith("compete_") -> {
+                    competeTab = if (debugRoute == "compete_world") CompeteTab.WORLD else CompeteTab.EVENTS
+                    Dest.COMPETE.route
+                }
+                else -> debugRoute
+            },
+        )
+    }
     // The app was closed in the middle of a workout: go straight back to it. Once, or turning the phone would do it again.
-    var sessionChecked by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var sessionChecked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
         if (sessionChecked || debugRoute != null || athlete == null || start == VERIFY) return@LaunchedEffect
@@ -463,7 +425,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (debugRoute != null || athlete == null || start != Dest.TODAY.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
         val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
         if (!open && c.voice.due(System.currentTimeMillis())) {
@@ -473,13 +435,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     if (checking) com.esf.calisthenics.hub.PassportCheck(c, onDone = { checking = false })
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { c.voice.stop() }
-    // A challenge link opened the app: it waits under Compete, Friends.
+    // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {
-        if (incoming != null && ready.athlete != null) {
-            competeTab = CompeteTab.FRIENDS
-            navTo(Dest.COMPETE)
-        }
+        if (incoming != null && ready.athlete != null) navTo(Dest.HUB)
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

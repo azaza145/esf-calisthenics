@@ -323,14 +323,14 @@ internal object MoreMoveGuides {
         hold("ring_planche", pose(stand, 60, 180, behind, ring(stand)), "Support with the rings turned out.", "Lean forward with locked arms and bring your legs up behind you.", "Body level at ring height. Work through tuck and straddle first.")
         // Crosses, from the front.
         // (Half the width of the shoulders is added to the length of an arm.)
-        val a = e(20.5f, 38, 1); val b = e(79.5f, 38, -1)
+        val a = e(17.5f, 42, 1); val b = e(82.5f, 42, -1)
         hold("iron_cross", front(40, a, b), "Start in a support with straight arms.", "Open your arms until your hands are at shoulder height.", "Arms locked, shoulders down. Years of preparation: use bands first.", view = FRONT)
         hold("assisted_cross", front(40, a, b, e(44, 100) to e(56, 100, -1), rings(a.at, b.at) + line(36, 103, 64, 103)), "Put your feet on a box, or a band around your feet.", "Open straight arms to the sides at shoulder height.", "Take a little less help every few weeks. Elbows never bend.", view = FRONT)
         hold("l_cross", body(p(50, 40), p(50, 68), listOf(limb(p(50, 40), a, UPPER_ARM, FOREARM), limb(p(50, 40), b, UPPER_ARM, FOREARM)), listOf(listOf(p(46, 70), p(46, 74)), listOf(p(54, 70), p(54, 74))), rings(a.at, b.at)), "Hold a clean iron cross first.", "Lift straight legs in front of you until they are level.", "Shoulders down, arms locked, chest up.", view = FRONT)
         val atSide = front(15, e(43, 38, 1), e(57, 38, -1))
         reps("cross_pull", 1700, 1700, front(40, a, b), atSide, "Start in an iron cross.", "Press straight arms down and in, all the way to support.", "Lower back to the cross just as slowly.", view = FRONT)
         reps("butterfly", 1700, 1700, front(62, e(44, 38, 1), e(56, 38, -1)), front(40, a, b), "Start in a dead hang, arms straight.", "Open your arms and pull yourself up until you reach the cross.", "Elbows stay locked from start to end.", view = FRONT)
-        hold("inverted_cross", man(p(50, 60), p(50, 32), listOf(e(20.5f, 57, 1), e(79.5f, 57, -1)), listOf(e(48, -2), e(52, -2, -1)), rings(p(20.5f, 57), p(79.5f, 57))), "Start in a ring handstand.", "Open straight arms to the sides while you lower.", "Stop with your arms level, body straight upside down.", view = FRONT)
+        hold("inverted_cross", man(p(50, 60), p(50, 32), listOf(e(17.5f, 55, 1), e(82.5f, 55, -1)), listOf(e(48, -2), e(52, -2, -1)), rings(p(17.5f, 55), p(82.5f, 55))), "Start in a ring handstand.", "Open straight arms to the sides while you lower.", "Stop with your arms level, body straight upside down.", view = FRONT)
         // Arms that point at the viewer.
         fun open(neck: PictoPoint, trunk: Number, hand: PictoPoint) = neck.to(trunk, TORSO).let { hip -> body(neck, hip, listOf(listOf(p((neck.x + hand.x) / 2, (neck.y + hand.y) / 2), hand)), listOf(listOf(hip.to(trunk, THIGH), hip.to(trunk, 34))), ring(hand)) }
         val c = p(50, 40)
@@ -528,7 +528,7 @@ internal object MoreMoveGuides {
         reps("bridge_pushup", 1300, 1000, bridge, arch(p(31, 73), p(57.5f, 64), p(22, 80)), "Start in a bridge.", "Bend your elbows until your head almost touches the floor.", "Push back up, chest over your hands.")
         val n = p(28, 66)
         hold("reverse_plank", body(n, n.to(340, TORSO), listOf(listOf(p(27.5f, 79), p(27, 90))), listOf(listOf(n.to(340, 45), n.to(340, 62))), ground), "Sit with straight legs, hands under your shoulders.", "Lift your hips until your body is one line, face up.", "Arms locked, chest open, glutes tight.")
-        fun seated(leg: Leg) = p(56, 61).let { neck -> val hip = p(40, 84); body(neck, hip, listOf(limb(neck, e(63, 85, -1), UPPER_ARM, FOREARM)), listOf(listOf(hip.to(leg.thigh, THIGH), hip.to(leg.thigh, 34))), ground) }
+        fun seated(leg: Leg) = p(59, 65).let { neck -> val hip = p(40, 85); body(neck, hip, listOf(limb(neck, e(64, 88, -1), UPPER_ARM, FOREARM)), listOf(listOf(hip.to(leg.thigh, THIGH), hip.to(leg.thigh, 34))), ground) }
         reps("compression_lift", 700, 900, seated(Leg(357)), seated(Leg(16)), "Sit with straight legs, hands on the floor beside your knees.", "Lean forward and lift both legs without leaning back.", "Hold a moment and lower. It opens the way to the V-sit.")
         fun prone(hand: End) = man(p(60, 77), p(33, 85), listOf(hand), listOf(e(-1, 87)), ground)
         reps("prone_pull", 1000, 1000, prone(e(84, 72, -1)), prone(e(61, 85, -1)), "Lie face down, arms forward, chest a little up.", "Pull your elbows down to your ribs as if you did a pull-up.", "Squeeze your shoulder blades, then reach forward again.")

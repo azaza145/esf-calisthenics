@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.domain.challenge.ChallengeRules
+import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.repository.Clock
+import com.esf.calisthenics.core.domain.repository.DraftStore
 import com.esf.calisthenics.core.domain.repository.SessionStore
 import com.esf.calisthenics.core.domain.training.BlockResult
 import com.esf.calisthenics.core.domain.training.FocusPlan
@@ -56,6 +58,8 @@ data class TrainingUiState(
     val liveNote: String? = null,
     /** "Abandon this workout?" is open. */
     val leaving: Boolean = false,
+    /** How the workout is counted: chosen before it starts, for every exercise. */
+    val countBy: CountBy = CountBy.AUTO,
 ) {
     val inSession: Boolean get() = phase != Phase.PLAN
 }
@@ -66,6 +70,7 @@ class TrainingViewModel(
     private val complete: CompleteWorkoutUseCase,
     private val clock: Clock,
     private val sessions: SessionStore,
+    private val drafts: DraftStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainingUiState())
     val state: StateFlow<TrainingUiState> = _state
@@ -75,6 +80,7 @@ class TrainingViewModel(
     init {
         viewModelScope.launch {
             // First of all, so that no new circuit takes the place of the workout that was under way.
+            drafts.current().countBy?.let { by -> _state.update { it.copy(countBy = CountBy.of(by)) } }
             resume(observeAthlete().first())
             launch { keepOnDisk() }
             observeAthlete().collect { a ->
@@ -100,6 +106,7 @@ class TrainingViewModel(
         val open = sessions.load()?.takeIf { it.resumable(now(), athlete?.workouts?.maxOfOrNull { w -> w.atMillis }) } ?: return
         _state.update {
             it.copy(
+                countBy = CountBy.of(open.run.countBy),
                 circuit = open.circuit, mode = open.circuit.mode, run = open.run, rpe = open.rpe,
                 phase = if (open.run.endedAt != null) Phase.REVIEW else Phase.ACTIVE,
             )
@@ -140,7 +147,7 @@ class TrainingViewModel(
 
     fun start() {
         val c = _state.value.circuit ?: return
-        _state.update { it.copy(phase = Phase.ACTIVE, run = SessionRun(startedAt = now(), draft = targets(c, 0)), outcome = null) }
+        _state.update { it.copy(phase = Phase.ACTIVE, run = SessionRun(startedAt = now(), draft = targets(c, 0), countBy = it.countBy.name), outcome = null) }
     }
 
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */
@@ -158,11 +165,19 @@ class TrainingViewModel(
 
     // --- counting an exercise live ----------------------------------------------------------
 
+    /** Only while the athlete counts by themself: what they used last when they asked the phone after all. */
     private var lastMode: SensorMode? = null
+
+    /** The choice for every exercise, before the workout or during it. Remembered for the next one. */
+    fun countBy(by: CountBy) {
+        lastMode = null
+        _state.update { it.copy(countBy = by, run = it.run?.copy(countBy = by.name)) }
+        viewModelScope.launch { drafts.update { it.copy(countBy = by.name) } }
+    }
 
     fun openLive(item: Int, cameraReady: Boolean) {
         val x = currentItem(item)?.exercise ?: return
-        _state.update { it.copy(live = LiveSet(item, WorkoutCounting.startMode(WorkoutCounting.plan(x), lastMode, cameraReady)), liveNote = null) }
+        _state.update { it.copy(live = LiveSet(item, WorkoutCounting.modeFor(x, it.countBy, cameraReady) ?: WorkoutCounting.startMode(WorkoutCounting.plan(x), lastMode, cameraReady)), liveNote = null) }
     }
 
     fun setLiveMode(mode: SensorMode) {

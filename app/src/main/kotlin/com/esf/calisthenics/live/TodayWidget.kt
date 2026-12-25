@@ -17,6 +17,7 @@ import com.esf.calisthenics.R
 import com.esf.calisthenics.core.designsystem.fillingAthleteImage
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.domain.training.SessionSteps
 import com.esf.calisthenics.core.domain.training.TrainingWeek
 import com.esf.calisthenics.core.domain.training.recommendedMode
@@ -64,8 +65,9 @@ class TodayWidget : AppWidgetProvider() {
         private fun content(context: Context, a: Athlete?, open: OpenSession?, c: AppContainer): Content {
             val today = c.clock.nowMillis() / DAY_MS
             val trained = a?.let { TrainingWeek.trained(it, today) } ?: List(7) { false }
-            val fullness = TrainingWeek.fullness(trained)
-            val days = "${trained.count { it }} of ${TrainingWeek.FULL_DAYS} days"
+            val goal = a?.let(TrainingDays::perWeek) ?: TrainingWeek.FULL_DAYS
+            val fullness = TrainingWeek.fullness(trained, goal)
+            val days = "${trained.count { it }} of $goal days"
             if (a?.assessment == null) return Content("ESF Calisthenics", "Find your level", "7 short questions", "Start", OutsideViews.open(context), fullness, days, null)
             if (open != null) {
                 val line = SessionSteps.line(open.circuit, open.run)
@@ -75,6 +77,11 @@ class TodayWidget : AppWidgetProvider() {
             val mode = a.recommendedMode()
             val name = "${a.tier.displayName} ${mode.displayName}"
             if (a.lastWorkoutEpochDay == today) return Content("Today's training is done", name, "Rest counts too", null, null, fullness, days, null)
+            // A rest day they chose, unless a missed workout can be done today.
+            if (!TrainingDays.planned(a, today) && TrainingDays.missed(a, today)?.let { TrainingDays.freeDay(a, it, today) } != today) {
+                val next = TrainingDays.next(a, today)?.let { "Next: ${TrainingWeek.say(it, today)}" } ?: "Rest counts too"
+                return Content("Rest counts too", "Rest day", next, null, null, fullness, days, null)
+            }
             return Content("Your workout today", name, "about ${c.generateCircuit(a, a.tier, mode).estimatedMinutes} min", "Start", OutsideViews.open(context, start = true), fullness, days, null)
         }
 

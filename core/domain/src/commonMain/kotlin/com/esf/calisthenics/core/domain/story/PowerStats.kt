@@ -15,13 +15,14 @@ data class PowerStat(val name: String, val value: Int, val why: String)
 object PowerStats {
     fun of(a: Athlete, g: GrowthState, today: Long): List<PowerStat> {
         val r = a.verification ?: a.assessment
+        val from = if (r?.estimated == true) "A guess from three answers, until your" else "Your"
         fun score(v: Double?) = (v ?: 0.0).roundToInt().coerceIn(0, 100)
         val streak = DailyQuest.liveStreak(a, g, today)
         val solved = g.story.casesSolved
         return listOf(
-            PowerStat("Strength", score(r?.strengthScore), "Your strength tests: pull-ups, dips, pistol squats, L-sit"),
-            PowerStat("Stamina", score(r?.enduranceScore), "Your endurance tests: push-ups, hollow hold, burpees"),
-            PowerStat("Control", score(r?.domainScores?.get(Domain.CORE)), "Your core tests: L-sit and hollow hold"),
+            PowerStat("Strength", score(r?.strengthScore), "$from strength tests: pull-ups, dips, pistol squats, L-sit"),
+            PowerStat("Stamina", score(r?.enduranceScore), "$from endurance tests: push-ups, hollow hold, burpees"),
+            PowerStat("Control", score(r?.domainScores?.get(Domain.CORE)), "$from core tests: L-sit and hollow hold"),
             PowerStat("Will", (streak * 5).coerceAtMost(100), "$streak-day quest streak, 5 points a day"),
             PowerStat("Insight", (solved * 10).coerceAtMost(100), "$solved case${if (solved == 1) "" else "s"} solved, 10 points each"),
         )

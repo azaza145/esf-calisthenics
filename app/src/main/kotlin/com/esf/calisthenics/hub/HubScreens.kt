@@ -119,9 +119,10 @@ object HubRoutes {
     const val PROFILE = "hub_profile"
     const val LEVELS = "hub_levels"
     const val PAUSE = "hub_pause"
+    const val DAYS = "hub_days"
     const val PASSPORT = "hub_passport"
     const val PHOTO = "hub_photo"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE)
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS)
 }
 
 @Composable
@@ -583,7 +584,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDeleted: () -> Unit) {
+fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDays: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -617,6 +618,9 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         }
         SectionHeader("Lock screen and widget")
         com.esf.calisthenics.live.OutsideSettings(c)
+        SectionHeader("Your week")
+        Text("The days you train on. Rest days never break your streak.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onDays, modifier = Modifier.padding(top = 6.dp)) { Text("Training days") }
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }

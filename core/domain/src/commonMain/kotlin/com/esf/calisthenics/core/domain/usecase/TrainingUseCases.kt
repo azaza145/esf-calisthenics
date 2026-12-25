@@ -4,6 +4,7 @@ import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.newId
 import com.esf.calisthenics.core.domain.elo.EloEngine
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.training.AutoRegulation
@@ -77,12 +78,12 @@ class CompleteWorkoutUseCase(
         fun completion(results: List<ItemResult>): Double =
             SessionScoring.completion(results.map { it.targetTotal }, results.map { it.actualTotal })
 
-        /** The streak with a workout [today]. Days paused for an injury or an illness don't break it. */
+        /** The streak with a workout [today]. Days paused for an injury or an illness and chosen rest days don't break it. */
         fun nextStreak(a: Athlete, today: Long): Int {
             val last = a.lastWorkoutEpochDay ?: return 1
             return when {
                 last == today -> a.streakDays.coerceAtLeast(1)
-                last < today && Pauses.missedDays(a, last, today).isEmpty() -> a.streakDays + 1
+                last < today && TrainingDays.missedDays(a, last, today).isEmpty() -> a.streakDays + 1
                 else -> 1
             }
         }
@@ -91,8 +92,8 @@ class CompleteWorkoutUseCase(
     suspend operator fun invoke(circuit: Circuit, blocks: List<BlockResult>, elapsedSeconds: Int, rpe: Int? = null): WorkoutOutcome {
         val now = clock.nowMillis()
         val today = now / DAY_MS
-        // Training again ends a pause.
-        val athlete = Pauses.end(requireNotNull(athletes.current()) { "No athlete" }, today)
+        // Training again ends a pause, and on a rest day it makes up for a missed training day.
+        val athlete = TrainingDays.settle(Pauses.end(requireNotNull(athletes.current()) { "No athlete" }, today), today)
         val score = SessionScoring.score(circuit, blocks, elapsedSeconds)
         val effective = score.effectiveCompletion
         val streak = nextStreak(athlete, today)

@@ -76,6 +76,8 @@ data class AssessmentResult(
     val domainScores: Map<Domain, Double>,
     val initialRating: Int,
     val takenAtMillis: Long,
+    /** Guessed from the three quick questions (see QuickStart), not tested. */
+    val estimated: Boolean = false,
 ) {
-    val recommendHybrid: Boolean get() = kotlin.math.abs(strengthScore - enduranceScore) >= 15.0
+    val recommendHybrid: Boolean get() = !estimated && kotlin.math.abs(strengthScore - enduranceScore) >= 15.0
 }

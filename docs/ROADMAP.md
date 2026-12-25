@@ -17,12 +17,13 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
   - Your events with friends, Near you, colours by the hour;
   - every exercise shown before choosing it, athlete passport with your own photo, music and voices for each level;
   - pause for an injury or illness, camera privacy in plain sight;
-  - skill paths and special training that follow the chosen equipment.
+  - skill paths and special training that follow the chosen equipment;
+  - animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs.
 
 ## In progress
 - World map with parks and approximate location (PR 36).
 - Faster first 3D image (PR 39).
-- Animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs (PR 41).
+- Training days with a one-tap move, and a 2-minute first workout before the level test.
 - A film and new pictures for Google Play.
 
 ## Next

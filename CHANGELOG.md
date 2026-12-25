@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Training days** (`TrainingDays`, `hub_days`): choose the days you want to train, from "This week" on Home or from Settings. The others are rest days: they never break the training streak or the quest streak, and never add to one. Without a choice nothing changes.
+  - **One tap moves a day.** "Not today? Move it to tomorrow" puts today's training off, and a day already missed can move too, up to 6 days late. A freeze spent on a day that moves comes back. Training on a rest day makes up for the last missed day by itself.
+  - Home shows the week as seven dots (done, planned, missed), says when the next training day is, and the week's athlete is full after the days you chose. The widget says "Rest day". The daily quest is light on rest days.
+  - A choice counts from the day it is made, so it can't repair a streak that is already lost.
+- **A first workout before the level test** (`QuickStart`): a new athlete can answer three questions (push-ups, pull-ups, plank) and train for about 2 minutes without equipment, two rounds of push-ups, squats and a plank. The first level is a guess, Intermediate at most, marked "Unverified": it never counts as a tested result in ranks, progress or the power profile. The workout gives XP, never Elo. Home keeps the level test ready.
+- The level badge gets smaller instead of losing its last letters, and an unverified one has its own line on Home.
 - **Your workout stays with you outside the workout page.** One button does the next step everywhere: start the block, next exercise, round done, go on after a rest (`SessionSteps`, shared with the workout page). An old button or a second tap does nothing.
   - **Pill at the top:** while a workout is open, every other page shows the exercise and the time. A tap makes it bigger, with the next step and "Open the workout".
   - **Lock screen:** a silent notification with the exercise, the rest counting down and the next step (`OutsideViews`). A tap on it opens the workout. It stays when Android closes the app, leaves with the workout or after 6 hours, and has a switch in Settings. Android 13 and later ask first, from the pill or Settings.

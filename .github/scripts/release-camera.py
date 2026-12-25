@@ -119,6 +119,8 @@ if errors:
     fail(errors[0])
 if not any(t.startswith("Put the phone on the floor") for t in texts):
     fail("the camera panel is not open")
+if not any("The video stays on this phone" in t for t in texts):
+    fail("the camera page doesn't say that the video stays on the phone")
 if not adb("shell", "pidof", PKG).strip():
     fail("the app is not running")
 print("Release camera check passed: the pose model loaded.")

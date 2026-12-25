@@ -277,6 +277,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     onVerify = { verify() },
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
+                    onPause = { nav.navigate(HubRoutes.PAUSE) },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
                     showAthlete = debugRoute != "home_no_athlete",
                     story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
@@ -361,6 +362,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
+            composable(HubRoutes.PAUSE) { com.esf.calisthenics.hub.PauseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.GATES) {
                 com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { circuit ->
@@ -373,7 +375,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             composable(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.RECORD) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             composable(HubRoutes.SETTINGS) {
-                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
     }

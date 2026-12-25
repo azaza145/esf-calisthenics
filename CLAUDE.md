@@ -88,6 +88,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
 - [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
 
+### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
+- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
+- [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code)
+- [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
+- [ ] **(Claude)** Navigation plus simple (fil séparé)
+
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
 - [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
@@ -185,6 +191,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
+| 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 37 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -213,6 +220,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 - Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
@@ -252,6 +260,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Choix de Claude, qu'ANWAR peut changer**
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
+- Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins

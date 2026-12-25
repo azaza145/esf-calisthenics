@@ -110,7 +110,8 @@ object HubRoutes {
     const val MY_CASE = "hub_my_case"
     const val PROFILE = "hub_profile"
     const val LEVELS = "hub_levels"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS)
+    const val PAUSE = "hub_pause"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PAUSE)
 }
 
 @Composable
@@ -566,7 +567,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDeleted: () -> Unit) {
+fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -596,6 +597,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onDe
         }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
         SectionHeader("Your health")
         Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Pause for an injury or illness") }
         SectionHeader("Privacy")
         Text(
             "We have no servers: your profile, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos." +

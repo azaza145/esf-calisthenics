@@ -65,7 +65,7 @@ class V17ProfileAndLevelsTest {
         assertEquals("Newcomer", LevelRoad.stage(atLevel(4)).name)
         assertEquals("Regular", LevelRoad.stage(atLevel(5)).name)
         assertEquals("Titan", LevelRoad.stage(atLevel(90)).name)
-        val normalDay = (0L..6L).first { DailyQuest.kind(GrowthState(), it).title == "Daily quest" }
+        val normalDay = (0L..6L).first { DailyQuest.kind(star, GrowthState(), it).title == "Daily quest" }
         fun squats(l: Int) = DailyQuest.targets(atLevel(l), GrowthState(), normalDay).getValue("SQUATS")
         assertEquals(45, squats(1))
         assertTrue(squats(30) > squats(1))

@@ -101,6 +101,8 @@ data class Athlete(
     val body: BodyProfile? = null,
     /** Equipment and added weight, once the athlete chose them. */
     val gear: GearProfile? = null,
+    /** Breaks for an injury or an illness, oldest first (see Pauses). */
+    val pauses: List<Pause> = emptyList(),
 ) {
     val underReview: Boolean get() = reviewFlags.isNotEmpty()
     val isAssessed: Boolean get() = assessment != null

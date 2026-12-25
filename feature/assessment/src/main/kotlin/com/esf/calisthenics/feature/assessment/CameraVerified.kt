@@ -164,6 +164,12 @@ private fun PoseCamera(modifier: Modifier, onPose: (List<Landmark>?, Long) -> Un
 
 private val BONES = listOf(11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 to 23, 12 to 24, 23 to 24, 23 to 25, 25 to 27, 24 to 26, 26 to 28)
 
+/** True because of [PoseCamera]: each picture goes to the model on the phone and is then dropped, nothing records it. */
+@Composable
+private fun CameraPrivacyNote(modifier: Modifier = Modifier) {
+    Text("🔒 The video stays on this phone. It is only used to count, and is never saved or sent.", modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
+}
+
 /**
  * Camera verified mode: framing check, then a countdown, then on-device pose rules count the reps
  * (or run the hold clock). Feedback comes at the end of each rep.
@@ -176,7 +182,8 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     val replay = com.esf.calisthenics.core.designsystem.challenge.SensorSimulator.replay
         ?.takeIf { com.esf.calisthenics.core.domain.challenge.PoseReplay.supports(exercise, it) }
     if (!granted && replay == null) {
-        Text("Camera mode needs the camera. Video is analysed on the phone and never saved or sent.", color = EsfColors.TextMuted)
+        Text("The camera counts for you.", fontWeight = FontWeight.Bold)
+        CameraPrivacyNote()
         Spacer(Modifier.height(8.dp))
         Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Use another mode") }
@@ -251,6 +258,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             )
         }
         error?.let { Text(it, color = EsfColors.Loss) }
+        if (!running) CameraPrivacyNote(Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(8.dp))
         val now = sensorNow()
         // Countdown starts once the whole body has been framed for 1 s; the set starts 3 s later.

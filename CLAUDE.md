@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 36 · version 0.9.0 (code 9) · villes sans internet et parcs groupés sur la carte (PR 43)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 36 · version 0.9.0 (code 9) · villes sans internet et parcs groupés sur la carte (PR 44)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -226,7 +226,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Cheveux courts en relief (couches de petites mèches), ligne de cheveux naturelle | 35 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
-| 26/12 | Carte : 69 472 villes dans l'application, parcs proches groupés avec leur nombre | 43 |
+| 26/12 | Carte : 69 472 villes dans l'application, parcs proches groupés avec leur nombre | 44 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |

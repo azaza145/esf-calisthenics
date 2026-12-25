@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -52,6 +53,7 @@ import io.github.sceneview.node.SphereNode
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberNode
 import io.github.sceneview.rememberView
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -96,10 +98,12 @@ object Avatar3D {
 
     /**
      * Everything a view needs before it can show [specs]: the athletes are painted in the background while the 3D engine
-     * starts. The engine holds up the main thread, so what stands in for the athlete is drawn first.
+     * starts. The engine holds up the main thread, so what stands in for the athlete is drawn first, and a [page] that
+     * slides in comes to rest first: it is resumed only then, and SceneView draws nothing before.
      */
-    suspend fun open(context: Context, specs: List<AvatarSpec>) = kotlinx.coroutines.coroutineScope {
+    suspend fun open(context: Context, page: Lifecycle, specs: List<AvatarSpec>) = kotlinx.coroutines.coroutineScope {
         launch {
+            page.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             repeat(2) { androidx.compose.runtime.withFrameNanos { } }
             // The view tries again, and then a failure is not hidden.
             runCatching { Stage3D.start(context) }.onFailure { android.util.Log.w("Avatar3D", "Starting the 3D engine early failed", it) }

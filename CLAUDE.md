@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 31 à 33 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -90,7 +90,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Regarder les dessins et la 3D des nouveaux mouvements, dire lesquels sont faux
 - [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
-- [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
+- [x] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, cordes, élastiques, roue, anneaux qui s'écartent (52 mouvements de plus, 279 sur 285)
+- [ ] **(Claude + ANWAR)** Voir ces 52 mouvements sur l'émulateur du PC puis sur le Redmi
 
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
 - [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (carte du jour) ou des réglages (« Your health »)
@@ -195,10 +196,12 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
+| 25/12 | Cheveux courts en relief (couches de petites mèches), ligne de cheveux naturelle | 35 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Navigation simplifiée : 4 onglets au lieu de 5, séance en un toucher | 41 |
+| 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -227,13 +230,13 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
-- Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
+- Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
-- 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`
+- 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
@@ -329,6 +332,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
+- **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.

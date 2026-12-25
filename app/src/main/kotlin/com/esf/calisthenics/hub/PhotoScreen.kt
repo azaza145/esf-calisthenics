@@ -128,7 +128,11 @@ fun PhotoScreen(c: AppContainer, onBack: () -> Unit) {
             else {
                 save(chosen)
                 c.photos.keepOnly(chosen.id)
-                message = if (chosen.face == null) "No face found, so the photo is centred. Move it until it fits." else "Placed on your face. Move it if you like."
+                message = when {
+                    chosen.face == null -> "No face found, so the photo is centred. Move it until it fits."
+                    !PhotoFit.sharp(chosen) -> "Placed on your face, but it is far away and looks blurry. A closer photo is sharper."
+                    else -> "Placed on your face. Move it if you like."
+                }
             }
             busy = false
         }

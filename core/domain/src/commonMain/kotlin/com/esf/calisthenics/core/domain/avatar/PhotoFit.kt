@@ -23,6 +23,9 @@ object PhotoFit {
     /** Closer than this many pixels across, a photo is only blur. */
     private const val MIN_WIDTH = 90f
 
+    /** Under this many pixels across, the passport's picture looks blurry. */
+    private const val SHARP_WIDTH = 200f
+
     fun crop(photo: AthletePhoto, frame: PhotoFrame): PhotoCrop =
         (if (frame == PhotoFrame.PASSPORT) photo.passport else photo.profile)?.let { inside(photo, frame, it) } ?: auto(photo, frame)
 
@@ -48,6 +51,9 @@ object PhotoFit {
     /** Null gives the placing back to the app. */
     fun with(photo: AthletePhoto, frame: PhotoFrame, crop: PhotoCrop?): AthletePhoto =
         if (frame == PhotoFrame.PASSPORT) photo.copy(passport = crop) else photo.copy(profile = crop)
+
+    /** False when the face takes so few pixels that the passport would only show a blur. */
+    fun sharp(photo: AthletePhoto): Boolean = crop(photo, PhotoFrame.PASSPORT).width >= SHARP_WIDTH
 
     fun shows(photo: AthletePhoto?, frame: PhotoFrame): Boolean =
         photo != null && (if (frame == PhotoFrame.PASSPORT) photo.onPassport else photo.onProfile)

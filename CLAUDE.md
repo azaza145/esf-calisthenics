@@ -96,7 +96,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
 - [x] Musique d'accueil originale pour chaque niveau
 - [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
-- [ ] **(Claude)** Essayer la recherche du visage avec plusieurs photos sur l'émulateur du PC, puis sur le Redmi
+- [x] Recherche du visage essayée sur l'émulateur du PC avec 4 images de nos athlètes 3D (de près, de loin, sans visage) : bien placée, réglages gardés
+- [ ] **(Claude + ANWAR)** L'essayer sur le Redmi avec une vraie photo
 - [ ] **(Claude)** Carte du monde avec la position de l'athlète (fil « Near you »)
 - [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
 - [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
@@ -227,7 +228,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
-- Photo personnelle : règles de placement testées ; détecteur de visage d'Android jamais essayé
+- Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.

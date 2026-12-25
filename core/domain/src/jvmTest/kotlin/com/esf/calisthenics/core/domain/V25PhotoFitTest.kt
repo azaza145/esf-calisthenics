@@ -48,6 +48,11 @@ class V25PhotoFitTest {
         assertEquals(PhotoFit.auto(photo, PhotoFrame.PASSPORT), PhotoFit.crop(PhotoFit.with(moved, PhotoFrame.PASSPORT, null), PhotoFrame.PASSPORT))
     }
 
+    @Test fun `a face far away is told to be blurry, a near one is not`() {
+        assertTrue(PhotoFit.sharp(AthletePhoto(1, 1200, 1600, PhotoFace(600f, 500f, 150f))))
+        assertTrue(!PhotoFit.sharp(AthletePhoto(1, 1200, 1600, PhotoFace(600f, 300f, 14f))))
+    }
+
     @Test fun `a finger to the right brings the photo to the right, and spreading keeps the middle`() {
         val before = PhotoFit.crop(photo, PhotoFrame.PASSPORT)
         val right = PhotoFit.crop(PhotoFit.moved(photo, PhotoFrame.PASSPORT, 0.1f, 0f, 1f), PhotoFrame.PASSPORT)

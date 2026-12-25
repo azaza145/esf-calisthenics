@@ -407,7 +407,7 @@ private fun DayDot(day: Int, trained: Boolean, planned: Boolean, past: Boolean, 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            name.take(1), fontSize = cappedSp(13f, 1.1f), fontWeight = if (today || trained) FontWeight.Black else FontWeight.Medium,
+            name.take(1), fontSize = cappedSp(13f, 1.1f), lineHeight = cappedSp(16f, 1.1f), fontWeight = if (today || trained) FontWeight.Black else FontWeight.Medium,
             color = if (trained) EsfColors.OnAccent else if (today) EsfColors.OnBackground else EsfColors.TextMuted,
         )
     }

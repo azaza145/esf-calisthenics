@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,11 +60,14 @@ fun AssessmentScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     androidx.activity.compose.BackHandler(enabled = state.step > 0 && state.result == null) { viewModel.back() }
     androidx.activity.compose.BackHandler(enabled = state.quick != null && state.result == null) { viewModel.answer(null) }
+    val scroll = rememberScrollState()
+    // Every page opens at its top: on a small phone, the button that leads to it is far down the page before.
+    LaunchedEffect(state.step, state.quick == null, state.result == null) { scroll.scrollTo(0) }
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(20.dp),
     ) {
         val result = state.result

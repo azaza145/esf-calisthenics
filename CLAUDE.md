@@ -56,7 +56,9 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] **(Claude)** Tests GitHub verts, puis fusion
 - [x] Premier regard dans l'application (émulateur du PC) : pas de plantage, visages crédibles, première apparition en 3,2 à 4,2 s puis 0,8 s, vêtement changé en 0,4 à 0,6 s
 - [x] Corriger ce que ce regard a montré : marques sombres sur les hauts, taille des shorts et de la jupe, couleur de cheveux choisie qui grisonnait, bord dur des cheveux courts
-- [ ] **(Claude + ANWAR)** Sur le Redmi : temps d'apparition de l'athlète (2,0 à 2,1 s avant) et fluidité en changeant de vêtements
+- [x] Sur le Redmi : athlète visible en 2,4 s, 59 images par seconde, pas de plantage
+- [x] Cheveux courts en relief, car ils ressemblaient à un bonnet dans l'application
+- [ ] **(Claude)** Revoir les cheveux courts sur l'émulateur du PC, puis sur le Redmi (vitesse)
 - [ ] **(ANWAR)** Dire ce qui plaît ou non dans les visages et les vêtements
 
 ### A quater. Demandes d'ANWAR du 24/12 au soir
@@ -90,7 +92,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Regarder les dessins et la 3D des nouveaux mouvements, dire lesquels sont faux
 - [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
-- [ ] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, corde, élastique, anneaux qui s'écartent, saltos
+- [x] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, cordes, élastiques, roue, anneaux qui s'écartent (52 mouvements de plus, 279 sur 285)
+- [ ] **(Claude + ANWAR)** Voir ces 52 mouvements sur l'émulateur du PC puis sur le Redmi
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -188,8 +191,10 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | « Near you » : parcs, groupes et compétitions cherchés dans l'application de cartes ou le navigateur, lieux gardés | 29 |
 | 24/12 | Mains qui serrent pendant tout le mouvement, poids du corps sous la barre ou au-dessus des mains, muscle-up et demi-tours redessinés ; postures corrigées ; comptage choisi une fois pour tout l'entraînement ; couleurs selon l'heure ; voix d'accueil | 30 |
 | 25/12 | Vêtements mieux ajustés, couleur de cheveux choisie gardée, cheveux courts plus doux au front | 33 |
+| 25/12 | Cheveux courts en relief (couches de petites mèches), ligne de cheveux naturelle | 35 |
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
+| 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -212,17 +217,17 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Carte du monde : jamais vue sur un vrai téléphone ; parcs réels, position et poids en mémoire à vérifier sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues seulement dans le navigateur. Vitesse et mémoire sur le Redmi inconnues.
+- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
-- Nouveaux mouvements (PR 31) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
+- Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
-- 58 mouvements gardent la figure dessinée, car l'objet bouge avec l'athlète (lest, corde, élastique, anneaux qui s'écartent) ou la rotation n'est pas juste en 3D : liste `drawnOnly` dans `MoreMoveGuides.kt`
+- 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - Les chemins vers un skill et les entraînements spéciaux ne tiennent pas encore compte du matériel
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Le 3D met 6 à 8 s à apparaître au premier lancement (mesuré sur l'émulateur du PC)
@@ -230,7 +235,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
-- Un bandeau peut laisser passer quelques mèches dans les cheveux
+- À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
 **Limites voulues tant qu'il n'y a pas de serveur**
 - Rivaux simulés, équipes et données locales au téléphone
@@ -316,6 +321,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
 ### Pièges déjà rencontrés
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
+- **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.

@@ -70,6 +70,7 @@ def pack(sex):
     fu=(T[:,0]-X0)/SZ; fv=(1-T[:,1]-Y0)/SZ; ins=(fu>.004)&(fu<.996)&(fv>.004)&(fv<.996); zf=ins[tri].all(1); ids=np.unique(tri[zf]); new=np.full(len(s),-1); new[ids]=len(s)+np.arange(len(ids))
     s=np.append(s,s[ids]); T=np.vstack([T,np.column_stack([fu[ids],1-fv[ids]])]); tri=tri.copy(); tri[zf]=new[tri[zf]]
     one=np.column_stack([np.ones(len(s)),np.zeros((len(s),2))]); part('body',full[s],np.column_stack([s]*3),one,T,tri,zf.astype(int),np.ones(len(s)))
+    X,cr,cw,cu,ct,long_=crop(B,full,sex,s,T,tri); part('crop',X,cr,cw,cu,ct,np.zeros(len(ct),int),long_)
     def asset(name,path):
         a=mhclo.load(path); X,_=fit(a,full,z)
         if name.startswith('brow'):   # brows of the pack slant down to the nose, which looks angry: turn them to a calm arch, on the forehead
@@ -100,18 +101,40 @@ def pack(sex):
         o=np.argsort(-c['w'],1); part('wear_'+k,X,np.take_along_axis(c['ref'],o,1),np.take_along_axis(c['w'],o,1),None,np.array(tri),np.array(zn),shade,c['hide'],c.get('hide_low'))
     w.u16(len(P)); [w.b.extend(p) for p in P]; open(OUT+f'parts_{sex}.bin','wb').write(w.b); print(sex,len(w.b)//1024,'KB'); return tex
 P_='/tmp/mhpack/d/'
+def over_line(x,y,z,m,sex):
+    """Metres above the hairline: rounded at the forehead, a little back at the temples, down to the sideburns and the neck."""
+    from scipy.interpolate import PchipInterpolator as PI
+    k=.007 if sex=='male' else .003; fwd=y-m['front']
+    line=PI([-.02,.020,.036,.050,.062,.073,.082,.092,.130,.260],[.056,.056,.058+k*.5,.058+k,.050+k*.5,.026,-.012,-.040,-.095,-.186])(fwd.clip(-.02,.26))
+    return z-m['eye_z']-line+(.008 if sex=='female' else .003)*(1-sstep(.05,.075,fwd))
+def crop(B,full,sex,s,T,tri):
+    """The scalp for short hair: shade = how long the hair is, uv = metres from the crown on a map laid over the head (0.5 m wide)."""
+    m=maps(sex); V=full[:13380]; ears=blur((m['ears']>.15).astype('f4'),3); R_=ears.shape[0]
+    e=np.zeros(len(V)); px=(T[:,0]*(R_-1)).astype(int).clip(0,R_-1); py=((1-T[:,1])*(R_-1)).astype(int).clip(0,R_-1); np.maximum.at(e,s,ears[py,px])
+    d=over_line(V[:,0],V[:,1],V[:,2],m,sex); on=(B.head>.5)&(e<.2)
+    t=s[tri][np.unique(np.sort(s[tri],1),axis=0,return_index=True)[1]]; t=t[on[t].all(1)&(d[t]>0).any(1)]
+    # Each triangle in four, so that the hairline is smooth.
+    pts={};new=[]
+    def at(i,j): return pts.setdefault((min(i,j),max(i,j)),len(pts))
+    for i,j,k in t: q=at(i,i),at(j,j),at(k,k),at(i,j),at(j,k),at(k,i); new+=[(q[0],q[3],q[5]),(q[3],q[1],q[4]),(q[5],q[4],q[2]),(q[3],q[4],q[5])]
+    ids=np.array(list(pts)); X=V[ids].mean(1); d=d[ids].mean(1); wt=np.column_stack([np.where(ids[:,0]==ids[:,1],1,.5),np.where(ids[:,0]==ids[:,1],0,.5),np.zeros(len(ids))])
+    c=np.array([0,np.percentile(X[:,1],62),X[:,2].max()-.085]); q=X-c; q/=np.linalg.norm(q,axis=1,keepdims=True); a=np.arccos(q[:,2].clip(-1,1))*.095; f=np.arctan2(q[:,1],q[:,0]); uv=np.column_stack([a*np.cos(f),a*np.sin(f)])/.5+.5
+    return X,np.column_stack([ids,ids[:,0]]),wt,uv,np.array(new),sstep(-.002,.018,d)
 def textures(sex,tex):
     m=maps(sex);A=m['A'];x,y,z,arm,head,along=(A[...,i] for i in range(6)); cov=m['cov']; ez=m['eye_z'];ax=np.abs(x);H=head>.5;fwd=y-m['front']; fine=np.random.default_rng(1).random((RES,RES)).astype('f4')
     ears=blur((m['ears']>.15).astype('f4'),3)>.2; ao=m['ao']
-    line=ez+.051-np.minimum(fwd,.08)*.33+(.006*np.cos(ax*60)+.0025*np.sin(x*210+1)+.0018*np.sin(x*390+z*120)); sc=H&cov&((z>line)|((fwd>.080)&(z>ez-.060-(fwd-.080)*.7)))&~ears; nb=lambda a,r:blur(a.astype('f4')*cov,r)/np.maximum(blur(cov.astype('f4'),r),.02); sm=nb(sc,5)*(.06+.94*sstep(.50,.99,nb(sc,16))**1.3)   # hair gets thinner towards the forehead
+    d_=over_line(x,y,z,m,sex)+.0022*np.sin(x*210+1)+.0016*np.sin(x*390+z*120); sc=H&cov&(d_>0)&~ears; nb=lambda a,r:blur(a.astype('f4')*cov,r)/np.maximum(blur(cov.astype('f4'),r),.02); sm=nb(sc,5)*(.06+.94*sstep(.50,.99,nb(sc,16))**1.3)   # hair gets thinner towards the forehead
     zz=np.where(cov,z,0); c=cov.copy()   # height beyond the seams too, where the picture is blended
     for _ in range(12):
         for d,v in((1,0),(-1,0),(1,1),(-1,1)): r_=np.roll(c,d,v)&~c; zz[r_]=np.roll(zz,d,v)[r_]; c|=r_
+    c=blur(cov.astype('f4'),5)>.93; sm=np.where(c,sm,0)   # the same along the seam at the back of the head, or skin shows as a line
+    for _ in range(30):
+        for d,v in((1,0),(-1,0),(1,1),(-1,1)): r_=np.roll(c,d,v)&~c; sm[r_]=np.roll(sm,d,v)[r_]; c|=r_
     fore=H&cov&(np.abs(z-ez-.045)<.008)&(fwd<.03); wide=blur((H&cov&(z>ez+.045)|H&cov&(fwd>.075)&(z>ez-.07)&~ears).astype('f4'),6)[...,None]
     lips=blur((m['lips']>.2).astype('f4'),2); mz=z[(m['lips']>.5)&cov].mean(); area=H&cov&(fwd<.105)&(z<mz+.008+.75*np.maximum(0,ax-.036))&~ears; edge=nb(area&(z>mz-.075),9)
     mous=(np.exp(-((z-mz-.0165)/.0065)**2)*(ax<.031)*(fwd<.04)*H).astype('f4'); chin=np.exp(-(ax/.020)**4)*(z<mz-.010)
     keep=1-lips*.97; save=lambda a,n:Image.fromarray((np.stack(a,-1).clip(0,1)*255).astype('u1')).resize((512,512),Image.LANCZOS).save(OUT+n,quality=88,subsampling=0)
-    save([sm,sm*(.12+.86*sstep(ez+.012,ez+.075,zz)),blur(edge,1.5)*keep],f'hairmask_{sex}.jpg'); save([blur(np.maximum(edge*chin,mous),1.5)*keep,blur(mous,1.5)*keep,np.zeros_like(mous)],f'beardmask_{sex}.jpg')
+    save([sm,sm*(.34+.64*sstep(ez-.030,ez+.055,zz)),blur(edge,1.5)*keep],f'hairmask_{sex}.jpg'); save([blur(np.maximum(edge*chin,mous),1.5)*keep,blur(mous,1.5)*keep,np.zeros_like(mous)],f'beardmask_{sex}.jpg')
     d=dict(top='crop' if sex=='female' else 'bare',bottom='short'); bot,tp=garments(d,x,y,z,arm,head,along,m); u=np.maximum(bot,tp)[...,None]*cov[...,None]
     for anc in('african','asian','caucasian'):
         img=photo(anc,sex)*(.62+.38*ao**1.1)[...,None]; fc=np.median(img[fore],0); img=img*(1-wide*.92)+fc*(.9+.1*fine[...,None])*(.75+.25*ao[...,None])*wide*.92

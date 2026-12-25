@@ -3,8 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 42 · version 0.9.0 (code 9)
+**Dernière mise à jour : 25 décembre 2026** · `main` = PR 34 · version 0.9.0 (code 9) · carte du monde ajoutée (PR 36) · navigation à 4 onglets (PR 41)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -96,21 +95,20 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(Claude + ANWAR)** Voir ces 52 mouvements sur l'émulateur du PC puis sur le Redmi
 
 ### A septies. Besoins des utilisateurs (demande d'ANWAR du 25/12 : se servir de toute la recherche)
-- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (carte du jour) ou des réglages (« Your health »)
-- [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code)
-- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Home (carte du jour) ou des réglages (« Your health »)
+- [x] Pause pour blessure ou maladie : séries gardées sans limite de temps, à partir de Today (« Need a break? ») ou des réglages (« Injured or ill »)
 - [x] Phrase claire sur la page caméra : la vidéo reste sur le téléphone, jamais gardée ni envoyée (vérifié dans le code) ; la bibliothèque caméra de Google envoie à Google des chiffres sur son usage, jamais d'image (ses conditions, trafic non mesuré)
 - [ ] **(ANWAR)** Sur le Redmi : commencer une pause, regarder Home, puis revenir ; dire si les mots plaisent
-- [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype à essayer : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
-- [ ] **(ANWAR)** Essayer le prototype ou l'application et dire ce qui reste difficile à trouver
+- [x] Navigation plus simple : 4 onglets (Today, Train, Compete, Me), séance lancée en un toucher, aucune fonction retirée. Prototype : https://claude.ai/artifact/4exBJCZa6prE9EbsgM2SiG
+- [x] Tout le prototype dans l'application (demande d'ANWAR du 25/12), comparé écran par écran : feuille « Change workout », trois séances avec leur Start, « Start a duel », « Challenge a friend », Me et réglages courts, fin de séance
+- [ ] **(ANWAR)** Sur le Redmi : essayer les 4 onglets et dire ce qui reste difficile à trouver
+
 ### A sexies. Demande d'ANWAR du 25/12
 - [x] Voir comment se fait chaque exercice avant de le choisir : bibliothèque, créateur de circuits, plan de séance
-- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans le Hub
+- [x] Passeport d'athlète : après le test de niveau, à l'ouverture et dans Me
 - [x] Musique d'accueil originale pour chaque niveau
 - [x] Photo personnelle pour le passeport et le profil, placée sur le visage, modifiable ; le portrait dessiné reste par défaut
 - [x] Recherche du visage essayée sur l'émulateur du PC avec 4 images de nos athlètes 3D (de près, de loin, sans visage) : bien placée, réglages gardés
 - [ ] **(Claude + ANWAR)** L'essayer sur le Redmi avec une vraie photo
-- [ ] **(Claude)** Carte du monde avec la position de l'athlète (fil « Near you »)
 - [ ] **(Claude)** Voir le tout sur l'émulateur du PC, avec le 3D
 - [ ] **(ANWAR)** Écouter les 4 musiques et dire si elles plaisent
 - [ ] **(ANWAR)** Écouter les 4 voix et dire si elles plaisent
@@ -173,7 +171,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | Onglet | Contenu |
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Today** | Séance du jour lancée en un toucher, l'athlète 3D montre le premier exercice ; jours de la semaine, quête du jour, skill en cours, Adventure (Gates, enquête de la semaine, Shadow squad, « Your own case ») ; pause |
+| **Today** | Séance du jour lancée en un toucher, l'athlète 3D montre le premier exercice ; « Change workout » (but, matériel, comptage) sans quitter la page ; jours de la semaine, quête du jour, skill en cours, Adventure (Gates, enquête de la semaine, Shadow squad, « Your own case ») ; pause |
 | **Train** | Trois pages : Workout, Skills, Moves. Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Ranking : classement Elo et duels contre 40 rivaux simulés, rangs I à V par exercice, tournois. Friends : défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`). Records : 24 records du monde, tentative officielle. |
 | **Train, Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
@@ -215,10 +213,9 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 24/12 | 129 mouvements, 35 skills, choix du matériel et du lest | 31 |
 | 25/12 | Carte du monde avec parcs, position approximative, lieux gardés et événements | 36 |
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
-| 25/12 | Navigation simplifiée : 4 onglets au lieu de 5, séance en un toucher | 41 |
+| 25/12 | Navigation à 4 onglets au lieu de 5, tout le prototype : séance en un toucher, choix sans quitter la page, duels, Me et réglages courts | 41 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
-| 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 
@@ -243,29 +240,18 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Carte du monde : jamais vue sur un vrai téléphone ; parcs réels, position et poids en mémoire à vérifier sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
 - Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
-- Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). Les corrections de la PR 33 : vues seulement dans le navigateur. Vitesse et mémoire sur le Redmi inconnues.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
-
 - Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
-
 - Navigation à 4 onglets : utilisée seulement sur l'émulateur GitHub, sans athlète 3D. Le premier exercice en 3D sur Today et sa vitesse d'apparition sont à voir sur le Redmi.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
-- Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
-- Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
-
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
-- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
-- Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
-
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
-- Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
-- Nouveaux mouvements (PR 31) et matériel qui bouge (52 mouvements) : dessins et 3D vus seulement en images de test sur le cloud, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
@@ -300,10 +286,11 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 24/12 : la façon de compter se choisit une fois avant l'entraînement et vaut pour tous les exercices ; elle reste modifiable.
 - 24/12 : une voix accueille l'athlète (ElevenLabs), des couleurs agréables qui s'adaptent.
 - 25/12 : une carte du monde dans l'application, qui utilise la position (remplace le choix de ne jamais demander la position).
+- 25/12 : la navigation du prototype (4 onglets : Today, Train, Compete, Me) est voulue, entière, dans l'application.
 - 24/12 : pour parler, chaque événement a d'abord un lien WhatsApp, Telegram ou Discord. Le chat de l'application vient après le lancement gratuit.
 
 **Choix de Claude, qu'ANWAR peut changer**
-- 25/12 : 4 onglets (Today, Train, Compete, Me). Une nouvelle page va dans l'onglet auquel elle appartient, jamais dans un cinquième onglet ; sa route s'ajoute à `HubRoutes.ofToday` ou `ofCompete`, sinon la barre montre Me. Un onglet s'ouvre toujours sur sa première page. L'athlète 3D debout est dans Me.
+- 25/12 : une nouvelle page va dans l'onglet auquel elle appartient, jamais dans un cinquième onglet ; sa route s'ajoute à `HubRoutes.ofToday` ou `ofCompete`, sinon la barre montre Me. Un onglet s'ouvre toujours sur sa première page. L'athlète 3D debout est dans Me.
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.

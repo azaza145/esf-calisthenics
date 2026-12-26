@@ -100,6 +100,8 @@ fun FreeFlowScreen(c: AppContainer, onHistory: () -> Unit, onBack: () -> Unit) {
                             c.growth.update { FlowHistory.add(it, d) }
                             c.drafts.update { it.copy(flow = null) }
                             outcome = o
+                            // Whoever comes back here from the history finds the start, not an empty list.
+                            step = FlowStep.INTRO
                         }
                     }
                 },

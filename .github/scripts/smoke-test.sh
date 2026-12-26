@@ -27,9 +27,10 @@ for c in "enter" "clock -e hhmm 0941" "notifications -e visible false" "battery 
 done
 # Daily quest and case of the week, with a seeded athlete: the taps above rarely get past onboarding.
 seed() { timeout 30 adb shell "run-as $PKG sh -c 'mkdir -p files && cat > files/$1'"; }
+# Plain athletes: Home is drawn for a moment behind every route, and this emulator can die on its athlete (see story_home below).
 open_route() {  # route, screenshot name
   adb shell am force-stop "$PKG"
-  timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route "$1" || true
+  timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route "$1" --ez plain_athletes true || true
   sleep 12
   timeout 30 adb exec-out screencap -p > "smoke/$2.png" || true
   adb shell input swipe 540 1900 540 300 400; sleep 3
@@ -67,7 +68,7 @@ open_route hub_profile story_elite_profile
 open_route hub_levels story_elite_levels
 open_route hub story_elite_hub
 adb shell am force-stop "$PKG"
-timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 || true
+timeout 60 adb shell am start -n "$PKG/.MainActivity" --es route train_win --ef timescale 60 --ez plain_athletes true || true
 sleep 65
 timeout 30 adb exec-out screencap -p > smoke/story_win.png || true
 open_route skills_path story_elite_path

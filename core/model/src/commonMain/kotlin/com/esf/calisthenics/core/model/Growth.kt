@@ -42,6 +42,8 @@ data class GrowthState(
     val spots: List<Spot> = emptyList(),
     /** The sets of the saved Free Flow trainings, newest training first (see FlowHistory). */
     val flow: List<FlowLog> = emptyList(),
+    /** What they want from their muscles (see NextMove). */
+    val focus: MuscleFocus = MuscleFocus(),
 )
 
 @Serializable

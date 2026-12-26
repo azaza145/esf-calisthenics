@@ -47,7 +47,7 @@ object SessionScoring {
     const val SUSPICIOUS_FRACTION = 0.5
     const val AMRAP_SECONDS = 12 * 60
 
-    fun estimatedSeconds(block: CircuitBlock): Int = when (block.format) {
+    fun estimatedSeconds(block: CircuitBlock): Int = block.plannedSeconds ?: when (block.format) {
         BlockFormat.EMOM -> block.rounds * 60
         BlockFormat.AMRAP -> AMRAP_SECONDS
         else -> (block.rounds * (block.items.size + block.restSeconds / 60) + 1) * 60

@@ -92,6 +92,8 @@ data class CircuitBlock(
     val rounds: Int,
     val restSeconds: Int,
     val items: List<CircuitItem>,
+    /** How long the block takes, when the usual estimate doesn't fit (see SessionScoring). */
+    val plannedSeconds: Int? = null,
 )
 
 @Serializable

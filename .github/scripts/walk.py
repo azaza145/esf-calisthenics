@@ -767,6 +767,81 @@ def features():
             seed("athlete.json", before)
             open_route("hub")  # check() wants the app running, now with the usual athlete
 
+    def training_days():
+        """Two training days a week, one of them missed: Home moves it with one tap, and the choice stays on the phone."""
+        today = int(time.time() // 86_400)
+        weekday = (today + 3) % 7  # 0 is Monday
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+
+        def saved(key):
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get(key, [])
+
+        try:
+            open_route("hub_days")
+            tap("3 days: Mon, Wed, Fri")
+            tap("Tuesday")
+            shot("walk_days")
+            if not saved("plans") or sorted(saved("plans")[-1]["days"]) != [0, 1, 2, 4]:
+                raise Missing(f"the training days were not kept: {saved('plans')}")
+            tap("Done")
+            stop()
+            kai = json.loads(before)
+            last = {**kai["workouts"][0], "id": "w9", "atMillis": (today - 2) * 86_400_000 + 1000}
+            seed("athlete.json", json.dumps({**kai, "workouts": [last, *kai["workouts"]], "streakDays": 4, "lastWorkoutEpochDay": today - 2, "movedDays": [],
+                                             "plans": [{"days": sorted([(weekday - 1) % 7, weekday]), "sinceDay": today - 14}]}))
+            open_route("home_no_athlete")
+            shot("walk_missed_day")
+            if weekday > 0:  # on a Monday, yesterday is in the week before
+                names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+                expect(f"{names[weekday - 1]}: not trained")  # also when a freeze covered it
+            tap("You missed yesterday. Move it to tomorrow")
+            shot("walk_moved_day")
+            if saved("movedDays") != [{"from": today - 1, "to": today + 1}]:
+                raise Missing(f"the missed day was not moved: {saved('movedDays')}")
+            expect("Not today? Move it to ")
+            open_route("home_no_athlete")  # opened again, with the moved day
+            swipe(0.71, 0.375)
+            expect("Change your training days")
+            shot("walk_week_of_days")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
+    def train_first():
+        """A new athlete who trains before the level test: three answers, then the workout, and the test waits on Home."""
+        stop()
+        adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+        try:
+            adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
+            time.sleep(9)
+            enter_name("Kai")
+            for label in ("Continue", "Create my athlete", "Next", "Start my test", "Train first: 2 minutes", "6 to 15", "1 to 4", "20 to 60 s"):
+                tap(label)
+            shot("walk_first_questions")
+            tap("Start my first workout", wait=6)
+            shot("walk_first_workout")
+            expect("SESSION IN PROGRESS")
+            guess = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))
+            if guess["verified"] or not guess["assessment"].get("estimated"):
+                raise Missing(f"a guess was kept as a tested level: {guess['assessment']}")
+            back()
+            tap("Abandon")
+            open_route("home_no_athlete")
+            for _ in range(4):
+                if find("Find your real level"):
+                    break
+                swipe(0.71, 0.375)
+                time.sleep(1.5)
+            shot("walk_first_home")
+            expect("Find your real level")
+        finally:
+            stop()
+            adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+            adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
     def moving():
         """The only check with the phone's animations on. Films the way through the tabs, and taps faster than the pages move."""
         open_route("home_no_athlete")
@@ -827,6 +902,8 @@ def features():
     check("Animations between the pages", moving)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
+    check("Training days and a missed day", training_days)
+    check("First workout before the level test", train_first)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)
     check("Workout when Android closes the app", killed_in_workout)
@@ -853,7 +930,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -936,7 +1013,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days"]
 
 
 def squeezed(name, density):
@@ -973,6 +1050,11 @@ def register_here(name):
         tap("Next", tries=4)
         expect("Start my test")
         shot(f"phone_{name}_register_ready")
+        tap("Start my test", tries=4)
+        shot(f"phone_{name}_test_intro")
+        tap("Train first: 2 minutes", tries=8)
+        shot(f"phone_{name}_quick")
+        expect("Three quick questions")
     except Missing:
         shot(f"phone_{name}_register_stuck")  # check() takes its picture later, when the usual athlete is back
         raise

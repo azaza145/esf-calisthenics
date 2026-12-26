@@ -167,6 +167,15 @@ class TrainingViewModel(
         }
     }
 
+    /** Starts [circuit] at once, unless a workout is still open. */
+    fun startCircuit(circuit: Circuit) {
+        viewModelScope.launch {
+            if (_state.first { it.athlete != null || it.inSession }.inSession) return@launch
+            useCircuit(circuit)
+            start()
+        }
+    }
+
     /** Starts the current block's clock (EMOM minute timer, AMRAP countdown, circuit time). */
     fun startBlock() = updateRun { r -> r.copy(blockStartedAt = r.blockStartedAt + (r.block to now())) }
 

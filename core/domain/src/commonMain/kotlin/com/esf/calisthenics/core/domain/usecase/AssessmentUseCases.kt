@@ -3,6 +3,7 @@ package com.esf.calisthenics.core.domain.usecase
 import com.esf.calisthenics.core.domain.OpenEdition
 import com.esf.calisthenics.core.domain.newId
 import com.esf.calisthenics.core.domain.assessment.AssessmentEngine
+import com.esf.calisthenics.core.domain.assessment.QuickStart
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.model.AssessmentResult
@@ -19,8 +20,13 @@ class SubmitAssessmentUseCase(
     private val athletes: AthleteRepository,
     private val clock: Clock,
 ) {
-    suspend operator fun invoke(name: String, results: Map<AssessmentTest, Double>): AssessmentResult {
-        val result = AssessmentEngine.evaluate(results, clock.nowMillis())
+    suspend operator fun invoke(name: String, results: Map<AssessmentTest, Double>): AssessmentResult =
+        save(name, AssessmentEngine.evaluate(results, clock.nowMillis()))
+
+    /** Three answers instead of seven tests, for someone who wants to train first (see QuickStart). */
+    suspend fun quick(name: String, answers: com.esf.calisthenics.core.model.QuickAnswers): AssessmentResult = save(name, QuickStart.estimate(answers, clock.nowMillis()))
+
+    private suspend fun save(name: String, result: AssessmentResult): AssessmentResult {
         val existing = athletes.current()
         val updated = when {
             existing == null -> Athlete(

@@ -85,8 +85,8 @@ object Avatar3D {
     }
 
     /**
-     * Call as soon as the athlete of this phone is known, before any screen shows them. Checks the graphics chip and gets
-     * the athlete ready off the main thread, then keeps the result for the next time the app opens.
+     * Call as soon as the athlete of this phone is known, before any screen shows them, and again when they change. Checks the
+     * graphics chip and gets the athlete ready off the main thread, then keeps the result for the next time the app opens.
      */
     suspend fun warmUp(context: Context, athlete: AvatarSpec) {
         val keep = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -99,7 +99,7 @@ object Avatar3D {
             }.onFailure { android.util.Log.w("Avatar3D", "Warming up failed", it) }.getOrDefault(false)
         }
         if (!keep) return
-        // Writing waits until the first screen is there.
+        // Writing waits until the first screen is there, or until the look has settled.
         kotlinx.coroutines.delay(5_000)
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HumanAthlete.keep(context, athlete) }
     }

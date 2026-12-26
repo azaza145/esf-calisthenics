@@ -9,6 +9,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.esf.calisthenics.core.designsystem.EsfTheme
 
@@ -44,12 +47,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The 3D athlete of Home is made ready while the first screen is still being built. */
+    /** The 3D athlete of Home is made ready while the first screen is still being built, and kept for the next time, also after a new look. */
     private fun warmUpAthlete() {
         if (com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain || debugRoute(intent) != null) return
         lifecycleScope.launch {
-            val a = container.athleteRepo.current()?.takeIf { it.isAssessed && it.prefs != null } ?: return@launch
-            com.esf.calisthenics.core.avatar3d.Avatar3D.warmUp(applicationContext, com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(a))
+            container.athleteRepo.athlete
+                .map { a -> a?.takeIf { it.isAssessed && it.prefs != null }?.let { com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(it) } }
+                .distinctUntilChanged()
+                .collectLatest { if (it != null) com.esf.calisthenics.core.avatar3d.Avatar3D.warmUp(applicationContext, it) }
         }
     }
 

@@ -168,14 +168,10 @@ jobs:
         run: bash .github/scripts/publish-screens.sh
 
   athlete:
-    name: The 3D athlete (${{ matrix.gpu }})
+    name: The 3D athlete
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        gpu: [lavapipe, swangle, host]
     permissions:
       contents: write   # only to publish screenshots to the ci-screens branch
     steps:
@@ -189,16 +185,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          nproc; free -m
-      - name: A display that Mesa draws in memory
-        if: matrix.gpu == 'host'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 mesa-utils
-          nohup Xvfb :99 -screen 0 1280x1024x24 +extension GLX > /dev/null 2>&1 &
-          sleep 3
-          echo "DISPLAY=:99" >> "$GITHUB_ENV"
-          DISPLAY=:99 glxinfo -B | head -40
-      - name: Draw the athlete
+      - name: Draw the athlete, change their hair and leave the page at any moment
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -206,11 +193,15 @@ jobs:
           target: google_apis
           profile: pixel_6
           cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
-          script: |
-            mkdir -p smoke
-            python3 .github/scripts/athlete3d.py ${{ matrix.gpu }}
+          disable-animations: false   # the pages slide, as on a phone
+          # Swangle has the limits of a phone's graphics chip. With the kind of the other jobs, the 3D engine stops the app.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
+          script: python3 .github/scripts/athlete3d.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-athlete3d
+          path: smoke/
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them

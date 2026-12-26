@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Draws the 3D athlete with the release build, and fails when the app freezes, stops or never shows it.
+"""Draws the 3D athlete with the release build, and fails when the app freezes, stops or never shows them.
 
-The emulator has no graphics chip, so it is slow, but the code and the picture are those of a phone. Times are only good
+  athlete3d.py [picture prefix] [apk] [quick]     quick: only the starts and the haircuts, to compare two versions
+
+The emulator has no graphics chip, so it is slow, but the code and the picture are those of a phone. Its times are only good
 to compare two versions on the same machine.
 """
 import json
+import os
 import re
 import sys
 import time
 
-from phone import PKG, adb, find, nodes, shot, texts
+from phone import PKG, Missing, adb, find, shot, swipe, tap, texts
 
 DATA = f"/data/data/{PKG}"
 WATCHED = r"Avatar3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
-problems = []
+prefix = sys.argv[1] if len(sys.argv) > 1 else "athlete3d"
+apk = sys.argv[2] if len(sys.argv) > 2 else "release-apk/app-release-test.apk"
+quick = "quick" in sys.argv[3:]
+problems, times = [], []
 began = 0.0
 
 
@@ -27,17 +33,22 @@ def put(name, text):
     shell(f"chown -R $(stat -c %u:%g {DATA}) {DATA}/files; restorecon -R {DATA}/files")
 
 
-def start():
+def mark():
+    """From here on, only what happens now counts."""
     global began
-    shell("am", "force-stop", PKG)
-    time.sleep(2)
     adb("logcat", "-c")
     began = float(shell("date", "+%s.%N"))
+
+
+def start():
+    shell("am", "force-stop", PKG)
+    time.sleep(2)
+    mark()
     shell("am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--ez", "software_3d", "true", timeout=180)
 
 
 def log():
-    """(seconds after the start, line) of what the app says about its 3D view, and of long pauses of its main thread."""
+    """(seconds, line) of what the app says about its 3D view, and of long pauses of its main thread."""
     pid = shell("pidof", PKG)
     found = []
     for line in adb("logcat", "-d", "-v", "epoch").decode("utf-8", "replace").splitlines():
@@ -50,7 +61,7 @@ def log():
     return found
 
 
-def wait_for(text, seconds):
+def wait_for(text, seconds=240):
     until = time.time() + seconds
     while time.time() < until:
         if any(text in line for _, line in log()):
@@ -59,53 +70,87 @@ def wait_for(text, seconds):
     return False
 
 
+def first(lines, text):
+    return next((f"{at:.1f}" for at, line in lines if text in line), "-")
+
+
 def report(name, picture=True):
     if picture:
-        shot(f"athlete3d_{sys.argv[1]}_{re.sub('[^a-z0-9]+', '_', name.lower())}")
+        shot(f"{prefix}_{re.sub('[^a-z0-9]+', '_', name.lower())}")
     lines = log()
     print(f"--- {name}", flush=True)
     for at, line in lines:
         print(f"{at:7.1f} s  {line[:230]}", flush=True)
+    times.append(f"{name:45}" + "".join(f"{first(lines, t):>10}" for t in ("Displayed", "Athlete built", "Athlete visible")))
     bad = [line for _, line in lines if re.search(r"ANR in " + PKG + r"|FATAL EXCEPTION|Fatal signal", line)]
     if bad or not shell("pidof", PKG):
         problems.append(f"{name}: {bad[0] if bad else 'the app is not running'}")
         print("PROBLEM", problems[-1], flush=True)
 
 
+def seen(name, text="Athlete visible after"):
+    """Waits until the app has done this, then takes a picture."""
+    if not wait_for(text):
+        problems.append(f"{name}: never came to '{text}', on screen: {texts()[:14]}")
+    time.sleep(4)
+    report(name)
+
+
 def tap_at(place):
     shell("input", "tap", str(place[1]), str(place[2]))
 
 
+def in_view(label):
+    """Scrolls the choices of the look editor until this one can be tapped."""
+    for _ in range(8):
+        hit = find(label)
+        if hit and hit[2] < 1040:
+            return hit
+        swipe(0.8, 0.6)
+        time.sleep(1.5)
+    raise Missing(f"no choice {label}, on screen: {texts()[:20]}")
+
+
+os.makedirs("smoke", exist_ok=True)
 adb("root")
 time.sleep(3)
 adb("wait-for-device")
 shell("wm", "size", "540x1200"); shell("wm", "density", "210")
 shell("settings", "put", "global", "hide_error_dialogs", "1")
-print(shell("dumpsys SurfaceFlinger | grep -iE 'GLES|Vulkan|refresh-rate' | head -8"))
-print(shell("nproc; free -m | head -2; getprop ro.build.fingerprint"))
-print(adb("install", "-r", "release-apk/app-release-test.apk", timeout=300).decode())
+print(shell("dumpsys SurfaceFlinger | grep -iE 'GLES' | head -3"))
+adb("uninstall", PKG)
+print(adb("install", apk, timeout=300).decode())
 athlete = json.load(open(".github/fixtures/athlete.json"))
 athlete["prefs"] = {"anime": False, "presentation": "MASC", "look": {"hair": "FADE"}}
 put("athlete.json", json.dumps(athlete))
 
 start()
-seen = wait_for("Athlete visible after", 300)
-time.sleep(3)
-report("First start after the install")
-if not seen:
-    print(texts()[:30])
-    sys.exit("The 3D athlete never showed")
-time.sleep(8)
-print(shell(f"ls -la {DATA}/cache/athlete3d.bin"))
-
+seen("First start after the install")
+if problems:
+    sys.exit(problems[0])
+time.sleep(6)   # the painted athlete is kept five seconds after the first screen
 start()
-wait_for("Athlete visible after", 300)
-time.sleep(3)
-report("Second start")
+seen("Second start")
+
+# A new haircut shows, and it is still there after reopening, without painting it again.
+mark()
+tap("Edit look"); tap("Look")
+seen("Look editor")
+for cut in ("Textured", "Buzz cut", "Afro"):
+    place = in_view(cut)
+    mark()
+    tap_at(place)
+    seen(f"Haircut {cut}", "Athlete built")
+tap("Done")
+time.sleep(10)
+report("Home after the haircut")
+start()
+seen("Start after the haircut")
+if not quick and not any("Skin read" in line for _, line in log()):
+    problems.append("the athlete with the new haircut was not kept on the phone")
 
 train, home = find("Train"), find("Home")
-print("tabs", train, home)
-for wait in (0, 1, 2, 3, 4, 6, 8, 12):
+for wait in () if quick else (0, 1, 2, 3, 4, 6, 8, 12):
     start()
     time.sleep(wait)
     tap_at(train)
@@ -113,15 +158,18 @@ for wait in (0, 1, 2, 3, 4, 6, 8, 12):
     tap_at(train)   # Android only notices a frozen app when it doesn't answer a tap
     time.sleep(7)
     tap_at(home)
-    back = wait_for("Athlete visible after", 200)
+    back = wait_for("Athlete visible after")
     report(f"Leaving Home {wait} s after its first picture", picture=not back)
     if not back:
         problems.append(f"leaving after {wait} s: the athlete never came back")
 
-for _ in range(10):
-    tap_at(train); time.sleep(0.6); tap_at(home); time.sleep(0.6)
-time.sleep(12)
-report("Ten quick changes between Home and Train")
+if not quick:
+    for _ in range(10):
+        tap_at(train); time.sleep(0.6); tap_at(home); time.sleep(0.6)
+    time.sleep(12)
+    report("Ten quick changes between Home and Train")
 
+print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}")
+print("\n".join(times))
 print("\n".join(problems) or "Every check passed")
 sys.exit(bool(problems))

@@ -68,7 +68,7 @@ def drawn():
     return found[1] if found else "-"
 
 
-def wait_for(text, seconds=300):
+def wait_for(text, seconds=120):
     until = time.time() + seconds
     while time.time() < until:
         if any(text in line for _, line in log()):

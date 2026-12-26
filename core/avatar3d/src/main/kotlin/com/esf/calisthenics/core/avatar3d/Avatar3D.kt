@@ -236,7 +236,7 @@ fun Avatar3DView(
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
-            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { humans += it } }
+            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { it.still = !firstFrame.drawn; humans += it } }
                 .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
                 .getOrNull() else null
             AthleteBuilder(stage, athleteResources, s).build(x, human)
@@ -311,9 +311,10 @@ fun Avatar3DView(
 
     // The surface comes last. Taking one back, or giving it a size, makes the main thread wait for everything Filament's own
     // thread still has to do. On a busy phone the engine and the athlete keep that thread at work for seconds, and Android
-    // closes an app that waits for five. Without a surface nothing waits, so the page can be left at any moment.
-    var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    // closes an app that waits for five. Without a surface nothing waits, so the page can be left at any moment. Later
+    // athletes come at once: the engine runs and the shaders are there, so little is left to do.
+    var loaded by remember { mutableStateOf(stage.warm) }
+    if (!loaded) LaunchedEffect(Unit) {
         val fence = engine.createFence()
         try {
             while (fence.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) {
@@ -356,6 +357,10 @@ fun Avatar3DView(
                 android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
                 onVisible()
             }
+            // Every movement is sent to Filament's own thread. While that compiles a shader the movements pile up, and after about
+            // a second the whole app would wait until the shader is done. So nothing moves before the athlete can be seen.
+            val seen = firstFrame.drawn
+            humans.forEach { it.still = !seen }
             if (shape[0] != shape[1]) {
                 val next = shape[0].lerp(shape[1], 0.2f)
                 shape[0] = if (reducedMotion || next.near(shape[1])) shape[1] else next
@@ -370,11 +375,11 @@ fun Avatar3DView(
             if (reducedMotion && humans.any { it.anime }) humans.forEach { it.animate(0.0) }
             fun perform() {
                 val m = motion ?: return
-                if (moveStart[0] == 0L) moveStart[0] = nanos
+                if (moveStart[0] == 0L || !seen) moveStart[0] = nanos
                 val millis = ((nanos - moveStart[0]) / 1_000_000L).toInt()
                 // With reduced motion the positions follow each other as still pictures.
                 val moment = if (reducedMotion) m.positions[millis / STILL_MILLIS % m.positions.size] else millis % m.loopMillis
-                if (moment == momentShown[0] && reducedMotion) return
+                if (moment == momentShown[0] && (reducedMotion || !seen)) return
                 momentShown[0] = moment
                 val frame = m.at(moment)
                 humans.firstOrNull()?.show(frame)
@@ -385,7 +390,7 @@ fun Avatar3DView(
                     node.position = Position(at.x - m.travelled(moment) * humans.first().metre, at.y, at.z)
                 }
             }
-            if (!reducedMotion) {
+            if (!reducedMotion && seen) {
                 val t = t0
                 built.forEach { it.animate(t) }
                 if (spec.tier == Tier.LEGEND) {

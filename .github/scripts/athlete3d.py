@@ -81,7 +81,9 @@ def report(name, picture=True):
     print(f"--- {name}", flush=True)
     for at, line in lines:
         print(f"{at:7.1f} s  {line[:230]}", flush=True)
-    times.append(f"{name:45}" + "".join(f"{first(lines, t):>10}" for t in ("Displayed", "Athlete built", "Athlete visible")))
+    # Android counts the pictures it skipped, 60 a second.
+    pause = max((int(n) for _, line in lines for n in re.findall(r"Skipped (\d+) frames", line)), default=0) / 60
+    times.append(f"{name:45}" + "".join(f"{first(lines, t):>10}" for t in ("Displayed", "Athlete built", "Athlete visible")) + f"{pause:>16.1f}")
     bad = [line for _, line in lines if re.search(r"ANR in " + PKG + r"|FATAL EXCEPTION|Fatal signal", line)]
     if bad or not shell("pidof", PKG):
         problems.append(f"{name}: {bad[0] if bad else 'the app is not running'}")
@@ -171,7 +173,7 @@ if not quick:
     time.sleep(12)
     report("Ten quick changes between Home and Train")
 
-print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}")
+print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}{'longest pause':>16}")
 print("\n".join(times))
 print("\n".join(problems) or "Every check passed")
 sys.exit(bool(problems))

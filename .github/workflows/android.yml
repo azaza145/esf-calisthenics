@@ -46,6 +46,19 @@ jobs:
             -alias ci -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI test"
           "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
             --out release-apk/app-release-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Main, with the switch that draws in 3D here, and the next small change, to compare
+        if: ${{ inputs.only_3d }}
+        run: |
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          git fetch -q --depth 1 origin 8b8c493814dc5c45f5207f1fdd7ca97753184252
+          git worktree add -q --detach ../main FETCH_HEAD
+          git worktree add -q --detach ../next HEAD
+          for v in main next; do
+            ( cd ../$v && git apply "$GITHUB_WORKSPACE/.github/$v.patch" && ./gradlew --stacktrace :app:assembleRelease
+              "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
+                --out "$GITHUB_WORKSPACE/release-apk/$v.apk" app/build/outputs/apk/release/app-release-unsigned.apk )
+          done
+          ls -la release-apk
       - name: Personal build with nothing locked (signed with this machine's debug key)
         if: ${{ !inputs.only_3d }}
         run: |
@@ -196,7 +209,7 @@ jobs:
           disable-animations: false   # the pages slide, as on a phone
           # Swangle has the limits of a phone's graphics chip. With the kind of the other jobs, the 3D engine stops the app.
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
-          script: python3 .github/scripts/athlete3d.py
+          script: bash .github/compare.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

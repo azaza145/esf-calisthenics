@@ -1,0 +1,39 @@
+diff --git a/app/src/main/kotlin/com/esf/calisthenics/MainActivity.kt b/app/src/main/kotlin/com/esf/calisthenics/MainActivity.kt
+index 41aaf0b..7f2475d 100644
+--- a/app/src/main/kotlin/com/esf/calisthenics/MainActivity.kt
++++ b/app/src/main/kotlin/com/esf/calisthenics/MainActivity.kt
+@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
+         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+         val emulator = android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
+         if ((debuggable || emulator) && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
++        if ((debuggable || emulator) && intent?.hasExtra("software_3d") == true) com.esf.calisthenics.core.avatar3d.Avatar3D.allowSoftwareGpu()
+         if (!debuggable || intent?.hasExtra("timescale") != true) return
+         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
+     }
+diff --git a/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/Avatar3D.kt b/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/Avatar3D.kt
+index c23fced..da59a26 100644
+--- a/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/Avatar3D.kt
++++ b/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/Avatar3D.kt
+@@ -59,6 +59,8 @@ import kotlin.math.sin
+ import kotlin.math.sqrt
+ 
+ object Avatar3D {
++    fun allowSoftwareGpu() { GpuProbe.softwareAllowed = true }
++
+     /**
+      * Filament needs a real OpenGL ES 3.0 GPU. Software renderers, GPUs whose shader limits are too small, and
+      * devices where the 3D view crashed before all fall back to the shaded 2D view. See [GpuProbe].
+diff --git a/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/GpuProbe.kt b/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/GpuProbe.kt
+index cb5b4b7..a9053a4 100644
+--- a/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/GpuProbe.kt
++++ b/core/avatar3d/src/main/kotlin/com/esf/calisthenics/core/avatar3d/GpuProbe.kt
+@@ -37,7 +37,8 @@ internal object GpuProbe {
+         return listOf("swiftshader", "llvmpipe", "softpipe", "software").any { it in r }
+     }
+ 
+-    fun gpuOk(g: Gpu?): Boolean = g != null && !softwareRenderer(g.renderer) && g.maxVertexUniformVectors >= 256
++    @Volatile var softwareAllowed = false
++    fun gpuOk(g: Gpu?): Boolean = g != null && (softwareAllowed || !softwareRenderer(g.renderer)) && g.maxVertexUniformVectors >= 256
+ 
+     /**
+      * True only when the 3D view really crashed the app before. A force-stop, a reinstall or swiping the app away

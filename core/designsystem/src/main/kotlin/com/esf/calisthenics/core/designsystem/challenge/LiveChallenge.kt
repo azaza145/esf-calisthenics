@@ -62,7 +62,6 @@ import com.esf.calisthenics.core.domain.challenge.BeatGrade
 import com.esf.calisthenics.core.domain.challenge.ChallengeRule
 import com.esf.calisthenics.core.domain.challenge.ChallengeType
 import com.esf.calisthenics.core.domain.challenge.HoldTiltMonitor
-import com.esf.calisthenics.core.domain.challenge.PocketRepDetector
 import com.esf.calisthenics.core.domain.challenge.ProximityBeatCounter
 import com.esf.calisthenics.core.domain.challenge.RepEvent
 import com.esf.calisthenics.core.domain.challenge.SensorMode
@@ -95,6 +94,8 @@ fun rememberSensor(
     type: Int,
     enabled: Boolean,
     simulate: ((Long) -> FloatArray)? = null,
+    /** Takes the time from the reading itself: readings that arrive late, all at once, keep their distance. For sensors that report all the time. */
+    ownTime: Boolean = false,
     onEvent: (FloatArray, Long, Float) -> Unit,
 ): Boolean {
     val cbSim by rememberUpdatedState(onEvent)
@@ -119,7 +120,14 @@ fun rememberSensor(
     DisposableEffect(sensor, enabled) {
         if (sensor == null || !enabled) return@DisposableEffect onDispose { }
         val l = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) = cb(e.values.copyOf(), sensorNow(), e.sensor.maximumRange)
+            // The sensor has its own clock. The reading that came through fastest says how far it is from ours.
+            private var ahead = Long.MAX_VALUE
+            override fun onSensorChanged(e: SensorEvent) {
+                val now = sensorNow()
+                val at = e.timestamp / 1_000_000
+                ahead = minOf(ahead, now - at)
+                cb(e.values.copyOf(), if (ownTime) at + ahead else now, e.sensor.maximumRange)
+            }
             override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
         }
         sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_GAME)
@@ -163,7 +171,7 @@ private enum class LivePhase { READY, CALIBRATING, RUNNING }
 
 /**
  * One live set, measured in the chosen [mode]. Ends on Stop, Pain / stop, the cap, the countdown,
- * [idleEndSeconds] without a rep, or two form breaks in a row.
+ * [idleEndSeconds] without a rep, or two form breaks in a row. [onMode] offers taps when a sensor felt nothing.
  */
 @Composable
 fun LiveChallengePanel(
@@ -180,22 +188,38 @@ fun LiveChallengePanel(
     onDone: (LiveResult) -> Unit,
     idleEndSeconds: Int = 10,
     onCancel: (() -> Unit)? = null,
+    onMode: ((SensorMode) -> Unit)? = null,
 ) {
     var phase by remember(key, mode) { mutableStateOf(LivePhase.READY) }
     var startedAt by remember(key, mode) { mutableLongStateOf(0L) }
-    var metronome by remember(key) { mutableStateOf(rule.type == ChallengeType.DYNAMIC) }
+    // In the pocket the beeps say that a rep was felt.
+    var metronome by remember(key) { mutableStateOf(rule.type == ChallengeType.DYNAMIC && mode != SensorMode.POCKET) }
     val simulated = SensorSimulator.scriptFor(mode) != null
     val doneRaw by rememberUpdatedState(onDone)
-    val done: (LiveResult) -> Unit = { r -> doneRaw(r.copy(simulated = simulated)) }
-    val needsCalibration = mode == SensorMode.TOUCH_TO_SCORE || mode == SensorMode.POCKET || mode == SensorMode.HOLD_TILT
+    /** A sensor that felt nothing has measured nothing: the athlete says what it was. */
+    var nothing by remember(key, mode) { mutableStateOf<LiveResult?>(null) }
+    val done: (LiveResult) -> Unit = { r ->
+        val result = r.copy(simulated = simulated)
+        if (mode.trusted && r.value < 1 && !r.stoppedForPain) nothing = result else doneRaw(result)
+    }
+    val needsCalibration = mode == SensorMode.TOUCH_TO_SCORE || mode == SensorMode.HOLD_TILT
+    fun start() { startedAt = sensorNow(); phase = if (needsCalibration) LivePhase.CALIBRATING else LivePhase.RUNNING }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, textAlign = TextAlign.Center)
+        nothing?.let { r ->
+            NothingCounted(
+                mode, rule, isHold, r, onAgain = { nothing = null; start() },
+                onTap = onMode?.takeIf { SensorMode.TAP in rule.modes }?.let { set -> { set(SensorMode.TAP) } },
+                onZero = { nothing = null; phase = LivePhase.READY; doneRaw(r) },
+            )
+            return@Column
+        }
         when (phase) {
             LivePhase.READY -> {
                 Spacer(Modifier.height(8.dp))
                 Text(mode.howTo, style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted, textAlign = TextAlign.Center)
-                if (!isHold && rule.type == ChallengeType.DYNAMIC) {
+                if (!isHold && rule.type == ChallengeType.DYNAMIC && mode != SensorMode.POCKET) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Metronome ${tempo.label}", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.size(8.dp))
@@ -204,9 +228,19 @@ fun LiveChallengePanel(
                 }
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = { startedAt = sensorNow(); phase = if (needsCalibration) LivePhase.CALIBRATING else LivePhase.RUNNING },
+                    onClick = { start() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) { Text(if (needsCalibration) "Start (2 s calibration)" else if (isHold) "Start hold" else "Start", fontWeight = FontWeight.Bold) }
+                ) {
+                    Text(
+                        when {
+                            needsCalibration -> "Start (2 s calibration)"
+                            mode == SensorMode.POCKET -> "Start, then pocket the phone"
+                            isHold -> "Start hold"
+                            else -> "Start"
+                        },
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    )
+                }
                 if (onCancel != null) androidx.compose.material3.TextButton(onClick = onCancel) { Text("Back to rules / change mode") }
             }
             LivePhase.CALIBRATING, LivePhase.RUNNING -> {
@@ -214,8 +248,7 @@ fun LiveChallengePanel(
               when (mode) {
                 SensorMode.TOUCH_TO_SCORE -> TouchToScore(key, rule, tempo, cap, phase, metronome, logger, idleEndSeconds,
                     onCalibrated = { startedAt = sensorNow(); phase = LivePhase.RUNNING }, onDone = done)
-                SensorMode.POCKET -> PocketPanel(key, cap, countdownSeconds, phase, metronome, tempo, rule, logger, idleEndSeconds,
-                    onCalibrated = { startedAt = sensorNow(); phase = LivePhase.RUNNING }, onDone = done)
+                SensorMode.POCKET -> PocketPanel(key, cap, countdownSeconds, rule, logger, idleEndSeconds, onDone = done)
                 SensorMode.HOLD_TILT -> HoldTiltPanel(key, cap, phase, logger,
                     onCalibrated = { startedAt = sensorNow(); phase = LivePhase.RUNNING }, onDone = done)
                 else -> TapPanel(key, rule, isHold, unitShort, cap, countdownSeconds, metronome, tempo, startedAt, idleEndSeconds, onDone = done)
@@ -223,6 +256,36 @@ fun LiveChallengePanel(
             }
         }
     }
+}
+
+/** The sensor ends with nothing in hand. Said plainly, with what helps and the ways on, instead of a measured 0. */
+@Composable
+private fun NothingCounted(
+    mode: SensorMode, rule: ChallengeRule, isHold: Boolean, r: LiveResult, onAgain: () -> Unit, onTap: (() -> Unit)?, onZero: () -> Unit,
+) {
+    Spacer(Modifier.height(8.dp))
+    Text("NOTHING MEASURED", style = MaterialTheme.typography.labelSmall, color = EsfColors.Loss)
+    Text(
+        if (isHold) "The clock never ran" else "The phone felt no full rep",
+        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+    )
+    val faults = r.events.mapNotNull { it.fault }
+    if (faults.isNotEmpty()) Text(
+        "Felt but not counted: ${faults.groupingBy { it }.eachCount().entries.joinToString { (fault, n) -> "$n × ${fault.lowercase()}" }}.",
+        color = EsfColors.TextMuted, textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        when (mode) {
+            SensorMode.POCKET -> "${rule.pocket.pocket} ${rule.pocket.start} until it buzzes, then go. It beeps on every rep it feels."
+            else -> mode.howTo
+        },
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(12.dp))
+    Button(onClick = onAgain, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Try again", fontWeight = FontWeight.Bold) }
+    if (onTap != null) OutlinedButton(onClick = onTap, modifier = Modifier.fillMaxWidth()) { Text(if (isHold) "Use a plain clock" else "Count by taps") }
+    androidx.compose.material3.TextButton(onClick = onZero) { Text(if (isHold) "It was 0 seconds" else "It was 0 reps") }
 }
 
 @Composable
@@ -239,7 +302,7 @@ private fun Calibrating(text: String, startedAt: Long, onDone: () -> Unit) {
 }
 
 @Composable
-private fun StopRow(onStop: () -> Unit, onPain: () -> Unit) {
+internal fun StopRow(onStop: () -> Unit, onPain: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onStop) { Text("Stop") }
         PainStopButton(onPain)
@@ -383,83 +446,6 @@ private fun TouchToScore(
     Text("Combo ×${c.combo} · Score ${c.score}", fontWeight = FontWeight.Bold)
     if (!hasSensor) Text("No proximity sensor: touch the circle with your nose or chin.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     last?.fault?.let { Text(it, color = EsfColors.Loss, style = MaterialTheme.typography.bodySmall) }
-    Spacer(Modifier.height(8.dp))
-    StopRow({ finish() }, { finish(pain = true) })
-}
-
-// ---------------------------------------------------------------- Pocket
-
-@Composable
-private fun PocketPanel(
-    key: String, cap: Int?, countdownSeconds: Int?, phase: LivePhase, metronome: Boolean, tempo: Tempo,
-    rule: ChallengeRule, logger: SensorLogger?, idleEndSeconds: Int, onCalibrated: () -> Unit, onDone: (LiveResult) -> Unit,
-) {
-    val det = remember(key) { PocketRepDetector(minRepMs = (rule.minRepSeconds * 1000).toLong()) }
-    var tick by remember { mutableIntStateOf(0) }
-    var startMs by remember(key) { mutableLongStateOf(0L) }
-    var finished by remember(key) { mutableStateOf(false) }
-    val trace = remember(key) { ArrayDeque<Float>() }
-    var calibStart by remember(key) { mutableLongStateOf(sensorNow()) }
-    var t by remember { mutableLongStateOf(sensorNow()) }
-    LaunchedEffect(key) { while (true) { t = sensorNow(); delay(100) } }
-    val hasSensor = rememberSensor(
-        Sensor.TYPE_ACCELEROMETER, true,
-        simulate = SensorSimulator.scriptFor(SensorMode.POCKET)?.let { sc -> { t -> com.esf.calisthenics.core.domain.challenge.SimulatedSignals.accel(sc, t) } },
-    ) { v, at, _ ->
-        logger?.sample("accel", at, v)
-        // During calibration the detector only learns gravity.
-        val ev = det.feed(v[0].toDouble(), v[1].toDouble(), v[2].toDouble(), at)
-        if (phase == LivePhase.RUNNING && ev != null) logger?.event(ev)
-        trace.addLast(det.vertical.toFloat()); if (trace.size > 120) trace.removeFirst()
-        tick++
-    }
-    if (phase == LivePhase.CALIBRATING) {
-        Calibrating("Phone snug in your pocket. Stand (or hang) still.", calibStart) { startMs = sensorNow(); onCalibrated() }
-        return
-    }
-    TempoMetronome(tempo, startMs, metronome)
-    // Reps counted during calibration don't count.
-    val baseline = remember(key) { det.events.size }
-    val events = det.events.drop(baseline)
-    val reps = events.count { it.counted }
-    fun finish(pain: Boolean = false, capHit: Boolean = false) {
-        if (finished) return
-        finished = true
-        logger?.save("pocket")
-        onDone(LiveResult(reps.toDouble(), SensorMode.POCKET, pain, capHit, det.stopped, events, det.averageSmoothness))
-    }
-    val lastRep = events.lastOrNull()?.atMs
-    LaunchedEffect(t / 300, tick / 25) {
-        when {
-            cap != null && reps >= cap -> finish(capHit = true)
-            det.stopped -> finish()
-            countdownSeconds != null && t - startMs >= countdownSeconds * 1000L -> finish()
-            countdownSeconds == null && lastRep != null && t - lastRep >= idleEndSeconds * 1000L -> finish()
-        }
-    }
-    if (!hasSensor) Text("This phone has no motion sensor: use Tap mode.", color = EsfColors.Loss)
-    Text(
-        when {
-            countdownSeconds != null -> "${formatClock(countdownSeconds - (t - startMs) / 1000)} left"
-            lastRep == null -> "waiting for your first rep"
-            else -> "ends in ${(idleEndSeconds - (t - lastRep) / 1000).coerceAtLeast(0)} s without a rep"
-        },
-        color = EsfColors.TextMuted,
-    )
-    Text("$reps${cap?.let { " / $it" } ?: ""}", fontSize = 72.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
-    Text("reps measured by motion", color = EsfColors.TextMuted)
-    Canvas(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF15151F))) {
-        val pts = trace.toList()
-        if (pts.size > 1) {
-            val mid = size.height / 2
-            for (i in 1 until pts.size) {
-                val x0 = (i - 1) * size.width / 120; val x1 = i * size.width / 120
-                drawLine(EsfColors.Accent, Offset(x0, mid - pts[i - 1].coerceIn(-4f, 4f) * mid / 4), Offset(x1, mid - pts[i].coerceIn(-4f, 4f) * mid / 4), 3f)
-            }
-        }
-    }
-    det.averageSmoothness?.let { Text("Smoothness $it / 100", fontWeight = FontWeight.Bold) }
-    events.lastOrNull()?.fault?.let { Text("No rep: $it", color = EsfColors.Loss) }
     Spacer(Modifier.height(8.dp))
     StopRow({ finish() }, { finish(pain = true) })
 }

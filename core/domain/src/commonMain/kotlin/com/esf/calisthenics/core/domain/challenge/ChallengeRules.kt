@@ -23,7 +23,7 @@ enum class SensorMode(val title: String, val howTo: String, val trusted: Boolean
         "Phone flat on the floor under your face. A rep counts when your face reaches it on the beat. Hover is enough, no need to touch.",
         true,
     ),
-    POCKET("Pocket motion", "Phone snug in a front pocket or armband. The motion sensor counts reps and rejects swings.", true),
+    POCKET("Pocket motion", "Phone snug in a front pocket. It buzzes when it is ready, then beeps on every rep.", true),
     HOLD_TILT("Hold sensor", "Phone flat against your thigh or torso. The clock only runs while you hold the calibrated angle.", true),
     CAMERA("Camera verified", "Phone on the floor 2–3 m away, whole body in the frame. On-device pose tracking counts reps.", true),
 }
@@ -54,6 +54,8 @@ data class ChallengeRule(
     /** Two reps closer than this are a double tap, not two reps. */
     val minRepSeconds: Double,
     val perSide: Boolean = false,
+    /** What the phone feels in a pocket, where [SensorMode.POCKET] is offered. */
+    val pocket: PocketMove = PocketMove.PULL,
 ) {
     val rules: List<Pair<String, String>>
         get() = listOf("Start" to startPosition, "Counts when" to targetPoint, "No rep" to noCount)
@@ -78,7 +80,8 @@ object ChallengeRules {
             "Bouncing off the bottom, bending at the hips, or cutting the range to keep up with the beat",
             "3 slow reps at 2-1-1 tempo", 3, 15,
             listOf("Did you reach the full bottom target every rep?", "Did your body stay in one straight line?", "Did you lock out at the top every rep?"),
-            Tempo(), listOf(SensorMode.TOUCH_TO_SCORE, SensorMode.CAMERA, SensorMode.POCKET, SensorMode.TAP), REST_SAME_PATTERN, 0.8,
+            // No pocket: a push-up turns the hips by 10 to 20° only, too little to count on.
+            Tempo(), listOf(SensorMode.TOUCH_TO_SCORE, SensorMode.CAMERA, SensorMode.TAP), REST_SAME_PATTERN, 0.8,
         )
         ChallengeType.STRICT_PULL_DIP -> ChallengeRule(
             type, "Dead hang: elbows straight, shoulders active", "Chin clearly over the bar, then back to straight arms",
@@ -99,14 +102,14 @@ object ChallengeRules {
             "Collapsing into the bottom, pushing off the free limb, or only testing your stronger side",
             "2 slow assisted reps per side (doorframe, ring or bench)", 2, 8,
             listOf("Was every rep controlled, without collapsing at the bottom?", "Did your free limb stay off the floor?", "Did you test both sides?"),
-            null, listOf(SensorMode.POCKET, SensorMode.CAMERA, SensorMode.TAP), REST_NEW_PATTERN, 1.2, perSide = true,
+            null, listOf(SensorMode.POCKET, SensorMode.CAMERA, SensorMode.TAP), REST_NEW_PATTERN, 1.2, perSide = true, pocket = PocketMove.LEG,
         )
         ChallengeType.CONDITIONING -> ChallengeRule(
             type, "Standing tall", "Chest touches the floor, then a jump with hands overhead",
             "Chest not reaching the floor, or no jump at the top",
             "5 easy reps", 5, null,
             listOf("Did your chest touch the floor every rep?", "Did you jump with hands overhead every rep?"),
-            null, listOf(SensorMode.POCKET, SensorMode.CAMERA, SensorMode.TAP), REST_NEW_PATTERN, 1.5,
+            null, listOf(SensorMode.POCKET, SensorMode.CAMERA, SensorMode.TAP), REST_NEW_PATTERN, 1.5, pocket = PocketMove.BURPEE,
         )
     }
 
@@ -124,6 +127,7 @@ object ChallengeRules {
         return when (test) {
             AssessmentTest.PUSH_UPS -> b.copy(targetPoint = "Chest (or face) reaches the phone on the floor, 1 s pause, full lockout at the top")
             AssessmentTest.DIPS -> b.copy(
+                pocket = PocketMove.DIP,
                 startPosition = "Top support on the bars, arms locked",
                 targetPoint = "Shoulders just below the elbows, then full lockout at the top",
                 noCount = "Half reps, kicking, or not locking out at the top",

@@ -314,7 +314,7 @@ private fun TestStep(state: VerificationUiState, test: AssessmentTest, vm: Verif
                 LiveChallengePanel(
                     key = key, rule = rule, mode = state.mode, tempo = state.tempo, isHold = isHold, unitShort = unit,
                     cap = cap, countdownSeconds = countdown, hint = hint, logger = logger, onDone = vm::liveDone,
-                    idleEndSeconds = Verification.IDLE_END_SECONDS, onCancel = vm::backToGate,
+                    idleEndSeconds = Verification.IDLE_END_SECONDS, onCancel = vm::backToGate, onMode = vm::setMode,
                 )
             }
         }

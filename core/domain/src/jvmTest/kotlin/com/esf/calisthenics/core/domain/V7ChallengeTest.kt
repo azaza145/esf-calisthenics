@@ -11,7 +11,6 @@ import com.esf.calisthenics.core.domain.challenge.HoldTiltMonitor
 import com.esf.calisthenics.core.domain.challenge.Landmark
 import com.esf.calisthenics.core.domain.challenge.MovementPattern
 import com.esf.calisthenics.core.domain.challenge.OneEuroFilter
-import com.esf.calisthenics.core.domain.challenge.PocketRepDetector
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.PoseHoldTimer
 import com.esf.calisthenics.core.domain.challenge.PoseIndex
@@ -30,7 +29,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -140,52 +138,6 @@ class V7ChallengeTest {
         val c = ProximityBeatCounter(Tempo(), startMs = 0)
         c.feed(true, 2_000); c.feed(false, 2_100); c.feed(true, 2_200)
         assertEquals(1, c.events.size)
-    }
-
-    // ---- Pocket mode on synthetic signals ----
-
-    /** Phone in a pocket: gravity on y plus the second derivative of a smooth up/down displacement. */
-    private fun pocket(reps: Int, amp: Double, upMs: Long, kipBoost: Double = 0.0, swayAmp: Double = 0.0): PocketRepDetector {
-        val d = PocketRepDetector()
-        val hz = 50
-        val rest = 1000L
-        val cycle = 2 * upMs + rest
-        val total = 1500L + reps * cycle + 1500
-        var t = 0L
-        while (t <= total) {
-            val tt = t - 1500
-            var acc = 0.0
-            if (tt >= 0 && tt < reps * cycle) {
-                val local = tt % cycle
-                val w = PI / (upMs / 1000.0)
-                acc = when {
-                    local < upMs -> amp / 2 * w * w * cos(w * local / 1000.0)
-                    local < 2 * upMs -> -amp / 2 * w * w * cos(w * (local - upMs) / 1000.0)
-                    else -> 0.0
-                } * (1 + kipBoost)
-            }
-            val sway = swayAmp * sin(t / 1000.0 * 2 * PI)
-            d.feed(sway, 9.81 + acc, 0.0, t)
-            t += 1000L / hz
-        }
-        return d
-    }
-
-    @Test fun pocketCountsCleanReps() {
-        val d = pocket(reps = 5, amp = 0.5, upMs = 1300)
-        assertEquals(5, d.reps)
-        assertTrue((d.averageSmoothness ?: 0) > 50)
-    }
-
-    @Test fun pocketRejectsKippingAndStops() {
-        val d = pocket(reps = 4, amp = 0.5, upMs = 600, kipBoost = 4.0)
-        assertEquals(0, d.reps)
-        assertTrue(d.stopped)
-    }
-
-    @Test fun pocketRejectsSwinging() {
-        val d = pocket(reps = 3, amp = 0.5, upMs = 1300, swayAmp = 6.0)
-        assertTrue(d.events.any { it.fault == "Swinging" })
     }
 
     // ---- Hold sensor ----

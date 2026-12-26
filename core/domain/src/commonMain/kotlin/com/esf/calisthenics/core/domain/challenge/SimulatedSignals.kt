@@ -10,10 +10,10 @@ import kotlin.math.sin
  * [ReviewFlag.SIMULATED] and never counts as verified.
  */
 enum class SimScript(val title: String, val mode: SensorMode, val expect: String) {
-    POCKET_CLEAN("Clean reps", SensorMode.POCKET, "6 smooth reps, then idle end"),
+    POCKET_CLEAN("Clean reps", SensorMode.POCKET, "6 smooth reps after the buzz, then idle end"),
     POCKET_HALF("Clean + half reps", SensorMode.POCKET, "every other rep is a short half rep: no rep"),
-    POCKET_KIP("Kipping", SensorMode.POCKET, "explosive reps: no rep, set ends after 2"),
-    POCKET_SWING("Swinging", SensorMode.POCKET, "body swing: no rep, set ends after 2"),
+    POCKET_KIP("Kipping", SensorMode.POCKET, "explosive reps: nothing is counted"),
+    POCKET_SWING("Swinging", SensorMode.POCKET, "legs kick or swing: nothing is counted"),
     BEAT_PERFECT("On the beat", SensorMode.TOUCH_TO_SCORE, "8 Perfect touches, combo builds"),
     BEAT_MIXED("Perfect / Good / Miss", SensorMode.TOUCH_TO_SCORE, "a Perfect, a Good and a Miss, repeated"),
     BEAT_OFF("Off the beat", SensorMode.TOUCH_TO_SCORE, "rushed touches: 2 misses end the set"),
@@ -30,7 +30,8 @@ object SimulatedSignals {
     const val HZ = 50
     const val STEP_MS = 1000L / HZ
     private const val G = 9.81
-    private const val LEAD_MS = 3000L
+    /** The time to pocket the phone, and a moment of standing still. */
+    private const val LEAD_MS = PocketCounter.POCKET_MS + 2000L
     private const val REPS = 6
 
     /** Vertical acceleration of one smooth rep: up [upMs] then down, [amp] metres of travel. */
@@ -42,20 +43,36 @@ object SimulatedSignals {
         return if (tc < upMs) a * cos(w * s) else -a * cos(w * s)
     }
 
-    /** Accelerometer (x, y, z) in m/s², phone upright in a pocket, [t] ms after the script started. */
-    fun accel(s: SimScript, t: Long): FloatArray {
+    /** Angle of the thigh in one rep, from upright to [deg] and back. */
+    private fun swing(tc: Long, halfMs: Long, deg: Double): Double =
+        if (tc < 0 || tc >= 2 * halfMs) 0.0 else deg * (1 - cos(PI * tc / halfMs)) / 2 * PI / 180
+
+    /** Accelerometer (x, y, z) in m/s², phone upright in a pocket, [t] ms after the script started, as [move] makes it feel. */
+    fun accel(s: SimScript, t: Long, move: PocketMove = PocketMove.PULL): FloatArray {
         val tr = t - LEAD_MS
         val cycle = 3600L
         val k = if (tr < 0) -1 else tr / cycle
-        val tc = if (tr < 0) -1 else tr % cycle
-        var x = 0.0
-        val a = if (k !in 0 until REPS) 0.0 else when (s) {
-            SimScript.POCKET_HALF -> if (k % 2 == 0L) rep(tc, 1300, 0.5) else rep(tc, 900, 0.2)
-            SimScript.POCKET_KIP -> rep(tc, 600, 0.75)
-            SimScript.POCKET_SWING -> { x = 5.5 * sin(2 * PI * tr / 1400.0); rep(tc, 1300, 0.5) }
-            else -> rep(tc, 1300, 0.5)
+        val tc = if (tr < 0 || k >= REPS) -1 else tr % cycle
+        val half = s == SimScript.POCKET_HALF && k % 2 == 1L
+        val thigh: Double
+        val lift: Double
+        if (move == PocketMove.LEG || move == PocketMove.BURPEE) {
+            lift = 0.0
+            thigh = when {
+                s == SimScript.POCKET_KIP -> swing(tc, 300, 90.0)
+                s == SimScript.POCKET_SWING || half -> swing(tc, 900, 42.0)
+                else -> swing(tc, 1300, 90.0)
+            }
+        } else {
+            val up = when {
+                s == SimScript.POCKET_KIP -> rep(tc, 600, 0.75)
+                half -> rep(tc, 900, 0.15)
+                else -> rep(tc, 1300, 0.5)
+            }
+            lift = if (move == PocketMove.DIP) -up else up
+            thigh = if (s == SimScript.POCKET_SWING) swing(tc, 1300, 60.0) else 0.0
         }
-        return floatArrayOf(x.toFloat(), (G + a).toFloat(), 0f)
+        return floatArrayOf(((G + lift) * sin(thigh)).toFloat(), ((G + lift) * cos(thigh)).toFloat(), 0f)
     }
 
     /** Proximity: true while the chest is near the phone, [t] ms after the counter started. */

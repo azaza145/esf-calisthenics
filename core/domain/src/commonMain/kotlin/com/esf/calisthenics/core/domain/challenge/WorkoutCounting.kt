@@ -18,7 +18,7 @@ data class CountPlan(
 enum class CountBy(val title: String, val info: String, val mode: SensorMode? = null) {
     AUTO("Best for each", "The phone picks the most reliable way for every exercise. No camera."),
     CAMERA("Camera", "Phone on the floor 2–3 m away, your whole body in the frame.", SensorMode.CAMERA),
-    POCKET("Pocket", "Phone snug in a front pocket. It feels every rep.", SensorMode.POCKET),
+    POCKET("Pocket", "Phone snug in a front pocket. It beeps on every rep it feels.", SensorMode.POCKET),
     TAP("Taps", "Tap the screen once per rep, or start and stop a clock for holds.", SensorMode.TAP),
     HAND("By myself", "Count in your head and set the number with + and −."),
     ;
@@ -50,10 +50,14 @@ object WorkoutCounting {
         PoseExercise.HOLLOW to setOf("hollow_hold"),
         PoseExercise.HORIZONTAL_HOLD to setOf("front_lever", "back_lever", "full_planche", "ring_planche"),
     )
-    /** Smooth up-and-down movements of the whole body, which the motion sensor in a pocket can follow. */
-    private val POCKET = POSE.getValue(PoseExercise.PULL_UP) + setOf(
-        "bar_dip", "straight_bar_dip", "ring_dip", "air_squat", "pistol_squat", "assisted_pistol", "bulgarian_split_squat", "step_up",
-        "weighted_dip", "weighted_ring_dip", "weighted_pistol", "weighted_split_squat", "barbell_squat", // from the side, plates hide the shoulders: no camera
+    /** What the motion sensor in a pocket can follow, and how it feels each one. */
+    private val POCKET = mapOf(
+        PocketMove.PULL to POSE.getValue(PoseExercise.PULL_UP),
+        PocketMove.DIP to setOf("bar_dip", "straight_bar_dip", "ring_dip", "weighted_dip", "weighted_ring_dip"),
+        PocketMove.LEG to setOf(
+            "air_squat", "pistol_squat", "assisted_pistol", "bulgarian_split_squat", "step_up",
+            "weighted_pistol", "weighted_split_squat", "barbell_squat", // from the side, plates hide the shoulders: no camera
+        ),
     )
     /** Held for time, but moving: there is no angle to hold. */
     private val MOVING = setOf("bear_crawl", "shadow_boxing", "sprint_in_place")
@@ -63,16 +67,17 @@ object WorkoutCounting {
     fun plan(x: Exercise): CountPlan {
         val hold = x.unit == MeasureUnit.SECONDS
         val pose = POSE.entries.firstOrNull { x.id in it.value }?.key
+        val pocket = POCKET.entries.firstOrNull { x.id in it.value }?.key
         val perSide = !hold && x.id !in ALTERNATING && x.cue.contains("per leg", ignoreCase = true)
         val modes = buildList {
             if (x.id in FLOOR_PUSH) add(SensorMode.TOUCH_TO_SCORE)
-            if (x.id in POCKET) add(SensorMode.POCKET)
+            if (pocket != null) add(SensorMode.POCKET)
             if (hold && !x.custom && x.id !in MOVING) add(SensorMode.HOLD_TILT)
             if (pose != null) add(SensorMode.CAMERA)
             add(SensorMode.TAP)
         }
         val base = ChallengeRules.forMovement(x.name, x.unit)
-        return CountPlan(base.copy(targetPoint = x.cue, modes = modes, perSide = perSide), pose, perSide)
+        return CountPlan(base.copy(targetPoint = x.cue, modes = modes, perSide = perSide, pocket = pocket ?: base.pocket), pose, perSide)
     }
 
     /** How [x] is counted when the workout is counted by [by]. Null: the athlete counts. A choice that can't judge the exercise gives way to the best mode that can. */

@@ -19,11 +19,11 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
   - pause for an injury or illness, camera privacy in plain sight;
   - skill paths and special training that follow the chosen equipment;
   - animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs;
-  - world map with workout parks and the approximate location.
+  - world map with workout parks and the approximate location;
+  - training days with a one-tap move, and a 2-minute first workout before the level test;
+  - the 3D athlete appears sooner after opening the app, and GitHub draws it at every change.
 
 ## In progress
-- Faster first 3D image (PR 39).
-- Training days with a one-tap move, and a 2-minute first workout before the level test.
 - A film and new pictures for Google Play.
 
 ## Next

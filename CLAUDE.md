@@ -171,7 +171,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publique.
 
 ### F. Après le lancement
-1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : baseline profiles, transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
+1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
 2. **Liens de défi** : un domaine web pour que les liens s'ouvrent depuis WhatsApp, et un QR code sur la carte.
 3. **Serveur** : chat des événements avec signalement, blocage et exclusion, carte publique des événements, vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
 4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Ensuite `selling=true`, voir `docs/MONETIZATION.md`.

@@ -92,6 +92,9 @@ class AppContainer(context: Context) {
     val incomingEvent = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A saved spot the athlete wants to make an event at, until Your events has read it. */
     val newEventPlace = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** The muscle the 3D body should open on, from another page. */
+    val atlasMuscle = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** "Start" on the widget opened the app. */
     val startToday = kotlinx.coroutines.flow.MutableStateFlow(false)
     val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)

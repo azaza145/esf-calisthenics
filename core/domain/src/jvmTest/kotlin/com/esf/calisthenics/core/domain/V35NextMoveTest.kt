@@ -148,6 +148,34 @@ class V35NextMoveTest {
         assertTrue(lever.moves.any { "lats" in it.main || "abs" in it.main })
     }
 
+    @Test fun aChosenMuscleGetsItsOwnWorkout() {
+        for (id in Team.entries.flatMap { it.muscles.toList() }) {
+            val moves = NextMove.forMuscle(athlete(), id, MuscleFocus(BodyGoal.BIGGER), now)
+            assertTrue(id, moves.isNotEmpty() && moves.map { it.exercise.id }.toSet().size == moves.size)
+            for (m in moves) assertTrue("$id: ${m.exercise.id}", (MuscleWork.of(m.exercise)[id] ?: 0.0) >= MuscleWork.HELPER && m.main.first() == id)
+        }
+        val lats = NextMove.forMuscle(athlete(), "lats", MuscleFocus(), now)
+        assertEquals(3, lats.size)
+        assertEquals("Lats", NextMove.line(lats).blocks.first().name)
+        assertTrue("nothing works the scalp", NextMove.forMuscle(athlete(), "scalp", MuscleFocus(), now).isEmpty())
+    }
+
+    /** Also for a muscle that only ever helps, and never while it is tired. */
+    @Test fun aChosenMuscleComesFirstOrSaysWhenItIsBack() {
+        for (id in Team.entries.flatMap { it.muscles.toList() } + listOf("serratus", "tibialis_anterior", "adductor_magnus")) {
+            val first = NextMove.analyse(athlete(), MuscleFocus(muscles = listOf(id)), now).moves.first()
+            assertTrue("$id: ${first.exercise.id}", (MuscleWork.of(first.exercise)[id] ?: 0.0) >= MuscleWork.HELPER && id in first.main)
+            assertTrue(first.why, first.why.startsWith("You chose your"))
+        }
+        val tired = athlete(workout(3, log("pullup", 8, rounds = 6)))
+        val an = NextMove.analyse(tired, MuscleFocus(muscles = listOf("lats", "soleus")), now)
+        assertEquals(listOf("lats"), an.waiting.map { it.id })
+        val hours = an.waiting.single().wait
+        assertTrue(NextMove.muscles(tired, now + (hours - 1) * hour).getValue("lats").ready < NextMove.WORKS_FROM)
+        assertTrue(NextMove.muscles(tired, now + hours * hour).getValue("lats").ready >= NextMove.WORKS_FROM)
+        assertTrue(an.moves.none { "lats" in it.main })
+    }
+
     @Test fun anExerciseThatStopsMovingIsNoticed() {
         val a = athlete(*(0..5).map { workout(24 + 72 * it, log("pullup", 8)) }.toTypedArray())
         val stuck = NextMove.analyse(a, MuscleFocus(), now).stuck.single()

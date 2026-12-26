@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.TextureView
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
@@ -34,9 +36,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
+import com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing
 import com.esf.calisthenics.core.domain.body.MuscleMesh
 import com.esf.calisthenics.core.domain.body.Orbit
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +60,8 @@ object MuscleBody {
 class MuscleCamera {
     var orbit by mutableStateOf(Orbit())
         internal set
+    /** True while the back is seen, for the flat picture that stands in. */
+    val behind: Boolean get() = cos(orbit.yaw) < 0
     internal var aspect = 0.6f
     /** Where the eye should go next. A new object each time, so the same place can be asked for twice. */
     internal var goal by mutableStateOf<Goal?>(null)
@@ -69,12 +75,12 @@ class MuscleCamera {
 
 /**
  * The muscles in 3D. One finger turns, two fingers zoom and move, a tap on a muscle calls [onMuscle].
- * [waiting] is shown until the first picture is there, and stays when the phone can't draw it.
+ * The flat picture of the same side stands in until the first 3D picture is there, and stays when the phone can't draw it.
  */
 @Composable
 fun Muscle3D(
     camera: MuscleCamera, modifier: Modifier = Modifier, tints: Map<String, FloatArray> = emptyMap(), depth: Int = 1, chosen: String? = null,
-    description: String = "The muscles of the body in 3D", onMuscle: (String?) -> Unit = {}, waiting: @Composable () -> Unit = {},
+    description: String = "The muscles of the body in 3D", onMuscle: (String?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -108,8 +114,9 @@ fun Muscle3D(
                     if (!ready && camera.goal == null) camera.orbit = Orbit.whole(camera.aspect)
                 }
             }
-            .pointerInput(mesh) {
+            .pointerInput(mesh, ready && !failed) {
                 val body = mesh ?: return@pointerInput
+                if (!ready || failed) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     gliding?.cancel()
@@ -155,14 +162,14 @@ fun Muscle3D(
         contentAlignment = Alignment.Center,
     ) {
         val body = mesh
-        if (body != null && !failed) {
+        if (body != null && !failed && !AvatarDrawing.plain) {
             AndroidView(
                 factory = { MuscleTexture(it, body, { ready = true }, { failed = true }) },
                 modifier = Modifier.fillMaxSize(),
                 update = { it.show(scene) },
             )
         }
-        if (!ready || failed) waiting()
+        if (!ready || failed) MuscleMap(camera.behind, tints, Modifier.fillMaxSize(), onMuscle)
     }
 }
 
@@ -174,13 +181,18 @@ private class MuscleTexture(context: Context, private val mesh: MuscleMesh, priv
     private var gl: MuscleGl? = null
     private var scene = MuscleScene()
     private val main = Handler(Looper.getMainLooper())
+    private val since = SystemClock.elapsedRealtime()
 
     init { isOpaque = false; surfaceTextureListener = this }
 
     fun show(s: MuscleScene) { scene = s; gl?.show(s) }
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-        gl = MuscleGl(context.assets, mesh, { main.post(onReady) }, { main.post(onFailed) }).also { it.show(scene); it.attach(surface, width, height) }
+        gl = MuscleGl(
+            context.assets, mesh,
+            { Log.i("Muscle3D", "Muscles visible after ${SystemClock.elapsedRealtime() - since} ms"); main.post(onReady) },
+            { Log.w("Muscle3D", "The flat body stays: $it"); main.post(onFailed) },
+        ).also { it.show(scene); it.attach(surface, width, height) }
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) { gl?.resize(width, height) }

@@ -15,7 +15,7 @@ import time
 from phone import PKG, Missing, adb, enter_name, find, shot, swipe, tap, texts
 
 DATA = f"/data/data/{PKG}"
-WATCHED = r"Avatar3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
+WATCHED = r"Avatar3D|Muscle3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
 prefix = sys.argv[1] if len(sys.argv) > 1 else "athlete3d"
 apk = sys.argv[2] if len(sys.argv) > 2 else "release-apk/app-release-test.apk"
 quick = "quick" in sys.argv[3:]
@@ -194,6 +194,30 @@ if not quick:
         tap_at(train); time.sleep(0.6); tap_at(home); time.sleep(0.6)
     time.sleep(12)
     report("Ten quick changes between Home and Train")
+
+if not quick:
+    # The muscles have their own small renderer. Turned, touched and left again, with the athlete of Home behind them.
+    start()
+    wait_for("Athlete visible after")
+    try:
+        tap("♟ NEXT MOVE")
+        mark()
+        tap("Open the 3D body")
+        seen("The muscles in 3D", "Muscles visible after")
+        for side in ("Back", "Side", "Deep"):
+            tap_at(place_of(side)); time.sleep(4)
+            shot(f"{prefix}_muscles_{side.lower()}")
+        tap_at(place_of("Surface")); tap_at(place_of("Front")); time.sleep(5)
+        shell("input", "tap", "290", "215")   # the chest
+        time.sleep(5)
+        shot(f"{prefix}_muscles_touched")
+        if not any("chest" in t.lower() for t in texts()[:14]) or not find("When it is strong", "💪 When it is strong"):
+            problems.append(f"a touch on the chest doesn't choose it, on screen: {texts()[:20]}")
+        shell("input", "keyevent", "BACK"); time.sleep(2)
+        shell("input", "keyevent", "BACK"); time.sleep(3)
+        report("Back from the muscles")
+    except Missing as e:
+        problems.append(f"the muscles: {e}")
 
 # Someone new: the engine and the athlete are made ready while the name is typed, and show on the page after it.
 install()

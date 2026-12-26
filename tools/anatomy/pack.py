@@ -1,7 +1,7 @@
 """Step 2: python pack.py <out> <file>
 Turns <out>/meshes.npz into the file of the app: for each point its place, normal, shade (ambient occlusion), how much of a
 tendon it is, and two numbers that run across and along the fibres. See MuscleMesh in core/domain for the layout."""
-import math, struct, sys
+import math, os, struct, sys
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -219,6 +219,8 @@ for k in order:
     f = f[np.argsort(p[f].astype(np.int64).mean(1) @ (65536 * 4, 1, 256))]
     head.append((k, MUSCLES[k][0] if k in MUSCLES else 0, len(v), len(f)))
     points.append(rec.tobytes()); tris.append(f.astype("<u2").tobytes())
+# The numbers of the muscles in the flat pictures (flat.py), for the app.
+open(os.path.join(os.path.dirname(FILE), "names.txt"), "w").write("\n".join(order) + "\n")
 with open(FILE, "wb") as o:
     o.write(b"ESFM" + struct.pack("<HH4f", 1, len(order), *lo, size))
     for k, layer, nv, nf in head:

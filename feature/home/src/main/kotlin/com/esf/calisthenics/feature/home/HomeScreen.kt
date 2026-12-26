@@ -118,6 +118,8 @@ fun HomeScreen(
     onDays: () -> Unit = {},
     /** Moves a training day (epoch day) to the next rest day. */
     onMoveDay: (Long) -> Unit = {},
+    /** The analysis of the training so far (owned by the app module). */
+    analysis: @Composable () -> Unit = {},
     /** Daily quest and case of the week (owned by the app module). */
     story: @Composable () -> Unit = {},
     /** False only in the emulator check, whose software GPU can't draw the athlete. */
@@ -182,6 +184,7 @@ fun HomeScreen(
             Spacer(Modifier.height(12.dp))
             TodayCard(a, now() / 86_400_000L, onTrain, onPause, onMoveDay)
         }
+        item { analysis() }
         item {
             Spacer(Modifier.height(12.dp))
             WeekCard(a, now() / 86_400_000L, onDays)

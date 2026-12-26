@@ -7,6 +7,7 @@ import com.esf.calisthenics.core.domain.training.BlockDraft
 import com.esf.calisthenics.core.domain.training.BodyFit
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
+import com.esf.calisthenics.core.domain.training.ExerciseLibrary
 import com.esf.calisthenics.core.domain.training.GearFit
 import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.MovementMastery
@@ -16,6 +17,7 @@ import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.BodyGoal
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Domain
+import com.esf.calisthenics.core.model.Equipment
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.ExerciseLog
 import com.esf.calisthenics.core.model.MeasureUnit
@@ -23,6 +25,8 @@ import com.esf.calisthenics.core.model.MuscleFocus
 import com.esf.calisthenics.core.model.Tier
 import com.esf.calisthenics.core.model.WorkoutRecord
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -64,6 +68,8 @@ data class MuscleState(
     val ready: Int,
     /** Days since it last worked as more than a stabiliser. Null: never in the log. */
     val idleDays: Int?,
+    /** Hours until it can work hard again. 0: now. */
+    val wait: Int = 0,
 ) {
     val state: Ready get() = if (ready >= 75) Ready.FRESH else if (ready >= 40) Ready.RECOVERING else Ready.TIRED
 }
@@ -108,6 +114,8 @@ data class Analysis(
     /** Workouts the analysis could read. */
     val games: Int,
     val headline: String,
+    /** Muscles the athlete chose that are still too tired for the plan, soonest first. */
+    val waiting: List<MuscleState> = emptyList(),
 ) {
     /** What needs work most: the weakest teams that are ready for it. */
     val weakest: List<TeamState> get() = teams.filter { it.share < 0.7 }.sortedBy { it.share }
@@ -124,6 +132,8 @@ object NextMove {
     /** Hard sets that empty a muscle completely, and the hours in which half of it comes back. */
     private const val EMPTY = 7.0
     private const val HALF_BACK_H = 24.0
+    /** How far a muscle must be back, in percent, before it can do the main work again. */
+    const val WORKS_FROM = 45
 
     private class Done(val id: String, val x: Exercise?, val at: Long, val sets: Double)
 
@@ -187,6 +197,7 @@ object NextMove {
                 m.id, week[m.id] ?: 0.0, (month[m.id] ?: 0.0) / weeks,
                 (100 * (1 - (tired[m.id] ?: 0.0) / EMPTY)).roundToInt().coerceIn(0, 100),
                 last[m.id]?.let { ((now - it) / DAY_MS).toInt() },
+                (HALF_BACK_H * ln((tired[m.id] ?: 0.0).coerceAtLeast(1e-6) / (EMPTY * (1 - WORKS_FROM / 100.0))) / ln(2.0)).let { ceil(it).toInt().coerceAtLeast(0) },
             )
         }
     }
@@ -261,15 +272,25 @@ object NextMove {
         )
     }.sortedByDescending { it.sessions }
 
-    /** Repetitions, sets and rest for a goal. */
-    private class Dose(val sets: Int, val share: Double, val rest: Int)
+    /** Sets and rest for a goal. [share]: how much of the athlete's best round, [fresh]: how much of the usual goal for a move never done. */
+    private class Dose(val sets: Int, val share: Double, val fresh: Double, val rest: Int)
 
     private fun dose(g: BodyGoal) = when (g) {
-        BodyGoal.STRONGER -> Dose(4, 0.7, 150)
-        BodyGoal.BIGGER -> Dose(3, 0.85, 90)
-        BodyGoal.LONGER -> Dose(3, 0.6, 45)
-        BodyGoal.CONTROL -> Dose(3, 0.4, 60)
+        BodyGoal.STRONGER -> Dose(4, 0.7, 0.6, 150)
+        BodyGoal.BIGGER -> Dose(3, 0.85, 0.75, 90)
+        BodyGoal.LONGER -> Dose(3, 0.65, 0.9, 45)
+        BodyGoal.CONTROL -> Dose(3, 0.4, 0.35, 60)
     }
+
+    /** The exercises everybody knows. They come first when they do the job as well as a rarer one. */
+    private val classics: Set<String> = ExerciseLibrary.all.map { it.id }.toSet() + setOf(
+        "diamond_pushup", "decline_pushup", "pike_pushup", "wall_hspu", "one_arm_pushup", "wide_pullup", "scapula_pullup", "front_lever_row", "one_arm_pullup",
+        "lunge", "reverse_lunge", "step_up", "cossack_squat", "glute_bridge", "single_leg_glute_bridge", "assisted_pistol", "nordic_curl", "calf_raise", "single_leg_calf_raise",
+        "lying_leg_raise", "hanging_leg_raise", "side_plank", "superman_hold", "arch_hold", "freestanding_hspu",
+    )
+
+    /** What a park and a room have, for an athlete who hasn't said what they train with. */
+    private val usualPlaces = setOf(Equipment.NONE, Equipment.BAR, Equipment.DIP_BARS, Equipment.BENCH, Equipment.WALL)
 
     /** The harder a move for its level, the better it fits "stronger". */
     private fun fitsGoal(x: Exercise, g: BodyGoal, tier: Tier): Double {
@@ -281,12 +302,14 @@ object NextMove {
         }
     }
 
-    private fun candidates(a: Athlete): List<Exercise> {
+    private fun candidates(a: Athlete, g: BodyGoal): List<Exercise> {
         val gear = GearFit.of(a); val care = JointCare.of(a); val quiet = BodyFit.lowImpact(a)
         return ExerciseCatalog.builtIn.filter { x ->
             x.level <= a.tier && x.domain != Domain.ENDURANCE && gear.can(x) && care.easy(x) && !(quiet && BodyFit.jumps(x.id)) &&
+                // Five seconds down is for strength and control, not for many reps.
+                !(g == BodyGoal.LONGER && "negative" in x.id) &&
                 // A static skill or a weight has its own path. Here: moves anybody of the level can repeat.
-                !x.skill && !x.weighted && (SkillPaths.best(a, x.id) != null || practised.none { it in x.id })
+                !x.skill && !x.weighted && (gear.gear != null || (x.alsoNeeds + x.equipment).all { it in usualPlaces }) && (SkillPaths.best(a, x.id) != null || practised.none { it in x.id })
         }
     }
 
@@ -296,10 +319,15 @@ object NextMove {
     private fun bestMoves(a: Athlete, f: MuscleFocus, teams: List<TeamState>, m: Map<String, MuscleState>): List<BestMove> {
         val d = dose(f.goal)
         val now = position(teams)
-        val wanted = wanted(f)
+        // The muscles of the skill they train for: those that carry it, and its helpers.
+        val skill = f.skill?.let { SkillPaths.goalMove(it) }?.let { MuscleWork.of(it) }.orEmpty()
+        val carry = skill.filterValues { it == MuscleWork.MAIN }.keys
         val taken = HashSet<Team>()
+        val served = HashSet<String>()
         val out = ArrayList<BestMove>()
-        val all = candidates(a)
+        val all = candidates(a, f.goal)
+        // Some muscles only ever help: for them the best an exercise can do is good enough.
+        val top = f.muscles.associateWith { c -> all.maxOfOrNull { MuscleWork.of(it)[c] ?: 0.0 } ?: 0.0 }.filterValues { it >= MuscleWork.HELPER }
         // The week as it would stand after the moves already chosen.
         var week = m
         repeat(3) {
@@ -307,14 +335,18 @@ object NextMove {
             val pick = all.filter { x -> out.none { it.exercise.id == x.id } }.mapNotNull { x ->
                 val load = MuscleWork.of(x)
                 val main = load.filterValues { it == MuscleWork.MAIN }.keys
-                if (main.isEmpty() || main.any { (week[it]?.ready ?: 100) < 45 }) return@mapNotNull null
+                if (main.isEmpty() || main.any { (week[it]?.ready ?: 100) < WORKS_FROM }) return@mapNotNull null
                 val after = after(week, load, d.sets)
                 val gain = position(teams(after, a.tier)) - position(before)
                 // The muscles they chose come first, then those of their skill, then what the week still misses.
-                val focus = main.count { it in f.muscles && out.none { o -> it in o.main } } * 15.0 + main.count { it in wanted } * 3.0 + load.keys.count { it in wanted && it !in main }
+                val focus = top.count { (c, best) -> (load[c] ?: 0.0) >= best && c !in served } * 40.0 +
+                    main.count { it in carry } * 3.0 + load.count { (it.key in carry && it.key !in main) || (it.key in skill && it.key !in carry && it.value >= MuscleWork.HELPER) } * 0.5
                 val known = SkillPaths.best(a, x.id) != null
                 val new = main.mapNotNull { Team.of(it) }.count { it !in taken }
-                val score = (gain + focus + new) * fitsGoal(x, f.goal, a.tier) + if (known) 0.6 else 0.0
+                val classic = if (x.id in classics) 4 else 0
+                // A set of a hold trains one position only.
+                val still = if (x.unit == MeasureUnit.SECONDS && f.goal != BodyGoal.CONTROL && x.domain != Domain.CORE) 0.75 else 1.0
+                val score = (gain * still + focus + new + classic) * fitsGoal(x, f.goal, a.tier) + if (known) 1.0 else 0.0
                 Triple(x, score, gain)
             }.maxWithOrNull(compareBy({ it.second }, { it.first.level }, { -ExerciseCatalog.builtIn.indexOf(it.first) })) ?: return out
             val x = pick.first
@@ -322,32 +354,64 @@ object NextMove {
             val main = load.filterValues { it == MuscleWork.MAIN }.keys
             week = after(week, load, d.sets)
             main.mapNotNullTo(taken) { Team.of(it) }
-            out += BestMove(x, d.sets, amount(a, x, d), d.rest, (position(teams(week, a.tier)) - position(before)).roundToInt(), main.toList(), why(main, before, m, wanted, f))
+            val chosen = top.keys.filter { (load[it] ?: 0.0) >= top.getValue(it) && it !in served }
+            served += chosen
+            out += BestMove(x, d.sets, amount(a, x, d), d.rest, (position(teams(week, a.tier)) - position(before)).roundToInt(), (main + chosen).toList(), why(main, chosen.firstOrNull(), before, m, carry))
         }
         check(now >= 0)
         return out
     }
 
+    /**
+     * Up to three moves that all work [muscle], as different from each other as possible. Empty when nothing the athlete can
+     * do now works it as more than a stabiliser.
+     */
+    fun forMuscle(a: Athlete, muscle: String, f: MuscleFocus, now: Long): List<BestMove> {
+        val m = muscles(a, now)
+        val d = dose(f.goal)
+        val before = teams(m, a.tier)
+        val able = candidates(a, f.goal).associateWith { MuscleWork.of(it) }.filterValues { (it[muscle] ?: 0.0) >= MuscleWork.HELPER }
+        val out = ArrayList<BestMove>()
+        repeat(3) {
+            val x = able.keys.filter { x -> out.none { it.exercise.id == x.id } }.maxByOrNull { x ->
+                val load = able.getValue(x)
+                val same = out.maxOfOrNull { o -> alike(load, MuscleWork.of(o.exercise)) } ?: 0.0
+                load.getValue(muscle) * 2 + fitsGoal(x, f.goal, a.tier) - same * 1.5 + (if (x.id in classics) 0.4 else 0.0) + if (SkillPaths.best(a, x.id) != null) 0.3 else 0.0
+            } ?: return out
+            val load = able.getValue(x)
+            val main = load.filterValues { it == MuscleWork.MAIN }.keys
+            // The chosen muscle first: the workout names its blocks after it.
+            val named = listOf(muscle) + (main - muscle)
+            out += BestMove(
+                x, d.sets, amount(a, x, d), d.rest, (position(teams(after(m, load, d.sets), a.tier)) - position(before)).roundToInt(), named,
+                if (muscle in main) "Your ${name(muscle)} ${if (Anatomy.of(muscle).name.endsWith("s")) "do" else "does"} most of the work." else "Your ${name(muscle)} ${if (Anatomy.of(muscle).name.endsWith("s")) "help" else "helps"} here.",
+            )
+        }
+        return out
+    }
+
+    /** 0: nothing in common, 1: the same muscles in the same roles. */
+    private fun alike(a: Map<String, Double>, b: Map<String, Double>): Double =
+        (a.keys + b.keys).let { all -> all.sumOf { minOf(a[it] ?: 0.0, b[it] ?: 0.0) } / all.sumOf { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) } }
+
+    /** How much of a good week a muscle had, 0..1. A muscle outside the teams needs little: 3 sets for a beginner. */
+    fun share(s: MuscleState, tier: Tier): Double = (s.week / (Team.of(s.id)?.let { target(it, tier) } ?: (3 * (1 + 0.4 * tier.ordinal)))).coerceIn(0.0, 1.0)
+
     private fun after(week: Map<String, MuscleState>, load: Map<String, Double>, sets: Int): Map<String, MuscleState> = week.mapValues { (id, s) ->
         load[id]?.let { s.copy(week = s.week + it * sets, ready = (s.ready - 100 * it * sets / EMPTY).roundToInt().coerceAtLeast(0)) } ?: s
     }
 
-    /** The muscles that count more: the chosen ones, and those of the skill. */
-    private fun wanted(f: MuscleFocus): Set<String> =
-        f.muscles.toSet() + (f.skill?.let { SkillPaths.goalMove(it) }?.let { MuscleWork.of(it).filterValues { x -> x >= MuscleWork.HELPER }.keys }.orEmpty())
-
     private fun amount(a: Athlete, x: Exercise, d: Dose): Int {
         val best = SkillPaths.best(a, x.id)
-        val reps = if (best != null) best * d.share else MovementMastery.goal(x) * d.share * 0.8
-        return if (x.unit == MeasureUnit.SECONDS) ((reps / 5).roundToInt() * 5).coerceIn(5, 90) else reps.roundToInt().coerceIn(1, 40)
+        val reps = if (best != null) best * d.share else MovementMastery.goal(x) * d.fresh
+        return if (x.unit == MeasureUnit.SECONDS) ((reps / 5).roundToInt() * 5).coerceIn(5, 90) else reps.roundToInt().coerceIn(1, if ("negative" in x.id) 5 else 40)
     }
 
-    private fun why(main: Collection<String>, teams: List<TeamState>, m: Map<String, MuscleState>, wanted: Set<String>, f: MuscleFocus): String {
-        val focus = main.firstOrNull { it in f.muscles }
+    private fun why(main: Collection<String>, focus: String?, teams: List<TeamState>, m: Map<String, MuscleState>, wanted: Set<String>): String {
         val low = teams.filter { t -> t.team.muscles.any { it in main } }.minByOrNull { it.share }
         val idle = main.mapNotNull { m[it] }.filter { (it.idleDays ?: 99) >= 6 }.maxByOrNull { it.idleDays ?: 99 }
         return when {
-            focus != null -> "You chose your ${name(focus)}, and it is ready."
+            focus != null -> "You chose your ${name(focus)}, and ${if (Anatomy.of(focus).name.endsWith("s")) "they are" else "it is"} ready."
             idle != null -> if (idle.idleDays == null) "Your ${name(idle.id)} never worked in your log so far." else "Your ${name(idle.id)} rested for ${idle.idleDays} days."
             low != null && low.share < 0.6 -> "${low.team.title}: ${half(low.week)} of ${half(low.target)} sets this week."
             main.any { it in wanted } -> "It builds the skill you chose."
@@ -372,7 +436,7 @@ object NextMove {
             behind != null -> (if (behind.lead > 0) behind.first to behind.second else behind.second to behind.first).let { (ahead, back) -> "$ahead ${if (ahead.endsWith("s")) "are" else "is"} ahead. The next win is on the other side: ${back.lowercase()}." }
             else -> teams.filter { it.share < 0.5 }.maxByOrNull { it.ready }?.let { "Your position is even. ${it.team.title} still ${if (it.team.title.endsWith("s")) "have" else "has"} room this week." } ?: "A strong week everywhere. Keep it steady."
         }
-        return Analysis(position(teams).roundToInt(), m, teams, duels, moves, played.take(5).map { review(a, it) }, stuck(a), path, played.size, headline)
+        return Analysis(position(teams).roundToInt(), m, teams, duels, moves, played.take(5).map { review(a, it) }, stuck(a), path, played.size, headline, f.muscles.mapNotNull { m[it] }.filter { it.wait > 0 }.sortedBy { it.wait })
     }
 
     /** The best moves as a workout. Like every workout an athlete chooses, it gives XP and never Elo. */

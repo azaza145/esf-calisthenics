@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
+  - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
+  - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.
+  - The last 5 workouts move by move, with the marks of chess: brilliant, great, good, inaccuracy, mistake, and an accuracy.
+  - Push against pull and 4 other balances, exercises that stopped growing with what to do, the sets of 16 parts of the body, and a secret a day with its study.
+  - The athlete chooses a goal (stronger, bigger, last longer, better control), up to 3 muscles and a skill.
+- **Every muscle in 3D** (`MuscleAtlasScreen`, `Muscle3D`). 102 muscles to turn, zoom and touch, in 3 layers down to the bones, or to find by name.
+  - For each one: what it does, what a strong one gives, what a weak one costs, how to feel it, how to stretch it, a fact, its limits, the athlete's own numbers, the best exercises for them and a workout with those.
+  - "Wake it up": a guided drill of 2 minutes to feel the muscle work on its own.
+  - It has its own small renderer, not the one of the athlete. A phone that can't draw it shows the flat body, which can be touched too.
+  - The body comes from BodyParts3D (CC BY 4.0, credited in the app).
+- Both are the first thing on the list of ESF Pro. Until Pro is sold they are open to everyone.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.

@@ -22,6 +22,7 @@ const val DAY_MS = 86_400_000L
 
 /** What ESF Pro unlocks. Everything that affects ranking stays fair: Pro never changes scores or Elo. */
 enum class ProFeature(val title: String, val detail: String) {
+    NEXT_MOVE("Next Move", "Your training read like chess: your best next moves, your last workouts marked, and all 102 muscles in 3D with how to feel, stretch and train them"),
     UNLIMITED_VERIFY("Unlimited camera-verified tests", "Free: one verified test a week"),
     AI_COACH("AI coach plans", "Adaptive weekly plans built from your tests"),
     ANALYTICS("History and form", "Free Flow: every exercise over time, how far each rep went, your pace"),

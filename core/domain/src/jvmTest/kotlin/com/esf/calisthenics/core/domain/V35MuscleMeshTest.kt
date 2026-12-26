@@ -1,6 +1,7 @@
 package com.esf.calisthenics.core.domain
 
 import com.esf.calisthenics.core.domain.body.Anatomy
+import com.esf.calisthenics.core.domain.body.FlatBody
 import com.esf.calisthenics.core.domain.body.MuscleMesh
 import com.esf.calisthenics.core.domain.body.Orbit
 import org.junit.Assert.assertEquals
@@ -84,5 +85,24 @@ class V35MuscleMeshTest {
         val m = o.clip(w)
         val c = FloatArray(4) { r -> m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r] }
         return (c[0] / c[3] + 1) / 2 to (1 - c[1] / c[3]) / 2
+    }
+
+    private val folder = File("../avatar3d/src/main/assets/anatomy")
+    private val names = File(folder, "names.txt").readText().lines().filter { it.isNotBlank() }
+    private fun flat(side: String) = javax.imageio.ImageIO.read(File(folder, "$side.png")).let { FlatBody(it.width, it.height, it.getRGB(0, 0, it.width, it.height, null, 0, it.width), names) }
+
+    @Test fun theFlatPicturesKnowTheirMuscles() {
+        assertEquals("the numbers are those of the 3D body", mesh.parts.map { it.id }, names)
+        val front = flat("front"); val back = flat("back")
+        assertTrue(front.at(0.56f, 0.24f)!!.startsWith("pec_"))
+        assertEquals("abs", front.at(0.52f, 0.40f))
+        assertEquals("lats", back.at(0.62f, 0.33f))
+        assertTrue(back.at(0.57f, 0.52f)!!.startsWith("glute"))
+        assertNull("beside the body", front.at(0.02f, 0.02f))
+        val plain = front.paint { null }; val lit = front.paint { if (it == "abs") floatArrayOf(0f, 1f, 0f, 1f) else null }
+        val changed = plain.indices.filter { plain[it] != lit[it] }
+        assertTrue(changed.size > 500)
+        assertTrue("only the abs change", changed.all { i -> front.at((i % front.width + 0.5f) / front.width, (i / front.width + 0.5f) / front.height) == "abs" })
+        assertTrue("green", changed.all { (lit[it] shr 8 and 255) >= (lit[it] shr 16 and 255) })
     }
 }

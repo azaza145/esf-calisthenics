@@ -508,6 +508,68 @@ def features():
         back()
         expect("Start Free Flow")
 
+    def next_move():
+        """The analysis of the workouts: a muscle chosen by name, its drill, its place in the best moves, and those moves as a workout."""
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        growth = adb("shell", "run-as", PKG, "cat", "files/growth.json").decode()
+        now = int(time.time() * 1000)
+
+        def item(key, name, best, target=None):
+            return {"exerciseId": key, "name": name, "unit": "REPS", "target": target or best * 4, "total": best * 4, "bestRound": best}
+
+        def played(days, *items):
+            return {"id": f"n{days}", "circuitName": "Push day", "tier": "INTERMEDIATE", "mode": "STRENGTH", "completion": 1.0, "xpGained": 50, "ratingBefore": 1200,
+                    "ratingAfter": 1200, "atMillis": now - days * 86_400_000, "items": list(items)}
+
+        try:
+            stop()
+            kai = json.loads(before)
+            seed("athlete.json", json.dumps({**kai, "workouts": [
+                played(3, item("pushup", "Push-up", 25), item("bar_dip", "Parallel-bar dip", 10, 60)), played(6, item("pushup", "Push-up", 20), item("bar_dip", "Parallel-bar dip", 10))]}))
+            open_route("home_no_athlete")
+            tap("♟ NEXT MOVE", wait=4)
+            shot("walk_next_move")
+            expect("YOUR POSITION THIS WEEK")
+            for words in ("Push ahead.", "Brilliant", "Mistake", "Hamstrings"):
+                for _ in range(9):
+                    if any(words in t for t in texts()):
+                        break
+                    swipe(0.71, 0.4)
+                    time.sleep(1.2)
+                expect(words)
+            shot("walk_next_move_marks")
+            open_route("hub_muscles")
+            shot("walk_muscles")
+            tap("Back shoulders", tries=16)
+            shot("walk_muscle")
+            expect("Posterior deltoid", "Deltoid")
+            tap("☆ Bring it forward")
+            tap("Wake it up · 2 min", "Wake it up · 3 min")
+            shot("walk_muscle_drill")
+            expect("1 of ")
+            tap("Next")
+            expect("2 of ")
+            tap("Stop")
+            back()
+            expect("Touch a muscle, or find it by name.")
+            # Closed and opened again: the choice is kept, and the best moves follow it.
+            open_route("hub_next_move")
+            for _ in range(8):
+                if any(t.startswith("You chose your back shoulders") for t in texts()):
+                    break
+                swipe(0.71, 0.4)
+                time.sleep(1.2)
+            shot("walk_next_move_chosen")
+            expect("You chose your back shoulders")
+            tap("Play this line", wait=5)
+            shot("walk_next_move_line")
+            expect("Your circuit · earns XP and tracks progress, Elo unchanged.")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            seed("growth.json", growth)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
@@ -1122,6 +1184,7 @@ def features():
     check("Own circuit", own_circuit)
     check("Counting with the phone in the pocket", pocket_count)
     check("Free Flow", free_flow)
+    check("Next Move", next_move)
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
@@ -1130,7 +1193,7 @@ def features():
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_record", "hub_settings", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -1213,7 +1276,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause", "hub_flow"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause", "hub_flow", "hub_next_move", "hub_muscles"]
 
 
 def squeezed(name, density):

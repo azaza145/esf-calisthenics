@@ -2,8 +2,8 @@ package com.esf.calisthenics.core.domain.body
 
 /** The parts of the body the muscles are sorted by. */
 enum class BodyArea(val title: String) {
-    NECK("Head and neck"), SHOULDERS("Shoulders"), CHEST("Chest"), BACK("Back"), ARMS("Arms"), FOREARMS("Forearms and hands"),
-    CORE("Core"), HIPS("Hips"), THIGHS("Thighs"), LEGS("Lower legs and feet"),
+    CHEST("Chest"), SHOULDERS("Shoulders"), BACK("Back"), ARMS("Arms"), FOREARMS("Forearms and hands"), CORE("Core"),
+    HIPS("Hips"), THIGHS("Thighs"), LEGS("Lower legs and feet"), NECK("Head and neck"),
 }
 
 /**

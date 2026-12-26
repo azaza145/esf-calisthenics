@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Skybox
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
+import com.google.android.filament.WatchedRenderer
 import com.google.android.filament.android.UiHelper
 import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.Quaternion
@@ -56,6 +58,7 @@ import io.github.sceneview.node.SphereNode
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberNode
 import io.github.sceneview.rememberView
+import io.github.sceneview.safeDestroyRenderer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -176,7 +179,8 @@ fun Avatar3DView(
     // an AthleteResources.
     val stage = remember { Stage3D.Lease(guardContext) }.stage
     val engine = stage.engine
-    val firstFrame = remember(engine) { FirstFrame(engine) }
+    val frames = remember(engine) { FrameCount() }
+    val firstFrame = remember(engine) { FirstFrame(engine, frames) }
     val skyResources = remember(background) { Stage3D.AthleteResources(stage) }
     val environment = remember(background) {
         stage.environment.copy(
@@ -271,7 +275,7 @@ fun Avatar3DView(
     // Weights, rings that move, bands and ropes follow the athlete.
     val carried = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.carried(0), humans.first().metre) }.orEmpty() }
     val carriedLengths = remember(motion) { motion?.carried(0).orEmpty().map { (it as? MoveProp.Tube)?.let { t -> (t.b - t.a).length() } ?: 1f } }
-    val reveal = remember(built, floor, equipment, carried) { Reveal(stage, view, floor + equipment + carried + built.map { it.root }) }
+    val reveal = remember(built, floor, equipment, carried) { Reveal(stage, view, frames, floor + equipment + carried + built.map { it.root }) }
     // The clock of the movement starts again with each exercise.
     val moveStart = remember(motion) { longArrayOf(0L) }
     val momentShown = remember(motion) { intArrayOf(-1) }
@@ -331,10 +335,13 @@ fun Avatar3DView(
         return
     }
 
+    val renderer = remember(engine) { WatchedRenderer(engine.createRenderer()) { frames.drawn++ } }
+    DisposableEffect(renderer) { onDispose { engine.safeDestroyRenderer(renderer) } }
     Scene(
         modifier = modifier.semantics { contentDescription = description },
         engine = engine,
         view = view,
+        renderer = renderer,
         modelLoader = stage.modelLoader,
         materialLoader = stage.materialLoader,
         environmentLoader = stage.environmentLoader,
@@ -413,10 +420,11 @@ fun Avatar3DView(
  * remembers its shaders from the last time draws a part within a few frames, and then more come at once.
  * Once the shaders are there ([Stage3D.warm]) everything shows at once.
  */
-private class Reveal(private val stage: Stage3D, private val view: View, nodes: List<Node>) : RememberObserver {
+private class Reveal(private val stage: Stage3D, private val view: View, private val frames: FrameCount, nodes: List<Node>) : RememberObserver {
     private val steps = ArrayDeque<() -> Unit>()
     private var fence: com.google.android.filament.Fence? = null
     private var asked = false
+    private var askedAfter = 0
     private var step = 0
     private var together = 1
     private var since = 0L
@@ -437,7 +445,8 @@ private class Reveal(private val stage: Stage3D, private val view: View, nodes: 
     /** Call on every frame, on the main thread. True once every part has been drawn. */
     fun finished(): Boolean {
         if (asked) {
-            // This runs before its own frame is drawn, so the part was handed over in the frame before.
+            // This runs before its own frame is drawn, so the parts are in the first frame drawn since they were asked for.
+            if (frames.drawn == askedAfter) return false
             val f = fence ?: stage.engine.createFence().also { fence = it }
             if (f.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
             stage.engine.destroyFence(f)
@@ -451,6 +460,7 @@ private class Reveal(private val stage: Stage3D, private val view: View, nodes: 
         since = android.os.SystemClock.elapsedRealtime()
         repeat(minOf(together, steps.size)) { steps.removeFirst()() }
         asked = true
+        askedAfter = frames.drawn
         return false
     }
 
@@ -468,16 +478,21 @@ private class Reveal(private val stage: Stage3D, private val view: View, nodes: 
 
     private companion object {
         /** A step without a shader to compile is drawn in less: a few frames. */
-        const val QUICK_MILLIS = 100L
+        const val QUICK_MILLIS = 150L
     }
+}
+
+/** How many frames were really drawn, see [WatchedRenderer]. */
+private class FrameCount {
+    var drawn = 0
 }
 
 /**
  * Tells when the first frames have really been drawn. Compiling the shaders happens on Filament's own thread and can take
  * seconds, and until then the view is black. A fence passes only once that thread has finished everything before it.
  */
-private class FirstFrame(private val engine: com.google.android.filament.Engine) : RememberObserver {
-    private var frames = 0
+private class FirstFrame(private val engine: com.google.android.filament.Engine, private val frames: FrameCount) : RememberObserver {
+    private var before = -1
     private var fence: com.google.android.filament.Fence? = null
     private var done = false
     val drawn get() = done
@@ -485,10 +500,9 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
     /** Call on every frame, on the main thread. True exactly once. */
     fun justDrawn(): Boolean {
         if (done) return false
-        frames++
-        // The callback runs before its own frame is drawn, so by the third call two frames have been submitted.
-        if (frames == 3) fence = engine.createFence()
-        val f = fence ?: return false
+        if (before < 0) before = frames.drawn
+        if (frames.drawn < before + 2) return false
+        val f = fence ?: engine.createFence().also { fence = it }
         if (f.wait(com.google.android.filament.Fence.Mode.DONT_FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
         engine.destroyFence(f)
         fence = null

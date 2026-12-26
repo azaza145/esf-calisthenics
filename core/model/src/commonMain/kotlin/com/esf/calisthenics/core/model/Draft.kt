@@ -12,7 +12,16 @@ data class Draft(
     val verification: VerificationDraft? = null,
     /** How workouts are counted (a CountBy name), as chosen last time. */
     val countBy: String? = null,
+    val flow: FlowDraft? = null,
 )
+
+/** A Free Flow training that is not saved as a workout yet: every set is written down as it is counted. */
+@Serializable
+data class FlowDraft(val startedAt: Long, val savedAt: Long, val sets: List<FlowEntry> = emptyList())
+
+/** One set: what it was (a FlowMove name), reps or seconds, and how long it took. */
+@Serializable
+data class FlowEntry(val move: String, val count: Int, val seconds: Int)
 
 /** Registration, from the first letter of the name until the category is shown and the athlete exists. */
 @Serializable

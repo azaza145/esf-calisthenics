@@ -1,0 +1,149 @@
+package com.esf.calisthenics.hub
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.esf.calisthenics.AppContainer
+import com.esf.calisthenics.core.designsystem.EsfCard
+import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.KeepScreenOn
+import com.esf.calisthenics.core.designsystem.challenge.FlowIntro
+import com.esf.calisthenics.core.designsystem.challenge.FlowLive
+import com.esf.calisthenics.core.designsystem.challenge.FlowReview
+import com.esf.calisthenics.core.designsystem.challenge.SensorSimulator
+import com.esf.calisthenics.core.designsystem.challenge.SimColor
+import com.esf.calisthenics.core.domain.challenge.FlowCounter
+import com.esf.calisthenics.core.domain.challenge.FlowMove
+import com.esf.calisthenics.core.domain.challenge.FlowReplay
+import com.esf.calisthenics.core.domain.challenge.FlowSet
+import com.esf.calisthenics.core.domain.challenge.FlowWorkout
+import com.esf.calisthenics.core.domain.challenge.PoseMath
+import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
+import com.esf.calisthenics.core.model.FlowDraft
+import com.esf.calisthenics.core.model.FlowEntry
+import com.esf.calisthenics.feature.assessment.CameraAccess
+import com.esf.calisthenics.feature.assessment.CameraPrivacyNote
+import com.esf.calisthenics.feature.assessment.PoseFeed
+import com.esf.calisthenics.feature.assessment.PoseModel
+import kotlinx.coroutines.launch
+
+private enum class FlowStep { INTRO, LIVE, REVIEW }
+
+/** Free Flow: train without a plan. The camera recognises the movement and counts it, set after set, until Finish. */
+@Composable
+fun FreeFlowScreen(c: AppContainer, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var step by rememberSaveable { mutableStateOf(FlowStep.INTRO) }
+    var simulated by rememberSaveable { mutableStateOf(false) }
+    // Null until the draft is read from the phone's storage.
+    var loaded by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf<FlowDraft?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var outcome by remember { mutableStateOf<WorkoutOutcome?>(null) }
+    LaunchedEffect(Unit) {
+        draft = FlowWorkout.resumable(c.drafts.current().flow, c.clock.nowMillis(), c.athleteRepo.current()?.workouts?.maxOfOrNull { it.atMillis })
+        loaded = true
+    }
+    if (!loaded) return
+    // Every rep goes to disk at once: a phone short of memory closes the app without a word.
+    fun keep(d: FlowDraft?) { draft = d; scope.launch { c.drafts.update { it.copy(flow = d) } } }
+    fun change(sets: List<FlowEntry>) = keep(draft?.copy(sets = sets))
+
+    outcome?.let { o -> return Screen("Free Flow", "Saved", onBack) { Saved(o, onBack) } }
+    BackHandler(enabled = step != FlowStep.INTRO) { step = if (step == FlowStep.LIVE && draft?.sets?.isNotEmpty() == true) FlowStep.REVIEW else FlowStep.INTRO }
+    when (step) {
+        FlowStep.INTRO -> Screen("Free Flow", "No plan, just move", onBack) {
+            Text("The camera sees which exercise you do and counts it. You choose nothing.", modifier = Modifier.padding(bottom = 12.dp))
+            FlowIntro(
+                open = draft?.sets.orEmpty(), ready = remember { PoseModel.installed(context) },
+                onStart = { simulated = false; step = FlowStep.LIVE }, onReview = { step = FlowStep.REVIEW }, onDrop = { keep(null) },
+            )
+            if (SensorSimulator.available(context)) TextButton(onClick = { simulated = true; step = FlowStep.LIVE }) { Text("⚙ Simulated training (debug builds only)", color = SimColor) }
+            CameraPrivacyNote(Modifier.padding(top = 12.dp))
+        }
+        FlowStep.LIVE -> Screen("Free Flow", "The camera counts", { step = if (draft?.sets.isNullOrEmpty()) FlowStep.INTRO else FlowStep.REVIEW }) {
+            val live: @Composable () -> Unit = { Live(c, draft, simulated, ::keep) { step = FlowStep.REVIEW } }
+            if (simulated) live() else CameraAccess(live)
+        }
+        FlowStep.REVIEW -> Screen("Your flow", "Free Flow", { step = FlowStep.INTRO }) {
+            FlowReview(
+                draft?.sets.orEmpty(), saving, ::change,
+                onSave = {
+                    val done = draft?.let { FlowWorkout.finish(it) }
+                    if (done != null && !saving) {
+                        saving = true
+                        scope.launch {
+                            val o = c.completeWorkout(done.circuit, done.results, done.elapsedSeconds)
+                            c.drafts.update { it.copy(flow = null) }
+                            outcome = o
+                        }
+                    }
+                },
+                onMore = { step = FlowStep.LIVE }, onDrop = { keep(null); step = FlowStep.INTRO },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Live(c: AppContainer, from: FlowDraft?, simulated: Boolean, keep: (FlowDraft) -> Unit, onFinish: () -> Unit) {
+    KeepScreenOn()
+    val counter = remember { FlowCounter() }
+    val before = remember { from?.sets.orEmpty() }
+    val startedAt = remember { from?.startedAt ?: c.clock.nowMillis() }
+    var set by remember { mutableStateOf<FlowSet?>(null) }
+    var maybe by remember { mutableStateOf<FlowMove?>(null) }
+    var done by remember { mutableStateOf(before) }
+    var hint by remember { mutableStateOf<String?>("Looking for you…") }
+    var error by remember { mutableStateOf<String?>(null) }
+    // Upright until the camera says otherwise.
+    var shape by remember { mutableFloatStateOf(if (simulated) 1f else 3f / 4f) }
+
+    fun show() {
+        val sets = before + counter.sets.map(FlowWorkout::entry)
+        maybe = counter.maybe
+        if (counter.set == set && sets == done) return
+        set = counter.set
+        done = sets
+        keep(FlowDraft(startedAt, c.clock.nowMillis(), sets + listOfNotNull(counter.set?.let(FlowWorkout::entry))))
+    }
+    FlowLive(set, maybe, done, hint, shape, onNext = { counter.next(); show() }, onFinish = { counter.next(); show(); onFinish() }) {
+        PoseFeed(if (simulated) FlowReplay::frame else null, onPose = { lm, t, s ->
+            shape = s
+            hint = PoseMath.framing(lm).let { if (it.ok) null else it.message }
+            if (lm != null) counter.feed(PoseMath.inProportion(lm, s.toDouble()), t)
+            show()
+        }, onError = { error = it })
+    }
+    error?.let { Text(it, color = EsfColors.Loss) }
+}
+
+@Composable
+private fun Saved(o: WorkoutOutcome, onBack: () -> Unit) {
+    EsfCard(Modifier.fillMaxWidth()) {
+        Text("+${o.xp.total} XP", fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
+        Text("Streak: ${o.streakDays} ${if (o.streakDays == 1) "day" else "days"}", fontWeight = FontWeight.Bold)
+        if (o.levelAfter > o.levelBefore) Text("LEVEL UP! You are level ${o.levelAfter}", color = EsfColors.Accent, fontWeight = FontWeight.Black)
+        Text("“${o.message.quote}”", modifier = Modifier.padding(top = 10.dp))
+    }
+    Button(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Done", fontWeight = FontWeight.Bold) }
+}

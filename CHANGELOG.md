@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Free Flow: train without a plan** (Train, `FreeFlowScreen`, `docs/FREE_FLOW.md`). Put the phone down and move: the camera names the exercise and counts it. Nothing is chosen beforehand.
+  - 18 movements and 7 holds by simple rules on the body points: what stays in place and what moves. One beep for each rep, another sound for a new set. The name and the count are large enough to read from 3 m.
+  - Next starts a new set. So does another movement, or a pause of more than 9 seconds.
+  - At the end every name and number can be corrected, then it is saved as a workout: XP by the time it took, streak and history, never Elo.
+  - Every rep is written to `draft.json`: when Android closes the app, the sets are still there for 6 hours.
+  - Checked on public recordings of real people: 305 of 311 sets named right, 294 counted within one rep, 2 wrong sets in 10 hours of rest. Bars, handstands and holds only with drawn figures (`V32FreeFlowTest`).
 - **Counting with the phone in the pocket works now** (`PocketCounter`, `PocketPanel`; `docs/POCKET_COUNTING.md`). It said "Measured" without having felt anything.
   - Why: it started after 2 seconds, so putting the phone away was read as two bad reps, which ended the set at 0, and that 0 was saved as measured. And a squat was read as "swinging": the old detector counted none of 83 recorded sets of squats.
   - Now there are 5 seconds to put the phone away (less when the pocket is felt), it waits until you hold still, and buzzes when you can go. One beep and buzz for each rep, another one for a half rep. Before the first good rep nothing ends the set.

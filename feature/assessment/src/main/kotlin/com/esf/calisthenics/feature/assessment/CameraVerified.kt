@@ -178,11 +178,61 @@ private val BONES = listOf(11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 
  * The second one is from Google's terms for MediaPipe, which ask apps to tell people about it (see docs/PRIVACY_POLICY.md).
  */
 @Composable
-private fun CameraPrivacyNote(modifier: Modifier = Modifier) {
+fun CameraPrivacyNote(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         Text("🔒 The video stays on this phone. It is only used to count, and is never saved or sent.", style = MaterialTheme.typography.bodyMedium)
         Text("Google's camera library sends Google numbers about its own speed and use, never pictures.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     }
+}
+
+/** The body as the camera sees it, drawn over its picture. */
+@Composable
+private fun Skeleton(pose: List<Landmark>?, seen: Boolean) {
+    Canvas(Modifier.fillMaxSize()) {
+        val lm = pose ?: return@Canvas
+        val c = if (seen) Color(0xFF69F0AE) else Color(0xFFFFB74D)
+        BONES.forEach { (a, b) ->
+            if (lm[a].visibility > 0.3 && lm[b].visibility > 0.3)
+                drawLine(c, Offset((lm[a].x * size.width).toFloat(), (lm[a].y * size.height).toFloat()), Offset((lm[b].x * size.width).toFloat(), (lm[b].y * size.height).toFloat()), 6f)
+        }
+    }
+}
+
+/**
+ * The camera with the body drawn on it, for pages that count in their own way. [onPose] gets the smoothed body, the time
+ * and the width of the picture divided by its height. A [replay] (debug) stands in for the camera.
+ */
+@Composable
+fun PoseFeed(replay: ((Long) -> List<Landmark>?)?, onPose: (List<Landmark>?, Long, Float) -> Unit, onError: (String) -> Unit) {
+    var pose by remember { mutableStateOf<List<Landmark>?>(null) }
+    val give by rememberUpdatedState(onPose)
+    if (replay != null) {
+        val smoother = remember { PoseSmoother() }
+        LaunchedEffect(Unit) {
+            val start = sensorNow()
+            while (true) {
+                val now = sensorNow()
+                val raw = replay(now - start) ?: break
+                pose = smoother.smooth(raw, now)
+                give(pose, now, 1f)
+                kotlinx.coroutines.delay(com.esf.calisthenics.core.domain.challenge.PoseReplay.FRAME_MS)
+            }
+        }
+    } else PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t, shape -> pose = lm; give(lm, t, shape) }, onError = onError)
+    Skeleton(pose, PoseMath.framing(pose).ok)
+}
+
+/** Asks for the camera with the reason and the privacy note, then shows [content]. */
+@Composable
+fun CameraAccess(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    if (granted) return content()
+    Text("The camera counts for you.", fontWeight = FontWeight.Bold)
+    CameraPrivacyNote()
+    Spacer(Modifier.height(8.dp))
+    Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth()) { Text("Allow camera") }
 }
 
 /**
@@ -257,14 +307,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             } else {
                 PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t, s -> shape = s; handle(lm, t, s.toDouble()) }, onError = { error = it })
             }
-            Canvas(Modifier.fillMaxSize()) {
-                val lm = pose ?: return@Canvas
-                val c = if (framing.ok) Color(0xFF69F0AE) else Color(0xFFFFB74D)
-                BONES.forEach { (a, b) ->
-                    if (lm[a].visibility > 0.3 && lm[b].visibility > 0.3)
-                        drawLine(c, Offset((lm[a].x * size.width).toFloat(), (lm[a].y * size.height).toFloat()), Offset((lm[b].x * size.width).toFloat(), (lm[b].y * size.height).toFloat()), 6f)
-                }
-            }
+            Skeleton(pose, framing.ok)
             Text(
                 framing.message, color = Color.White, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),

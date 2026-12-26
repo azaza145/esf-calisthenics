@@ -428,6 +428,40 @@ def features():
         shot("walk_pocket_done")
         expect("Air squat: 6 reps · Pocket motion (simulated)")
 
+    def free_flow():
+        """The camera names and counts the movement: a replayed athlete does 5 push-ups, 6 squats and 4 pull-ups. Then a name is put right and all is saved."""
+        open_route("train_plan")
+        tap("🌊 Free Flow", tries=20)
+        shot("walk_flow_intro")
+        expect("Start Free Flow")
+        tap("⚙ Simulated training (debug builds only)", tries=20, wait=14)
+        shot("walk_flow_live")
+        for _ in range(30):
+            seen = texts()
+            if "✓ Squats 6" in seen and any(t.startswith("Pull-ups") for t in seen):
+                break
+            time.sleep(2)
+        time.sleep(12)  # the last pull-ups
+        shot("walk_flow_last")
+        expect("✓ Push-ups 5")
+        # Android closes the app without a word: the sets are still there afterwards.
+        stop()
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", "hub_flow", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        clear_other_apps()
+        shot("walk_flow_reopened")
+        expect("You have 3 sets not saved yet")
+        tap("See and save")
+        shot("walk_flow_review")
+        expect("3. Pull-ups")
+        tap("3. Pull-ups\u00a0▾")
+        tap("Chin-ups", tries=10)
+        expect("3. Chin-ups")
+        tap("Save workout", tries=20, wait=4)
+        shot("walk_flow_saved")
+        expect("Streak:")
+        tap("Done")
+
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
@@ -1040,6 +1074,7 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("Counting with the phone in the pocket", pocket_count)
+    check("Free Flow", free_flow)
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
@@ -1131,7 +1166,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause", "hub_flow"]
 
 
 def squeezed(name, density):

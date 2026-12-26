@@ -1,0 +1,45 @@
+# Free Flow: the camera names the movement
+
+ANWAR asked for it on 26 December 2026: a free training mode where the camera detects the movement by itself and counts it, and the athlete only taps Next. The name was left to Claude.
+
+Code: `FreeFlow.kt` (recognition), `FlowWorkout.kt` (saving), `FlowPanel.kt` (pages), `FreeFlowScreen.kt` (route `hub_flow`, opened from Train), `FlowReplay.kt` (debug replay). Tests: `V32FreeFlowTest`.
+
+## How a movement is recognised
+There is no trained model for this, only rules on the 33 body points that MediaPipe already gives. A rule looks at **what stays in place and what moves**:
+
+| What stays | What moves | Name |
+|---|---|---|
+| Hands, below the shoulders | Shoulders down and up, body level | Push-ups |
+| | the same, hips high, shoulders low | Pike push-ups |
+| | the same, upside down | Handstand push-ups |
+| | the same, body upright, feet along with it | Dips |
+| | the same, body upright, feet on the floor | Bench dips |
+| Hands, above the shoulders | Shoulders up to the hands | Pull-ups |
+| | the same, past the hands | Muscle-ups |
+| | the same, feet on the floor | Body rows |
+| | Knees or feet up, shoulders still | Hanging knee or leg raises |
+| Feet | Hips down and up | Squats; one free leg straight in front: pistol squats; knees at different heights, or a step: lunges |
+| Feet and hips, lying | Shoulders up | Sit-ups, crunches |
+| Feet and shoulders, lying | Hips up | Glute bridges |
+| Nothing | Hands over the head while the feet go apart | Jumping jacks |
+| | From standing to the hands and back | Burpees |
+| Everything, for 3 s | | Plank, handstand, planche, elbow lever, dead hang, front lever, L-sit |
+
+- Lengths are measured in **body lengths** (shoulder, hip, knee, ankle), so the distance of the phone doesn't matter.
+- One rep alone proves nothing (sitting down looks like a squat): a set starts with the second rep and then has both. Pull-ups, muscle-ups and handstand push-ups start with the first.
+- Another movement twice in a row, or a pause of more than 9 s, starts a new set. So does Next.
+- Without feet, knees, hips or shoulders in the picture nothing is counted: that is the athlete at the phone.
+- It can't tell chin-ups from pull-ups, or a front lever from a back lever. The page at the end lets the athlete correct every name and number.
+
+## What was checked
+- **Real people:** the 2D body points of the public MM-Fit recordings (three-quarter view). 311 sets of five movements: 305 with the right name, 294 counted within one rep. In 605 minutes of rest and walking between the sets: 2 wrong sets (3 more were jumping jacks of 10 that nobody had labelled). Dumbbell curls, rows, presses and raises: nothing counted; 1 of 64 sets of triceps extensions read as a hang. The rules were tuned on these same recordings, so expect less from new people. The recordings' licence is unclear: never put them in Git.
+- **Drawn figures only:** everything on a bar, on parallel bars, upside down, and all holds. The app's own drawings of the exercises play the athlete, with some shaking added.
+- **Never checked:** a real person in front of the phone's camera, two people in the picture, a phone lower or higher than the hips, darkness.
+
+## What is saved
+Every set goes to `draft.json` as it is counted and can be taken up again for 6 hours. A saved training is a workout of the athlete's own: XP by the time it took, streak, history of each exercise, never Elo.
+
+## Money, as ANWAR approved it on 26 December 2026
+1. Counting stays free.
+2. **Event Organizer Pass** (next): the phone counts for every athlete at an event, like a judge.
+3. **ESF Pro** (after that): the history and the form analysis of Free Flow sets. Pro stays hidden in the first free version.

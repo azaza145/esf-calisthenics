@@ -186,7 +186,7 @@ private fun PocketScreen() {
 
 /** A sound and a buzz for each cue, told apart without looking. */
 @Composable
-private fun rememberPocketSound(): (PocketCue) -> Unit {
+internal fun rememberPocketSound(): (PocketCue) -> Unit {
     val context = LocalContext.current
     val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }.getOrNull() }
     val vibrator = remember { context.getSystemService(Vibrator::class.java) }

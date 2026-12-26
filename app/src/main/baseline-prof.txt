@@ -1,0 +1,19 @@
+# Compiled when the app is installed instead of while it runs: opening the app, Home and the 3D athlete.
+# Compose brings a profile of its own.
+HSPLcom/esf/calisthenics/MainActivity**->**(**)**
+HSPLcom/esf/calisthenics/Esf**->**(**)**
+HSPLcom/esf/calisthenics/App**->**(**)**
+HSPLcom/esf/calisthenics/WelcomeVoice**->**(**)**
+HSPLcom/esf/calisthenics/GlideBar**->**(**)**
+HSPLcom/esf/calisthenics/PageMotion**->**(**)**
+HSPLcom/esf/calisthenics/live/**->**(**)**
+HSPLcom/esf/calisthenics/hub/Passport**->**(**)**
+HSPLcom/esf/calisthenics/core/data/**->**(**)**
+HSPLcom/esf/calisthenics/core/model/**->**(**)**
+HSPLcom/esf/calisthenics/core/designsystem/**->**(**)**
+HSPLcom/esf/calisthenics/core/domain/avatar/**->**(**)**
+HSPLcom/esf/calisthenics/core/domain/training/TrainingWeek**->**(**)**
+HSPLcom/esf/calisthenics/core/avatar3d/**->**(**)**
+HSPLcom/esf/calisthenics/feature/home/**->**(**)**
+HSPLio/github/sceneview/**->**(**)**
+HSPLdev/romainguy/kotlin/math/**->**(**)**

@@ -40,7 +40,7 @@ internal class Stage3D private constructor(context: Context) {
     val environmentLoader = SceneView.createEnvironmentLoader(engine, context)
     /** Shared because its light texture is never freed by SceneView. Each view adds its own [Skybox]. */
     val environment = SceneView.createEnvironment(environmentLoader)
-    val animeMaterials = AnimeMaterials.load(context, engine)
+    val animeMaterials by lazy(LazyThreadSafetyMode.NONE) { AnimeMaterials.load(context, engine) }
 
     /** True once an athlete has been drawn, so the shaders are compiled. See [Reveal]. */
     var warm = false
@@ -61,16 +61,26 @@ internal class Stage3D private constructor(context: Context) {
         private var users = 0
         private var watchingMemory = false
 
-        private fun acquire(context: Context): Stage3D {
-            val app = context.applicationContext
+        /** Starts the engine before the first view needs it. */
+        fun start(context: Context) {
+            if (current != null) return
+            GpuProbe.markStarting(context)
+            stage(context.applicationContext)
+            GpuProbe.markStarted(context)
+        }
+
+        private fun acquire(context: Context): Stage3D = stage(context.applicationContext).also { users++ }
+
+        private fun stage(app: Context): Stage3D {
             val stage = current ?: run {
                 val startedAt = SystemClock.elapsedRealtime()
                 Stage3D(app).also {
                     current = it
+                    // Filament's own thread can begin now, while the athlete is still being made.
+                    it.engine.flush()
                     Log.i("Avatar3D", "3D engine started in ${SystemClock.elapsedRealtime() - startedAt} ms")
                 }
             }
-            users++
             watchMemory(app)
             return stage
         }

@@ -127,7 +127,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
 
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
-    val route = backStack?.destination?.route
+    // The navigation says where it is only after the first picture. Until then it is the first page, or the one Android closed the
+    // app on, so that the bar is there from the first picture on: a tap on a tab would otherwise land on the card behind it.
+    var lastRoute by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(start) }
+    val route = backStack?.destination?.route ?: lastRoute
+    androidx.compose.runtime.SideEffect { lastRoute = route }
     var pendingMode by remember { mutableStateOf<CircuitMode?>(null) }
     var pendingCircuit by remember { mutableStateOf<com.esf.calisthenics.core.model.Circuit?>(null) }
     var startNow by remember { mutableStateOf(false) }
@@ -165,9 +169,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val session by c.sessions.open.collectAsState()
     // The workout under way, unless it is too old or already saved.
     val workout = session?.takeIf { it.resumable(c.clock.nowMillis(), ready.athlete?.workouts?.maxOfOrNull { w -> w.atMillis }) }
-    val showNav = route != null && route !in NO_BAR
+    val showNav = route !in NO_BAR
     val navTo: (Dest) -> Unit = { d ->
-        nav.navigate(d.route) {
+        // Home is always under the other pages. Restored like another tab, it would show the last page that was opened from it.
+        if (d == Dest.HOME) nav.popBackStack(d.route, inclusive = false, saveState = true)
+        else nav.navigate(d.route) {
             popUpTo(Dest.HOME.route) { saveState = true }
             launchSingleTop = true
             restoreState = true

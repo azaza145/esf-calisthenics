@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing
 import com.esf.calisthenics.core.designsystem.challenge.MoveGuideLoop
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
@@ -41,8 +42,9 @@ fun MoveDemo(athlete: AvatarSpec?, exercise: Exercise, modifier: Modifier = Modi
     val performs = in3D && MoveMotion.canShow(exercise.id)
     var prepared by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
+    val page = LocalLifecycleOwner.current.lifecycle
     if (in3D) LaunchedEffect(Unit) {
-        Avatar3D.prepare(context, listOf(Avatar3D.training(athlete!!)))
+        Avatar3D.open(context, page, listOf(Avatar3D.training(athlete!!)))
         prepared = true
     }
     Box(

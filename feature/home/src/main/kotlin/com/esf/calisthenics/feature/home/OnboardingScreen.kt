@@ -86,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.esf.calisthenics.core.avatar3d.Avatar3D
 import com.esf.calisthenics.core.avatar3d.Avatar3DView
 import com.esf.calisthenics.core.designsystem.EsfColors
@@ -126,8 +127,9 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
     if (use3D) {
         var prepared by remember { mutableStateOf(false) }
         var visible by remember { mutableStateOf(false) }
+        val page = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(Unit) {
-            Avatar3D.prepare(context, listOfNotNull(spec, rival))
+            Avatar3D.open(context, page, listOfNotNull(spec, rival))
             prepared = true
         }
         Box(modifier.clip(RoundedCornerShape(24.dp))) {

@@ -2,7 +2,9 @@ package com.esf.calisthenics.core.avatar3d
 
 import android.app.ActivityManager
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
@@ -14,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
@@ -34,6 +37,9 @@ import com.google.android.filament.LightManager
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.Skybox
 import com.google.android.filament.View
+import com.google.android.filament.Viewport
+import com.google.android.filament.WatchedRenderer
+import com.google.android.filament.android.UiHelper
 import dev.romainguy.kotlin.math.Float3
 import dev.romainguy.kotlin.math.Quaternion
 import io.github.sceneview.Scene
@@ -52,6 +58,9 @@ import io.github.sceneview.node.SphereNode
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberNode
 import io.github.sceneview.rememberView
+import io.github.sceneview.safeDestroyRenderer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -68,6 +77,52 @@ object Avatar3D {
         if (am.deviceConfigurationInfo.reqGlEsVersion < 0x30000) return false
         if (GpuProbe.crashedBefore(context)) return false
         return GpuProbe.gpuOk(GpuProbe.gpu())
+    }
+
+    /**
+     * Draws the athlete without a real GPU too, for the test emulator on GitHub: far slower, but the same code and the same
+     * picture. Call it before anything asks [isSupported].
+     */
+    fun allowSoftwareGpu() {
+        GpuProbe.softwareAllowed = true
+    }
+
+    /**
+     * Call as soon as the athlete of this phone is known, before any screen shows them, and again when they change. Checks the
+     * graphics chip and gets the athlete ready off the main thread, then keeps the result for the next time the app opens.
+     */
+    suspend fun warmUp(context: Context, athlete: AvatarSpec) {
+        val keep = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching {
+                if (!isSupported(context)) return@runCatching false
+                val startedAt = android.os.SystemClock.elapsedRealtime()
+                HumanAthlete.restore(context, athlete).also {
+                    android.util.Log.i("Avatar3D", "Athlete prepared in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms")
+                }
+            }.onFailure { android.util.Log.w("Avatar3D", "Warming up failed", it) }.getOrDefault(false)
+        }
+        if (!keep) return
+        // Writing waits until the first screen is there, or until the look has settled.
+        kotlinx.coroutines.delay(5_000)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HumanAthlete.keep(context, athlete) }
+    }
+
+    /** Removes what [warmUp] kept. */
+    fun forget(context: Context) = AthleteFile.delete(context)
+
+    /**
+     * Everything a view needs before it can show [specs]: the athletes are painted in the background while the 3D engine
+     * starts. The engine holds up the main thread, so what stands in for the athlete is drawn first, and a [page] that
+     * slides in comes to rest first: it is resumed only then, and SceneView draws nothing before.
+     */
+    suspend fun open(context: Context, page: Lifecycle, specs: List<AvatarSpec>) = kotlinx.coroutines.coroutineScope {
+        launch {
+            page.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            // The view tries again, and then a failure is not hidden.
+            runCatching { Stage3D.start(context) }.onFailure { android.util.Log.w("Avatar3D", "Starting the 3D engine early failed", it) }
+        }
+        prepare(context, specs)
     }
 
     /** The athlete who performs exercises: the plain standing body to start from, without floating crowns, hair tied up. */
@@ -124,7 +179,8 @@ fun Avatar3DView(
     // an AthleteResources.
     val stage = remember { Stage3D.Lease(guardContext) }.stage
     val engine = stage.engine
-    val firstFrame = remember(engine) { FirstFrame(engine) }
+    val frames = remember(engine) { FrameCount() }
+    val firstFrame = remember(engine) { FirstFrame(engine, frames) }
     val skyResources = remember(background) { Stage3D.AthleteResources(stage) }
     val environment = remember(background) {
         stage.environment.copy(
@@ -184,7 +240,7 @@ fun Avatar3DView(
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
-            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { humans += it } }
+            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { it.still = !firstFrame.drawn; humans += it } }
                 .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
                 .getOrNull() else null
             AthleteBuilder(stage, athleteResources, s).build(x, human)
@@ -219,7 +275,7 @@ fun Avatar3DView(
     // Weights, rings that move, bands and ropes follow the athlete.
     val carried = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.carried(0), humans.first().metre) }.orEmpty() }
     val carriedLengths = remember(motion) { motion?.carried(0).orEmpty().map { (it as? MoveProp.Tube)?.let { t -> (t.b - t.a).length() } ?: 1f } }
-    val reveal = remember(built, floor, equipment, carried) { Reveal(stage, view, floor + equipment + carried + built.map { it.root }) }
+    val reveal = remember(built, floor, equipment, carried) { Reveal(stage, view, frames, floor + equipment + carried + built.map { it.root }) }
     // The clock of the movement starts again with each exercise.
     val moveStart = remember(motion) { longArrayOf(0L) }
     val momentShown = remember(motion) { intArrayOf(-1) }
@@ -257,10 +313,35 @@ fun Avatar3DView(
         if (firstKey[0] != (powerUpKey to spec.tier)) { firstKey[0] = powerUpKey to spec.tier; burst[0] = 0f }
     }
 
+    // The surface comes last. Taking one back, or giving it a size, makes the main thread wait for everything Filament's own
+    // thread still has to do. On a busy phone the engine and the athlete keep that thread at work for seconds, and Android
+    // closes an app that waits for five. Without a surface nothing waits, so the page can be left at any moment. Later
+    // athletes come at once: the engine runs and the shaders are there, so little is left to do.
+    var loaded by remember { mutableStateOf(stage.warm) }
+    if (!loaded) LaunchedEffect(Unit) {
+        val fence = engine.createFence()
+        try {
+            while (fence.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) {
+                androidx.compose.runtime.withFrameNanos { }
+            }
+        } finally {
+            engine.destroyFence(fence)
+        }
+        android.util.Log.i("Avatar3D", "Athlete loaded after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
+        loaded = true
+    }
+    if (!loaded) {
+        Box(modifier)
+        return
+    }
+
+    val renderer = remember(engine) { WatchedRenderer(engine.createRenderer()) { frames.drawn++ } }
+    DisposableEffect(renderer) { onDispose { engine.safeDestroyRenderer(renderer) } }
     Scene(
         modifier = modifier.semantics { contentDescription = description },
         engine = engine,
         view = view,
+        renderer = renderer,
         modelLoader = stage.modelLoader,
         materialLoader = stage.materialLoader,
         environmentLoader = stage.environmentLoader,
@@ -276,12 +357,17 @@ fun Avatar3DView(
             add(rim)
             add(fill)
         },
+        onViewCreated = { uiHelper.renderCallback = QuickResize(this, firstFrame) },
         onFrame = { nanos ->
             if (reveal.finished() && firstFrame.justDrawn()) {
                 stage.warm = true
                 android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
                 onVisible()
             }
+            // Every movement is sent to Filament's own thread. While that compiles a shader the movements pile up, and after about
+            // a second the whole app would wait until the shader is done. So nothing moves before the athlete can be seen.
+            val seen = firstFrame.drawn
+            humans.forEach { it.still = !seen }
             if (shape[0] != shape[1]) {
                 val next = shape[0].lerp(shape[1], 0.2f)
                 shape[0] = if (reducedMotion || next.near(shape[1])) shape[1] else next
@@ -296,11 +382,11 @@ fun Avatar3DView(
             if (reducedMotion && humans.any { it.anime }) humans.forEach { it.animate(0.0) }
             fun perform() {
                 val m = motion ?: return
-                if (moveStart[0] == 0L) moveStart[0] = nanos
+                if (moveStart[0] == 0L || !seen) moveStart[0] = nanos
                 val millis = ((nanos - moveStart[0]) / 1_000_000L).toInt()
                 // With reduced motion the positions follow each other as still pictures.
                 val moment = if (reducedMotion) m.positions[millis / STILL_MILLIS % m.positions.size] else millis % m.loopMillis
-                if (moment == momentShown[0] && reducedMotion) return
+                if (moment == momentShown[0] && (reducedMotion || !seen)) return
                 momentShown[0] = moment
                 val frame = m.at(moment)
                 humans.firstOrNull()?.show(frame)
@@ -311,7 +397,7 @@ fun Avatar3DView(
                     node.position = Position(at.x - m.travelled(moment) * humans.first().metre, at.y, at.z)
                 }
             }
-            if (!reducedMotion) {
+            if (!reducedMotion && seen) {
                 val t = t0
                 built.forEach { it.animate(t) }
                 if (spec.tier == Tier.LEGEND) {
@@ -329,14 +415,18 @@ fun Avatar3DView(
  *
  * Filament compiles a shader when something first needs it, and leaving the page has to wait until everything already
  * asked for is done: Android takes the surface back. With all the shaders asked for in one frame that wait could pass
- * five seconds, and Android then closes the app. So the next part is asked for only when the one before is drawn, and
- * leaving waits for one part at most. Once the shaders are there ([Stage3D.warm]) everything shows at once.
+ * five seconds, and Android then closes the app. So the next parts are asked for only when the ones before are drawn, and
+ * leaving waits for those at most. Filament compiles two shaders at the same time, so parts come in pairs. A phone that
+ * remembers its shaders from the last time draws a part within a few frames, and then more come at once.
+ * Once the shaders are there ([Stage3D.warm]) everything shows at once.
  */
-private class Reveal(private val stage: Stage3D, private val view: View, nodes: List<Node>) : RememberObserver {
+private class Reveal(private val stage: Stage3D, private val view: View, private val frames: FrameCount, nodes: List<Node>) : RememberObserver {
     private val steps = ArrayDeque<() -> Unit>()
     private var fence: com.google.android.filament.Fence? = null
     private var asked = false
+    private var askedAfter = 0
     private var step = 0
+    private var together = 1
     private var since = 0L
 
     init {
@@ -355,18 +445,22 @@ private class Reveal(private val stage: Stage3D, private val view: View, nodes: 
     /** Call on every frame, on the main thread. True once every part has been drawn. */
     fun finished(): Boolean {
         if (asked) {
-            // This runs before its own frame is drawn, so the part was handed over in the frame before.
+            // This runs before its own frame is drawn, so the parts are in the first frame drawn since they were asked for.
+            if (frames.drawn == askedAfter) return false
             val f = fence ?: stage.engine.createFence().also { fence = it }
             if (f.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
             stage.engine.destroyFence(f)
             fence = null
             asked = false
-            android.util.Log.i("Avatar3D", "Part ${++step} drawn in ${android.os.SystemClock.elapsedRealtime() - since} ms")
+            val took = android.os.SystemClock.elapsedRealtime() - since
+            android.util.Log.i("Avatar3D", "Step ${++step} drawn in $took ms")
+            together = if (took < QUICK_MILLIS) (together * 2).coerceAtMost(4) else 2
         }
-        val next = steps.removeFirstOrNull() ?: return true
+        if (steps.isEmpty()) return true
         since = android.os.SystemClock.elapsedRealtime()
-        next()
+        repeat(minOf(together, steps.size)) { steps.removeFirst()() }
         asked = true
+        askedAfter = frames.drawn
         return false
     }
 
@@ -381,24 +475,34 @@ private class Reveal(private val stage: Stage3D, private val view: View, nodes: 
         fence = null
         asked = false
     }
+
+    private companion object {
+        /** A step without a shader to compile is drawn in less: a few frames. */
+        const val QUICK_MILLIS = 150L
+    }
+}
+
+/** How many frames were really drawn, see [WatchedRenderer]. */
+private class FrameCount {
+    var drawn = 0
 }
 
 /**
  * Tells when the first frames have really been drawn. Compiling the shaders happens on Filament's own thread and can take
  * seconds, and until then the view is black. A fence passes only once that thread has finished everything before it.
  */
-private class FirstFrame(private val engine: com.google.android.filament.Engine) : RememberObserver {
-    private var frames = 0
+private class FirstFrame(private val engine: com.google.android.filament.Engine, private val frames: FrameCount) : RememberObserver {
+    private var before = -1
     private var fence: com.google.android.filament.Fence? = null
     private var done = false
+    val drawn get() = done
 
     /** Call on every frame, on the main thread. True exactly once. */
     fun justDrawn(): Boolean {
         if (done) return false
-        frames++
-        // The callback runs before its own frame is drawn, so by the third call two frames have been submitted.
-        if (frames == 3) fence = engine.createFence()
-        val f = fence ?: return false
+        if (before < 0) before = frames.drawn
+        if (frames.drawn < before + 2) return false
+        val f = fence ?: engine.createFence().also { fence = it }
         if (f.wait(com.google.android.filament.Fence.Mode.DONT_FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
         engine.destroyFence(f)
         fence = null
@@ -414,6 +518,37 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine)
         done = true
         fence?.let { engine.destroyFence(it) }
         fence = null
+    }
+}
+
+/**
+ * Every time the surface gets a size, SceneView makes the main thread wait until Filament's own thread has finished everything
+ * it was asked for, however long that takes, such as the shaders of a first picture or a new look. The wait only keeps a
+ * picture of the old size from being stretched for a moment. Nobody sees that before the first picture, as the drawn athlete
+ * stands in front, and later a short wait is enough.
+ */
+private class QuickResize(private val scene: SceneView, private val firstFrame: FirstFrame) : UiHelper.RendererCallback {
+    private val usual = checkNotNull(scene.uiHelper.renderCallback)
+
+    override fun onNativeWindowChanged(surface: android.view.Surface) = usual.onNativeWindowChanged(surface)
+
+    /** Has to wait: Android takes the surface back. See [Reveal]. */
+    override fun onDetachedFromSurface() = usual.onDetachedFromSurface()
+
+    override fun onResized(width: Int, height: Int) {
+        // The same as SceneView does with a new size.
+        scene.view.viewport = Viewport(0, 0, width, height)
+        scene.cameraManipulator?.setViewport(width, height)
+        scene.cameraNode.updateProjection()
+        if (!firstFrame.drawn) return
+        val fence = scene.engine.createFence()
+        fence.wait(com.google.android.filament.Fence.Mode.FLUSH, WAIT_NANOS)
+        scene.engine.destroyFence(fence)
+    }
+
+    private companion object {
+        /** Enough for the pictures under way, a few frames. */
+        const val WAIT_NANOS = 100_000_000L
     }
 }
 

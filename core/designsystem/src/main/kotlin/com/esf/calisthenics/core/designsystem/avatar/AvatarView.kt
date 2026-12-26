@@ -105,10 +105,12 @@ object AvatarDrawing { @Volatile var plain = false }
  * The athlete's character in 2.5D: the same skeleton as the 3D view, shaded with a key light from the upper left,
  * a tier-coloured rim light on the right, contact (ambient-occlusion) outlines and a soft floor shadow.
  * Used for lists and wherever 3D is off. [animate] adds idle breathing and, for Legends, the rainbow ring.
+ * [like3D] is for the moment before the 3D body appears: dressed like it, and standing still, because every new picture of
+ * the page takes time from the shaders the 3D body waits for.
  */
 @Composable
-fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.dp, animate: Boolean = true, /** Dressed like the 3D body, for the moment before it appears. */ like3D: Boolean = false) {
-    val motion = animate && !LocalReducedMotion.current
+fun AvatarView(spec: AvatarSpec, modifier: Modifier = Modifier, size: Dp = 120.dp, animate: Boolean = true, like3D: Boolean = false) {
+    val motion = animate && !like3D && !LocalReducedMotion.current
     // ~12 fps is plenty for a slow breath and keeps the GPU (and battery) mostly idle.
     var tick by remember { mutableLongStateOf(0L) }
     if (motion) LaunchedEffect(Unit) { while (true) { delay(80); tick += 80 } }

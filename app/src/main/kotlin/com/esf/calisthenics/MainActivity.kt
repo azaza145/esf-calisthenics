@@ -7,7 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
+import androidx.lifecycle.lifecycleScope
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.esf.calisthenics.core.designsystem.EsfTheme
 
@@ -31,6 +35,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         applyDebugTimescale(intent)
         handleLink(intent)
+        warmUpAthlete()
         com.esf.calisthenics.core.designsystem.EsfThemeState.load(this)
         setContent {
             EsfTheme {
@@ -39,6 +44,17 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.LaunchedEffect(dark) { styleSystemBars() }
                 EsfApp(container, debugRoute = remember { debugRoute(intent) })
             }
+        }
+    }
+
+    /** The 3D athlete of Home is made ready while the first screen is still being built, and kept for the next time, also after a new look. */
+    private fun warmUpAthlete() {
+        if (com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain || debugRoute(intent) != null) return
+        lifecycleScope.launch {
+            container.athleteRepo.athlete
+                .map { a -> a?.takeIf { it.isAssessed && it.prefs != null }?.let { com.esf.calisthenics.core.domain.avatar.AvatarEngine.forAthlete(it) } }
+                .distinctUntilChanged()
+                .collectLatest { if (it != null) com.esf.calisthenics.core.avatar3d.Avatar3D.warmUp(applicationContext, it) }
         }
     }
 
@@ -88,11 +104,13 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent?.getStringExtra("route") else null
 
     /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing).
-     *  `--ez plain_athletes true` draws athletes as circles, also in the release build but there on emulators only: CI's has no real GPU. */
+     *  `--ez plain_athletes true` draws athletes as circles, also in the release build but there on emulators only: CI's has no real GPU.
+     *  `--ez software_3d true`, under the same conditions, draws the 3D athlete even without a real GPU. */
     private fun applyDebugTimescale(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val emulator = android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
         if ((debuggable || emulator) && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
+        if ((debuggable || emulator) && intent?.hasExtra("software_3d") == true) com.esf.calisthenics.core.avatar3d.Avatar3D.allowSoftwareGpu()
         if (!debuggable || intent?.hasExtra("timescale") != true) return
         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
     }

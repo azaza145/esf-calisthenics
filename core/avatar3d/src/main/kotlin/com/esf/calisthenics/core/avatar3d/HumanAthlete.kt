@@ -21,6 +21,7 @@ import com.google.android.filament.TextureSampler
 import com.google.android.filament.android.TextureHelper
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Scale
+import io.github.sceneview.model.ModelInstance
 import io.github.sceneview.node.ModelNode
 import io.github.sceneview.node.Node
 import kotlin.math.pow
@@ -33,7 +34,7 @@ import kotlin.math.sin
  */
 internal class HumanAthlete private constructor(
     val node: Node,
-    private val body: ModelNode,
+    private val body: Body,
     private val engine: Engine,
     private val joints: IntArray,
     private val poser: HumanPoser,
@@ -47,7 +48,7 @@ internal class HumanAthlete private constructor(
     private val auraBase: Float = 0f,
     private val auraWidth: Float = 0f,
     /** Outline and aura nodes, which keep the size and place of the body. */
-    private val hullNodes: List<ModelNode> = emptyList(),
+    private val hullNodes: List<Body> = emptyList(),
     /** Renderables with the age and weight morph targets (realistic body only). */
     private val morphs: IntArray = IntArray(0),
     /** Size at the reference height, and the foot or hand that stays where it is when the height changes. */
@@ -55,7 +56,26 @@ internal class HumanAthlete private constructor(
     private val anchor: V3,
     private val modelAnchor: V3,
 ) {
+    /** SceneView sends every joint to Filament's own thread again on each frame, with [still] only the first time. */
+    private class Body(instance: ModelInstance) : ModelNode(instance, autoAnimate = false) {
+        var still = false
+        private var sent = false
+
+        override fun onFrame(frameTimeNanos: Long) {
+            if (still && sent) return
+            super.onFrame(frameTimeNanos)
+            sent = true
+        }
+    }
+
     private var shown: com.esf.calisthenics.core.domain.avatar.BodyShape? = null
+
+    /** True while nobody can see the athlete move. */
+    var still = false
+        set(value) {
+            field = value
+            (hullNodes + body).forEach { it.still = value }
+        }
 
     init {
         reshape(spec.shape)
@@ -196,6 +216,15 @@ internal class HumanAthlete private constructor(
             if (look == null) RealAthlete.prepare(context, s) else bodyTexture(context, s, look, isFemale(s))
         }
 
+        /** [prepare] for the athlete of this phone, who may already be painted there. True when there is something to [keep]. */
+        fun restore(context: Context, s: AvatarSpec): Boolean {
+            if (lookOf(s) != null) { prepare(context, s); return false }
+            RealAthlete.restore(context, s)
+            return true
+        }
+
+        fun keep(context: Context, s: AvatarSpec) = RealAthlete.keep(context, s)
+
         private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
 
         private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)
@@ -216,8 +245,10 @@ internal class HumanAthlete private constructor(
         fun create(context: Context, stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec, dx: Float): HumanAthlete {
             val engine = stage.engine
             val loader = stage.modelLoader
-            val mats = stage.animeMaterials
-            val look = if (mats != null) lookOf(s) else null
+            val anime = lookOf(s)
+            // Read only for an anime athlete, because it takes time.
+            val mats = if (anime != null) stage.animeMaterials else null
+            val look = if (mats != null) anime else null
             val female = isFemale(s)
             // Realistic look: MakeHuman (CC0) body, face, hair and clothes, put together for this athlete.
             // Anime look: the Quaternius body, whose UV layout the anime face painter and the hair models expect.
@@ -226,7 +257,7 @@ internal class HumanAthlete private constructor(
                 if (real != null) loader.createModelInstance(real.model())
                 else loader.createModelInstance("$DIR/athlete_${if (female) "female" else "male"}.glb"),
             )
-            val body = ModelNode(bodyInstance, autoAnimate = false)
+            val body = Body(bodyInstance)
             val tm = engine.transformManager
 
             // Skeleton as the poser needs it: names, parents, rest locals, armature transform.
@@ -353,13 +384,13 @@ internal class HumanAthlete private constructor(
             val file = "$DIR/athlete_${if (female) "female" else "male"}.glb"
             val auraMis = mutableListOf<com.google.android.filament.MaterialInstance>()
             val hulls = mutableListOf<IntArray>()
-            val hullNodes = mutableListOf<ModelNode>()
+            val hullNodes = mutableListOf<Body>()
             val outlineW = rigH * 0.0045f
             val auraW = rigH * (0.018f + 0.008f * look.aura)
             val auraBase = when (look.aura) { 0 -> 0f; 1 -> 0.35f; 2 -> 0.6f; else -> 0.9f }
             fun hull(mi: () -> com.google.android.filament.MaterialInstance) {
                 val inst = res.model(loader.createModelInstance(file))
-                val node = ModelNode(inst, autoAnimate = false)
+                val node = Body(inst)
                 val hj = inst.getJointsAt(0)
                 result.local.forEachIndexed { i, m -> tm.setTransform(tm.getInstance(hj[i]), m) }
                 AnimeMaterials.apply(engine, inst) { mi() }

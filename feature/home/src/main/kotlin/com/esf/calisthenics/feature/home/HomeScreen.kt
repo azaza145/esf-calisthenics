@@ -93,8 +93,8 @@ class HomeViewModel(
     observeAthlete: ObserveAthleteUseCase,
     private val acknowledgeLook: com.esf.calisthenics.core.domain.usecase.AcknowledgeLookUseCase,
 ) : ViewModel() {
-    val athlete: StateFlow<Athlete?> = observeAthlete()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Followed while another page is open too: Home would come back with the old look and paint it once more. */
+    val athlete: StateFlow<Athlete?> = observeAthlete().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun acknowledge(signature: String) {
         viewModelScope.launch { acknowledgeLook(signature) }

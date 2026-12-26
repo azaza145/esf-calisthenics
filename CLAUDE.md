@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 25 décembre 2026** · `main` = PR 36 · version 0.9.0 (code 9) · villes sans internet et parcs groupés sur la carte (PR 44)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 43 · version 0.9.0 (code 9) · villes sans internet et parcs groupés sur la carte (PR 44)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur les PR 30, 31 et 33, fusionnées le 25/12 |
+| Tests automatiques | Tout est vert sur la PR 41, fusionnée le 25/12 : 7 tailles d'écran, Android 8, 14 et 16 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -127,6 +127,13 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Pastille de la séance en haut de l'application, séance sur l'écran verrouillé, widget, athlète qui se remplit dans la semaine
 - [ ] **(ANWAR)** Sur le Redmi : commencer une séance, verrouiller le téléphone et toucher le bouton ; ajouter le widget depuis les réglages
 
+### A decies. Jours d'entraînement et première séance courte (suite de la recherche sur X, demande « continue » du 25/12, PR 43)
+- [x] Choisir ses jours d'entraînement ; déplacer un jour manqué ou à venir en un geste depuis Home ; un jour de repos ne casse jamais la série
+- [x] Première séance de 2 minutes avant le test de niveau : trois questions, puis pompes, squats et planche sans matériel
+- [ ] **(ANWAR)** Sur le Redmi : choisir ses jours (Home, « This week »), puis déplacer celui d'aujourd'hui
+- [ ] **(ANWAR)** Dire si le test de niveau doit rester le bouton principal pour un nouvel athlète, ou si la séance de 2 minutes doit passer devant
+- [ ] **(Claude)** Idée suivante de la recherche : ménager un endroit sensible (poignets, coudes, épaules)
+
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
 - [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
@@ -184,8 +191,8 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 ### Fonctions, par onglet
 | Onglet | Contenu |
 |---|---|
-| **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices, puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour |
+| **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
+| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
 | **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
@@ -234,6 +241,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
 | 25/12 | Page Google Play : textes, politique et réponses vérifiés avec le code, images de tablette, README et feuille de route à jour | 37 |
 | 25/12 | Animations de navigation, toutes les tailles de téléphone, séance en pastille, sur l'écran verrouillé et en widget, athlète de la semaine | 41 |
+| 25/12 | Jours d'entraînement, jour manqué déplacé en un geste, première séance de 2 minutes avant le test | 43 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -268,6 +276,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
 - Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
 - Séance sur l'écran verrouillé et widget : jamais vus sur un vrai téléphone. Xiaomi peut cacher la notification ou demander une autorisation de plus. Après la fin du repos, le compteur de la notification continue en négatif, car rien ne réveille l'application.
+- Jours d'entraînement et première séance courte : règles testées (`V29TrainingDaysTest`, `V29QuickStartTest`), pages dessinées hors de l'application en 7 tailles, écrans utilisés seulement sur l'émulateur GitHub. Durée de la première séance (2 minutes) calculée, jamais chronométrée avec une vraie personne.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
@@ -319,6 +328,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
+- Jours d'entraînement : facultatifs ; un choix compte à partir du jour où il est fait ; un jour manqué se rattrape jusqu'à 6 jours après et rend le gel utilisé ; quête légère les jours de repos
+- Première séance courte : niveau deviné (Intermediate au plus, « Unverified »), jamais compté comme un résultat de test ; de l'XP, jamais d'Elo. Le test de niveau reste proposé en premier
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -389,7 +400,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
 - **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
-- **Recherche de ville** : le `Geocoder` d'Android manque sur certains téléphones et émulateurs. La liste `cities.bin` passe d'abord. Ses scripts sont dans `tools/cities`, pas `tools/parks`, car un changement là lance « Park list » pour des heures.
+- **Recherche de ville** : le `Geocoder` d'Android manque sur certains téléphones et émulateurs. La liste `cities.bin` passe d'abord. Elle est faite par `tools/cities/cities.py`.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.

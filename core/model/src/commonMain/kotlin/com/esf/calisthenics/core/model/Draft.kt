@@ -25,6 +25,8 @@ data class SignupDraft(
     /** Same meaning as on the test screen: 0 = intro, 1..7 = tests. */
     val step: Int = 0,
     val values: Map<AssessmentTest, Int> = emptyMap(),
+    /** The quick questions instead of the test, once opened. */
+    val quick: QuickAnswers? = null,
 )
 
 /** The live tests already done, in order. The one under way when the app closed is done again. */

@@ -103,6 +103,10 @@ data class Athlete(
     val gear: GearProfile? = null,
     /** Breaks for an injury or an illness, oldest first (see Pauses). */
     val pauses: List<Pause> = emptyList(),
+    /** The training days they chose, oldest choice first (see TrainingDays). */
+    val plans: List<TrainingPlan> = emptyList(),
+    /** Training days moved to another day, oldest first. */
+    val movedDays: List<MovedDay> = emptyList(),
     /** Their own photo for the passport and the profile. Null: the drawn portrait. */
     val photo: AthletePhoto? = null,
 ) {

@@ -39,6 +39,7 @@ import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.domain.story.CaseFiles
 import com.esf.calisthenics.core.domain.story.DailyQuest
@@ -122,7 +123,8 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
         Text(
             when (kind) {
                 QuestKind.NORMAL -> "Sized from your own tests. Split it into as many sets as you like, any time today."
-                QuestKind.RECOVERY -> "Sunday is half size, so your body can catch up."
+                QuestKind.RECOVERY ->
+                    if (TrainingDays.days(a).size in 1..6) "It's a rest day: the quest is half size, and leaving it out costs nothing." else "Sunday is half size, so your body can catch up."
                 QuestKind.COMEBACK -> "You missed a day, so today is half size. Clear it and your streak continues."
                 QuestKind.EASY ->
                     if (Pauses.current(a) != null) "You're on a pause: nothing to do, and your streak is safe. If you feel up to it, today is half size."

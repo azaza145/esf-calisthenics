@@ -102,7 +102,7 @@ fun TrainingScreen(
     initialCircuit: Circuit? = null,
     onLoaded: () -> Unit = {},
     camera: CameraCounter,
-    /** Starts [initialMode] at once: "Start" on the home screen widget. */
+    /** Starts [initialMode] or [initialCircuit] at once: "Start" on the home screen widget, the first workout. */
     startNow: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -112,7 +112,7 @@ fun TrainingScreen(
         if (initialMode == null && initialCircuit == null) return@LaunchedEffect
         library.close()
         if (startNow && initialMode != null) viewModel.startToday(initialMode) else viewModel.preselect(initialMode)
-        if (initialCircuit != null) viewModel.useCircuit(initialCircuit)
+        if (initialCircuit != null) { if (startNow) viewModel.startCircuit(initialCircuit) else viewModel.useCircuit(initialCircuit) }
         onLoaded()
     }
     if (lib.page != null && state.phase == Phase.PLAN) {

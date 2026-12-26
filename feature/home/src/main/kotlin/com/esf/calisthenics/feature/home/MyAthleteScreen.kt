@@ -79,7 +79,7 @@ fun MyAthleteScreen(viewModel: HomeViewModel, onBack: () -> Unit, onEdit: () -> 
         Column(Modifier.padding(20.dp)) {
             SectionHeader("Built from your training")
             EsfCard(Modifier.fillMaxWidth()) {
-                val scores = (a.verification ?: a.assessment)?.domainScores.orEmpty()
+                val scores = (a.verification ?: a.assessment?.takeIf { !it.estimated })?.domainScores.orEmpty()
                 BodyRow("Shoulders & chest", "Push", scores[Domain.PUSH], spec.shoulders, 0.8f, 1.3f)
                 BodyRow("Lats (V-taper)", "Pull", scores[Domain.PULL], spec.vTaper, 0f, 1f)
                 BodyRow("Arms", "Push + pull", null, spec.arms, 0.8f, 1.3f)

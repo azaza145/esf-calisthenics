@@ -237,7 +237,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 26/12 | Athlète 3D préparé dès l'ouverture et gardé sur le téléphone, moteur 3D lancé en même temps, baseline profile ; blocage au lancement corrigé ; 3D dessiné sur GitHub à chaque changement | 39 |
-| 26/12 | Premier athlète d'un nouvel utilisateur préparé pendant qu'il tape son nom ; nouvelle coupe, barbe ou tenue affichée plus tôt | 45 |
+| 26/12 | Premier athlète d'un nouvel utilisateur préparé pendant qu'il tape son nom ; nouvelle coupe ou barbe affichée plus tôt | 45 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
@@ -288,7 +288,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
+- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)

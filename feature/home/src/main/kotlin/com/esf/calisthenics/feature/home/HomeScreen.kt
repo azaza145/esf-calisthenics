@@ -2,9 +2,12 @@
 
 package com.esf.calisthenics.feature.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,10 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -30,14 +35,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.designsystem.EsfCard
+import com.esf.calisthenics.core.designsystem.cappedSp
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.FillingAthlete
 import com.esf.calisthenics.core.designsystem.isNarrow
@@ -51,6 +61,7 @@ import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.domain.elo.EloTitle
 import com.esf.calisthenics.core.domain.training.SessionAdvice
 import com.esf.calisthenics.core.domain.training.SessionEvaluator
+import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
 import com.esf.calisthenics.core.domain.usecase.Verification
 import com.esf.calisthenics.core.designsystem.formatClock
@@ -71,6 +82,7 @@ import androidx.compose.runtime.remember
 import com.esf.calisthenics.core.designsystem.avatar.AvatarView
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.model.PauseReason
 import com.esf.calisthenics.core.domain.records.Ladder
 import com.esf.calisthenics.core.domain.records.LadderLevel
@@ -101,6 +113,10 @@ fun HomeScreen(
     onMyAthlete: () -> Unit = {},
     /** The page to pause for an injury or an illness, and to come back. */
     onPause: () -> Unit = {},
+    /** The page to choose training days. */
+    onDays: () -> Unit = {},
+    /** Moves a training day (epoch day) to the next rest day. */
+    onMoveDay: (Long) -> Unit = {},
     /** Daily quest and case of the week (owned by the app module). */
     story: @Composable () -> Unit = {},
     /** False only in the emulator check, whose software GPU can't draw the athlete. */
@@ -133,11 +149,12 @@ fun HomeScreen(
                         Column(Modifier.weight(1f)) {
                             Text(a.name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
                             Text("${title.displayName} · Level ${level.level}", color = Color.White.copy(alpha = 0.85f))
-                            Spacer(Modifier.height(8.dp))
-                            TierBadge(a.tier, unverified = !a.verified)
+                            if (a.verified) TierBadge(a.tier, Modifier.padding(top = 8.dp))
                         }
                         if (!narrow) Column(horizontalAlignment = Alignment.End) { buttons() }
                     }
+                    // Longer than beside the buttons on a small phone.
+                    if (!a.verified) TierBadge(a.tier, unverified = true)
                     if (narrow) FlowRow { buttons() }
                     Spacer(Modifier.height(if (narrow) 4.dp else 16.dp))
                     // White on the coloured card, by day and by night.
@@ -162,11 +179,11 @@ fun HomeScreen(
         }
         item {
             Spacer(Modifier.height(12.dp))
-            TodayCard(a, now() / 86_400_000L, onTrain, onPause)
+            TodayCard(a, now() / 86_400_000L, onTrain, onPause, onMoveDay)
         }
         item {
             Spacer(Modifier.height(12.dp))
-            WeekCard(TrainingWeek.trained(a, now() / 86_400_000L))
+            WeekCard(a, now() / 86_400_000L, onDays)
         }
         if (a.body == null) item {
             Spacer(Modifier.height(12.dp))
@@ -191,7 +208,19 @@ fun HomeScreen(
             }
         }
         item { story() }
-        if (!a.verified) item {
+        if (!a.verified && a.assessment?.estimated == true) item {
+            Spacer(Modifier.height(12.dp))
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text("Find your real level", fontWeight = FontWeight.Bold)
+                Text(
+                    "${a.tier.displayName} is a first guess from your three answers. The level test has seven exercises and takes about 30 minutes. " +
+                        "Your workouts then fit you better, and you get your passport.",
+                    style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = onRetest, modifier = Modifier.fillMaxWidth()) { Text("Take the level test", fontWeight = FontWeight.Bold) }
+            }
+        } else if (!a.verified) item {
             Spacer(Modifier.height(12.dp))
             EsfCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,24 +369,53 @@ fun HomeScreen(
     }
 }
 
-/** The athlete fills up with every training day: full after four, so that rest days cost nothing. */
+/** The athlete fills up with every training day: full after the days they chose, or after four, so that rest days cost nothing. */
 @Composable
-private fun WeekCard(trained: List<Boolean>) {
-    EsfCard(Modifier.fillMaxWidth()) {
+private fun WeekCard(a: Athlete, today: Long, onDays: () -> Unit) {
+    val trained = TrainingWeek.trained(a, today)
+    val goal = TrainingDays.perWeek(a)
+    val chosen = TrainingDays.days(a).isNotEmpty()
+    EsfCard(Modifier.fillMaxWidth().clickable(onClick = onDays)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FillingAthlete(TrainingWeek.fullness(trained), Modifier.height(88.dp))
+            FillingAthlete(TrainingWeek.fullness(trained, goal), Modifier.height(88.dp))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("This week: ${trained.count { it }} of ${TrainingWeek.FULL_DAYS} days", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-                Text(TrainingWeek.fullnessWords(trained), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
+                Text("This week: ${trained.count { it }} of $goal days", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                Text(TrainingWeek.fullnessWords(trained, goal), style = MaterialTheme.typography.bodyMedium, color = EsfColors.TextMuted)
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            val monday = today - TrainingWeek.dayOfWeek(today)
+            trained.forEachIndexed { i, done -> DayDot(i, done, chosen && TrainingDays.planned(a, monday + i), monday + i < today, monday + i == today) }
+        }
+        Text(
+            if (chosen) "Change your training days →" else "Choose your training days →",
+            color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+/** One day of the week: filled when trained, a ring when it is a training day, a plain letter on a rest day. */
+@Composable
+private fun DayDot(day: Int, trained: Boolean, planned: Boolean, past: Boolean, today: Boolean) {
+    val name = TrainingWeek.name(day)
+    val said = name + (if (today) ", today" else "") + (if (trained) ": trained" else if (planned) (if (past) ": not trained" else ": training day") else "")
+    Box(
+        Modifier.size(32.dp).clip(CircleShape)
+            .then(if (trained) Modifier.background(EsfColors.Accent) else if (planned) Modifier.border(2.dp, if (past) EsfColors.TextMuted.copy(alpha = 0.5f) else EsfColors.Accent, CircleShape) else Modifier)
+            .clearAndSetSemantics { contentDescription = said },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name.take(1), fontSize = cappedSp(13f, 1.1f), lineHeight = cappedSp(16f, 1.1f), fontWeight = if (today || trained) FontWeight.Black else FontWeight.Medium,
+            color = if (trained) EsfColors.OnAccent else if (today) EsfColors.OnBackground else EsfColors.TextMuted,
+        )
     }
 }
 
 /** The one thing most people open the app for, in reach without scrolling. */
 @Composable
-private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, onPause: () -> Unit) {
+private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, onPause: () -> Unit, onMoveDay: (Long) -> Unit) {
     Pauses.current(a)?.let { pause ->
         EsfCard(Modifier.fillMaxWidth()) {
             Text("Your training is paused", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
@@ -373,17 +431,39 @@ private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, o
     val mode = a.prefs?.goal?.mode ?: if (a.assessment?.recommendHybrid == true) CircuitMode.HYBRID else CircuitMode.STRENGTH
     val done = a.lastWorkoutEpochDay == today
     val hello = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+    val workout = "${a.tier.displayName} ${mode.displayName}"
+    val next = TrainingDays.next(a, today)?.let { TrainingWeek.say(it, today) }
+    val trainingDay = TrainingDays.planned(a, today)
+    val missed = if (done) null else TrainingDays.missed(a, today)
+    val missedTo = missed?.let { TrainingDays.freeDay(a, it, today) }
+    // Said only when it is true: more than one missed day can't be made up for by one workout.
+    val saved = missed != null && CompleteWorkoutUseCase.nextStreak(TrainingDays.settle(a, today), today) > 1
     EsfCard(Modifier.fillMaxWidth()) {
-        Text(if (done) "Today's training is done" else "$hello, ${a.name}", fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-        Text(
-            if (done) "Rest counts too. Come back tomorrow, or go again if you feel fresh." else "Recommended today: ${a.tier.displayName} ${mode.displayName}",
-            style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
-        )
+        val title: String
+        val text: String
+        when {
+            done -> { title = "Today's training is done"; text = "Rest counts too. " + if (next == null) "Come back tomorrow, or go again if you feel fresh." else "Your next training day is $next." }
+            trainingDay -> { title = "$hello, ${a.name}"; text = "Recommended today: $workout" }
+            missedTo == today -> { title = "Missed ${TrainingWeek.say(missed, today)}? Do it today"; text = if (saved) "One workout and your streak goes on: $workout." else "Today is free for it: $workout." }
+            else -> { title = "Rest day"; text = "Your muscles grow while you rest." + if (next == null) "" else " Your next training day is $next." }
+        }
+        Text(title, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         Spacer(Modifier.height(10.dp))
-        if (done) androidx.compose.material3.OutlinedButton(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth()) { Text("Train again") }
+        if (done || (!trainingDay && missedTo != today)) androidx.compose.material3.OutlinedButton(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth()) { Text(if (done) "Train again" else "Train anyway") }
         else {
             val source = remember { MutableInteractionSource() }
-            Button(onClick = { onTrain(mode) }, modifier = Modifier.fillMaxWidth().sink(source).heightIn(min = 52.dp).shineOnce(), interactionSource = source) { Text("Train today", fontWeight = FontWeight.Black) }
+            Button(
+                onClick = { if (!trainingDay && missed != null) onMoveDay(missed); onTrain(mode) },
+                modifier = Modifier.fillMaxWidth().sink(source).heightIn(min = 52.dp).shineOnce(), interactionSource = source,
+            ) { Text("Train today", fontWeight = FontWeight.Black) }
+        }
+        // One tap moves a training day. A missed one comes first: today's can still be done.
+        val moving = if (done || !trainingDay) null else missed ?: today.takeIf { TrainingDays.days(a).isNotEmpty() }
+        val to = moving?.let { TrainingDays.freeDay(a, it, today) }
+        if (moving != null && to != null) TextButton(onClick = { onMoveDay(moving) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            val day = TrainingWeek.say(to, today)
+            Text(if (moving == today) "Not today? Move it to $day" else "You missed ${TrainingWeek.say(moving, today)}. Move it to $day", textAlign = TextAlign.Center)
         }
         TextButton(onClick = onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
     }

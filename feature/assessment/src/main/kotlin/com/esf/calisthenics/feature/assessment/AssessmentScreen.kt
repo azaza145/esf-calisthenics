@@ -7,6 +7,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +21,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,24 +42,41 @@ import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.ScoreRow
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.TierBadge
+import com.esf.calisthenics.core.domain.assessment.QuickStart
 import com.esf.calisthenics.core.model.AssessmentResult
+import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.QuickAnswers
 import com.esf.calisthenics.core.model.Tier
 
 @Composable
-fun AssessmentScreen(viewModel: AssessmentViewModel, onFinished: () -> Unit, onVerify: () -> Unit) {
+fun AssessmentScreen(
+    viewModel: AssessmentViewModel,
+    onFinished: () -> Unit,
+    onVerify: () -> Unit,
+    /** They want to train before the test: their first workout. */
+    onQuick: (Circuit) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     androidx.activity.compose.BackHandler(enabled = state.step > 0 && state.result == null) { viewModel.back() }
+    androidx.activity.compose.BackHandler(enabled = state.quick != null && state.result == null) { viewModel.answer(null) }
+    val scroll = rememberScrollState()
+    // Every page opens at its top: on a small phone, the button that leads to it is far down the page before.
+    LaunchedEffect(state.step, state.quick == null, state.result == null) { scroll.scrollTo(0) }
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(20.dp),
     ) {
         val result = state.result
         if (result != null) {
             ResultContent(result, onFinished, onVerify)
+            return@Column
+        }
+        state.quick?.let { q ->
+            QuickContent(q, !state.submitting, viewModel::answer) { viewModel.startQuick(onQuick) }
             return@Column
         }
         if (state.step > 0) {
@@ -123,9 +145,44 @@ fun AssessmentScreen(viewModel: AssessmentViewModel, onFinished: () -> Unit, onV
                 )
             }
         }
+        if (state.step == 0 && state.isNew) {
+            OutlinedButton(
+                onClick = { viewModel.answer(QuickAnswers()) }, enabled = state.name.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp),
+            ) { Text("Train first: ${QuickStart.MINUTES} minutes", fontWeight = FontWeight.Bold) }
+            Text(
+                "Three quick questions and a short workout. The test waits for you on Home.",
+                style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
 }
 
+/** The three quick questions on one page. */
+@Composable
+private fun QuickContent(q: QuickAnswers, ready: Boolean, onAnswer: (QuickAnswers?) -> Unit, onStart: () -> Unit) {
+    Spacer(Modifier.height(24.dp))
+    Text("TRAIN FIRST", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+    Text("Three quick questions", style = MaterialTheme.typography.headlineMedium)
+    Text("A guess is fine. Then you train for about ${QuickStart.MINUTES} minutes, without equipment.", style = MaterialTheme.typography.bodyLarge, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp))
+    Question("How many push-ups can you do in a row?", QuickAnswers.PushUps.entries, q.pushUps, { it.label }) { onAnswer(q.copy(pushUps = it)) }
+    Question("How many pull-ups in a row?", QuickAnswers.PullUps.entries, q.pullUps, { it.label }) { onAnswer(q.copy(pullUps = it)) }
+    Question("How long can you hold a plank?", QuickAnswers.Plank.entries, q.plank, { it.label }) { onAnswer(q.copy(plank = it)) }
+    Button(onClick = onStart, enabled = ready && q.complete, modifier = Modifier.fillMaxWidth().padding(top = 24.dp).heightIn(min = 52.dp)) { Text("Start my first workout", fontWeight = FontWeight.Bold) }
+    TextButton(onClick = { onAnswer(null) }, modifier = Modifier.fillMaxWidth()) { Text("Back to the level test") }
+    Text("Stop if something hurts. If you have an injury or a health condition, ask a doctor first.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Question(text: String, options: List<T>, chosen: T?, label: (T) -> String, onChoose: (T) -> Unit) {
+    SectionHeader(text)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { o -> FilterChip(o == chosen, { onChoose(o) }, label = { Text(label(o)) }, modifier = Modifier.heightIn(min = 48.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Intro(state: AssessmentUiState, onName: (String) -> Unit) {
     Column {
@@ -139,7 +196,7 @@ private fun Intro(state: AssessmentUiState, onName: (String) -> Unit) {
             style = MaterialTheme.typography.bodyLarge, color = EsfColors.TextMuted,
         )
         Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Tier.entries.forEach { TierBadge(it) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { Tier.entries.forEach { TierBadge(it) } }
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(state.name, onName, label = { Text("Athlete name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         SectionHeader("The tests")

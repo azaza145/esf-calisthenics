@@ -21,6 +21,7 @@ import com.esf.calisthenics.hub.SeasonScreen
 import com.esf.calisthenics.hub.SettingsScreen
 import com.esf.calisthenics.hub.ShopScreen
 import com.esf.calisthenics.hub.WeeklyScreen
+import com.esf.calisthenics.hub.moveTrainingDay
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Leaderboard
@@ -240,6 +241,14 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     vm,
                     onFinished = { next(PASSPORT_HOME, AVATAR_NEW_HOME) },
                     onVerify = { next(PASSPORT_VERIFY, AVATAR_NEW_VERIFY) },
+                    // Straight into the first workout, with Home behind it.
+                    onQuick = { circuit ->
+                        startNow = true
+                        pendingMode = null
+                        pendingCircuit = circuit
+                        nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
+                        navTo(Dest.TRAIN)
+                    },
                 )
             }
             // The level test ends with the athlete's passport.
@@ -283,6 +292,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     now = c.clock::nowMillis,
                     onEditAvatar = { nav.navigate(AVATAR_EDIT) },
                     onPause = { nav.navigate(HubRoutes.PAUSE) },
+                    onDays = { nav.navigate(HubRoutes.DAYS) },
+                    onMoveDay = { day -> vscope.launch { c.moveTrainingDay(day) } },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
                     showAthlete = debugRoute != "home_no_athlete",
                     story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
@@ -367,6 +378,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.QUEST) { com.esf.calisthenics.hub.DailyQuestScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PAUSE) { com.esf.calisthenics.hub.PauseScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.DAYS) { com.esf.calisthenics.hub.TrainingDaysScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.CASE) { com.esf.calisthenics.hub.CaseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.GATES) {
                 com.esf.calisthenics.hub.GatesScreen(c, onBack = { nav.popBackStack() }, onEnter = { circuit ->
@@ -379,7 +391,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.RECORD, full = true) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SETTINGS) {
-                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDays = { nav.navigate(HubRoutes.DAYS) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
         }

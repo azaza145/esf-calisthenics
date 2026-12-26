@@ -90,11 +90,11 @@ fun TierBadge(tier: Tier, modifier: Modifier = Modifier, large: Boolean = false,
             )
             .padding(horizontal = if (large) 18.dp else 10.dp, vertical = if (large) 8.dp else 4.dp),
     ) {
-        Text(
+        val style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall
+        LineText(
             tier.displayName.uppercase() + if (unverified) " · UNVERIFIED" else "",
             color = if (unverified) Color.White.copy(alpha = 0.7f) else if (tier == Tier.LEGEND) Color.Black else Color.White,
-            style = if (large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Black, maxLines = 1, softWrap = false,
+            style = style, fontSize = style.fontSize, fontWeight = FontWeight.Black,
         )
     }
 }

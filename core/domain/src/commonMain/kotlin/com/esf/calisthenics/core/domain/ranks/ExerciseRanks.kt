@@ -40,7 +40,7 @@ object ExerciseRanks {
 
     /** Best measured result per test across the assessment and every verification. */
     fun bests(athlete: Athlete): Map<AssessmentTest, Double> {
-        val all = listOfNotNull(athlete.assessment, athlete.verification) + athlete.verifications
+        val all = listOfNotNull(athlete.assessment?.takeIf { !it.estimated }, athlete.verification) + athlete.verifications
         return all.flatMap { it.scores }
             .groupBy { it.test }
             .mapValues { (_, s) -> s.maxOf { it.raw } }

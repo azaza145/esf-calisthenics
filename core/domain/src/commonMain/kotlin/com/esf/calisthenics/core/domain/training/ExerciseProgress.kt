@@ -40,7 +40,7 @@ object ExerciseProgress {
     fun stats(athlete: Athlete, exerciseId: String): ExerciseStats {
         val test = testFor(exerciseId)
         val testBest = test?.let { t ->
-            (listOfNotNull(athlete.assessment, athlete.verification) + athlete.verifications)
+            (listOfNotNull(athlete.assessment?.takeIf { !it.estimated }, athlete.verification) + athlete.verifications)
                 .flatMap { it.scores }.filter { it.test == t }.maxOfOrNull { it.raw }?.toInt()
         }
         return ExerciseStats(

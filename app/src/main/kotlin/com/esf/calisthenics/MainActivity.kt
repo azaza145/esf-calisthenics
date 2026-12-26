@@ -111,7 +111,6 @@ class MainActivity : ComponentActivity() {
         val emulator = android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
         if ((debuggable || emulator) && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
         if ((debuggable || emulator) && intent?.hasExtra("software_3d") == true) com.esf.calisthenics.core.avatar3d.Avatar3D.allowSoftwareGpu()
-        com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.trial = intent?.getStringExtra("trial").orEmpty()
         if (!debuggable || intent?.hasExtra("timescale") != true) return
         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
     }

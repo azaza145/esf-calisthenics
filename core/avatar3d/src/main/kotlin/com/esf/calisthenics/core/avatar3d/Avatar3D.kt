@@ -240,7 +240,7 @@ fun Avatar3DView(
         val startedAt = android.os.SystemClock.elapsedRealtime()
         athletes.map { (s, x) ->
             // Lifelike body first; the shape-built figure stays as the fallback.
-            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { it.still = !firstFrame.drawn && !trial("moving"); humans += it } }
+            val human = if (lifelike) runCatching { HumanAthlete.create(context, stage, athleteResources, s, x).also { it.still = !firstFrame.drawn; humans += it } }
                 .onFailure { android.util.Log.w("Avatar3D", "Human model failed, using primitives", it) }
                 .getOrNull() else null
             AthleteBuilder(stage, athleteResources, s).build(x, human)
@@ -361,12 +361,12 @@ fun Avatar3DView(
         onFrame = { nanos ->
             if (reveal.finished() && firstFrame.justDrawn()) {
                 stage.warm = true
-                android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms, frames ${frames.drawn}")
+                android.util.Log.i("Avatar3D", "Athlete visible after ${android.os.SystemClock.elapsedRealtime() - createdAt} ms")
                 onVisible()
             }
             // Every movement is sent to Filament's own thread. While that compiles a shader the movements pile up, and after about
             // a second the whole app would wait until the shader is done. So nothing moves before the athlete can be seen.
-            val seen = firstFrame.drawn || trial("moving")
+            val seen = firstFrame.drawn
             humans.forEach { it.still = !seen }
             if (shape[0] != shape[1]) {
                 val next = shape[0].lerp(shape[1], 0.2f)
@@ -446,14 +446,14 @@ private class Reveal(private val stage: Stage3D, private val view: View, private
     fun finished(): Boolean {
         if (asked) {
             // This runs before its own frame is drawn, so the parts are in the first frame drawn since they were asked for.
-            if (frames.drawn == askedAfter && !trial("uncounted")) return false
+            if (frames.drawn == askedAfter) return false
             val f = fence ?: stage.engine.createFence().also { fence = it }
             if (f.wait(com.google.android.filament.Fence.Mode.FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
             stage.engine.destroyFence(f)
             fence = null
             asked = false
             val took = android.os.SystemClock.elapsedRealtime() - since
-            android.util.Log.i("Avatar3D", "Step ${++step} drawn in $took ms, frames ${frames.drawn}")
+            android.util.Log.i("Avatar3D", "Step ${++step} drawn in $took ms")
             together = if (took < QUICK_MILLIS) (together * 2).coerceAtMost(4) else 2
         }
         if (steps.isEmpty()) return true
@@ -482,8 +482,6 @@ private class Reveal(private val stage: Stage3D, private val view: View, private
     }
 }
 
-private fun trial(name: String) = name in com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.trial
-
 /** How many frames were really drawn, see [WatchedRenderer]. */
 private class FrameCount {
     var drawn = 0
@@ -495,7 +493,6 @@ private class FrameCount {
  */
 private class FirstFrame(private val engine: com.google.android.filament.Engine, private val frames: FrameCount) : RememberObserver {
     private var before = -1
-    private var calls = 0
     private var fence: com.google.android.filament.Fence? = null
     private var done = false
     val drawn get() = done
@@ -504,7 +501,7 @@ private class FirstFrame(private val engine: com.google.android.filament.Engine,
     fun justDrawn(): Boolean {
         if (done) return false
         if (before < 0) before = frames.drawn
-        if (trial("uncounted")) { if (++calls < 3) return false } else if (frames.drawn < before + 2) return false
+        if (frames.drawn < before + 2) return false
         val f = fence ?: engine.createFence().also { fence = it }
         if (f.wait(com.google.android.filament.Fence.Mode.DONT_FLUSH, 0L) == com.google.android.filament.Fence.FenceStatus.TIMEOUT_EXPIRED) return false
         engine.destroyFence(f)

@@ -85,7 +85,7 @@ internal fun LiveSetContent(item: CircuitItem, live: LiveSet, countBy: CountBy, 
         else LiveChallengePanel(
             key = key, rule = plan.rule, mode = live.mode, tempo = Tempo(), isHold = x.unit == MeasureUnit.SECONDS, unitShort = x.unit.short,
             cap = item.target, countdownSeconds = null, hint = null, logger = null, onDone = vm::liveDone,
-            idleEndSeconds = Verification.IDLE_END_SECONDS,
+            idleEndSeconds = Verification.IDLE_END_SECONDS, onMode = vm::setLiveMode,
         )
     }
     OutlinedButton(onClick = vm::closeLive, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Back to the round") }

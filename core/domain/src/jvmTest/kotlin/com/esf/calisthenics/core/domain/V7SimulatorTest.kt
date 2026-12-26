@@ -2,7 +2,9 @@ package com.esf.calisthenics.core.domain
 
 import com.esf.calisthenics.core.domain.challenge.BeatGrade
 import com.esf.calisthenics.core.domain.challenge.HoldTiltMonitor
-import com.esf.calisthenics.core.domain.challenge.PocketRepDetector
+import com.esf.calisthenics.core.domain.challenge.PocketCounter
+import com.esf.calisthenics.core.domain.challenge.PocketMove
+import com.esf.calisthenics.core.domain.challenge.PocketPhase
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.PoseHoldTimer
 import com.esf.calisthenics.core.domain.challenge.PoseMath
@@ -22,35 +24,36 @@ import org.junit.Test
 /** The debug simulator scripts, run through the same detectors the app uses. */
 class V7SimulatorTest {
 
-    private fun pocket(s: SimScript): PocketRepDetector {
-        val d = PocketRepDetector()
-        var t = 0L
-        while (t < 30_000) {
-            val a = SimulatedSignals.accel(s, t)
-            d.feed(a[0].toDouble(), a[1].toDouble(), a[2].toDouble(), t)
-            t += SimulatedSignals.STEP_MS
+    private fun pocket(s: SimScript, move: PocketMove): PocketCounter {
+        val c = PocketCounter(move, minRepMs = 800, idleEndMs = 10_000)
+        for (t in 0L until 45_000L step SimulatedSignals.STEP_MS) {
+            val a = SimulatedSignals.accel(s, t, move)
+            c.feed(a[0].toDouble(), a[1].toDouble(), a[2].toDouble(), t)
         }
-        return d
+        return c
     }
 
-    @Test fun pocketScripts() {
-        val clean = pocket(SimScript.POCKET_CLEAN)
-        assertEquals(clean.events.toString(), 6, clean.reps)
-        assertFalse(clean.stopped)
+    @Test fun pocketScripts() = PocketMove.entries.forEach { move ->
+        val clean = pocket(SimScript.POCKET_CLEAN, move)
+        assertEquals("$move ${clean.events}", 6, clean.reps)
+        assertEquals("$move ends after the pause", PocketPhase.DONE, clean.phase)
+        assertFalse(clean.formStopped)
+        if (move == PocketMove.BURPEE) return@forEach // on the floor or not: there is no half burpee to feel
 
-        val half = pocket(SimScript.POCKET_HALF)
-        assertEquals(half.events.toString(), 3, half.reps)
-        assertTrue(half.events.toString(), half.events.any { it.fault == "Short range: half rep" })
+        val half = pocket(SimScript.POCKET_HALF, move)
+        assertEquals("$move ${half.events}", 3, half.reps)
+        assertTrue("$move ${half.events}", half.events.filter { !it.counted }.all { it.fault!!.startsWith("Short range") })
 
-        val kip = pocket(SimScript.POCKET_KIP)
-        assertEquals(0, kip.reps)
-        assertTrue(kip.stopped)
-        assertTrue(kip.events.all { it.fault == "Kip or jump: too explosive" })
-
-        val swing = pocket(SimScript.POCKET_SWING)
-        assertEquals(0, swing.reps)
-        assertTrue(swing.stopped)
-        assertTrue(swing.events.first().fault == "Swinging")
+        listOf(SimScript.POCKET_KIP, SimScript.POCKET_SWING).forEach { s ->
+            val bad = pocket(s, move)
+            assertEquals("$move $s ${bad.events}", 0, bad.reps)
+            assertTrue("$move $s: felt, and said so", bad.events.size >= 5)
+            assertEquals("$move $s: nothing counted is not a result", PocketPhase.COUNTING, bad.phase)
+        }
+        if (move != PocketMove.LEG) {
+            assertTrue(pocket(SimScript.POCKET_KIP, move).events.all { it.fault == "Kip or jump: too explosive" })
+            assertTrue(pocket(SimScript.POCKET_SWING, move).events.all { it.fault == "Swinging or kicking the legs" })
+        }
     }
 
     private fun beats(s: SimScript): ProximityBeatCounter {

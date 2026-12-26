@@ -4,6 +4,8 @@
     <!-- Camera verified mode (on-device pose tracking) and proof clips. The video never leaves the phone. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Pocket counting: the screen goes dark in the pocket, as in a call, and the motion sensor stays awake. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- "Use my location" on the world map. Only approximate, only while the app is open. The map library also asks for the exact place: not needed. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

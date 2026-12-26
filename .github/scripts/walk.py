@@ -377,6 +377,57 @@ def features():
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
 
+    def pocket_count():
+        """The phone in the pocket: a phone that feels nothing says so instead of measuring 0, and squats are counted one by one."""
+        open_route("train_plan")
+        tap("Build circuit", tries=20)
+        tap("Circuit name")
+        type_text("Legs")
+        back()
+        tap("+ Exercise")
+        tap("Search a move or a muscle")
+        type_text("air")
+        back()  # the keyboard covers the results
+        tap("Air squat", tries=20)
+        tap("Choose this exercise")
+        tap("Save & start", tries=20)
+        tap("Start session", tries=20)
+        start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
+        if not start:
+            raise Missing(f"no button to start the block: {texts()[:14]}")
+        adb("shell", "input", "tap", str(start[0]), str(start[1]))
+        time.sleep(2)
+        tap("Count live, Air squat")
+        tap("Pocket motion")
+        # The emulator's own sensor: a phone that lies still.
+        tap("Start, then pocket the phone", wait=1)
+        expect("PUT THE PHONE AWAY", "GET READY")
+        shot("walk_pocket_away")
+        for _ in range(10):
+            if find("Go! Waiting for your first rep"):
+                break
+            time.sleep(1)
+        shot("walk_pocket_go")
+        expect("Go! Waiting for your first rep")
+        tap("Stop")
+        shot("walk_pocket_nothing")
+        expect("The phone felt no full rep")
+        # Now a scripted pocket: 5 s to put the phone away, 6 squats, then 10 s without one.
+        tap("Clean reps", tries=20)
+        for _ in range(6):  # the button is higher up
+            if find("Try again"):
+                break
+            swipe(0.4, 0.7)
+            time.sleep(1.5)
+        tap("Try again", wait=20)
+        shot("walk_pocket_count")
+        for _ in range(14):
+            if find("SESSION IN PROGRESS"):
+                break
+            time.sleep(3)
+        shot("walk_pocket_done")
+        expect("Air squat: 6 reps · Pocket motion (simulated)")
+
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
         open_route("train_plan")
@@ -988,6 +1039,7 @@ def features():
     check("Back button on the big timer", big_timer)
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
+    check("Counting with the phone in the pocket", pocket_count)
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)

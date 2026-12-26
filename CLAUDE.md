@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 46 · version 0.9.0 (code 9) · entraînements qui ménagent un poignet, un coude ou une épaule (PR 46)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 47 · version 0.9.0 (code 9) · comptage avec le téléphone en poche refait (PR 47)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 46 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
+| Tests automatiques | Tout est vert sur la PR 47 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -135,6 +135,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Ménager un poignet, un coude ou une épaule sensible (PR 46, faite sur le choix du coordinateur, ANWAR étant absent)
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Sore, injured or ill? », toucher « Shoulder », puis regarder l'entraînement et la quête ; dire si les exercices de remplacement plaisent
 
+### A undecies. Téléphone en poche (signalé par ANWAR le 26/12 : « it said measured and don't capt the signal »)
+- [x] Cause trouvée : 2 s seulement avant de compter, donc ranger le téléphone faisait deux « fautes » et arrêtait la série à 0, notée quand même « Measured ». L'ancien compteur ne sentait aucun squat (0 série sur 83 vrais enregistrements).
+- [x] Nouveau compteur (PR 47) : 5 s pour ranger le téléphone, une vibration quand on peut commencer, un bip par répétition, l'écran s'éteint dans la poche ; rien de senti = « Nothing measured », jamais « Measured »
+- [ ] **(Claude + ANWAR)** L'installer sur le Redmi
+- [ ] **(ANWAR)** Sur le Redmi, téléphone dans la poche avant : 10 squats, puis 5 tractions ou dips. Dire combien de bips ont été entendus.
+
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
 - [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
@@ -246,6 +252,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Animations de navigation, toutes les tailles de téléphone, séance en pastille, sur l'écran verrouillé et en widget, athlète de la semaine | 41 |
 | 25/12 | Jours d'entraînement, jour manqué déplacé en un geste, première séance de 2 minutes avant le test | 43 |
 | 26/12 | Entraînements, chemins, Gates et quêtes qui ménagent un poignet, un coude ou une épaule sensible | 46 |
+| 26/12 | Téléphone en poche : temps pour le ranger, bip par répétition, squats enfin comptés, plus jamais « Measured » quand rien n'est senti | 47 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -259,7 +266,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 **Jamais testé en vrai**
 - Compte des répétitions d'une vraie personne à la caméra, au test de niveau comme en entraînement (sur GitHub, seulement avec un athlète simulé)
-- Capteurs poche, proximité et inclinaison (testés seulement avec des signaux simulés)
+- Capteurs de proximité et d'inclinaison (testés seulement avec des signaux simulés)
+- Téléphone en poche (PR 47) : squats vérifiés sur 83 vrais enregistrements d'une base publique, avec d'autres téléphones que le Redmi (82 justes à une répétition près, 75 exacts). Tractions, dips et burpees : seulement avec des signaux fabriqués, jamais avec une vraie personne. Bips, vibrations et écran éteint dans la poche : jamais essayés sur un vrai téléphone. En marchant ou en se reposant, 2 à 13 % des essais de 30 s comptent une fausse répétition.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -336,6 +344,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Articulation sensible (choix du coordinateur et de Claude, 26/12) : un entraînement allégé donne de l'XP mais ne change pas l'Elo, ni en bien ni en mal ; tests, duels, records et circuits personnels ne changent pas ; conseil de voir un médecin après 2 semaines ; une seule touche pour commencer ou arrêter
 - Jours d'entraînement : facultatifs ; un choix compte à partir du jour où il est fait ; un jour manqué se rattrape jusqu'à 6 jours après et rend le gel utilisé ; quête légère les jours de repos
 - Première séance courte : niveau deviné (Intermediate au plus, « Unverified »), jamais compté comme un résultat de test ; de l'XP, jamais d'Elo. Le test de niveau reste proposé en premier
+- Téléphone en poche : proposé pour les tractions, dips, squats et burpees, plus pour les pompes du test (la hanche ne tourne que de 10 à 20°, l'ancien compteur n'en sentait aucune). Une série sans signal n'est jamais « Measured » : recommencer, compter en touchant l'écran, ou dire 0
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -397,6 +406,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 ### Pièges déjà rencontrés
 - **Animations** : une page se crée avec `page(...)` dans `EsfApp.kt`, pas `composable(...)`. Les pages glissent mais ne deviennent jamais transparentes, car l'athlète 3D est dessiné sur sa propre surface. Rien ne tourne sans fin, et `LocalReducedMotion` coupe tout. SceneView ne dessine que quand la page est à l'arrêt (`RESUMED`) : `Avatar3D.open` attend ce moment pour construire l'athlète. Les tests GitHub ont les animations coupées, sauf « Animations between the pages » qui les filme (`walk_moving.mp4`).
 - **Onglets** : la navigation ne dit où elle est qu'après la première image, d'où `lastRoute` dans `EsfApp.kt` (sinon la barre arrive en retard et un appui tombe sur la carte derrière). L'onglet Home revient en arrière avec `popBackStack` : rouvert comme les autres, il montrait la dernière page ouverte depuis Home.
+- **Téléphone en poche** (`PocketCounter`) : le capteur nourrit le compteur directement, car la page n'est plus dessinée quand l'écran est éteint. Squats : angle de la cuisse, qui tourne ; tractions et dips : hauteur calculée sur 1,3 s ; burpees : couché puis debout. Aucune série ne commence ni ne finit sur une faute avant la première bonne répétition. Régler les seuils seulement avec de vrais enregistrements : la base MM-Fit (téléphone dans la poche du pantalon) sert à vérifier, sa licence n'est pas claire, donc ne jamais la mettre dans Git. Méthode : `docs/POCKET_COUNTING.md`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Nouvel exercice et articulations** : `JointCare` donne la liste des mouvements doux pour le poignet, le coude et l'épaule. Un mouvement absent de ces listes est remplacé quand l'articulation est sensible : l'ajouter s'il est vraiment doux.
@@ -425,6 +435,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 ### Documents
 | Sujet | Fichier |
 |---|---|
+| Téléphone en poche | `docs/POCKET_COUNTING.md` |
 | Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |
 | Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |
 | Histoire et design | `docs/STORY_IDEAS.md`, `docs/DESIGN_RESEARCH.md` |

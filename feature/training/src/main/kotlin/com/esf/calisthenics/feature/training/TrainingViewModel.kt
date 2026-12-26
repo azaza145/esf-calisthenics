@@ -224,7 +224,8 @@ class TrainingViewModel(
         // One leg at a time: the weaker side is what counts, as in the level test. Stopped before the second side: that side has none.
         val weaker = if (first != null && first.value < r.value) first else r
         val value = weaker.value.toInt()
-        val byPhone = r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true
+        // A sensor or a camera that counted nothing has not measured a 0.
+        val byPhone = value > 0 && r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true
         val noReps = (first?.events.orEmpty() + r.events).count { !it.counted }
         val note = buildString {
             append("${item.exercise.name}: $value ${item.exercise.unit.short} · ${r.mode.title}")

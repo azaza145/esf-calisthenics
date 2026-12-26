@@ -27,7 +27,7 @@ Or copy `app-debug.apk` to the phone and open it (allow "install unknown apps" f
 | Mode | Set-up | What should happen |
 |---|---|---|
 | Touch-to-Score (push-ups) | Phone flat on the floor under your face, screen up. Remove thick screen protectors if hover doesn't register. | Beeps 2-1-1; bringing your face near the top of the phone on the high beep scores Perfect/Good; bouncing or rushing scores Miss; 2 misses in a row end the set. |
-| Pocket (pull-ups, dips, squats, burpees) | Phone upright and snug in a front pocket or armband. | Each full rep counts; kipping / jumping, swinging or half reps show "No rep". |
+| Pocket (pull-ups, dips, squats, burpees) | Tap Start, then put the phone in a tight front pocket (one leg at a time: the pocket of the leg that works) within 5 s. Hold still until it buzzes twice. Media volume up. | The screen goes dark in the pocket. One short beep and buzz for each full rep, a lower double buzz for a half rep, a kick or a swing. Two of those in a row after a good rep, or 10 s without a rep, end the set with a long buzz. If it felt nothing it says "Nothing measured", never a 0. |
 | Hold sensor (L-sit, hollow) | Phone flat on thigh or torso, 2 s still calibration. | Clock runs only inside ±12° of the calibrated position; 2 drifts end the hold. |
 | Camera (any test) | Phone on the floor 2–3 m away, side-on, whole body in view, good light. | Skeleton turns green when framed, 3-s countdown, reps counted from joint angles. |
 

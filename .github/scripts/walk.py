@@ -499,7 +499,14 @@ def features():
         tap("Save workout", tries=20, wait=4)
         shot("walk_flow_saved")
         expect("Streak:")
-        tap("Done")
+        tap("See your history and form")
+        shot("walk_flow_history")
+        expect("Best set")
+        tap("Push-ups")
+        expect("Set 1 · 5 reps")
+        expect("How far each rep went")
+        back()
+        expect("Start Free Flow")
 
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""

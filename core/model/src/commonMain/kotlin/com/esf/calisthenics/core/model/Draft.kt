@@ -21,7 +21,7 @@ data class FlowDraft(val startedAt: Long, val savedAt: Long, val sets: List<Flow
 
 /** One set: what it was (a FlowMove name), reps or seconds, and how long it took. */
 @Serializable
-data class FlowEntry(val move: String, val count: Int, val seconds: Int)
+data class FlowEntry(val move: String, val count: Int, val seconds: Int, val form: SetForm? = null)
 
 /** Registration, from the first letter of the name until the category is shown and the athlete exists. */
 @Serializable

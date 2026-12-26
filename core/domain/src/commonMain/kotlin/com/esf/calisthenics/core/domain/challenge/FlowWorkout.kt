@@ -34,7 +34,7 @@ object FlowWorkout {
         m.exercise?.let { ExerciseCatalog.find(it) }
             ?: Exercise("flow_${m.name.lowercase()}", m.title, Domain.CORE, if (m.hold) MeasureUnit.SECONDS else MeasureUnit.REPS, "", custom = true)
 
-    fun entry(s: FlowSet) = FlowEntry(s.move.name, s.count, ((s.endMs - s.startMs) / 1000).toInt().coerceAtLeast(1))
+    fun entry(s: FlowSet) = FlowEntry(s.move.name, s.count, ((s.endMs - s.startMs) / 1000).toInt().coerceAtLeast(1), FlowForm.of(s))
 
     /** "Push-ups 12", or "Plank 0:40". */
     fun label(e: FlowEntry): String {

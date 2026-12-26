@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 49 · version 0.9.0 (code 9) · le téléphone de l'organisateur juge un événement (PR 49)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 48 · version 0.9.0 (code 9) · « Free Flow » (la caméra reconnaît et compte), juge d'événement, historique et forme (PR 48)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 49 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
+| Tests automatiques | Tout est vert sur la PR 48 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -145,9 +145,10 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] « Free Flow » dans Train : la caméra reconnaît 18 mouvements et 7 maintiens et les compte, « Next » passe au suivant, les noms se corrigent à la fin (PR 48)
 - [ ] **(Claude + ANWAR)** L'installer sur le Redmi
 - [ ] **(ANWAR)** Sur le Redmi, téléphone au sol à 2-3 m, de côté : 5 pompes, 5 squats, puis 3 tractions ou dips. Dire quels noms étaient faux et si les bips suivent.
-- [x] « Event Organizer Pass » : le téléphone compte pour chaque athlète d'un événement, comme un juge (PR 49, gratuit tant que le paiement n'existe pas)
+- [x] « Event Organizer Pass » : le téléphone compte pour chaque athlète d'un événement, comme un juge (PR 48, gratuit tant que le paiement n'existe pas)
 - [ ] **(ANWAR)** Sur le Redmi, avec 2 ou 3 personnes : Hub, « Your events », créer un événement, « Judge everyone with this phone ». Dire si le compte est juste et ce qui ralentit.
-- [ ] **(Claude)** ESF Pro : historique et analyse de la forme des séries Free Flow (compter reste gratuit)
+- [x] ESF Pro : historique et analyse de la forme des séries Free Flow (PR 48). Ouvert à tous tant que Pro n'est pas vendu ; compter reste gratuit
+- [ ] **(ANWAR)** Sur le Redmi, après un Free Flow : « See your history and form ». Dire si les remarques sur la forme sont justes.
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -262,7 +263,8 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 26/12 | Entraînements, chemins, Gates et quêtes qui ménagent un poignet, un coude ou une épaule sensible | 46 |
 | 26/12 | Téléphone en poche : temps pour le ranger, bip par répétition, squats enfin comptés, plus jamais « Measured » quand rien n'est senti | 47 |
 | 26/12 | Free Flow : la caméra reconnaît le mouvement, le compte, et l'entraînement se corrige puis s'enregistre | 48 |
-| 26/12 | Le téléphone de l'organisateur juge un événement : liste de noms, compte à la caméra, décision, classement en direct | 49 |
+| 26/12 | Le téléphone de l'organisateur juge un événement : liste de noms, compte à la caméra, décision, classement en direct | 48 |
+| 26/12 | Historique et forme des séries Free Flow : meilleure série, distance de chaque répétition, rythme, conseils | 48 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -279,7 +281,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Capteurs de proximité et d'inclinaison (testés seulement avec des signaux simulés)
 - Téléphone en poche (PR 47) : squats vérifiés sur 83 vrais enregistrements d'une base publique, avec d'autres téléphones que le Redmi (82 justes à une répétition près, 75 exacts). Tractions, dips et burpees : seulement avec des signaux fabriqués, jamais avec une vraie personne. Bips, vibrations et écran éteint dans la poche : jamais essayés sur un vrai téléphone. En marchant ou en se reposant, 2 à 13 % des essais de 30 s comptent une fausse répétition.
 - Free Flow (PR 48) : jamais essayé avec une vraie caméra. Pompes, squats, fentes, sit-ups et jumping jacks vérifiés sur les points du corps de vraies personnes filmées (base publique : 305 séries sur 311 bien nommées, 294 justes à une répétition près, et les règles ont été réglées sur ces mêmes enregistrements). Barre, dips, équilibre et maintiens : seulement avec les dessins de l'application. Deux personnes dans l'image : jamais essayé.
-- Juge d'un événement (PR 49) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
+- Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
+- Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -360,6 +363,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Téléphone en poche : proposé pour les tractions, dips, squats et burpees, plus pour les pompes du test (la hanche ne tourne que de 10 à 20°, l'ancien compteur n'en sentait aucune). Une série sans signal n'est jamais « Measured » : recommencer, compter en touchant l'écran, ou dire 0
 - Free Flow : une série commence à la deuxième répétition (à la première pour tractions, muscle-ups et pompes en équilibre), car s'asseoir ressemble à un squat ; une pause de plus de 9 s commence une nouvelle série ; XP selon la durée, jamais d'Elo
 - Juge d'un événement : le téléphone compte, l'organisateur décide (« It counts », « Do it again », « No result ») ; le meilleur essai reste ; les athlètes n'ont pas besoin de l'application ; seul le téléphone de l'organisateur peut écrire « judged » ; aucun Elo
+- Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins

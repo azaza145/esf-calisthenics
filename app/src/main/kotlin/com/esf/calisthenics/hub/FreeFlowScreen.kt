@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import com.esf.calisthenics.core.designsystem.challenge.FlowReview
 import com.esf.calisthenics.core.designsystem.challenge.SensorSimulator
 import com.esf.calisthenics.core.designsystem.challenge.SimColor
 import com.esf.calisthenics.core.domain.challenge.FlowCounter
+import com.esf.calisthenics.core.domain.challenge.FlowHistory
 import com.esf.calisthenics.core.domain.challenge.FlowMove
 import com.esf.calisthenics.core.domain.challenge.FlowReplay
 import com.esf.calisthenics.core.domain.challenge.FlowSet
@@ -49,7 +51,7 @@ private enum class FlowStep { INTRO, LIVE, REVIEW }
 
 /** Free Flow: train without a plan. The camera recognises the movement and counts it, set after set, until Finish. */
 @Composable
-fun FreeFlowScreen(c: AppContainer, onBack: () -> Unit) {
+fun FreeFlowScreen(c: AppContainer, onHistory: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var step by rememberSaveable { mutableStateOf(FlowStep.INTRO) }
@@ -68,7 +70,7 @@ fun FreeFlowScreen(c: AppContainer, onBack: () -> Unit) {
     fun keep(d: FlowDraft?) { draft = d; scope.launch { c.drafts.update { it.copy(flow = d) } } }
     fun change(sets: List<FlowEntry>) = keep(draft?.copy(sets = sets))
 
-    outcome?.let { o -> return Screen("Free Flow", "Saved", onBack) { Saved(o, onBack) } }
+    outcome?.let { o -> return Screen("Free Flow", "Saved", onBack) { Saved(o, onHistory, onBack) } }
     BackHandler(enabled = step != FlowStep.INTRO) { step = if (step == FlowStep.LIVE && draft?.sets?.isNotEmpty() == true) FlowStep.REVIEW else FlowStep.INTRO }
     when (step) {
         FlowStep.INTRO -> Screen("Free Flow", "No plan, just move", onBack) {
@@ -77,6 +79,7 @@ fun FreeFlowScreen(c: AppContainer, onBack: () -> Unit) {
                 open = draft?.sets.orEmpty(), ready = remember { PoseModel.installed(context) },
                 onStart = { simulated = false; step = FlowStep.LIVE }, onReview = { step = FlowStep.REVIEW }, onDrop = { keep(null) },
             )
+            if (growthOf(c).flow.isNotEmpty()) TextButton(onClick = onHistory) { Text("Your history and form", color = EsfColors.Cyan) }
             if (SensorSimulator.available(context)) TextButton(onClick = { simulated = true; step = FlowStep.LIVE }) { Text("⚙ Simulated training (debug builds only)", color = SimColor) }
             CameraPrivacyNote(Modifier.padding(top = 12.dp))
         }
@@ -88,11 +91,13 @@ fun FreeFlowScreen(c: AppContainer, onBack: () -> Unit) {
             FlowReview(
                 draft?.sets.orEmpty(), saving, ::change,
                 onSave = {
-                    val done = draft?.let { FlowWorkout.finish(it) }
-                    if (done != null && !saving) {
+                    val d = draft
+                    val done = d?.let { FlowWorkout.finish(it) }
+                    if (d != null && done != null && !saving) {
                         saving = true
                         scope.launch {
                             val o = c.completeWorkout(done.circuit, done.results, done.elapsedSeconds)
+                            c.growth.update { FlowHistory.add(it, d) }
                             c.drafts.update { it.copy(flow = null) }
                             outcome = o
                         }
@@ -138,7 +143,7 @@ private fun Live(c: AppContainer, from: FlowDraft?, simulated: Boolean, keep: (F
 }
 
 @Composable
-private fun Saved(o: WorkoutOutcome, onBack: () -> Unit) {
+private fun Saved(o: WorkoutOutcome, onHistory: () -> Unit, onBack: () -> Unit) {
     EsfCard(Modifier.fillMaxWidth()) {
         Text("+${o.xp.total} XP", fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
         Text("Streak: ${o.streakDays} ${if (o.streakDays == 1) "day" else "days"}", fontWeight = FontWeight.Bold)
@@ -146,4 +151,5 @@ private fun Saved(o: WorkoutOutcome, onBack: () -> Unit) {
         Text("“${o.message.quote}”", modifier = Modifier.padding(top = 10.dp))
     }
     Button(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Done", fontWeight = FontWeight.Bold) }
+    OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) { Text("See your history and form") }
 }

@@ -57,6 +57,12 @@ internal class FlowFrame(lm: List<Landmark>, val t: Long, /** The length of the 
     /** 90 for an upright trunk, 0 for a level one, -90 upside down. */
     val trunk = atan2(hip.y - shoulder.y, abs(hip.x - shoulder.x)) * 180 / PI
 
+    /** How far the hips hang under the straight line from shoulders to feet, in body lengths; less than 0: hips up. Null when seen from the front. */
+    val sag: Double? = P(ankles.sumOf { it.x } / 2, ankles.sumOf { it.y } / 2).let { foot ->
+        val wide = foot.x - shoulder.x
+        if (abs(wide) < 0.4 * unit) null else (hip.y - shoulder.y - (hip.x - shoulder.x) / wide * (foot.y - shoulder.y)) / unit
+    }
+
     fun straightLeg(i: Int) = angle(hip, knees[i], ankles[i]) > 150
 
     companion object {
@@ -71,7 +77,11 @@ internal class FlowFrame(lm: List<Landmark>, val t: Long, /** The length of the 
 }
 
 /** One movement there and back, and what it was. */
-class FlowRep(val move: FlowMove, val startMs: Long, val endMs: Long, val counted: Boolean = true)
+class FlowRep(
+    val move: FlowMove, val startMs: Long, val endMs: Long, /** False: only half of the way. */ val counted: Boolean = true,
+    /** How far the body went, in body lengths. 0: not measured. */ val depth: Double = 0.0,
+    /** See FlowFrame.sag, in the middle of the rep. */ val sag: Double? = null,
+)
 
 /** Follows one signal of the body and says, at each turn back, what the body did in between. */
 internal abstract class FlowSense(private val attempt: Double, private val signal: (FlowFrame) -> Double) {
@@ -101,7 +111,9 @@ internal abstract class FlowSense(private val attempt: Double, private val signa
         val turn = turn(signal(f), f.t) ?: return null
         val during = past.filter { it.t in turn.startMs..turn.endMs }
         if (during.size < 4 || turn.endMs - turn.startMs < 350) return null
-        return judge(turn, during)?.let { (move, full) -> FlowRep(move, turn.startMs, turn.endMs, full) }
+        return judge(turn, during)?.let { (move, full) ->
+            FlowRep(move, turn.startMs, turn.endMs, full, turn.range, during.mapNotNull { it.sag }.sorted().let { it.getOrNull(it.size / 2) })
+        }
     }
     companion object { private const val REST_MS = 2_500L; private const val LONGEST_MS = 12_000L }
     /** The movement and whether the range was full. Null: something else. */
@@ -253,7 +265,11 @@ internal object Holding {
 }
 
 /** One set of Free Flow: a movement and its reps, or a position and its seconds. */
-data class FlowSet(val move: FlowMove, val count: Int, val startMs: Long, val endMs: Long)
+data class FlowSet(
+    val move: FlowMove, val count: Int, val startMs: Long, val endMs: Long,
+    /** The reps that count, in order. Empty for a hold. */ val reps: List<FlowRep> = emptyList(),
+    /** Reps that went only half of the way. */ val halves: Int = 0,
+)
 
 /**
  * Free Flow: nothing is chosen. The movement is recognised by what stays in place and what moves, and counted at the same time.
@@ -304,10 +320,13 @@ class FlowCounter {
     private fun rep(r: FlowRep) {
         // A burpee is made of a squat and a push-up: they are not reps of their own.
         if (r.move == FlowMove.BURPEE) { loose.values.removeAll { it.move != FlowMove.BURPEE && it.endMs > r.startMs }; burpeeAt = r.endMs } else if (r.startMs < burpeeAt) return
-        if (!r.counted) return
         val now = set
+        if (!r.counted) {
+            if (now != null && now.move == r.move && r.endMs - now.endMs < REST_MS) set = now.copy(halves = now.halves + 1)
+            return
+        }
         if (now != null && now.move == r.move && r.endMs - now.endMs < REST_MS) {
-            set = now.copy(count = now.count + 1, endMs = r.endMs)
+            set = now.copy(count = now.count + 1, endMs = r.endMs, reps = now.reps + r)
             loose.clear()
             return
         }
@@ -315,7 +334,7 @@ class FlowCounter {
         loose[r.move] = r
         if (before == null && !r.move.sure) return
         close()
-        set = FlowSet(r.move, if (before == null) 1 else 2, (before ?: r).startMs, r.endMs)
+        set = FlowSet(r.move, if (before == null) 1 else 2, (before ?: r).startMs, r.endMs, listOfNotNull(before, r))
         loose.clear()
     }
 

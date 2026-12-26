@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
+  - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
+  - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
+  - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
+  - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
 - **The organizer's phone judges an event** (`JudgeScreen`, Hub, Your events, "Judge everyone with this phone"). For athletes in one place: the phone stands on the floor, they come one after the other, and it counts each of them with the same rules. They don't need the app.
   - The organizer types the names once, or pastes a whole list. "Call" starts the camera, which waits for the whole body, counts down and beeps for each rep. Burpees, and any set the organizer prefers, are counted by tapping.
   - The phone counts, the organizer decides: it counts, do it again, or no result. The best try of each athlete stays. Who isn't there yet goes to the end of the list.

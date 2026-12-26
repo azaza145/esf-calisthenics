@@ -39,7 +39,22 @@ There is no trained model for this, only rules on the 33 body points that MediaP
 ## What is saved
 Every set goes to `draft.json` as it is counted and can be taken up again for 6 hours. A saved training is a workout of the athlete's own: XP by the time it took, streak, history of each exercise, never Elo.
 
+## Form
+`FlowForm` reads what the counter measured of each counted rep: how long it took and how far the body went, in body lengths, and for push-ups how far the hips are from the line between shoulders and feet.
+
+| It says | When |
+|---|---|
+| The last reps were shorter | last third 15% shorter than the first third, from 6 reps |
+| Rep n was shorter | under 75% of the middle rep, from 4 reps |
+| Half reps not counted | the movement was right, the range too small |
+| Hips hung down, or too high | more than a tenth of the body length off the line |
+| You slowed down: a hard set | last third 30% slower than the first third, without the first rep, from 7 reps |
+
+On the recordings of real people (304 sets of 6 reps or more): middle-half spread of the depth inside a set 2 to 4% for squats, 6 to 11% for push-ups, 7 to 13% for lunges; hips in push-ups between -2% and +8% in nine sets out of ten. The limits stand outside of that. Nobody judged the form of those people, so it is not known how often a warning is right. Never tried with a phone's camera.
+
+Two trainings are never compared by depth, because the phone stands somewhere else each time. No score out of 100: it would be made up.
+
 ## Money, as ANWAR approved it on 26 December 2026
 1. Counting stays free.
 2. **Event Organizer Pass**: the phone counts for every athlete at an event, like a judge. Built (`JudgeScreen`), free until there is a way to be paid.
-3. **ESF Pro** (after that): the history and the form analysis of Free Flow sets. Pro stays hidden in the first free version.
+3. **ESF Pro**: the history and the form analysis of Free Flow sets. Built (`FlowHistoryScreen`). Pro stays hidden in the first free version, where the page is open to everyone.

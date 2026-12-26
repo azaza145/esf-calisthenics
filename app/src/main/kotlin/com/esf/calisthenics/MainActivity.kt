@@ -99,11 +99,13 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) intent?.getStringExtra("route") else null
 
     /** Debuggable builds only: `--ef timescale 10` runs every timer 10× faster (for emulator testing).
-     *  `--ez plain_athletes true` draws athletes as circles, also in the release build but there on emulators only: CI's has no real GPU. */
+     *  `--ez plain_athletes true` draws athletes as circles, also in the release build but there on emulators only: CI's has no real GPU.
+     *  `--ez software_3d true`, under the same conditions, draws the 3D athlete even without a real GPU. */
     private fun applyDebugTimescale(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val emulator = android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
         if ((debuggable || emulator) && intent?.hasExtra("plain_athletes") == true) com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.plain = true
+        if ((debuggable || emulator) && intent?.hasExtra("software_3d") == true) com.esf.calisthenics.core.avatar3d.Avatar3D.allowSoftwareGpu()
         if (!debuggable || intent?.hasExtra("timescale") != true) return
         container.clock.setScale(intent.getFloatExtra("timescale", 1f).toDouble())
     }

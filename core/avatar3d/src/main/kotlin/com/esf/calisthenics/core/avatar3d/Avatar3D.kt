@@ -77,6 +77,14 @@ object Avatar3D {
     }
 
     /**
+     * Draws the athlete without a real GPU too, for the test emulator on GitHub: far slower, but the same code and the same
+     * picture. Call it before anything asks [isSupported].
+     */
+    fun allowSoftwareGpu() {
+        GpuProbe.softwareAllowed = true
+    }
+
+    /**
      * Call as soon as the athlete of this phone is known, before any screen shows them. Checks the graphics chip and gets
      * the athlete ready off the main thread, then keeps the result for the next time the app opens.
      */

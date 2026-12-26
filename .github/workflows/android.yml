@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only_3d:
+        description: Only build the app and draw the 3D athlete
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,11 +28,14 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
+        if: ${{ !inputs.only_3d }}
         run: ./gradlew --stacktrace :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest
       - name: Debug APK
+        if: ${{ !inputs.only_3d }}
         # The screens people will see in the first public version, which sells nothing.
         run: ./gradlew --stacktrace :app:assembleDebug -PfreeEdition
       - name: Release bundle (unsigned)
+        if: ${{ !inputs.only_3d }}
         run: ./gradlew --stacktrace :app:bundleRelease
       - name: Release APK, signed with a throwaway key so the emulator can run what R8 produced
         run: |
@@ -39,6 +47,7 @@ jobs:
           "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
             --out release-apk/app-release-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Personal build with nothing locked (signed with this machine's debug key)
+        if: ${{ !inputs.only_3d }}
         run: |
           ./gradlew --stacktrace :app:assembleOpen
           cp app/build/outputs/apk/open/app-open.apk release-apk/
@@ -65,6 +74,7 @@ jobs:
   emulator:
     name: Smoke test on Android emulator
     needs: build
+    if: ${{ !inputs.only_3d }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -105,28 +115,12 @@ jobs:
         timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          ls smoke/*.png >/dev/null 2>&1 || exit 0
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch -q origin ci-screens; then
-            git worktree add -q /tmp/screens FETCH_HEAD && git -C /tmp/screens checkout -q -B ci-screens
-          else
-            git worktree add -q --detach /tmp/screens && git -C /tmp/screens checkout -q --orphan ci-screens && git -C /tmp/screens rm -rqf .
-          fi
-          dir="/tmp/screens/runs/${SHA::7}"
-          mkdir -p "$dir" && cp smoke/*.png "$dir/"
-          cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}"
-          # Several PRs can publish at once: rebase onto the latest ci-screens and retry.
-          for i in 1 2 3 4 5; do
-            git push -q origin HEAD:ci-screens && exit 0
-            sleep $((i * 3)); git pull -q --rebase origin ci-screens
-          done
-          exit 1
+        run: bash .github/scripts/publish-screens.sh
 
   walk:
     name: Walk through the app (${{ matrix.name || matrix.part }})
     needs: build
+    if: ${{ !inputs.only_3d }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -171,22 +165,56 @@ jobs:
         timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/publish-screens.sh
+
+  athlete:
+    name: The 3D athlete (${{ matrix.gpu }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [lavapipe, swangle, host]
+    permissions:
+      contents: write   # only to publish screenshots to the ci-screens branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-release-test-apk
+          path: release-apk
+      - name: Enable KVM
         run: |
-          ls smoke/*.png >/dev/null 2>&1 || exit 0
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch -q origin ci-screens; then
-            git worktree add -q /tmp/screens FETCH_HEAD && git -C /tmp/screens checkout -q -B ci-screens
-          else
-            git worktree add -q --detach /tmp/screens && git -C /tmp/screens checkout -q --orphan ci-screens && git -C /tmp/screens rm -rqf .
-          fi
-          dir="/tmp/screens/runs/${SHA::7}"
-          mkdir -p "$dir" && cp smoke/*.png "$dir/"
-          cp smoke/*.mp4 "$dir/" 2>/dev/null || true
-          cd /tmp/screens && git add -A && git commit -qm "Emulator screenshots for ${SHA::7}"
-          # Several PRs can publish at once: rebase onto the latest ci-screens and retry.
-          for i in 1 2 3 4 5; do
-            git push -q origin HEAD:ci-screens && exit 0
-            sleep $((i * 3)); git pull -q --rebase origin ci-screens
-          done
-          exit 1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          nproc; free -m
+      - name: A display that Mesa draws in memory
+        if: matrix.gpu == 'host'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 mesa-utils
+          nohup Xvfb :99 -screen 0 1280x1024x24 +extension GLX > /dev/null 2>&1 &
+          sleep 3
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+          DISPLAY=:99 glxinfo -B | head -40
+      - name: Draw the athlete
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          disable-animations: false
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
+          script: |
+            mkdir -p smoke
+            python3 .github/scripts/athlete3d.py ${{ matrix.gpu }}
+      - name: Publish screenshots to the ci-screens branch
+        if: always() && github.event.pull_request.head.repo.fork != true
+        continue-on-error: true   # screenshots are a convenience; never fail the test because of them
+        timeout-minutes: 6        # nor let a slow upload use up the time of the job
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/publish-screens.sh

@@ -39,7 +39,10 @@ internal object GpuProbe {
         return listOf("swiftshader", "llvmpipe", "softpipe", "software").any { it in r }
     }
 
-    fun gpuOk(g: Gpu?): Boolean = g != null && !softwareRenderer(g.renderer) && g.maxVertexUniformVectors >= 256
+    /** Set by [Avatar3D.allowSoftwareGpu]. */
+    @Volatile var softwareAllowed = false
+
+    fun gpuOk(g: Gpu?): Boolean = g != null && (softwareAllowed || !softwareRenderer(g.renderer)) && g.maxVertexUniformVectors >= 256
 
     /**
      * True only when the 3D view really crashed the app before. A force-stop, a reinstall or swiping the app away

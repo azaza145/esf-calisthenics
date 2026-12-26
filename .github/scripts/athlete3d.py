@@ -37,6 +37,7 @@ def mark():
     """From here on, only what happens now counts."""
     global began
     adb("logcat", "-c")
+    shell("dumpsys", "gfxinfo", PKG, "reset")
     began = float(shell("date", "+%s.%N"))
 
 
@@ -61,7 +62,13 @@ def log():
     return found
 
 
-def wait_for(text, seconds=240):
+def drawn():
+    """How often the page was drawn, without the 3D view. The processor does both here, so a page that keeps moving keeps the athlete waiting."""
+    found = re.search(r"Total frames rendered: (\d+)", shell("dumpsys", "gfxinfo", PKG))
+    return found[1] if found else "-"
+
+
+def wait_for(text, seconds=120):
     until = time.time() + seconds
     while time.time() < until:
         if any(text in line for _, line in log()):
@@ -83,7 +90,7 @@ def report(name, picture=True):
         print(f"{at:7.1f} s  {line[:230]}", flush=True)
     # Android counts the pictures it skipped, 60 a second.
     pause = max((int(n) for _, line in lines for n in re.findall(r"Skipped (\d+) frames", line)), default=0) / 60
-    times.append(f"{name:45}" + "".join(f"{first(lines, t):>10}" for t in ("Displayed", "Athlete built", "Athlete visible")) + f"{pause:>16.1f}")
+    times.append(f"{name:45}" + "".join(f"{first(lines, t):>10}" for t in ("Displayed", "Athlete built", "Athlete visible")) + f"{pause:>16.1f}{drawn():>14}")
     bad = [line for _, line in lines if re.search(r"ANR in " + PKG + r"|FATAL EXCEPTION|Fatal signal", line)]
     if bad or not shell("pidof", PKG):
         problems.append(f"{name}: {bad[0] if bad else 'the app is not running'}")
@@ -93,7 +100,7 @@ def report(name, picture=True):
 def seen(name, text="Athlete visible after"):
     """Waits until the app has done this, then takes a picture."""
     if not wait_for(text):
-        problems.append(f"{name}: never came to '{text}', on screen: {texts()[:14]}")
+        problems.append(f"{name}: never came to '{text}', the page was drawn {drawn()} times, on screen: {texts()[:14]}")
     time.sleep(4)
     report(name)
 
@@ -173,7 +180,7 @@ if not quick:
     time.sleep(12)
     report("Ten quick changes between Home and Train")
 
-print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}{'longest pause':>16}")
+print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}{'longest pause':>16}{'page drawn':>14}")
 print("\n".join(times))
 print("\n".join(problems) or "Every check passed")
 sys.exit(bool(problems))

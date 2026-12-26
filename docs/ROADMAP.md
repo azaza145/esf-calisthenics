@@ -34,7 +34,7 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
 - Smoother changes between poses.
 - App Links on a web domain, so that challenge and event links open from any messenger, with a QR code on the card.
 - Location button when the app targets Android 17 (API 37), a Google Play rule for one-time location.
-- Event Organizer Pass, sold outside the app.
+- Event Organizer Pass, sold outside the app: the phone as judge of an event is built and free for now (`JudgeScreen`); the unlock code is missing.
 - iOS app (`IOS_PLAN.md`); needs a Mac.
 - Rep-recognition model (`AI_PLAN.md`) once enough athletes share their sensor logs.
 - Material 3 Expressive theme once AGP 9.1 and compileSdk 37 are adopted.

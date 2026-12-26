@@ -41,5 +41,5 @@ Every set goes to `draft.json` as it is counted and can be taken up again for 6 
 
 ## Money, as ANWAR approved it on 26 December 2026
 1. Counting stays free.
-2. **Event Organizer Pass** (next): the phone counts for every athlete at an event, like a judge.
+2. **Event Organizer Pass**: the phone counts for every athlete at an event, like a judge. Built (`JudgeScreen`), free until there is a way to be paid.
 3. **ESF Pro** (after that): the history and the form analysis of Free Flow sets. Pro stays hidden in the first free version.

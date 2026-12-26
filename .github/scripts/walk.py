@@ -190,6 +190,45 @@ def features():
         expect("Your events")
         shot("walk_own_events")
 
+    def event_judge():
+        """The organizer's phone counts for athletes who don't have the app: a replayed athlete does 5 push-ups for each."""
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Judge%sday")
+        back()  # the keyboard
+        tap("Max push-ups")
+        tap("Create event")
+        tap("Judge everyone with this phone", tries=20)
+        shot("walk_judge_empty")
+        tap("Names of the athletes")
+        type_text("Sara,Youssef,Lina")
+        back()  # the keyboard
+        tap("Add")
+        expect("WAITING (3)", "Waiting (3)")
+        shot("walk_judge_list")
+        tap("Call Sara", tries=20)
+        tap("Not here yet? Call Youssef first", tries=20)
+        expect("Youssef")
+        if any(t.startswith("Allow camera") for t in texts()):
+            shot("walk_judge_camera")
+        tap("Replay: Clean reps", tries=20, wait=8)
+        shot("walk_judge_live")
+        for _ in range(15):
+            if find("It counts, then show the ranking"):
+                break
+            time.sleep(3)
+        shot("walk_judge_decision")
+        expect("5 reps")
+        tap("It counts, then show the ranking", tries=20)
+        shot("walk_judge_ranking")
+        expect("WAITING (2)", "Waiting (2)")
+        expect("5 reps · ✓ judged")
+        # The next one by hand.
+        tap("Call Lina", tries=20)
+        tap("I tap to count", tries=20)
+        count_reps()
+        shot("walk_judge_taps")
+
     def near_you():
         open_route("hub_near")
         tap("City or area (optional)")
@@ -1065,6 +1104,7 @@ def features():
     check("Back button in an event", event_back)
     check("World records and the back button", world)
     check("Own events", own_events)
+    check("Judge of an event", event_judge)
     check("Near you", near_you)
     check("World map", world_map)
     check("Crew", crew)

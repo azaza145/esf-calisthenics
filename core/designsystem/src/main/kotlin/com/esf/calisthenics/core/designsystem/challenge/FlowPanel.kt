@@ -108,7 +108,7 @@ private fun sets(l: List<FlowEntry>) = if (l.size == 1) "1 set" else "${l.size} 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FlowLive(set: FlowSet?, maybe: FlowMove?, done: List<FlowEntry>, hint: String?, shape: Float, onNext: () -> Unit, onFinish: () -> Unit, camera: @Composable BoxScope.() -> Unit) {
-    val sound = rememberPocketSound()
+    val sound = rememberCountSound()
     var heard by remember { mutableStateOf<FlowSet?>(null) }
     LaunchedEffect(set?.startMs, set?.count) {
         val was = heard

@@ -65,7 +65,7 @@ internal fun PocketPanel(
     var t by remember { mutableLongStateOf(sensorNow()) }
     var finished by remember(key) { mutableStateOf(false) }
     val done by rememberUpdatedState(onDone)
-    val sound = rememberPocketSound()
+    val sound = rememberCountSound()
 
     fun finish(pain: Boolean = false) {
         if (finished) return
@@ -186,7 +186,7 @@ private fun PocketScreen() {
 
 /** A sound and a buzz for each cue, told apart without looking. */
 @Composable
-internal fun rememberPocketSound(): (PocketCue) -> Unit {
+fun rememberCountSound(): (PocketCue) -> Unit {
     val context = LocalContext.current
     val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }.getOrNull() }
     val vibrator = remember { context.getSystemService(Vibrator::class.java) }

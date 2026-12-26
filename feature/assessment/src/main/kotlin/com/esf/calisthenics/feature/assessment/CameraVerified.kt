@@ -55,11 +55,13 @@ import androidx.core.content.ContextCompat
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.designsystem.challenge.PainStopButton
+import com.esf.calisthenics.core.designsystem.challenge.rememberCountSound
 import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.challenge.FramingResult
 import com.esf.calisthenics.core.domain.challenge.Landmark
+import com.esf.calisthenics.core.domain.challenge.PocketCue
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.PoseHoldTimer
 import com.esf.calisthenics.core.domain.challenge.PoseMath
@@ -283,6 +285,11 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
         if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { if (isHold) timer.feed(it, t) else counter.feed(it, t) }
         tick++
     }
+
+    // From 3 m away the screen can hardly be read: every rep is heard.
+    val sound = rememberCountSound()
+    LaunchedEffect(running) { if (running) sound(PocketCue.READY) }
+    LaunchedEffect(counter.events.size) { counter.events.lastOrNull()?.let { sound(if (it.counted) PocketCue.REP else PocketCue.NO_REP) } }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // Never higher than most of the screen, or the count and Stop are out of sight on a wide one.

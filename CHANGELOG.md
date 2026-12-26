@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **The organizer's phone judges an event** (`JudgeScreen`, Hub, Your events, "Judge everyone with this phone"). For athletes in one place: the phone stands on the floor, they come one after the other, and it counts each of them with the same rules. They don't need the app.
+  - The organizer types the names once, or pastes a whole list. "Call" starts the camera, which waits for the whole body, counts down and beeps for each rep. Burpees, and any set the organizer prefers, are counted by tapping.
+  - The phone counts, the organizer decides: it counts, do it again, or no result. The best try of each athlete stays. Who isn't there yet goes to the end of the list.
+  - The ranking grows on the same page. The names waiting stay on the organizer's phone; the ranking sent to friends says "judged", and only the organizer's phone can say that.
+  - An event keeps up to 300 results. A message carries the first 40.
+  - Camera counting beeps for each rep everywhere, as in the pocket.
 - **Free Flow: train without a plan** (Train, `FreeFlowScreen`, `docs/FREE_FLOW.md`). Put the phone down and move: the camera names the exercise and counts it. Nothing is chosen beforehand.
   - 18 movements and 7 holds by simple rules on the body points: what stays in place and what moves. One beep for each rep, another sound for a new set. The name and the count are large enough to read from 3 m.
   - Next starts a new set. So does another movement, or a pause of more than 9 seconds.

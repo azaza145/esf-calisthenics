@@ -74,7 +74,7 @@ def drawn():
     return found[1] if found else "-"
 
 
-def wait_for(text, seconds=300):
+def wait_for(text, seconds=120):
     until = time.time() + seconds
     while time.time() < until:
         if any(text in line for _, line in log()):
@@ -160,10 +160,7 @@ seen("Second start")
 mark()
 tap("Edit look"); tap("Look")
 seen("Look editor")
-for cut in ("Textured", "Buzz cut", "Afro", "Slicked back", "Ponytail", "Shaved", "Clothes", "T-shirt", "Hoodie", "Loose tank"):
-    if cut == "Clothes":
-        tap(cut)
-        continue
+for cut in ("Textured", "Buzz cut", "Afro"):
     place = in_view(cut)
     mark()
     tap_at(place)

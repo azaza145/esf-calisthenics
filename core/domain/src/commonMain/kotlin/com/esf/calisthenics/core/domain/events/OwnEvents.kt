@@ -19,7 +19,11 @@ object OwnEvents {
     val DAYS = listOf(1, 3, 7, 14, 30)
     const val MAX_NAME = 40
     const val MAX_PLACE = 80
+    /** What fits in a message. */
     const val MAX_RESULTS = 40
+    /** An event judged by one phone can have more athletes than a link can carry. */
+    const val MAX_KEPT = 300
+    const val MAX_ATHLETE = 24
     private const val MAX_EVENTS = 30
     /** Two phones' clocks are never quite the same. */
     private const val CLOCK_SLACK = 3_600_000L
@@ -66,7 +70,37 @@ object OwnEvents {
 
     private fun best(all: List<OwnEventResult>) = all.groupBy { it.who }.values
         .map { same -> same.sortedWith(compareByDescending<OwnEventResult> { it.value }.thenBy { it.atMillis }).first() }
-        .sortedByDescending { it.value }.take(MAX_RESULTS)
+        .sortedByDescending { it.value }.take(MAX_KEPT)
+
+    // --- judged by the organizer's phone --------------------------------------------------------
+
+    /** Who an athlete without the app is, in this event: the same name is the same person. */
+    fun guest(e: OwnEvent, name: String): String = "g" + Hash.fnv("judge|${e.id}|${athleteName(name).lowercase()}").toUInt().toString(36)
+
+    fun athleteName(text: String): String = clean(text.replace(Regex("\\s+"), " "), MAX_ATHLETE)
+
+    /** Adds one athlete or a whole list (one name per line, or with commas). A name that already waits stays where it is. */
+    fun enqueue(e: OwnEvent, text: String): OwnEvent {
+        val names = text.split('\n', ',', ';').map(::athleteName).filter { it.isNotEmpty() }
+        val all = e.queue.toMutableList()
+        names.forEach { n -> if (all.none { it.equals(n, ignoreCase = true) }) all += n }
+        return e.copy(queue = all.take(MAX_KEPT))
+    }
+
+    fun dequeue(e: OwnEvent, name: String): OwnEvent = e.copy(queue = e.queue.filterNot { it.equals(name, ignoreCase = true) })
+
+    /** The athlete whose turn it is goes to the end: not there yet, or wants to rest. */
+    fun later(e: OwnEvent, name: String): OwnEvent = if (name in e.queue) e.copy(queue = e.queue - name + name) else e
+
+    /** The organizer's decision: this counts. The best try of each athlete stays. [measured]: the camera counted, not a finger. */
+    fun judge(e: OwnEvent, name: String, value: Int, measured: Boolean, now: Long): OwnEvent {
+        val n = athleteName(name)
+        if (!isOpen(e, now) || n.isEmpty()) return e
+        val out = dequeue(e, n)
+        if (value <= 0) return out
+        val r = OwnEventResult(guest(e, n), n, value, now, measured, judged = true)
+        return if (e.banned.any { it.who == r.who }) out else out.copy(results = best(e.results + r))
+    }
 
     fun save(g: GrowthState, e: OwnEvent): GrowthState =
         g.copy(ownEvents = (listOf(e) + g.ownEvents.filter { it.id != e.id }).take(MAX_EVENTS))
@@ -86,6 +120,8 @@ object OwnEvents {
         }
         val out = base.banned.map { it.who }.toSet()
         val inTime = others.filter { it.atMillis in base.startsAtMillis - CLOCK_SLACK..base.endsAtMillis + CLOCK_SLACK }
+            // Only the organizer can say that something was done in front of their phone.
+            .map { if (incoming.mine) it else it.copy(judged = false) }
         return save(g, base.copy(results = best((base.results + inTime).filter { it.who !in out })))
     }
 
@@ -95,8 +131,10 @@ object OwnEvents {
     private fun sign(query: String) = (Hash.fnv("esf-event|$query") ushr 8).toString(36)
 
     fun link(e: OwnEvent): String {
-        val results = ranking(e).joinToString(";") { r ->
-            listOf(r.who, r.value.toString(), (r.atMillis / 1000).toString(36), if (r.measured) "1" else "0", ChallengeLink.enc(r.name)).joinToString(".")
+        val results = ranking(e).take(MAX_RESULTS).joinToString(";") { r ->
+            // 0 = tapped at home, 1 = camera, 2 and 3 = the same in front of the organizer's phone.
+            val how = (if (r.measured) 1 else 0) + (if (r.judged) 2 else 0)
+            listOf(r.who, r.value.toString(), (r.atMillis / 1000).toString(36), how.toString(), ChallengeLink.enc(r.name)).joinToString(".")
         }
         val query = "i=${e.id}&n=${ChallengeLink.enc(e.name)}&t=${e.test.name}&o=${ChallengeLink.enc(e.organizer)}" +
             "&s=${(e.startsAtMillis / 1000).toString(36)}&e=${(e.endsAtMillis / 1000).toString(36)}&r=$results" +
@@ -117,8 +155,8 @@ object OwnEvents {
             id = q.getValue("i"), name = clean(ChallengeLink.dec(q.getValue("n")), MAX_NAME), test = AssessmentTest.valueOf(q.getValue("t")),
             organizer = clean(ChallengeLink.dec(q.getValue("o")), 24), startsAtMillis = time(q.getValue("s")), endsAtMillis = time(q.getValue("e")),
             results = q.getValue("r").split(';').filter { it.isNotEmpty() }.take(MAX_RESULTS).map { r ->
-                val (who, value, at, measured, name) = r.split('.', limit = 5)
-                OwnEventResult(who.take(12), clean(ChallengeLink.dec(name), 24), value.toInt(), time(at), measured == "1")
+                val (who, value, at, how, name) = r.split('.', limit = 5)
+                OwnEventResult(who.take(12), clean(ChallengeLink.dec(name), MAX_ATHLETE), value.toInt(), time(at), measured = how == "1" || how == "3", judged = how == "2" || how == "3")
             },
             // From the organizer's phone: true only until [receive] has read the bans.
             mine = q["m"] == "1",

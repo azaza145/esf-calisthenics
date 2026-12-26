@@ -40,6 +40,8 @@ data class GrowthState(
     val city: String = "",
     /** Places to train they saved, newest first. */
     val spots: List<Spot> = emptyList(),
+    /** The sets of the saved Free Flow trainings, newest training first (see FlowHistory). */
+    val flow: List<FlowLog> = emptyList(),
 )
 
 @Serializable

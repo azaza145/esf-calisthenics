@@ -343,7 +343,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
                     }
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow)
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) })
             }
             page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -379,6 +379,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt, onMap = { nav.navigate(HubRoutes.MAP) })
             }
             page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
+            page(HubRoutes.FLOW) { com.esf.calisthenics.hub.FreeFlowScreen(c, onHistory = { nav.navigate(HubRoutes.FLOW_HISTORY) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.FLOW_HISTORY) { com.esf.calisthenics.hub.FlowHistoryScreen(c, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

@@ -24,7 +24,7 @@ const val DAY_MS = 86_400_000L
 enum class ProFeature(val title: String, val detail: String) {
     UNLIMITED_VERIFY("Unlimited camera-verified tests", "Free: one verified test a week"),
     AI_COACH("AI coach plans", "Adaptive weekly plans built from your tests"),
-    ANALYTICS("Deep analytics", "Progress curves, rep quality, fatigue"),
+    ANALYTICS("History and form", "Free Flow: every exercise over time, how far each rep went, your pace"),
     PRO_SEASON("Pro season track", "Exclusive anime auras and card frames"),
     RECORD_ATTEMPT("Official Record Attempt", "Evidence pack: uncut video, witnesses, timekeeper, PDF"),
     NO_ADS("No ads", "Rewards without watching videos"),

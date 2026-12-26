@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain
 
+import com.esf.calisthenics.core.domain.events.City
 import com.esf.calisthenics.core.domain.events.GeoPoint
 import com.esf.calisthenics.core.domain.events.MapArea
 import com.esf.calisthenics.core.domain.events.OwnEvents
@@ -8,6 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.text.Normalizer
+import java.util.zip.GZIPInputStream
 
 class V25WorldMapTest {
     private val casa = GeoPoint(33.58321, -7.62014)
@@ -37,6 +41,37 @@ class V25WorldMapTest {
         val parks = WorldMap.parks(list, MapArea(0.0, 0.0, 0.01, 0.01))
         assertEquals(WorldMap.MAX_FOUND, parks.size)
         assertTrue(parks.all { it.at.lat in 0.0029..0.0071 })
+    }
+
+    private fun city(typed: String): String? {
+        val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "app/src/main/assets/cities.bin") }.first { it.exists() }
+        val plain = Normalizer.normalize(typed, Normalizer.Form.NFKD)
+        return GZIPInputStream(file.inputStream()).bufferedReader().useLines { WorldMap.city(it, plain) }?.let { "${it.name}, ${it.country}" }
+    }
+
+    @Test fun `the city list in the app finds cities as people write them`() {
+        for (typed in listOf("Casablanca", "casablanca ", "CASABLANCA, Maroc", "الدار البيضاء")) assertEquals("Casablanca, Morocco", city(typed))
+        assertEquals("Marrakesh, Morocco", city("Marrakech"))
+        assertEquals("Tangier, Morocco", city("Tanger"))
+        assertEquals("Fes, Morocco", city("Fès"))
+        assertEquals("Salé, Morocco", city("sale"))
+        assertEquals("Ifrane, Morocco", city("Ifrane"))
+        assertEquals("Paris, France", city("Paris"))
+        assertEquals("Paris, Texas, USA", city("Paris, Texas"))
+        assertEquals("Valencia, Spain", city("Valencia, Espagne"))
+        assertEquals("New York City, New York, USA", city("new york"))
+        assertEquals("São Paulo, Brazil", city("Sao Paulo"))
+        assertEquals("Moscow, Russia", city("Москва"))
+        assertNull(city("Xyzzyville"))
+        assertNull("not another Rabat", city("Rabat, Japan"))
+        assertNull(city(" , "))
+    }
+
+    @Test fun `it says when there are more cities of that name`() {
+        val list = listOf("paris|lutece\tParis\tFrance\tfrance|fr\t48853\t2349\t2138551", "paris\tParis\tTexas, USA\ttexas|tx\t33661\t-95556\t24171", "broken paris")
+        assertEquals(City("Paris", "France", GeoPoint(48.853, 2.349), others = true), WorldMap.city(list.asSequence(), "Paris"))
+        assertEquals(false, WorldMap.city(list.asSequence(), "Paris, TX")!!.others)
+        assertEquals(false, WorldMap.city(list.asSequence(), "Lutece")!!.others)
     }
 
     @Test fun `a place from the map keeps its point in the event text`() {

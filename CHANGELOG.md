@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **World map: cities without internet, parks in groups.** The city search uses a list of 69,472 cities in the app (`cities.bin`, 2.4 MB, from GeoNames, made by `tools/cities/cities.py`), also with French, Arabic and other names, and "Paris, Texas". It failed on phones without Google's address service. Only a name that isn't in the list goes to that service, and the message says what went wrong. Parks close together are one circle with their number; a tap opens the group.
 - **Training days** (`TrainingDays`, `hub_days`): choose the days you want to train, from "This week" on Home or from Settings. The others are rest days: they never break the training streak or the quest streak, and never add to one. Without a choice nothing changes.
   - **One tap moves a day.** "Not today? Move it to tomorrow" puts today's training off, and a day already missed can move too, up to 6 days late. A freeze spent on a day that moves comes back. Training on a rest day makes up for the last missed day by itself.
   - Home shows the week as seven dots (done, planned, missed), says when the next training day is, and the week's athlete is full after the days you chose. The widget says "Rest day". The daily quest is light on rest days.

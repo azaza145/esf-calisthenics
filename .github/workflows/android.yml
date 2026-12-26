@@ -168,10 +168,14 @@ jobs:
         run: bash .github/scripts/publish-screens.sh
 
   athlete:
-    name: The 3D athlete
+    name: The 3D athlete (${{ matrix.what }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [test, diag]
     permissions:
       contents: write   # only to publish screenshots to the ci-screens branch
     steps:
@@ -196,11 +200,11 @@ jobs:
           disable-animations: false   # the pages slide, as on a phone
           # Swangle has the limits of a phone's graphics chip. With the kind of the other jobs, the 3D engine stops the app.
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
-          script: python3 .github/scripts/athlete3d.py
+          script: python3 ${{ matrix.what == 'diag' && '.github/diag.py' || '.github/scripts/athlete3d.py' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-athlete3d
+          name: emulator-athlete3d-${{ matrix.what }}
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true

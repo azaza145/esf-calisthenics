@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 45 · version 0.9.0 (code 9) · premier athlète d'un nouvel utilisateur et nouvelles coupes affichés plus tôt (PR 45)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 46 · version 0.9.0 (code 9) · entraînements qui ménagent un poignet, un coude ou une épaule (PR 46)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 45 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
+| Tests automatiques | Tout est vert sur la PR 46 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -132,7 +132,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Première séance de 2 minutes avant le test de niveau : trois questions, puis pompes, squats et planche sans matériel
 - [ ] **(ANWAR)** Sur le Redmi : choisir ses jours (Home, « This week »), puis déplacer celui d'aujourd'hui
 - [ ] **(ANWAR)** Dire si le test de niveau doit rester le bouton principal pour un nouvel athlète, ou si la séance de 2 minutes doit passer devant
-- [ ] **(Claude)** Idée suivante de la recherche : ménager un endroit sensible (poignets, coudes, épaules)
+- [x] Ménager un poignet, un coude ou une épaule sensible (PR 46, faite sur le choix du coordinateur, ANWAR étant absent)
+- [ ] **(ANWAR)** Sur le Redmi : Home, « Sore, injured or ill? », toucher « Shoulder », puis regarder l'entraînement et la quête ; dire si les exercices de remplacement plaisent
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -193,7 +194,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
-| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
+| **Train** | Circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
@@ -244,6 +245,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Page Google Play : textes, politique et réponses vérifiés avec le code, images de tablette, README et feuille de route à jour | 37 |
 | 25/12 | Animations de navigation, toutes les tailles de téléphone, séance en pastille, sur l'écran verrouillé et en widget, athlète de la semaine | 41 |
 | 25/12 | Jours d'entraînement, jour manqué déplacé en un geste, première séance de 2 minutes avant le test | 43 |
+| 26/12 | Entraînements, chemins, Gates et quêtes qui ménagent un poignet, un coude ou une épaule sensible | 46 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -279,6 +281,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Tailles d'écran : vues en images dessinées hors de l'application (sans 3D, sans vraie caméra) ; vrais téléphones pliables, tablettes et téléphone couché jamais essayés. Caméra tournée en cours de test et nouveaux angles : jamais essayés avec une vraie personne.
 - Séance sur l'écran verrouillé et widget : jamais vus sur un vrai téléphone. Xiaomi peut cacher la notification ou demander une autorisation de plus. Après la fin du repos, le compteur de la notification continue en négatif, car rien ne réveille l'application.
 - Jours d'entraînement et première séance courte : règles testées (`V29TrainingDaysTest`, `V29QuickStartTest`), pages dessinées hors de l'application en 7 tailles, écrans utilisés seulement sur l'émulateur GitHub. Durée de la première séance (2 minutes) calculée, jamais chronométrée avec une vraie personne.
+- Ménager une articulation (PR 46) : règles testées (`V30JointCareTest`), pages dessinées hors de l'application en 8 formats, écrans utilisés seulement sur l'émulateur GitHub. Le choix des mouvements doux vient de pages du NHS et de quelques études, relues par Claude : aucun kinésithérapeute ni entraîneur ne l'a vérifié.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
@@ -330,6 +333,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Première version gratuite, sans Pro ni publicité ; ce que Pro ajouterait est inclus
 - Un jour manqué donne une quête de retour deux fois plus petite, jamais une punition
 - Une pause pour blessure ou maladie garde les deux séries sans limite de temps et sans gel, peut commencer jusqu'à 7 jours en arrière et n'ajoute jamais de jour à une série. L'application croit l'athlète : une série donne de l'XP, jamais d'Elo.
+- Articulation sensible (choix du coordinateur et de Claude, 26/12) : un entraînement allégé donne de l'XP mais ne change pas l'Elo, ni en bien ni en mal ; tests, duels, records et circuits personnels ne changent pas ; conseil de voir un médecin après 2 semaines ; une seule touche pour commencer ou arrêter
 - Jours d'entraînement : facultatifs ; un choix compte à partir du jour où il est fait ; un jour manqué se rattrape jusqu'à 6 jours après et rend le gel utilisé ; quête légère les jours de repos
 - Première séance courte : niveau deviné (Intermediate au plus, « Unverified »), jamais compté comme un résultat de test ; de l'XP, jamais d'Elo. Le test de niveau reste proposé en premier
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
@@ -395,6 +399,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Onglets** : la navigation ne dit où elle est qu'après la première image, d'où `lastRoute` dans `EsfApp.kt` (sinon la barre arrive en retard et un appui tombe sur la carte derrière). L'onglet Home revient en arrière avec `popBackStack` : rouvert comme les autres, il montrait la dernière page ouverte depuis Home.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
+- **Nouvel exercice et articulations** : `JointCare` donne la liste des mouvements doux pour le poignet, le coude et l'épaule. Un mouvement absent de ces listes est remplacé quand l'articulation est sensible : l'ajouter s'il est vraiment doux.
 - **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.

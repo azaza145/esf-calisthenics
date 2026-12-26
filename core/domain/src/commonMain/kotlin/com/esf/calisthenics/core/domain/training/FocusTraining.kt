@@ -39,7 +39,7 @@ data class FocusPlan(val focus: Focus, val workout: Circuit, val restDaysLeft: I
 
 /**
  * Four special sessions beside the rated circuits, with other exercises every week (freestyle climbs its ladder instead). Like any self-chosen circuit they earn XP and never move Elo.
- * They only ask for what the athlete has (see [GearFit]); hangs get added weight for those who want it and are ready.
+ * They only ask for what the athlete has (see [GearFit]) and spare a sore joint (see [JointCare]); hangs get added weight for those who want it and are ready.
  * Tendon sessions are hard holds: reviews find that the load on the tendon drives its adaptation, not the
  * type of contraction (for example PMC9474511, on leg tendons). The holds, times and rest days are our own choice.
  */
@@ -152,14 +152,19 @@ object FocusTraining {
 
     private fun items(a: Athlete, focus: Focus, listed: List<Pair<String, Int>>, quiet: Boolean, gear: GearFit): List<Pair<Exercise, Int>> {
         // A table can tip and a head can hit the floor when every rep is as fast as possible.
-        val taken = (listed.map { it.first } + if (focus == Focus.EXPLOSIVE) listOf("table_row", "wall_hspu") else emptyList()).toMutableSet()
+        val fast = focus == Focus.EXPLOSIVE
+        val taken = (listed.map { it.first } + if (fast) listOf("table_row", "wall_hspu") else emptyList()).toMutableSet()
+        val care = JointCare.of(a)
         return listed.mapNotNull { (id, usual) ->
             val first = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
             val possible = gear.swap(first, a.tier, taken)
             taken += possible.id
             val calm = (if (quiet) BodyFit.withoutJump(possible) else possible) ?: return@mapNotNull null
-            val x = if (focus == Focus.TENDONS) gear.heavier(calm) else calm
-            x to target(GearFit.amount(usual, first, possible), ExerciseProgress.stats(a, x.id).overallBest, x.unit)
+            val spared = care.swap(calm, a.tier, taken - calm.id, fast)
+            taken += spared.id
+            val x = if (focus == Focus.TENDONS) gear.heavier(spared).takeIf(care::easy) ?: spared else spared
+            val amount = GearFit.amount(GearFit.amount(usual, first, possible), calm, spared)
+            x to target(amount, ExerciseProgress.stats(a, x.id).overallBest, x.unit)
         }.distinctBy { it.first.id }
     }
 

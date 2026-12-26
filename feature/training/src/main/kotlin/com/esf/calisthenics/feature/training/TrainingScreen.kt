@@ -77,8 +77,10 @@ import com.esf.calisthenics.core.designsystem.shineOnce
 import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
+import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
@@ -89,6 +91,7 @@ import com.esf.calisthenics.core.model.CircuitMode
 import com.esf.calisthenics.core.model.GearProfile
 import com.esf.calisthenics.core.model.MeasureUnit
 import com.esf.calisthenics.core.model.SessionRun
+import com.esf.calisthenics.core.model.SoreArea
 
 private fun pct(x: Double) = "${(x * 100).toInt()}%"
 private fun stepFor(unit: MeasureUnit) = if (unit == MeasureUnit.SECONDS) 5 else 1
@@ -136,7 +139,7 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel, library::setGear, camera.ready)
+                PlanContent(state, circuit, viewModel, library::setGear, library::setSore, camera.ready)
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
@@ -165,7 +168,7 @@ private fun StartButton(onStart: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, cameraReady: Boolean) {
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, onSore: (SoreArea, Boolean) -> Unit, cameraReady: Boolean) {
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(12.dp))
@@ -205,6 +208,15 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             style = MaterialTheme.typography.bodySmall, color = EsfColors.Accent,
         )
     }
+    state.athlete?.takeIf { it.sore.isNotEmpty() }?.let { a ->
+        val care = remember(a) { JointCare.of(a) }
+        val hard = circuit.blocks.flatMap { it.items }.map { it.exercise }.filterNot { it.custom || care.easy(it) }.map { it.name }.distinct()
+        // Only a circuit of their own can hold such a move: it stays as they built it. A move of their own is unknown.
+        Text(
+            if (hard.isEmpty()) "Going easy on your ${JointCare.words(a)}." else "Careful, this loads your ${JointCare.words(a)}: ${hard.joinToString()}.",
+            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = if (hard.isEmpty()) EsfColors.Win else EsfColors.Loss,
+        )
+    }
     CircuitSummary(circuit)
     Spacer(Modifier.height(12.dp))
     CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
@@ -217,7 +229,11 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
             fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
-    state.athlete?.let { GearCard(it, onGear) }
+    state.athlete?.let {
+        SectionHeader("Something sore?")
+        SoreCard(it, vm.now() / DAY_MS, onSore)
+        GearCard(it, onGear)
+    }
 
     // One move at a time shows how it is done, right under its name.
     var shown by rememberSaveable(circuit.id) { mutableStateOf<String?>(null) }
@@ -287,6 +303,9 @@ private fun CircuitSummary(c: Circuit) {
                     "Circuit, EMOM and AMRAP blocks are scored ×0.8–×1.2 on time.",
                 style = MaterialTheme.typography.bodySmall,
             )
+        } else if (c.easy) {
+            Text("Unrated · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
+            Text("Made easier for a sore joint: XP and streak as usual, and your Elo stays where it is.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Circuit rating ${c.rating} · up to ${(c.baseXp * 1.75).toInt()} XP", fontWeight = FontWeight.SemiBold)
             Text(

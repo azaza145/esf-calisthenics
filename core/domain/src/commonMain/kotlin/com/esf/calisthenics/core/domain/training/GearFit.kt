@@ -62,9 +62,9 @@ class GearFit(
         return loads[id]?.let { kg -> known(id).takeIf(::can)?.let { with(it, kg) } } ?: x
     }
 
-    /** The version of a main lift with added weight, or null to stay with bodyweight. */
-    fun weighted(slot: Slot): Exercise? = heavy[slot].orEmpty().firstNotNullOfOrNull { id ->
-        loads[id]?.let { kg -> known(id).takeIf(::can)?.let { with(it, kg) } }
+    /** The version of a main lift with added weight that [allowed] accepts, or null to stay with bodyweight. */
+    fun weighted(slot: Slot, allowed: (Exercise) -> Boolean = { true }): Exercise? = heavy[slot].orEmpty().firstNotNullOfOrNull { id ->
+        loads[id]?.let { kg -> known(id).takeIf { can(it) && allowed(it) }?.let { with(it, kg) } }
     }
 
     companion object {

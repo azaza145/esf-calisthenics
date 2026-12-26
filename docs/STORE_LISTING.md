@@ -31,6 +31,7 @@ Training that adapts
 • 289 moves in the library. See how a move is done, by your 3D athlete or a drawn figure, before you choose it.
 • Special training for tendons, explosive power, coordination and freestyle.
 • Daily quests, weekly gates and your own circuits.
+• Sore wrist, elbow or shoulder? One tap, and your workouts go easy on it.
 • Injured or ill? Pause your training and keep your streak.
 
 Compete

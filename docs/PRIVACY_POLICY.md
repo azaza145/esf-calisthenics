@@ -54,7 +54,7 @@ The welcome is a recording in the app, or your phone's own speech with a voice t
 The app is intended for people aged 13 and over and is not directed at children.
 
 ## Health information
-The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
+The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. If you tell it that a wrist, an elbow or a shoulder is sore, it keeps that and the day you said so, only to choose other exercises, until you turn it off. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
 When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. What happens then is covered by that app's policy.
@@ -69,7 +69,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, training, videos) are not collection. |
+| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, sore joints, training, videos) are not collection. |
 | Approximate location | Collected and shared: the map area sent to the map service can be around the user. Optional. Purpose: App functionality. Not for ads or tracking. |
 | App activity: app interactions | Collected and shared (Google MediaPipe, camera mode). Optional. Purpose: Analytics. |
 | App info and performance: diagnostics | Same as above. |

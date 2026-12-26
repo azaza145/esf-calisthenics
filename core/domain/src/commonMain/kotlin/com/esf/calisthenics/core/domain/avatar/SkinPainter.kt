@@ -12,90 +12,112 @@ object SkinPainter {
     class Picture(val w: Int, val h: Int, val px: IntArray)
 
     /**
-     * Fills the [rows] of [out], a picture as large as the skins, so that it can be painted in parts at the same time.
+     * The skin of the whole body without hair: fills the [rows] of [out], a picture as large as the skins, so that it can be
+     * painted in parts at the same time. [paintHair] comes after it.
      *
      * @param skins the African, Asian and Caucasian photo skins; null for one that [tone] does not use
-     * @param hair red: scalp, green: scalp of a fade, blue: beard
-     * @param beard red: goatee, green: moustache
      */
-    fun paint(rows: IntRange, out: IntArray, skins: List<Picture?>, tone: SkinTone, hair: Picture, beard: Picture, look: AthleteLook, hairRgb: Int, beardRgb: Int) {
+    fun paint(rows: IntRange, out: IntArray, skins: List<Picture?>, tone: SkinTone) {
         val part = floatArrayOf(tone.african, tone.asian, tone.caucasian)
         val used = part.indices.filter { part[it] > 0f && skins[it] != null }
-        val first = skins[used.first()]!!
-        val w = first.w; val h = first.h
+        val photos = used.map { skins[it]!!.px }
+        val w = skins[used.first()]!!.w
         val total = used.sumOf { part[it].toDouble() }.toFloat()
         val gain = gain(tone)
-        for (y in rows) for (x in 0 until w) {
-            val i = y * w + x
-            val a = hair.px[y * hair.h / h * hair.w + x * hair.w / w]
-            val b = beard.px[y * beard.h / h * beard.w + x * beard.w / w]
-            val scalp = roots(look, c(a, 16), c(a, 8))
-            val edge = c(a, 0); val goatee = c(b, 16); val lip = c(b, 8)
-            val face = growth(look.beard, edge, goatee, lip)
-            val hairs = if (scalp + face > 0f) smooth(x / 1.9f, y / 1.3f) else 0f
-            val kh = single(scalp, 0.35f + 0.3f * hairs); val kb = single(face, 0.35f + 0.3f * hairs)
+        for (i in rows.first * w until (rows.last + 1) * w) {
             var argb = 0xff
             for (ch in 0..2) {
                 val s = 16 - 8 * ch
                 var v = 0f
-                for (u in used) v += c(skins[u]!!.px[i], s) * part[u]
-                v = v / total * gain[ch]
-                v = v * (1 - kh) + c(hairRgb, s) * (0.65f + 0.8f * hairs) * kh
-                v = v * (1 - kb) + c(beardRgb, s) * (0.65f + 0.9f * hairs) * kb
-                argb = (argb shl 8) or (v * 255f + 0.5f).toInt().coerceIn(0, 255)
+                for (u in used.indices) v += c(photos[u][i], s) * part[used[u]]
+                argb = (argb shl 8) or level(v / total * gain[ch])
             }
             out[i] = argb
         }
     }
 
     /**
-     * The front of the face, [size] pixels wide, with single hairs, freckles and natural lips. It can be painted in
-     * parts at the same time: only the rows of [rows] are filled in [out].
+     * Short hair and beard on the skin that [paint] made: fills the [rows] of [out] from [skin], both [size] pixels wide and high.
+     *
+     * @param hair red: scalp, green: scalp of a fade, blue: beard
+     * @param beard red: goatee, green: moustache
+     */
+    fun paintHair(size: Int, rows: IntRange, out: IntArray, skin: IntArray, hair: Picture, beard: Picture, look: AthleteLook, hairRgb: Int, beardRgb: Int) {
+        for (y in rows) for (x in 0 until size) {
+            val i = y * size + x
+            val a = hair.px[y * hair.h / size * hair.w + x * hair.w / size]
+            val b = beard.px[y * beard.h / size * beard.w + x * beard.w / size]
+            val scalp = roots(look, c(a, 16), c(a, 8))
+            val face = growth(look.beard, c(a, 0), c(b, 16), c(b, 8))
+            out[i] = if (scalp + face <= 0f) skin[i] else {
+                val hairs = smooth(x / 1.9f, y / 1.3f)
+                grown(skin[i], single(scalp, 0.35f + 0.3f * hairs), hairRgb, 0.65f + 0.8f * hairs, single(face, 0.35f + 0.3f * hairs), beardRgb, 0.65f + 0.9f * hairs)
+            }
+        }
+    }
+
+    /**
+     * The front of the face, [size] pixels wide, with freckles and natural lips but without hair. It can be painted in
+     * parts at the same time: only the rows of [rows] are filled in [out]. [paintFaceHair] comes after it.
      *
      * @param skins close-up photos, like [paint]
      * @param marks red: lips, green: lid edges, blue: nose and cheeks
      */
-    fun paintFace(
-        size: Int, rows: IntRange, out: IntArray, skins: List<Picture?>, marks: Picture, tone: SkinTone, hair: Picture, beard: Picture,
-        look: AthleteLook, female: Boolean, hairRgb: Int, beardRgb: Int,
-    ) {
+    fun paintFace(size: Int, rows: IntRange, out: IntArray, skins: List<Picture?>, marks: Picture, tone: SkinTone, look: AthleteLook, female: Boolean) {
         val part = floatArrayOf(tone.african, tone.asian, tone.caucasian)
         val used = part.indices.filter { part[it] > 0f && skins[it] != null }
         val total = used.sumOf { part[it].toDouble() }.toFloat()
         val gain = gain(tone)
         val detail = LookEngine.complexion(look, female)
-        val skin = FloatArray(3); val one = FloatArray(3); val m = FloatArray(3); val h = FloatArray(3); val b = FloatArray(3)
+        val skin = FloatArray(3); val one = FloatArray(3); val m = FloatArray(3)
         for (y in rows) for (x in 0 until size) {
             val u = (x + 0.5f) / size; val v = (y + 0.5f) / size
             skin.fill(0f)
             for (i in used) { skins[i]!!.at(u, v, one); for (k in 0..2) skin[k] += one[k] * part[i] / total * gain[k] }
             marks.at(u, v, m)
-            hair.at(FACE_X + u * FACE_SIZE, FACE_Y + v * FACE_SIZE, h)
-            beard.at(FACE_X + u * FACE_SIZE, FACE_Y + v * FACE_SIZE, b)
             // Skin is never one flat colour.
             val patch = 1f + 0.05f * (smooth(x / 46f, y / 46f) - 0.5f) + 0.045f * (smooth(x / 2.6f, y / 2.6f) - 0.5f)
             val spot = freckle(x, y) * detail.freckles * (m[2] * 1.2f).coerceAtMost(1f)
             val blush = m[2] * detail.blush
             val lid = m[1] * detail.lids
+            var argb = 0xff
             for (k in 0..2) {
                 skin[k] *= patch * (1f - spot * FRECKLE[k]) * (1f + blush * BLUSH[k]) * (1f - lid)
                 val lip = m[0] * detail.lips
                 skin[k] = skin[k] * (1 - lip) + skin[k] * ((detail.lipRgb shr (16 - 8 * k)) and 0xff) / 255f * 1.5f * lip
-            }
-            // Hair grows back from the forehead, the beard down.
-            val scalp = roots(look, h[0], h[1])
-            val chin = growth(look.beard, h[2], b[0], b[1])
-            val strand = smooth(x / 10f + 5f + y / 60f, y / 1.6f)
-            val kh = single(scalp, strand); val kb = single(chin, smooth(x / 13f + 40f - y / 60f, y / 1.9f))
-            var argb = 0xff
-            for (k in 0..2) {
-                val s = 16 - 8 * k
-                var c = skin[k] * (1 - kh) + c(hairRgb, s) * (0.65f + 0.8f * strand) * kh
-                c = c * (1 - kb) + c(beardRgb, s) * (0.65f + 0.9f * strand) * kb
-                argb = (argb shl 8) or (c * 255f + 0.5f).toInt().coerceIn(0, 255)
+                argb = (argb shl 8) or level(skin[k])
             }
             out[y * size + x] = argb
         }
+    }
+
+    /** Single hairs on the face that [paintFace] made. [hair] and [beard] as in [paintHair]. */
+    fun paintFaceHair(size: Int, rows: IntRange, out: IntArray, skin: IntArray, hair: Picture, beard: Picture, look: AthleteLook, hairRgb: Int, beardRgb: Int) {
+        val h = FloatArray(3); val b = FloatArray(3)
+        for (y in rows) for (x in 0 until size) {
+            val i = y * size + x
+            val u = FACE_X + (x + 0.5f) / size * FACE_SIZE; val v = FACE_Y + (y + 0.5f) / size * FACE_SIZE
+            hair.at(u, v, h)
+            beard.at(u, v, b)
+            // Hair grows back from the forehead, the beard down.
+            val scalp = roots(look, h[0], h[1])
+            val chin = growth(look.beard, h[2], b[0], b[1])
+            out[i] = if (scalp + chin <= 0f) skin[i] else {
+                val strand = smooth(x / 10f + 5f + y / 60f, y / 1.6f)
+                grown(skin[i], single(scalp, strand), hairRgb, 0.65f + 0.8f * strand, single(chin, smooth(x / 13f + 40f - y / 60f, y / 1.9f)), beardRgb, 0.65f + 0.9f * strand)
+            }
+        }
+    }
+
+    /** [skin] with [scalp] of the hair colour over it, then [chin] of the beard colour, each made lighter or darker. */
+    private fun grown(skin: Int, scalp: Float, hairRgb: Int, hairLight: Float, chin: Float, beardRgb: Int, beardLight: Float): Int {
+        var argb = 0xff
+        for (k in 0..2) {
+            val s = 16 - 8 * k
+            val v = c(skin, s) * (1 - scalp) + c(hairRgb, s) * hairLight * scalp
+            argb = (argb shl 8) or level(v * (1 - chin) + c(beardRgb, s) * beardLight * chin)
+        }
+        return argb
     }
 
     /**
@@ -184,6 +206,8 @@ object SkinPainter {
     private const val FRECKLES = 15
 
     private fun c(p: Int, shift: Int) = ((p shr shift) and 0xff) / 255f
+
+    private fun level(v: Float) = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
 
     /** The same speckle every time: 0..1 for each pixel. */
     private fun grain(x: Int, y: Int): Float {

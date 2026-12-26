@@ -43,19 +43,29 @@ internal class RealAthlete private constructor(
 
     private class Skin(val body: Bitmap, val face: Bitmap)
 
+    /** Skin before hair and beard grow on it, [width] pixels wide for the body, and the pictures that say where they grow. */
+    private class Bare(
+        val tone: Int, val number: Int, val female: Boolean, val body: IntArray, val width: Int, val face: IntArray,
+        val hair: SkinPainter.Picture, val beard: SkinPainter.Picture,
+    )
+
     companion object {
         private const val DIR = "athlete/look"
         /** About 20 MB each. */
         private val ready = LruCache<Key, RealAthlete>(3)
         private val relief = ConcurrentHashMap<String, SoftReference<Bitmap>>()
         private val skins = LruCache<Key, Skin>(3)
+        /** The last one, 10 MB: another haircut or beard is then painted in a fraction of the time. */
+        private var bare = SoftReference<Bare>(null)
         private val parts = HashMap<Boolean, SoftReference<AthleteParts>>()
 
-        /** One at a time, so that a screen that asks while it is still being prepared waits instead of doing it twice. */
-        @Synchronized
+        /**
+         * One at a time, so that a screen that asks while it is still being prepared waits instead of doing it twice.
+         * An athlete who is ready comes at once, also while another one is being painted: the main thread asks too.
+         */
         fun prepare(context: Context, s: AvatarSpec): RealAthlete {
             val key = key(s)
-            return ready.get(key) ?: make(context, key, null).also { ready.put(key, it) }
+            return ready.get(key) ?: synchronized(this) { ready.get(key) ?: make(context, key, null).also { ready.put(key, it) } }
         }
 
         /** Like [prepare], but takes what [keep] left on the phone. */
@@ -64,6 +74,14 @@ internal class RealAthlete private constructor(
             val key = key(s)
             if (ready.get(key) != null) return
             ready.put(key, make(context, key, AthleteFile.read(context, key.toString())))
+        }
+
+        /** Gets what every look of this athlete has in common, before the first one is chosen. */
+        @Synchronized
+        fun startEditing(context: Context, s: AvatarSpec) {
+            val key = key(s)
+            parts(context, key.female)
+            bare(context, key)
         }
 
         /** Keeps the painted athlete for the next time the app opens. Only for the athlete of this phone: it takes about 15 MB. */
@@ -85,12 +103,7 @@ internal class RealAthlete private constructor(
             val startedAt = SystemClock.elapsedRealtime()
             val sex = if (k.female) "female" else "male"
             val look = k.look
-            val glb = later {
-                kept?.glb ?: AthleteAssembler(
-                    parts[k.female]?.get() ?: AthleteParts(context.assets.open("$DIR/parts_$sex.bin").use { it.readBytes() })
-                        .also { parts[k.female] = SoftReference(it) },
-                ).build(look, k.female)
-            }
+            val glb = later { kept?.glb ?: AthleteAssembler(parts(context, k.female)).build(look, k.female) }
             val hair = AthleteAssembler.hairPart(look)
             // Clothes change more often than skin, which takes the longest to paint.
             val skinKey = k.copy(look = AthleteLook(face = look.face, skin = look.skin, hair = look.hair, beard = look.beard, head = look.head))
@@ -102,7 +115,7 @@ internal class RealAthlete private constructor(
             val crops = if (AthleteAssembler.hasCrop(look)) later { kept?.crop ?: crop } else null
             val pores = later { relief(context, "facenormal_$sex.jpg") }
             val shine = later { relief(context, "facerough_$sex.jpg") }
-            val painted = kept?.let { Skin(it.body, it.face) } ?: skins.get(skinKey) ?: Skin(skin(context, k, sex), face(context, k, sex))
+            val painted = kept?.let { Skin(it.body, it.face) } ?: skins.get(skinKey) ?: skin(context, k)
             skins.put(skinKey, painted)
             val paintedAfter = SystemClock.elapsedRealtime() - startedAt
             return RealAthlete(
@@ -131,30 +144,40 @@ internal class RealAthlete private constructor(
 
         private fun <T> later(make: () -> T): CompletableFuture<T> = CompletableFuture.supplyAsync(make)
 
-        private fun skin(context: Context, k: Key, sex: String): Bitmap {
-            val tone = LookEngine.skins[k.look.skin.coerceIn(LookEngine.skins.indices)]
-            fun photo(name: String, used: Float) = if (used > 0f) pixels(decode(context, "skin_${name}_$sex.jpg")) else null
-            val skins = listOf(photo("african", tone.african), photo("asian", tone.asian), photo("caucasian", tone.caucasian))
-            val size = skins.firstNotNullOf { it }
-            val hair = pixels(decode(context, "hairmask_$sex.jpg")); val beard = pixels(decode(context, "beardmask_$sex.jpg"))
-            val px = IntArray(size.w * size.h)
-            inStrips(size.h) { SkinPainter.paint(it, px, skins, tone, hair, beard, k.look, LookEngine.rootsRgb(k.look, k.grey), k.beard) }
-            return Bitmap.createBitmap(px, size.w, size.h, Bitmap.Config.ARGB_8888)
+        private fun parts(context: Context, female: Boolean): AthleteParts = parts[female]?.get()
+            ?: AthleteParts(context.assets.open("$DIR/parts_${if (female) "female" else "male"}.bin").use { it.readBytes() }).also { parts[female] = SoftReference(it) }
+
+        private fun skin(context: Context, k: Key): Skin {
+            val b = bare(context, k)
+            val roots = LookEngine.rootsRgb(k.look, k.grey)
+            fun picture(size: Int, paint: (IntRange, IntArray) -> Unit): Bitmap {
+                val px = IntArray(size * size)
+                inStrips(size) { paint(it, px) }
+                return Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888)
+            }
+            return Skin(
+                picture(b.width) { rows, px -> SkinPainter.paintHair(b.width, rows, px, b.body, b.hair, b.beard, k.look, roots, k.beard) },
+                picture(FACE_PIXELS) { rows, px -> SkinPainter.paintFaceHair(FACE_PIXELS, rows, px, b.face, b.hair, b.beard, k.look, roots, k.beard) },
+            )
         }
 
         private const val FACE_PIXELS = 1024
 
-        private fun face(context: Context, k: Key, sex: String): Bitmap {
+        private fun bare(context: Context, k: Key): Bare {
+            bare.get()?.let { if (it.tone == k.look.skin && it.number == k.look.face && it.female == k.female) return it }
+            val sex = if (k.female) "female" else "male"
             val tone = LookEngine.skins[k.look.skin.coerceIn(LookEngine.skins.indices)]
-            fun photo(name: String, used: Float) = if (used > 0f) pixels(decode(context, "face_${name}_$sex.jpg")) else null
-            val skins = listOf(photo("african", tone.african), photo("asian", tone.asian), photo("caucasian", tone.caucasian))
-            val marks = pixels(decode(context, "facemask_$sex.jpg"))
-            val hair = pixels(decode(context, "hairmask_$sex.jpg")); val beard = pixels(decode(context, "beardmask_$sex.jpg"))
-            val px = IntArray(FACE_PIXELS * FACE_PIXELS)
-            inStrips(FACE_PIXELS) {
-                SkinPainter.paintFace(FACE_PIXELS, it, px, skins, marks, tone, hair, beard, k.look, k.female, LookEngine.rootsRgb(k.look, k.grey), k.beard)
-            }
-            return Bitmap.createBitmap(px, FACE_PIXELS, FACE_PIXELS, Bitmap.Config.ARGB_8888)
+            fun picture(name: String) = pixels(decode(context, "${name}_$sex.jpg"))
+            fun photos(of: String) = listOf("african" to tone.african, "asian" to tone.asian, "caucasian" to tone.caucasian)
+                .map { (skin, used) -> if (used > 0f) picture("${of}_$skin") else null }
+            val skins = photos("skin")
+            val width = skins.firstNotNullOf { it }.w
+            val body = IntArray(width * width)
+            inStrips(width) { SkinPainter.paint(it, body, skins, tone) }
+            val close = photos("face"); val marks = picture("facemask")
+            val face = IntArray(FACE_PIXELS * FACE_PIXELS)
+            inStrips(FACE_PIXELS) { SkinPainter.paintFace(FACE_PIXELS, it, face, close, marks, tone, k.look, k.female) }
+            return Bare(k.look.skin, k.look.face, k.female, body, width, face, picture("hairmask"), picture("beardmask")).also { bare = SoftReference(it) }
         }
 
         private const val CROP_PIXELS = 512

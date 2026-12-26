@@ -1,12 +1,9 @@
 package com.esf.calisthenics.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -64,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,6 +104,7 @@ import com.esf.calisthenics.core.model.AvatarPrefs
 import com.esf.calisthenics.core.model.BodyProfile
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
@@ -121,7 +120,13 @@ fun previewSpec(prefs: AvatarPrefs, pose: AvatarPose = AvatarPose.STANDING, tier
  * start and is black until then, so the 2D athlete stands in front of it until the first 3D picture is ready.
  */
 @Composable
-fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null, closeUp: Boolean = false) {
+fun AthleteStage(
+    spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarSpec? = null, force2D: Boolean = false, powerUpKey: Any? = null, closeUp: Boolean = false,
+    /** Waits for whatever still moves when this comes into view. */
+    atRest: suspend () -> Unit = {},
+    /** Called once, when the athlete can be seen. */
+    onVisible: () -> Unit = {},
+) {
     val context = LocalContext.current
     val use3D = remember { Avatar3D.isSupported(context) } && !force2D
     if (use3D) {
@@ -129,16 +134,18 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
         var visible by remember { mutableStateOf(false) }
         val page = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(Unit) {
+            atRest()
             Avatar3D.open(context, page, listOfNotNull(spec, rival))
             prepared = true
         }
         Box(modifier.clip(RoundedCornerShape(24.dp))) {
-            if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, closeUp = closeUp, onVisible = { visible = true })
+            if (prepared) Avatar3DView(spec, Modifier.fillMaxSize(), rival = rival, powerUpKey = powerUpKey, closeUp = closeUp, onVisible = { visible = true; onVisible() })
             AnimatedVisibility(!visible, Modifier.fillMaxSize(), exit = androidx.compose.animation.fadeOut()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF0E0E16)), contentAlignment = Alignment.Center) { Athlete2D(spec, rival, like3D = true) }
             }
         }
     } else {
+        LaunchedEffect(Unit) { onVisible() }
         Box(modifier, contentAlignment = Alignment.Center) {
             Athlete2D(spec, rival)
         }
@@ -185,13 +192,20 @@ fun OnboardingScreen(
     // Only the first page has a text box: close the keyboard as soon as the athlete moves on.
     LaunchedEffect(pager.targetPage) { if (pager.targetPage != 0) closeKeyboard() }
     LaunchedEffect(pager.currentPage) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    // The 3D engine and the first athlete are made ready while the name is typed, once the keyboard has come up.
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) { delay(1_000); Avatar3D.openEarly(context, lifecycle, listOf(heroSpec(prefs, HERO_POSES.first()))) }
+    // Until the first athlete can be seen, nothing else moves on their page: every new picture takes time from the shaders.
+    var seen by remember { mutableStateOf(false) }
+    val atRest: suspend () -> Unit = { snapshotFlow { pager.isScrollInProgress }.first { !it } }
 
     Box(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF1A1033), Color(0xFF0B0B12), Color(0xFF05050A))),
         ),
     ) {
-        ParallaxOrbs(pager)
+        ParallaxOrbs(pager, still = !seen && pager.targetPage in 1..2)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             HorizontalPager(pager, Modifier.weight(1f), userScrollEnabled = hasName) { page ->
                 val offset = (pager.currentPage - page + pager.currentPageOffsetFraction)
@@ -210,8 +224,8 @@ fun OnboardingScreen(
                         0 -> NamePage(name, onName = { name = it.take(24) }, Modifier.focusProperties { canFocus = pager.targetPage == 0 }, onDone = {
                             if (hasName) scope.launch { pager.animateScrollToPage(1) }
                         })
-                        1 -> HeroPage(prefs, name.trim())
-                        2 -> CreatePage(prefs, { prefs = it }, body) { body = it }
+                        1 -> HeroPage(prefs, name.trim(), seen, atRest) { seen = true }
+                        2 -> CreatePage(prefs, { prefs = it }, body, { body = it }, atRest) { seen = true }
                         else -> ProvePage(pager.currentPage == last)
                     }
                 }
@@ -239,11 +253,13 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun ParallaxOrbs(pager: PagerState) {
-    val reduced = LocalReducedMotion.current
-    val t = rememberInfiniteTransition(label = "orbs")
-    val drift by t.animateFloat(0f, if (reduced) 0f else 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
+private fun ParallaxOrbs(pager: PagerState, still: Boolean) {
+    val position = remember { Animatable(0f) }
+    if (!still && !LocalReducedMotion.current) LaunchedEffect(Unit) {
+        while (true) for (end in listOf(1f, 0f)) position.animateTo(end, tween((9000 * (end - position.value).absoluteValue).toInt(), easing = LinearEasing))
+    }
     Canvas(Modifier.fillMaxSize()) {
+        val drift = position.value
         val page = pager.currentPage + pager.currentPageOffsetFraction
         val orbs = listOf(
             Triple(Offset(0.15f, 0.18f), 0.45f, Color(0xFF7C4DFF)),
@@ -336,12 +352,16 @@ private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, on
     }
 }
 
+private val HERO_POSES = listOf(AvatarPose.STANDING, AvatarPose.MUSCLE_UP, AvatarPose.FRONT_LEVER, AvatarPose.HUMAN_FLAG, AvatarPose.PLANCHE, AvatarPose.HANDSTAND)
+
+private fun heroSpec(prefs: AvatarPrefs, pose: AvatarPose) = previewSpec(prefs, pose, Tier.LEGEND)
+
 @Composable
-private fun HeroPage(prefs: AvatarPrefs, name: String) {
+private fun HeroPage(prefs: AvatarPrefs, name: String, seen: Boolean, atRest: suspend () -> Unit, onVisible: () -> Unit) {
     val reduced = LocalReducedMotion.current
-    val poses = listOf(AvatarPose.STANDING, AvatarPose.MUSCLE_UP, AvatarPose.FRONT_LEVER, AvatarPose.HUMAN_FLAG, AvatarPose.PLANCHE, AvatarPose.HANDSTAND)
     var i by remember { mutableIntStateOf(0) }
-    if (!reduced) LaunchedEffect(Unit) { while (true) { delay(2600); i = (i + 1) % poses.size } }
+    // Every pose is an athlete of its own to build, so the first one gets to be seen before the next.
+    if (!reduced && seen) LaunchedEffect(Unit) { while (true) { delay(2600); i = (i + 1) % HERO_POSES.size } }
     @Composable
     fun Promise(modifier: Modifier, logo: Boolean) = Column(modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         if (logo) {
@@ -360,8 +380,8 @@ private fun HeroPage(prefs: AvatarPrefs, name: String) {
     }
     @Composable
     fun Show(modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        AthleteStage(previewSpec(prefs, poses[i], Tier.LEGEND), Modifier.fillMaxWidth().weight(1f))
-        Text(poseName(poses[i]), color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+        AthleteStage(heroSpec(prefs, HERO_POSES[i]), Modifier.fillMaxWidth().weight(1f), atRest = atRest, onVisible = onVisible)
+        Text(poseName(HERO_POSES[i]), color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
     }
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         val high = maxHeight
@@ -388,13 +408,15 @@ fun poseName(p: AvatarPose) = when (p) {
 }
 
 @Composable
-private fun CreatePage(prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit, body: BodyProfile?, onBody: (BodyProfile) -> Unit) {
+private fun CreatePage(
+    prefs: AvatarPrefs, onChange: (AvatarPrefs) -> Unit, body: BodyProfile?, onBody: (BodyProfile) -> Unit, atRest: suspend () -> Unit, onVisible: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text("Create your athlete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 8.dp).semantics { heading() })
         AvatarEditor(
             previewSpec(prefs), prefs, onChange, body ?: BodyProfile(), onBody,
             shape = { previewSpec(prefs, body = it).shape }, modifier = Modifier.weight(1f),
-        ) { spec, stage, closeUp -> AthleteStage(spec, stage, closeUp = closeUp) }
+        ) { spec, stage, closeUp -> AthleteStage(spec, stage, closeUp = closeUp, atRest = atRest, onVisible = onVisible) }
     }
 }
 

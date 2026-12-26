@@ -225,6 +225,10 @@ internal class HumanAthlete private constructor(
 
         fun keep(context: Context, s: AvatarSpec) = RealAthlete.keep(context, s)
 
+        fun startEditing(context: Context, s: AvatarSpec) {
+            if (lookOf(s) == null) RealAthlete.startEditing(context, s)
+        }
+
         private fun lookOf(s: AvatarSpec) = if (s.prefs.anime) com.esf.calisthenics.core.domain.avatar.AnimeEngine.look(s) else null
 
         private fun isFemale(s: AvatarSpec) = AvatarPalette.isFemale(s)

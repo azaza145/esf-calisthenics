@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **Counting with the phone in the pocket works now** (`PocketCounter`, `PocketPanel`; `docs/POCKET_COUNTING.md`). It said "Measured" without having felt anything.
+  - Why: it started after 2 seconds, so putting the phone away was read as two bad reps, which ended the set at 0, and that 0 was saved as measured. And a squat was read as "swinging": the old detector counted none of 83 recorded sets of squats.
+  - Now there are 5 seconds to put the phone away (less when the pocket is felt), it waits until you hold still, and buzzes when you can go. One beep and buzz for each rep, another one for a half rep. Before the first good rep nothing ends the set.
+  - Each movement is felt in its own way: squats by the angle of the thigh, pull-ups and dips by the height of the body, burpees by lying down and standing up.
+  - The screen goes dark in the pocket, as in a call, so that cloth can't press Stop, and the count goes on. New permission `WAKE_LOCK`, which Android gives without asking.
+  - A sensor that felt nothing says "Nothing measured" and offers to try again, to count by taps or to enter 0. This also goes for the phone under the face and on the body. A 0 is never marked as measured.
+  - Push-ups in the level test no longer offer the pocket: the hips turn too little.
+  - Checked on public recordings of phones in trouser pockets: 82 of 83 sets of squats right within one rep, 75 exact. Pull-ups, dips and burpees with made-up signals only (`V31PocketCounterTest`).
 - **Go easy on a sore wrist, elbow or shoulder** (`JointCare`, `SoreCard`): one tap on Home ("Sore, injured or ill?"), on the Train plan or in Settings, and training goes on around the joint. Another tap ends it.
   - Moves that load the joint are replaced in the circuits, special training, skill paths, Gates and the daily quest: by the closest move that spares it, or by work for the legs and the trunk. Never harder, always possible with the athlete's equipment, never a jump for those who avoid them. An easier move gets more repetitions. A sore wrist keeps push-ups with a straight wrist, on the fists or on handles.
   - What is gentle is listed move by move (`JointCare.spares`), so a new move counts as loading until someone adds it. Reasons and sources: `docs/MOVES_RESEARCH.md`.

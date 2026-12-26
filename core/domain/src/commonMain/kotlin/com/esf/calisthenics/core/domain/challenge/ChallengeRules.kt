@@ -59,6 +59,8 @@ data class ChallengeRule(
 ) {
     val rules: List<Pair<String, String>>
         get() = listOf("Start" to startPosition, "Counts when" to targetPoint, "No rep" to noCount)
+    /** Where the phone goes for [SensorMode.POCKET]: with one leg at a time, the other pocket feels nothing. */
+    val pocketPlace: String get() = if (perSide && pocket == PocketMove.LEG) "Phone snug in the front pocket of the leg that works." else "Phone snug in a front pocket."
     /** The phone-measured mode offered first (camera needs the pose model, so it is never the default). */
     val defaultMode: SensorMode get() = modes.first { it != SensorMode.CAMERA }
 }

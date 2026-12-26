@@ -19,6 +19,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -264,7 +266,7 @@ private fun NothingCounted(
     mode: SensorMode, rule: ChallengeRule, isHold: Boolean, r: LiveResult, onAgain: () -> Unit, onTap: (() -> Unit)?, onZero: () -> Unit,
 ) {
     Spacer(Modifier.height(8.dp))
-    Text("NOTHING MEASURED", style = MaterialTheme.typography.labelSmall, color = EsfColors.Loss)
+    Text("NOTHING MEASURED", style = MaterialTheme.typography.labelSmall, color = EsfColors.Loss, textAlign = TextAlign.Center)
     Text(
         if (isHold) "The clock never ran" else "The phone felt no full rep",
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
@@ -277,7 +279,7 @@ private fun NothingCounted(
     Spacer(Modifier.height(8.dp))
     Text(
         when (mode) {
-            SensorMode.POCKET -> "${rule.pocket.pocket} ${rule.pocket.start} until it buzzes, then go. It beeps on every rep it feels."
+            SensorMode.POCKET -> "${rule.pocketPlace} ${rule.pocket.start} until it buzzes, then go. It beeps on every rep it feels."
             else -> mode.howTo
         },
         textAlign = TextAlign.Center,
@@ -301,9 +303,10 @@ private fun Calibrating(text: String, startedAt: Long, onDone: () -> Unit) {
     Text(text, color = EsfColors.TextMuted, textAlign = TextAlign.Center)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StopRow(onStop: () -> Unit, onPain: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
         OutlinedButton(onClick = onStop) { Text("Stop") }
         PainStopButton(onPain)
     }

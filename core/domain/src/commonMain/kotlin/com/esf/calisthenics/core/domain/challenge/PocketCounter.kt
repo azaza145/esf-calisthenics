@@ -8,15 +8,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** What a phone in a front pocket can feel of a movement. */
-enum class PocketMove(val pocket: String, val start: String) {
+enum class PocketMove(val start: String) {
     /** The body goes up, then back down: pull-ups. */
-    PULL("Phone snug in a front pocket.", "Hang with straight arms and stay still"),
+    PULL("Hang with straight arms and stay still"),
     /** The body goes down, then back up: dips. */
-    DIP("Phone snug in a front pocket.", "Hold the top with straight arms and stay still"),
+    DIP("Hold the top with straight arms and stay still"),
     /** The thigh swings from upright to level and back: squats, split squats, step-ups. */
-    LEG("Phone snug in the front pocket of the leg that works.", "Stand tall and stay still"),
+    LEG("Stand tall and stay still"),
     /** From standing to the floor and back up. */
-    BURPEE("Phone snug in a front pocket.", "Stand tall and stay still"),
+    BURPEE("Stand tall and stay still"),
 }
 
 /** Something the athlete must hear and feel, because the screen is in the pocket. */

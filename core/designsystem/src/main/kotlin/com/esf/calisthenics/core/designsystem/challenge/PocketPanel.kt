@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.challenge.ChallengeRule
 import com.esf.calisthenics.core.domain.challenge.PocketCounter
@@ -112,7 +113,7 @@ internal fun PocketPanel(
         t - (counter.lastReading ?: openedAt) > SILENT_MS -> Text("The motion sensor is silent. Stop, and count by taps.", color = EsfColors.Loss, textAlign = TextAlign.Center)
     }
     when (counter.phase) {
-        PocketPhase.POCKETING -> Waiting("PUT THE PHONE AWAY", "${counter.pocketSecondsLeft(t).coerceAtLeast(1)}", rule.pocket.pocket)
+        PocketPhase.POCKETING -> Waiting("PUT THE PHONE AWAY", "${counter.pocketSecondsLeft(t).coerceAtLeast(1)}", rule.pocketPlace)
         PocketPhase.SETTLING -> Waiting("GET READY", "Hold still", "${rule.pocket.start}. It buzzes when you can go.")
         else -> {
             val last = counter.events.lastOrNull()
@@ -124,10 +125,11 @@ internal fun PocketPanel(
                 },
                 color = EsfColors.TextMuted, textAlign = TextAlign.Center,
             )
-            Text("${counter.reps}${cap?.let { " / $it" } ?: ""}", fontSize = 72.sp, lineHeight = 78.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
-            Text("One beep for each rep", color = EsfColors.TextMuted)
+            LineText("${counter.reps}${cap?.let { " / $it" } ?: ""}", fontSize = 72.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
+            Text("One beep for each rep", color = EsfColors.TextMuted, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
             Trace(trace.toList())
-            counter.averageSmoothness?.let { Text("Smoothness $it / 100", fontWeight = FontWeight.Bold) }
+            counter.averageSmoothness?.let { Text("Smoothness $it / 100", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
             last?.fault?.let { Text("No rep: $it", color = EsfColors.Loss, textAlign = TextAlign.Center) }
         }
     }
@@ -143,8 +145,8 @@ private const val LONGEST_SET_MS = 15 * 60_000L
 @Composable
 private fun Waiting(label: String, big: String, info: String) {
     Spacer(Modifier.height(16.dp))
-    Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
-    Text(big, fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+    Text(label, style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent, textAlign = TextAlign.Center)
+    LineText(big, fontSize = 48.sp, fontWeight = FontWeight.Black)
     Text(info, color = EsfColors.TextMuted, textAlign = TextAlign.Center)
 }
 

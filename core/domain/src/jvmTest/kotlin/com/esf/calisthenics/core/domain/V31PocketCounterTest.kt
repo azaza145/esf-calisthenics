@@ -24,7 +24,7 @@ import kotlin.random.Random
  * Pocket counting from the tap on Start to the end of the set, with the signal a phone really gives: it lies askew in the pocket,
  * shakes, its sensor is a little off, and before the set it is still in the hand.
  */
-class V30PocketCounterTest {
+class V31PocketCounterTest {
 
     /** A body drawn over time: height of the hips in metres and angle of the thigh in degrees (0 upright, 90 level). */
     private class Body(seed: Int, private val hz: Int = 50) {
@@ -190,5 +190,11 @@ class V30PocketCounterTest {
         assertEquals(PocketMove.LEG, ChallengeRules.forTest(AssessmentTest.PISTOL_SQUATS).pocket)
         assertEquals(PocketMove.BURPEE, ChallengeRules.forTest(AssessmentTest.BURPEES_3MIN).pocket)
         assertFalse(SensorMode.POCKET in ChallengeRules.forTest(AssessmentTest.PUSH_UPS).modes)
+    }
+
+    @Test fun `the page names the right pocket`() {
+        fun place(id: String) = WorkoutCounting.plan(ExerciseCatalog.find(id)!!).rule.pocketPlace
+        listOf("pistol_squat", "bulgarian_split_squat").forEach { assertTrue(it, "leg that works" in place(it)) }
+        listOf("air_squat", "pullup", "bar_dip").forEach { assertFalse(it, "leg that works" in place(it)) }
     }
 }

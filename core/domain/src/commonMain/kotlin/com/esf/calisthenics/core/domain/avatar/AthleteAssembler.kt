@@ -394,7 +394,17 @@ private class Glb(private val p: AthleteParts) {
 
     private fun room(n: Int) { if (size + n > bin.size) bin = bin.copyOf(maxOf(bin.size * 2, size + n)) }
     private fun byte(v: Int) { bin[size++] = v.toByte() }
-    private fun float(v: Float) { val i = v.toRawBits(); byte(i); byte(i shr 8); byte(i shr 16); byte(i shr 24) }
+    private fun bytes(a: ByteArray, count: Int = a.size) { a.copyInto(bin, size, 0, count); size += count }
+    private fun floats(a: FloatArray) {
+        val to = bin
+        var at = size
+        for (v in a) {
+            val i = v.toRawBits()
+            to[at] = i.toByte(); to[at + 1] = (i shr 8).toByte(); to[at + 2] = (i shr 16).toByte(); to[at + 3] = (i shr 24).toByte()
+            at += 4
+        }
+        size = at
+    }
 
     private fun view(count: Int, bytes: Int, type: String, component: Int, extra: String = "", target: Int = 34962, write: () -> Unit): Int {
         while (size % 4 != 0) byte(0)
@@ -412,9 +422,9 @@ private class Glb(private val p: AthleteParts) {
 
     private fun vec3(a: FloatArray, bounds: Boolean): Int {
         val lo = FloatArray(3) { Float.MAX_VALUE }; val hi = FloatArray(3) { -Float.MAX_VALUE }
-        if (bounds) a.forEachIndexed { i, v -> val k = i % 3; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
+        if (bounds) for (k in 0..2) for (i in k until a.size step 3) { val v = a[i]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v }
         val extra = if (bounds) ""","min":[${lo.joinToString(",")}],"max":[${hi.joinToString(",")}]""" else ""
-        return view(a.size / 3, a.size * 4, "VEC3", FLOAT, extra) { a.forEach(::float) }
+        return view(a.size / 3, a.size * 4, "VEC3", FLOAT, extra) { floats(a) }
     }
 
     private fun material(json: String): Int {
@@ -450,13 +460,13 @@ private class Glb(private val p: AthleteParts) {
         val attributes = StringBuilder()
         attributes.append(""""POSITION":${vec3(position, true)},"NORMAL":${vec3(normal, false)}""")
         val uv = part.uv ?: FloatArray(n * 2)
-        attributes.append(""","TEXCOORD_0":${view(n, n * 8, "VEC2", FLOAT) { uv.forEach(::float) }}""")
+        attributes.append(""","TEXCOORD_0":${view(n, n * 8, "VEC2", FLOAT) { floats(uv) }}""")
         val joints = ByteArray(n * 4); val weights = ByteArray(n * 4)
         skin(part, joints, weights)
-        attributes.append(""","JOINTS_0":${view(n, n * 4, "VEC4", UBYTE) { joints.forEach { byte(it.toInt()) } }}""")
-        attributes.append(""","WEIGHTS_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { weights.forEach { byte(it.toInt()) } }}""")
+        attributes.append(""","JOINTS_0":${view(n, n * 4, "VEC4", UBYTE) { bytes(joints) }}""")
+        attributes.append(""","WEIGHTS_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { bytes(weights) }}""")
         if (tones != null) {
-            attributes.append(""","COLOR_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { tones.forEach { byte(it.toInt()) } }}""")
+            attributes.append(""","COLOR_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { bytes(tones) }}""")
         } else if (part.uv == null) {
             attributes.append(""","COLOR_0":${view(n, n * 4, "VEC4", UBYTE, ""","normalized":true""") { part.shade.forEach { s -> repeat(3) { byte(s.toInt()) }; byte(255) } }}""")
         }
@@ -469,11 +479,13 @@ private class Glb(private val p: AthleteParts) {
         val prims = part.zones.mapNotNull { z ->
             val m = materials.getOrNull(z.id) ?: return@mapNotNull null
             val t = z.triangles
-            val keep = (t.indices step 3).filterNot { skip(t[it], t[it + 1], t[it + 2]) }
-            if (keep.isEmpty()) return@mapNotNull null
-            val a = view(keep.size * 3, keep.size * 6, "SCALAR", USHORT, target = 34963) {
-                keep.forEach { i -> for (k in 0..2) { byte(t[i + k]); byte(t[i + k] shr 8) } }
+            val keep = ByteArray(t.size * 2)
+            var kept = 0
+            for (i in t.indices step 3) if (!skip(t[i], t[i + 1], t[i + 2])) for (k in 0..2) {
+                keep[kept++] = t[i + k].toByte(); keep[kept++] = (t[i + k] shr 8).toByte()
             }
+            if (kept == 0) return@mapNotNull null
+            val a = view(kept / 2, kept, "SCALAR", USHORT, target = 34963) { bytes(keep, kept) }
             """{"attributes":{$attributes},"indices":$a,"material":$m,"targets":[$targets]}"""
         }
         if (prims.isEmpty()) return
@@ -485,9 +497,18 @@ private class Glb(private val p: AthleteParts) {
 
     /** Points at the same place share one normal, so that texture seams don't show. */
     private fun weld(at: FloatArray): IntArray {
-        val seen = HashMap<Long, Int>(at.size)
         fun q(v: Float) = ((v + 2f) * 20000f + 0.5f).toLong()
-        return IntArray(at.size / 3) { i -> seen.getOrPut((q(at[i * 3]) shl 40) or (q(at[i * 3 + 1]) shl 20) or q(at[i * 3 + 2])) { i } }
+        val place = LongArray(at.size / 3) { i -> (q(at[i * 3]) shl 40) or (q(at[i * 3 + 1]) shl 20) or q(at[i * 3 + 2]) }
+        // The first point at each place, in a table with room to spare: a map would make an object for every point.
+        var slots = 16
+        while (slots < place.size * 2) slots *= 2
+        val first = IntArray(slots) { -1 }
+        return IntArray(place.size) { i ->
+            var s = ((place[i] * -7046029254386353131L) ushr 40).toInt() and (slots - 1)
+            while (first[s] >= 0 && place[first[s]] != place[i]) s = (s + 1) and (slots - 1)
+            if (first[s] < 0) first[s] = i
+            first[s]
+        }
     }
 
     private fun normals(part: AthleteParts.Part, at: FloatArray, weld: IntArray): FloatArray {
@@ -515,6 +536,7 @@ private class Glb(private val p: AthleteParts) {
     private fun skin(part: AthleteParts.Part, joints: ByteArray, weights: ByteArray) {
         val sum = FloatArray(p.joints.size)
         val used = IntArray(12)
+        val best = IntArray(4)
         for (i in 0 until part.points) {
             var n = 0
             for (r in 0..2) {
@@ -529,11 +551,22 @@ private class Glb(private val p: AthleteParts) {
                     sum[j] += x
                 }
             }
-            val best = used.copyOf(n).sortedByDescending { sum[it] }.take(4)
-            val total = best.sumOf { sum[it].toDouble() }
+            // Strongest first.
+            var many = 0
+            for (u in 0 until n) {
+                var k = many
+                while (k > 0 && sum[best[k - 1]] < sum[used[u]]) k--
+                if (k == 4) continue
+                if (many < 4) many++
+                for (later in many - 1 downTo k + 1) best[later] = best[later - 1]
+                best[k] = used[u]
+            }
+            var total = 0.0
+            for (k in 0 until many) total += sum[best[k]]
             var left = 255
-            best.forEachIndexed { k, j ->
-                val w = if (k == best.lastIndex) left else (sum[j] / total * 255).toInt().coerceAtMost(left)
+            for (k in 0 until many) {
+                val j = best[k]
+                val w = if (k == many - 1) left else (sum[j] / total * 255).toInt().coerceAtMost(left)
                 joints[i * 4 + k] = j.toByte(); weights[i * 4 + k] = w.toByte()
                 left -= w
             }
@@ -542,7 +575,7 @@ private class Glb(private val p: AthleteParts) {
     }
 
     fun bytes(): ByteArray {
-        val ibm = view(p.joints.size, p.inverseBind.size, "MAT4", FLOAT, target = 0) { p.inverseBind.forEach { byte(it.toInt()) } }
+        val ibm = view(p.joints.size, p.inverseBind.size, "MAT4", FLOAT, target = 0) { bytes(p.inverseBind) }
         // Placeholder picture.
         while (size % 4 != 0) byte(0)
         room(DOT.size + 8)

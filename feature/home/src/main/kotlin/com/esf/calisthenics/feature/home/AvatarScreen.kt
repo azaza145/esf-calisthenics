@@ -21,11 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.esf.calisthenics.core.avatar3d.Avatar3D
 import com.esf.calisthenics.core.designsystem.avatar.AvatarEditor
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.usecase.AcknowledgeLookUseCase
@@ -68,6 +70,8 @@ fun AvatarScreen(viewModel: AvatarViewModel, onboarding: Boolean, onDone: () -> 
     var prefs by remember(a.id) { mutableStateOf(a.prefs ?: spec.prefs) }
     var body by remember(a.id) { mutableStateOf(a.body ?: BodyProfile()) }
     var touched by remember(a.id) { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(a.id) { Avatar3D.startEditing(context, spec) }
     // During onboarding a saved look means "done", so there it waits for the button.
     if (touched && !onboarding) LaunchedEffect(prefs, body) { delay(500); viewModel.keep(prefs, body) }
     if (!onboarding) BackHandler { viewModel.save(prefs, body, onDone) }

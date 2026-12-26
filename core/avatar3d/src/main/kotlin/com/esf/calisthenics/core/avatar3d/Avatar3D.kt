@@ -107,6 +107,13 @@ object Avatar3D {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HumanAthlete.keep(context, athlete) }
     }
 
+    /** Call when the look of [athlete] is about to be changed: what every look has in common is made ready before the first choice. */
+    suspend fun startEditing(context: Context, athlete: AvatarSpec) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        runCatching { if (isSupported(context)) HumanAthlete.startEditing(context, athlete) }
+            .onFailure { android.util.Log.w("Avatar3D", "Preparing the look editor failed", it) }
+        Unit
+    }
+
     /** Removes what [warmUp] kept. */
     fun forget(context: Context) = AthleteFile.delete(context)
 
@@ -123,6 +130,11 @@ object Avatar3D {
             runCatching { Stage3D.start(context) }.onFailure { android.util.Log.w("Avatar3D", "Starting the 3D engine early failed", it) }
         }
         prepare(context, specs)
+    }
+
+    /** [open] while the page before the one that shows [specs] is still there. A phone without 3D has nothing to open. */
+    suspend fun openEarly(context: Context, page: Lifecycle, specs: List<AvatarSpec>) {
+        if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { isSupported(context) }) open(context, page, specs)
     }
 
     /** The athlete who performs exercises: the plain standing body to start from, without floating crowns, hair tied up. */

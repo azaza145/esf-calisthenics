@@ -12,7 +12,7 @@ import re
 import sys
 import time
 
-from phone import PKG, Missing, adb, find, shot, swipe, tap, texts
+from phone import PKG, Missing, adb, enter_name, find, shot, swipe, tap, texts
 
 DATA = f"/data/data/{PKG}"
 WATCHED = r"Avatar3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
@@ -39,6 +39,12 @@ def mark():
     adb("logcat", "-c")
     shell("dumpsys", "gfxinfo", PKG, "reset")
     began = float(shell("date", "+%s.%N"))
+
+
+def install():
+    """The app as on a new phone: no athlete, and nothing the graphics driver remembers."""
+    adb("uninstall", PKG)
+    print(adb("install", apk, timeout=300).decode(), flush=True)
 
 
 def start():
@@ -105,6 +111,16 @@ def seen(name, text="Athlete visible after"):
     report(name)
 
 
+def place_of(label):
+    """Where this text is, as soon as it is on the screen."""
+    for _ in range(12):
+        hit = find(label)
+        if hit:
+            return hit
+        time.sleep(1.5)
+    raise Missing(f"no {label}, on screen: {texts()[:20]}")
+
+
 def tap_at(place):
     shell("input", "tap", str(place[1]), str(place[2]))
 
@@ -127,8 +143,7 @@ adb("wait-for-device")
 shell("settings", "put", "global", "hide_error_dialogs", "1")   # Android reads it with the next change of the screen
 shell("wm", "size", "540x1200"); shell("wm", "density", "210")
 print(shell("dumpsys SurfaceFlinger | grep -iE 'GLES' | head -3"))
-adb("uninstall", PKG)
-print(adb("install", apk, timeout=300).decode())
+install()
 athlete = json.load(open(".github/fixtures/athlete.json"))
 athlete["prefs"] = {"anime": False, "presentation": "MASC", "look": {"hair": "FADE"}}
 put("athlete.json", json.dumps(athlete))
@@ -160,7 +175,7 @@ seen("Start after the haircut")
 if not quick and not any("Skin read" in line for _, line in log()):
     problems.append("the athlete with the new haircut was not kept on the phone")
 
-train, home = find("Train"), find("Home")
+train, home = place_of("Train"), place_of("Home")
 for wait in () if quick else (0, 1, 2, 3, 4, 6, 8, 12):
     start()
     time.sleep(wait)
@@ -179,6 +194,15 @@ if not quick:
         tap_at(train); time.sleep(0.6); tap_at(home); time.sleep(0.6)
     time.sleep(12)
     report("Ten quick changes between Home and Train")
+
+# Someone new: the engine and the athlete are made ready while the name is typed, and show on the page after it.
+install()
+start()
+enter_name("Kai")
+place = place_of("Continue")
+mark()
+tap_at(place)
+seen("The first athlete of someone new")
 
 print(f"\n{'Seconds until':45}{'shown':>10}{'built':>10}{'visible':>10}{'longest pause':>16}{'page drawn':>14}")
 print("\n".join(times))

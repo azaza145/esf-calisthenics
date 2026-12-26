@@ -151,11 +151,22 @@ class V22LookTest {
         fun plain(w: Int, rgb: Int) = SkinPainter.Picture(w, w, IntArray(w * w) { 0xff000000.toInt() or rgb })
         val skins = listOf(plain(64, 0x604030), plain(64, 0xC09070), plain(64, 0xE0B090)); val mask = plain(32, 0x808080)
         val look = LookEngine.random(5, false).copy(beard = Beard.FULL, hair = HairCut.BUZZ); val tone = LookEngine.skins[4]
-        fun face(rows: List<IntRange>) = IntArray(128 * 128).also { o -> rows.forEach { SkinPainter.paintFace(128, it, o, skins, mask, tone, mask, mask, look, false, 0x221100, 0x221100) } }
-        assertArrayEquals(face(listOf(0..127)), face(listOf(64..127, 0..63)))
-        assertTrue(face(listOf(0..127)).all { it ushr 24 == 0xff })
-        fun body(rows: List<IntRange>) = IntArray(64 * 64).also { o -> rows.forEach { SkinPainter.paint(it, o, skins, tone, mask, mask, look, 0x221100, 0x221100) } }
-        assertArrayEquals(body(listOf(0..63)), body(listOf(0..20, 21..63)))
+        fun inParts(size: Int, paint: (IntRange, IntArray) -> Unit): IntArray {
+            val whole = IntArray(size * size).also { paint(0 until size, it) }
+            assertArrayEquals(whole, IntArray(size * size).also { paint(size / 3 until size, it); paint(0 until size / 3, it) })
+            assertTrue(whole.all { it ushr 24 == 0xff })
+            return whole
+        }
+        val body = inParts(64) { rows, o -> SkinPainter.paint(rows, o, skins, tone) }
+        val face = inParts(128) { rows, o -> SkinPainter.paintFace(128, rows, o, skins, mask, tone, look, false) }
+        // Hair and beard come on top, and only where they grow.
+        fun hairy(l: AthleteLook, grows: SkinPainter.Picture) = listOf(
+            inParts(64) { rows, o -> SkinPainter.paintHair(64, rows, o, body, grows, grows, l, 0x221100, 0x221100) },
+            inParts(128) { rows, o -> SkinPainter.paintFaceHair(128, rows, o, face, grows, grows, l, 0x221100, 0x221100) },
+        )
+        hairy(look, mask).zip(listOf(body, face)).forEach { (grown, bare) -> assertTrue(grown.indices.all { grown[it] != bare[it] }) }
+        hairy(look, plain(32, 0)).zip(listOf(body, face)).forEach { (none, bare) -> assertArrayEquals(bare, none) }
+        hairy(look.copy(head = Headwear.HEADSCARF, beard = Beard.NONE), mask).zip(listOf(body, face)).forEach { (covered, bare) -> assertArrayEquals(bare, covered) }
     }
 
     @Test fun `weight alone already changes the body`() {

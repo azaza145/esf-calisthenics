@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 39 · version 0.9.0 (code 9) · athlète 3D affiché plus tôt (PR 39)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 45 · version 0.9.0 (code 9) · premier athlète d'un nouvel utilisateur et nouvelles coupes affichés plus tôt (PR 45)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 39 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub pour la première fois |
+| Tests automatiques | Tout est vert sur la PR 45 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -237,6 +237,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 25/12 | Pause pour blessure ou maladie, vie privée expliquée sur la page caméra | 38 |
 | 25/12 | Exercice montré avant de le choisir, passeport d'athlète, musique et voix par niveau, anneaux plus ronds | 34 |
 | 26/12 | Athlète 3D préparé dès l'ouverture et gardé sur le téléphone, moteur 3D lancé en même temps, baseline profile ; blocage au lancement corrigé ; 3D dessiné sur GitHub à chaque changement | 39 |
+| 26/12 | Premier athlète d'un nouvel utilisateur préparé pendant qu'il tape son nom ; nouvelle coupe ou barbe affichée plus tôt | 45 |
 | 25/12 | Quitter une page avant la première image 3D ne bloque plus l'application : athlète dessiné une partie à la fois (10 essais sur 10 sur l'émulateur du PC) | 32 |
 | 25/12 | Chemins vers un skill et entraînements spéciaux selon le matériel et le lest | 40 |
 | 25/12 | 52 mouvements de plus en 3D, avec le matériel qui bouge (lest, élastiques, cordes, anneaux) | 42 |
@@ -287,7 +288,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 13 s à partir de la deuxième ouverture, contre 100 s environ sur la même machine tant que l'athlète dessiné qui attend bougeait. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
+- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
@@ -385,7 +386,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
 3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne, puis les écrans sur tablette
 4. `walk.py phones` (7 tailles d'écran) et `walk.py versions` (Android 8 et 16)
-5. `athlete3d.py` : l'athlète 3D dessiné par la version finale, sans carte graphique. Dix ouvertures, changement de coupe, page quittée à tout moment. Temps à la fin du journal, images `athlete3d_*.png`. Sans les autres tests : « Run workflow » avec `only_3d`.
+5. `athlete3d.py` : l'athlète 3D dessiné par la version finale, sans carte graphique. Dix ouvertures, changement de coupe, page quittée à tout moment, premier athlète d'un nouvel utilisateur. Temps à la fin du journal, images `athlete3d_*.png`. Sans les autres tests : « Run workflow » avec `only_3d`.
 
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
@@ -401,7 +402,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Logo sans fin sur GitHub** (3 essais ratés, 24 et 25/12) : ce n'était pas l'application. `pm clear` retire la tâche avec un peu de retard et tuait le processus relancé aussitôt. `release-camera.py` attend maintenant 5 s.
 - **Blocage au lancement** (« l'application ne répond pas », vu 1 fois sur 4 sur l'émulateur du PC, sur batterie, le 25/12) : SceneView attend sans limite le fil de Filament quand la surface 3D reçoit une taille ou disparaît. Ce fil était lent, pas bloqué. La surface n'est donc créée qu'une fois l'athlète chargé, et `QuickResize` limite l'attente suivante (PR 39). Jamais d'attente sans limite sur le fil principal.
 - **File de Filament pleine** : SceneView renvoie tout le squelette à chaque image. Pendant qu'un shader se compile, la file est pleine en une seconde environ et l'application s'arrête jusqu'à la fin du shader (4 s vues sur GitHub). L'athlète reste donc immobile tant qu'on ne le voit pas (`HumanAthlete.still`). Ne rien envoyer à chaque image avant ce moment.
-- **Rien ne bouge pendant que le 3D charge** : chaque nouvelle image de la page prend du temps au calcul des shaders. L'athlète dessiné qui respirait en attendant retardait le 3D de 13 à 100 s sur GitHub, puis à 350 s une fois la file de Filament libérée. `AvatarView(like3D = true)` est donc immobile. Pas d'animation sans fin à côté d'un athlète 3D qui charge.
+- **Rien ne bouge pendant que le 3D charge** : chaque nouvelle image de la page prend du temps au calcul des shaders. L'athlète dessiné qui respirait en attendant retardait le 3D de 13 à 100 s sur GitHub, puis à 350 s une fois la file de Filament libérée. `AvatarView(like3D = true)` est donc immobile, et sur la page d'accueil les lumières et les poses attendent que l'athlète soit visible (`seen`). Pas d'animation sans fin à côté d'un athlète 3D qui charge.
 - **Images sautées** : SceneView ne dessine pas une image quand la carte graphique est en retard, sans le dire. `WatchedRenderer` compte les vraies images ; ne jamais compter les appels de `onFrame`.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).

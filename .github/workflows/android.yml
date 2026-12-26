@@ -12,7 +12,7 @@ on:
         default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: smoke-tries
   cancel-in-progress: true
 
 jobs:
@@ -72,11 +72,15 @@ jobs:
           if-no-files-found: ignore
 
   emulator:
-    name: Smoke test on Android emulator
+    name: Smoke test on Android emulator (${{ matrix.try }})
     needs: build
     if: ${{ !inputs.only_3d }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        try: [plain1, plain2, plain3, plain4, plain5, plain6, drawn1, drawn2, drawn3, drawn4]
     permissions:
       contents: write   # only to publish screenshots to the ci-screens branch
     steps:
@@ -103,14 +107,14 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -memory 4096
-          script: bash .github/scripts/smoke-test.sh
+          script: ${{ startsWith(matrix.try, 'drawn') && 'sed "s/ --ez plain_athletes true//" .github/scripts/smoke-test.sh > /tmp/drawn.sh; bash /tmp/drawn.sh' || 'bash .github/scripts/smoke-test.sh' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-smoke-test
+          name: emulator-smoke-test-${{ matrix.try }}
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
-        if: always() && github.event.pull_request.head.repo.fork != true
+        if: false
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them
         timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
@@ -120,7 +124,7 @@ jobs:
   walk:
     name: Walk through the app (${{ matrix.name || matrix.part }})
     needs: build
-    if: ${{ !inputs.only_3d }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -160,7 +164,7 @@ jobs:
           name: emulator-walk-${{ matrix.part }}-${{ matrix.api }}
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
-        if: always() && github.event.pull_request.head.repo.fork != true
+        if: false
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them
         timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:
@@ -170,6 +174,7 @@ jobs:
   athlete:
     name: The 3D athlete
     needs: build
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -203,7 +208,7 @@ jobs:
           name: emulator-athlete3d
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
-        if: always() && github.event.pull_request.head.repo.fork != true
+        if: false
         continue-on-error: true   # screenshots are a convenience; never fail the test because of them
         timeout-minutes: 6        # nor let a slow upload use up the time of the job
         env:

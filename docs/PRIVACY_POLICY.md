@@ -16,6 +16,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 - Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
 - Your photo, only if you choose one for your passport and profile: a smaller copy without its place and date. The app can only read the photo you pick, and looks for the face on the phone to place it. It is not used to recognise you.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
+- Names of other athletes, only if you organise an event and type them, with the result your phone counted for each. They leave your phone only in an invitation or a ranking you send. Ask the athletes first.
 - Places, only if you enter them: the city you search in and the training spots you save.
 - Proof clips and record-attempt evidence that you record.
 - Optional sensor logs (off by default): motion readings during sets. You turn them on or off on the "Verify your level" screen.
@@ -38,7 +39,7 @@ The workout parks are in the app itself, so finding them tells nobody anything. 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Camera, motion and proximity sensors
-- **Camera:** used to count reps (on-device pose detection with Google MediaPipe) and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
+- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
 
 ### What Google's camera library sends

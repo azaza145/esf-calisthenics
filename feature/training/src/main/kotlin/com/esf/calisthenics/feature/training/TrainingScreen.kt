@@ -107,6 +107,7 @@ fun TrainingScreen(
     camera: CameraCounter,
     /** Starts [initialMode] or [initialCircuit] at once: "Start" on the home screen widget, the first workout. */
     startNow: Boolean = false,
+    onFreeFlow: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -139,7 +140,7 @@ fun TrainingScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(20.dp)) {
         when {
             state.phase == Phase.PLAN || run == null -> {
-                PlanContent(state, circuit, viewModel, library::setGear, library::setSore, camera.ready)
+                PlanContent(state, circuit, viewModel, library::setGear, library::setSore, camera.ready, onFreeFlow)
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
@@ -168,7 +169,7 @@ private fun StartButton(onStart: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, onSore: (SoreArea, Boolean) -> Unit, cameraReady: Boolean) {
+private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingViewModel, onGear: (GearProfile) -> Unit, onSore: (SoreArea, Boolean) -> Unit, cameraReady: Boolean, onFreeFlow: () -> Unit) {
     Text("TRAIN", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text(circuit.name, style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(12.dp))
@@ -222,6 +223,10 @@ private fun PlanContent(state: TrainingUiState, circuit: Circuit, vm: TrainingVi
     CountCard(state.countBy, circuit.blocks.flatMap { b -> b.items.map { it.exercise } }, cameraReady, vm::countBy)
     Spacer(Modifier.height(12.dp))
     StartButton(vm::start)
+    if (cameraReady) EsfCard(Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onFreeFlow)) {
+        Text("🌊 Free Flow", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        Text("No plan today? Just move: the camera sees which exercise you do and counts it.", color = EsfColors.TextMuted)
+    }
     val fit = remember(state.athlete) { state.athlete?.let { BodyFit.of(it) } }
     if (fit != null && fit.notes.isNotEmpty() && !circuit.custom) {
         SectionHeader("Fitted to your body")

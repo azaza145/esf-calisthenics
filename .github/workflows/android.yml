@@ -46,17 +46,6 @@ jobs:
             -alias ci -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI test"
           "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
             --out release-apk/app-release-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: The version before, with the switch that draws in 3D here, to compare
-        if: ${{ inputs.only_3d }}
-        run: |
-          git fetch -q --depth 1 origin 217637a628d3cecbe9937701a06f979e3d9b7edc
-          git worktree add -q ../before FETCH_HEAD
-          cd ../before
-          git apply "$GITHUB_WORKSPACE/.github/before.patch"
-          ./gradlew --stacktrace :app:assembleRelease
-          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          "$signer" sign --ks "$RUNNER_TEMP/ci-test.keystore" --ks-pass pass:android --ks-key-alias ci \
-            --out "$GITHUB_WORKSPACE/release-apk/before.apk" app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Personal build with nothing locked (signed with this machine's debug key)
         if: ${{ !inputs.only_3d }}
         run: |
@@ -179,14 +168,10 @@ jobs:
         run: bash .github/scripts/publish-screens.sh
 
   athlete:
-    name: The 3D athlete (${{ matrix.what }})
+    name: The 3D athlete
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        what: [after, before, turns]
     permissions:
       contents: write   # only to publish screenshots to the ci-screens branch
     steps:
@@ -211,11 +196,11 @@ jobs:
           disable-animations: false   # the pages slide, as on a phone
           # Swangle has the limits of a phone's graphics chip. With the kind of the other jobs, the 3D engine stops the app.
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
-          script: bash .github/compare.sh ${{ matrix.what }}
+          script: python3 .github/scripts/athlete3d.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emulator-athlete3d-${{ matrix.what }}
+          name: emulator-athlete3d
           path: smoke/
       - name: Publish screenshots to the ci-screens branch
         if: always() && github.event.pull_request.head.repo.fork != true

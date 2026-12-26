@@ -2,6 +2,7 @@ package com.esf.calisthenics.feature.training
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.training.BlockDraft
 import com.esf.calisthenics.core.domain.training.CircuitBuilder
@@ -15,6 +16,7 @@ import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.GearProfile
 import com.esf.calisthenics.core.model.MeasureUnit
+import com.esf.calisthenics.core.model.SoreArea
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -154,6 +156,8 @@ class LibraryViewModel(
     }
 
     fun setGear(gear: GearProfile) = viewModelScope.launch { library.saveGear(gear) }
+
+    fun setSore(area: SoreArea, on: Boolean) = viewModelScope.launch { library.saveSore(area, on, clock.nowMillis() / DAY_MS) }
 
     fun deleteCircuit(id: String) = viewModelScope.launch { library.deleteCircuit(id) }
 

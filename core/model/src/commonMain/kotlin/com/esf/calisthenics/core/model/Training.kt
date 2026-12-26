@@ -109,6 +109,8 @@ data class Circuit(
     val estimatedMinutes: Int,
     /** Built by the athlete: earns XP but is not a rated game (targets are self-chosen). */
     val custom: Boolean = false,
+    /** Has easier exercises to spare a sore joint: XP as usual, but not a rated game. */
+    val easy: Boolean = false,
 )
 
 /** What the athlete actually did for one item: total across all rounds. */

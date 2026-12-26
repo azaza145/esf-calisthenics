@@ -60,6 +60,7 @@ import com.esf.calisthenics.core.designsystem.StatTile
 import com.esf.calisthenics.core.designsystem.TierBadge
 import com.esf.calisthenics.core.domain.elo.EloTitle
 import com.esf.calisthenics.core.domain.training.SessionAdvice
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.SessionEvaluator
 import com.esf.calisthenics.core.domain.usecase.CompleteWorkoutUseCase
 import com.esf.calisthenics.core.domain.usecase.ObserveAthleteUseCase
@@ -465,6 +466,6 @@ private fun TodayCard(a: Athlete, today: Long, onTrain: (CircuitMode) -> Unit, o
             val day = TrainingWeek.say(to, today)
             Text(if (moving == today) "Not today? Move it to $day" else "You missed ${TrainingWeek.say(moving, today)}. Move it to $day", textAlign = TextAlign.Center)
         }
-        TextButton(onClick = onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Injured or ill? Pause", color = EsfColors.TextMuted) }
+        TextButton(onClick = onPause, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(JointCare.words(a)?.let { "Going easy on your $it. Better now?" } ?: "Sore, injured or ill?", color = EsfColors.TextMuted, textAlign = TextAlign.Center) }
     }
 }

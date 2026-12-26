@@ -11,6 +11,7 @@ import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Domain
 import com.esf.calisthenics.core.model.GrowthState
 import com.esf.calisthenics.core.model.QuestDay
+import com.esf.calisthenics.core.model.SoreArea
 import com.esf.calisthenics.core.model.Tier
 import kotlin.math.roundToInt
 
@@ -74,9 +75,18 @@ object DailyQuest {
         }
     }
 
-    /** What the athlete sees: the burpees lose their jump for those who train without impact. */
-    fun title(a: Athlete, m: QuestMove): String =
-        if (m == QuestMove.BURPEES && BodyFit.lowImpact(a)) "Step-back burpees" else m.displayName
+    /** What the athlete sees: a move that would load a sore joint becomes another one, and burpees lose their jump for those who train without impact. */
+    fun title(a: Athlete, m: QuestMove): String {
+        val sore = a.sore.keys
+        return when {
+            m == QuestMove.PUSH_UPS && sore.isNotEmpty() ->
+                (if (sore == setOf(SoreArea.WRIST)) "Push-ups" else "Incline push-ups") + if (SoreArea.WRIST in sore) ", straight wrists" else ""
+            m == QuestMove.PLANK && SoreArea.ELBOW in sore -> "Wall sit"
+            m == QuestMove.BURPEES && sore.isNotEmpty() -> "Reverse lunges"
+            m == QuestMove.BURPEES && BodyFit.lowImpact(a) -> "Step-back burpees"
+            else -> m.displayName
+        }
+    }
 
     private fun base(a: Athlete, m: QuestMove): Double {
         fun tested(t: AssessmentTest): Double =

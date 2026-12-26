@@ -21,3 +21,14 @@ Checked on 24 December 2026. The app takes names, form and training rules from t
 
 ## Safety
 Flips, bar releases and giant swings say in their steps to use mats and a coach. They never appear in a generated circuit.
+
+## Going easy on a sore joint
+Checked on 26 December 2026, for `JointCare`. These pages are about patients in general, not about calisthenics: which of our moves load which joint is our own careful reading of them, and no physiotherapist has checked it.
+
+| Joint | What the pages say | What the app does |
+|---|---|---|
+| Wrist | A review of gymnasts' overuse injuries advises to limit heavy loading of the wrist (pubmed.ncbi.nlm.nih.gov/28902754). Handles or dumbbells keep it straight in a push-up, a forearm plank takes it out (healthline.com/health/wrist-pain-pushups). | No weight on a bent wrist. Push-ups on the fists or on handles. Hangs and rows stay, without the palms-up grip on a straight bar (our choice). |
+| Elbow | Gripping, lifting and twisting the forearm hurt with a golfer's elbow (sfh-tr.nhs.uk, golfer's elbow). | No hanging, no rows, no dips, no leaning on the elbow. Floor pulls without a grip, and push-ups on two arms. |
+| Shoulder | Pain is worse above head height; reduce what hurts, but keep the shoulder moving (sfh-tr.nhs.uk, rotator cuff). Palms-up and wide pull-ups carry more risk of impingement (pubmed.ncbi.nlm.nih.gov/26383875). Bench dips take the shoulder to the end of its range, bar dips to 88% (PMC9603242, 13 men). | Nothing overhead, no hanging, no dips. Rows and push-ups stay. |
+
+When to see a doctor: nhs.uk/symptoms/shoulder-pain says after 2 weeks without getting better, nhs.uk/symptoms/elbow-and-arm-pain after a few weeks, and at once after an injury, with severe pain, numbness, or an arm that can hardly move. The app uses 2 weeks for all three joints.

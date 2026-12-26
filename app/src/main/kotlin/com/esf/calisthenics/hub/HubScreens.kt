@@ -632,7 +632,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
         SectionHeader("Your health")
         Text("ESF is a training app, not medical advice. Warm up, learn hard skills step by step, and stop if you feel pain. If you have an injury or a health condition, ask a doctor before you train.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Pause for an injury or illness") }
+        OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Sore, injured or ill") }
         SectionHeader("Privacy")
         Text(
             "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +

@@ -2,6 +2,7 @@ package com.esf.calisthenics.core.domain.story
 
 import com.esf.calisthenics.core.domain.challenge.ConservativeStart
 import com.esf.calisthenics.core.domain.training.BodyFit
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.CircuitGenerator
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
@@ -52,13 +53,14 @@ object Gates {
         val items = CircuitGenerator.generate(
             tier, CircuitMode.ENDURANCE, a.assessment, athleteTier = a.tier, adjust = ConservativeStart.factor(a),
             fit = BodyFit.of(a).copy(balance = false), gear = com.esf.calisthenics.core.domain.training.GearFit(a.gear),
+            care = JointCare.of(a),
         ).blocks.single().items
         fun of(d: Domain): List<CircuitItem> = items.filter { it.exercise.domain == d }
         val id = id(week, tier)
         val blocks = listOf(
             CircuitBlock("Stage 1: The entrance", BlockFormat.CIRCUIT, 2, 30, of(Domain.ENDURANCE) + of(Domain.PUSH) + of(Domain.CORE).take(1)),
             CircuitBlock("Stage 2: The descent", BlockFormat.CIRCUIT, 3, 45, of(Domain.PULL) + of(Domain.LEGS) + of(Domain.CORE).drop(1)),
-            CircuitBlock("Boss: ${theme.boss}", BlockFormat.CIRCUIT, BOSS_ROUNDS, 20, of(theme.bossDomain).take(1)),
+            CircuitBlock("Boss: ${theme.boss}", BlockFormat.CIRCUIT, BOSS_ROUNDS, 20, of(theme.bossDomain).ifEmpty { of(Domain.LEGS) }.take(1)),
         )
         val circuit = Circuit(
             id = id, name = "${rank(tier)}-rank gate: ${theme.place}", tier = tier, mode = CircuitMode.HYBRID, blocks = blocks,

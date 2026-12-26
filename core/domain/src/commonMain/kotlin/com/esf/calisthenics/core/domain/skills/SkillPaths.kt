@@ -5,6 +5,7 @@ import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
 import com.esf.calisthenics.core.domain.training.GearFit
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
@@ -138,9 +139,10 @@ object SkillPaths {
             PathStep(if (kg > 0) GearFit.with(x, kg) else x, goal, bests[i], i <= reached)
         }
         val name = name(skillId)
-        val today = today(a, gear, steps.firstOrNull { !it.done } ?: steps.last())
+        val care = JointCare.of(a)
+        val today = spared(a, care, today(a, gear, steps.firstOrNull { !it.done } ?: steps.last()))
         return SkillPath(
-            skillId, steps, workout(a, skillId, name, steps, plan, gear, today),
+            skillId, steps, workout(a, skillId, name, steps, plan, gear, care, today),
             trainedToday = a.workouts.any { it.circuitName == name && it.atMillis / DAY_MS == nowMillis / DAY_MS },
             note = today.note,
         )
@@ -166,7 +168,7 @@ object SkillPaths {
     }
 
     /** What today's main sets are made of. */
-    private class Today(val exercise: Exercise, val goal: Int, val best: Int?, val note: String? = null)
+    private class Today(val exercise: Exercise, val goal: Int, val best: Int?, val note: String? = null, val around: Boolean = false)
 
     private fun today(a: Athlete, gear: GearFit, step: PathStep): Today {
         val x = step.exercise
@@ -185,6 +187,16 @@ object SkillPaths {
             other, goal, best(a, other.id),
             if (young) "Under 18, this path stays with your own body weight. Clean form comes first."
             else "This step needs: ${gear.missingName(x)}. Until then, today's workout trains the same strength with what you have.",
+        )
+    }
+
+    /** The same, around a sore joint: the steps stay, today's workout trains what doesn't load it. */
+    private fun spared(a: Athlete, care: JointCare, t: Today): Today {
+        val other = care.swap(t.exercise, a.tier)
+        if (other.id == t.exercise.id) return Today(other, t.goal, t.best, t.note)
+        return Today(
+            other, maxOf(GearFit.amount(t.goal, t.exercise, other), usualGoal(other)), best(a, other.id),
+            "Going easy on your ${JointCare.words(a)}: today's workout leaves this step out and trains around it.", around = true,
         )
     }
 
@@ -209,17 +221,20 @@ object SkillPaths {
         },
     ).maxOrNull()
 
-    private fun workout(a: Athlete, skillId: String, name: String, steps: List<PathStep>, plan: Plan, gear: GearFit, now: Today): Circuit {
+    private fun workout(a: Athlete, skillId: String, name: String, steps: List<PathStep>, plan: Plan, gear: GearFit, care: JointCare, now: Today): Circuit {
         val trained = steps.map { it.exercise.id }.toSet()
+        val taken = mutableSetOf(now.exercise.id)
         val support = plan.support.map { variants ->
             val x = variants.map(::exercise)
             val usual = x.lastOrNull { gear.can(it) && it.level <= a.tier && it.id !in trained } ?: gear.swap(x.first(), a.tier, trained + now.exercise.id)
-            gear.heavier(usual).takeIf { it.id !in trained } ?: usual
+            val spared = care.swap(usual, a.tier, taken - usual.id)
+            taken += spared.id
+            gear.heavier(spared).takeIf { it.id !in trained && care.easy(it) } ?: spared
         }.filter { it.id != now.exercise.id }.distinctBy { it.id }
         return CircuitBuilder.build(
             "path-$skillId", name,
             listOf(
-                BlockDraft("Skill work, fresh and clean", BlockFormat.SETS, 5, 120, listOf(now.exercise to target(now.exercise, now.best, now.goal))),
+                BlockDraft(if (now.around) "Around the sore joint" else "Skill work, fresh and clean", BlockFormat.SETS, 5, 120, listOf(now.exercise to target(now.exercise, now.best, now.goal))),
                 BlockDraft(
                     "Strength that supports it", BlockFormat.SETS, 3, 90,
                     support.map { it to target(it, best(a, it.id), usualGoal(it)) },

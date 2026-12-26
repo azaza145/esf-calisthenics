@@ -27,11 +27,14 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.PauseReason
+import com.esf.calisthenics.core.model.SoreArea
+import com.esf.calisthenics.feature.training.SoreCard
 import kotlinx.coroutines.launch
 
-/** A break for an injury or an illness. Opened from Home (today's card) and from Settings (Your health). */
+/** What to do with a sore joint, an injury or an illness: train around it, or take a break. Opened from Home (today's card) and from Settings (Your health). */
 @Composable
 fun PauseScreen(c: AppContainer, onBack: () -> Unit) {
     val athlete = athleteOf(c) ?: return
@@ -47,6 +50,7 @@ fun PauseScreen(c: AppContainer, onBack: () -> Unit) {
                 c.athleteRepo.save(paused)
             }
         },
+        onSore = { area, on -> scope.launch { c.athleteRepo.current()?.let { c.athleteRepo.save(JointCare.set(it, area, on, today)) } } },
         onEnd = {
             scope.launch {
                 c.athleteRepo.current()?.let { c.athleteRepo.save(Pauses.end(it, today)) }
@@ -58,9 +62,9 @@ fun PauseScreen(c: AppContainer, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PauseContent(a: Athlete, today: Long, onBack: () -> Unit, onStart: (PauseReason, Int) -> Unit, onEnd: () -> Unit) {
+internal fun PauseContent(a: Athlete, today: Long, onBack: () -> Unit, onStart: (PauseReason, Int) -> Unit, onSore: (SoreArea, Boolean) -> Unit, onEnd: () -> Unit) {
     val pause = Pauses.current(a)
-    Screen(if (pause == null) "Take a pause" else "You're on a pause", "Injured or ill", onBack) {
+    Screen(if (pause == null) "Sore, injured or ill?" else "You're on a pause", if (pause == null) "Your health" else "Injured or ill", onBack) {
         if (pause != null) {
             val day = today - pause.fromDay + 1
             EsfCard(Modifier.fillMaxWidth()) {
@@ -70,7 +74,12 @@ internal fun PauseContent(a: Athlete, today: Long, onBack: () -> Unit, onStart: 
             SectionHeader("Coming back")
             Text("Start when everyday movement feels normal again. Your first daily quest will be half size. In a workout, do less than you could, and stop if it hurts.", color = EsfColors.TextMuted)
             Button(onClick = onEnd, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("I'm ready to train again", fontWeight = FontWeight.Bold) }
+            SectionHeader("Still sore somewhere?")
+            SoreCard(a, today, onSore)
         } else {
+            SectionHeader("Sore wrist, elbow or shoulder")
+            SoreCard(a, today, onSore)
+            SectionHeader("Too much to train? Take a pause")
             var reason by rememberSaveable { mutableStateOf(PauseReason.INJURY) }
             var daysAgo by rememberSaveable { mutableIntStateOf(0) }
             Text("Rest without losing anything. Your training streak and your quest streak wait for you, with no time limit.", color = EsfColors.TextMuted)

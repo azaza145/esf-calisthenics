@@ -1,9 +1,11 @@
 package com.esf.calisthenics.core.domain.usecase
 
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.GearProfile
+import com.esf.calisthenics.core.model.SoreArea
 
 /** The athlete's own exercises and saved circuits. */
 class LibraryUseCases(private val athletes: AthleteRepository) {
@@ -22,6 +24,12 @@ class LibraryUseCases(private val athletes: AthleteRepository) {
     suspend fun saveGear(gear: GearProfile) {
         val a = athletes.current() ?: return
         athletes.save(a.copy(gear = gear.copy(maxKg = gear.maxKg.coerceIn(2.5, 200.0))))
+    }
+
+    /** Starts or stops going easy on a sore joint. */
+    suspend fun saveSore(area: SoreArea, on: Boolean, today: Long) {
+        val a = athletes.current() ?: return
+        athletes.save(JointCare.set(a, area, on, today))
     }
 
     suspend fun saveCircuit(circuit: Circuit) {

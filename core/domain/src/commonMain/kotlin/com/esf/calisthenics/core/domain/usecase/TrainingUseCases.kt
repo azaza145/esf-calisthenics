@@ -36,6 +36,7 @@ class GenerateCircuitUseCase {
             adjust = (athlete.circuitMultipliers[key] ?: 1.0) * com.esf.calisthenics.core.domain.challenge.ConservativeStart.factor(athlete),
             fit = com.esf.calisthenics.core.domain.training.BodyFit.of(athlete),
             gear = com.esf.calisthenics.core.domain.training.GearFit.of(athlete),
+            care = com.esf.calisthenics.core.domain.training.JointCare.of(athlete),
         )
     }
 
@@ -101,7 +102,9 @@ class CompleteWorkoutUseCase(
         val best = athlete.workouts.filter { it.tier == circuit.tier && it.mode == circuit.mode && !it.suspicious && !it.custom }
             .maxOfOrNull { it.effective }
         // Self-built circuits: XP only. Their targets are chosen by the athlete, so they are never rated games.
-        val rated = !score.suspicious && !circuit.custom
+        // Neither is a circuit made easier for a sore joint: nobody should push one to save their Elo.
+        val unrated = circuit.custom || circuit.easy
+        val rated = !score.suspicious && !unrated
         val pr = rated && best != null && effective > best
         val baseXp = XpEngine.workoutXp(circuit, effective, streak, pr)
         val xp = if (score.suspicious) baseXp.halved() else baseXp
@@ -130,7 +133,7 @@ class CompleteWorkoutUseCase(
             effectiveCompletion = effective,
             timeFactor = score.timeFactor,
             suspicious = score.suspicious,
-            custom = circuit.custom,
+            custom = unrated,
             gateId = circuit.id.takeIf { com.esf.calisthenics.core.domain.story.Gates.isGate(it) },
             items = blocks.flatMap { r ->
                 circuit.blocks[r.blockIndex].items.mapIndexed { i, item ->

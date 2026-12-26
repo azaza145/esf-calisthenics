@@ -21,6 +21,7 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
   - animated tabs and pages, a fit for every phone size, workout pill, lock screen and widget, with the same five tabs;
   - world map with workout parks and the approximate location;
   - training days with a one-tap move, and a 2-minute first workout before the level test;
+  - workouts that go easy on a sore wrist, elbow or shoulder;
   - the 3D athlete appears sooner after opening the app, and GitHub draws it at every change.
 
 ## In progress

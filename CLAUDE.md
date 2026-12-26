@@ -263,7 +263,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Carte du monde : jamais vue sur un vrai téléphone ; parcs réels, position et poids en mémoire à vérifier sur le Redmi
 - « Near you » : qualité des résultats de Google Maps et du web selon la ville, collage d'un vrai lien Google Maps
-- Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender. L'émulateur de GitHub ne dessine pas le 3D.
+- Corps 3D qui change avec l'âge, la taille et le poids : vu seulement dans Blender.
 - Athlètes variés : vus avec Filament dans un navigateur (`tools/makehuman/looks/preview`), aussi dans 11 positions d'exercice, et dans l'application sur l'émulateur du PC (PR 27). PR 33 vue sur l'émulateur du PC et installée sur le Redmi (athlète visible en 2,4 s, 59 images par seconde). Les cheveux courts de la PR 35 : vus seulement dans le navigateur, vitesse sur le Redmi à mesurer. Temps de changement de vêtements sur le Redmi inconnu.
 - Galerie et garde-robe : utilisées sur l'émulateur GitHub, sans athlète 3D à l'écran
 
@@ -384,6 +384,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
 3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne, puis les écrans sur tablette
 4. `walk.py phones` (7 tailles d'écran) et `walk.py versions` (Android 8 et 16)
+5. `athlete3d.py` : l'athlète 3D dessiné par la version finale, sans carte graphique. Dix ouvertures, changement de coupe, page quittée à tout moment. Temps à la fin du journal, images `athlete3d_*.png`. Sans les autres tests : « Run workflow » avec `only_3d`.
 
 Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 
@@ -399,7 +400,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Blocage au lancement** (« l'application ne répond pas », vu 1 fois sur 4 sur l'émulateur du PC, sur batterie, le 25/12) : SceneView attend sans limite le fil de Filament quand la surface 3D reçoit une taille ou disparaît. Ce fil était lent, pas bloqué. La surface n'est donc créée qu'une fois l'athlète chargé, et `QuickResize` limite l'attente suivante (PR 39). Jamais d'attente sans limite sur le fil principal.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
-- **L'émulateur de GitHub n'a pas de vraie carte graphique** : il meurt si l'écran dessine l'athlète. Utiliser `home_no_athlete` et `plain_athletes` (marche aussi dans la version finale, mais seulement sur un émulateur). Le 3D se vérifie sur le PC ou un téléphone.
+- **L'émulateur de GitHub n'a pas de vraie carte graphique** : dans les tests 2 à 4, il meurt si l'écran dessine l'athlète. Y utiliser `home_no_athlete` et `plain_athletes`. Pour voir le 3D sur GitHub, il faut `-gpu swangle` et lancer l'application avec `--ez software_3d true`, comme `athlete3d.py` : l'image est juste, mais très lente. La vitesse se mesure sur le PC ou un téléphone. `plain_athletes` et `software_3d` marchent aussi dans la version finale, mais seulement sur un émulateur.
 - **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.

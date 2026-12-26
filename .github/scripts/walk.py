@@ -810,6 +810,18 @@ def features():
             seed("athlete.json", before)
             open_route("hub")  # check() wants the app running, now with the usual athlete
 
+    def home_tab():
+        """The Home tab opens Home, also after a page that was opened from Home."""
+        open_route("home_no_athlete")
+        swipe(0.71, 0.375)
+        time.sleep(1.5)
+        for tabs in (["Train", "Home"], ["Home"]):
+            tap("Choose your training days →")
+            expect("Choose the days you want to train")
+            for tab in tabs:
+                tap(tab)
+            expect("Choose your training days")
+
     def train_first():
         """A new athlete who trains before the level test: three answers, then the workout, and the test waits on Home."""
         stop()
@@ -905,6 +917,7 @@ def features():
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
     check("Training days and a missed day", training_days)
+    check("Home tab after a page opened from Home", home_tab)
     check("First workout before the level test", train_first)
     check("Back button during a workout", back_in_workout)
     check("Verification when Android closes the app", killed_in_verification)

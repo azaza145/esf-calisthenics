@@ -99,7 +99,7 @@ fun Color.darken(f: Float) = Color(red * f, green * f, blue * f, alpha)
 fun Color.lighten(f: Float) = lerp(this, Color.White, f)
 
 /** Debug builds and emulators only: athletes as plain circles. CI's software GPU can die when a screen draws them. */
-object AvatarDrawing { @Volatile var plain = false }
+object AvatarDrawing { @Volatile var plain = false; @Volatile var trial = "" }
 
 /**
  * The athlete's character in 2.5D: the same skeleton as the 3D view, shaded with a key light from the upper left,

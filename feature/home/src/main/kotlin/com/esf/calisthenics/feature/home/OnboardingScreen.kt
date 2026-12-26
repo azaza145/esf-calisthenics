@@ -148,7 +148,7 @@ fun AthleteStage(spec: AvatarSpec, modifier: Modifier = Modifier, rival: AvatarS
 @Composable
 private fun Athlete2D(spec: AvatarSpec, rival: AvatarSpec?, like3D: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AvatarView(spec, size = if (rival == null) 260.dp else 170.dp, like3D = like3D)
+        AvatarView(spec, size = if (rival == null) 260.dp else 170.dp, animate = "still2d" !in com.esf.calisthenics.core.designsystem.avatar.AvatarDrawing.trial, like3D = like3D)
         if (rival != null) AvatarView(rival, size = 170.dp, like3D = like3D)
     }
 }

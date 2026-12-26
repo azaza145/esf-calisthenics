@@ -196,7 +196,7 @@ jobs:
           disable-animations: false   # the pages slide, as on a phone
           # Swangle has the limits of a phone's graphics chip. With the kind of the other jobs, the 3D engine stops the app.
           emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 6144
-          script: python3 .github/scripts/athlete3d.py
+          script: python3 .github/turns.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

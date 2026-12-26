@@ -746,7 +746,7 @@ def features():
             open_route("hub_settings")
             for _ in range(2):
                 adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
-            tap("Pause for an injury or illness")
+            tap("Sore, injured or ill")
             shot("walk_pause")
             tap("I'm ill")
             tap("5 days ago")
@@ -764,6 +764,56 @@ def features():
             saved = pauses()
             if len(saved) != 1 or saved[0]["reason"] != "ILLNESS" or saved[0].get("untilDay") != today:
                 raise Missing(f"the pause was not kept: {saved}")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
+    def sore_joint():
+        """A sore shoulder: chosen from Home, seen in the workout and the quest, no Elo at stake, and gone with one tap."""
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+
+        def saved(key):
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json")).get(key)
+
+        try:
+            open_route("home_no_athlete")
+            tap("Sore, injured or ill?")
+            shot("walk_sore")
+            tap("Shoulder")
+            expect("Going easy on your shoulder")
+            shot("walk_sore_chosen")
+            if list(saved("sore") or {}) != ["SHOULDER"]:
+                raise Missing(f"the sore joint was not kept: {saved('sore')}")
+            back()
+            expect("Going easy on your shoulder. Better now?")
+            shot("walk_sore_home")
+            open_route("train_plan")
+            expect("Going easy on your shoulder.")
+            expect("Unrated")
+            for _ in range(8):
+                if any(t.startswith("Ring row") for t in texts()):
+                    break
+                swipe(0.71, 0.375)
+                time.sleep(1.5)
+            shot("walk_sore_plan")
+            expect("Ring row")
+            open_route("hub_quest")
+            expect("Incline push-ups")
+            expect("Reverse lunges")
+            shot("walk_sore_quest")
+            rating, count = saved("rating"), len(saved("workouts"))
+            open_route("train_result")
+            time.sleep(4)
+            workouts = saved("workouts")
+            loading = {"pullup", "bar_dip", "chinup"} & {i["exerciseId"] for i in workouts[0]["items"]}
+            if len(workouts) != count + 1 or not workouts[0].get("custom") or loading or saved("rating") != rating:
+                raise Missing(f"the workout did not go easy: {workouts[0]}, Elo {rating} then {saved('rating')}")
+            open_route("hub_pause")
+            tap("Shoulder")
+            expect("Tap a joint")
+            if saved("sore"):
+                raise Missing(f"the joint is still sore: {saved('sore')}")
         finally:
             stop()
             seed("athlete.json", before)
@@ -916,6 +966,7 @@ def features():
     check("Animations between the pages", moving)
     check("Workout fitted to the body", fitted_workout)
     check("Pause for an illness", pause)
+    check("Going easy on a sore shoulder", sore_joint)
     check("Training days and a missed day", training_days)
     check("Home tab after a page opened from Home", home_tab)
     check("First workout before the level test", train_first)
@@ -1028,7 +1079,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause"]
 
 
 def squeezed(name, density):

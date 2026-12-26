@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
  *  - Body: weight change since the test, joint-friendly swaps, rests and balance work (see [BodyFit]).
  *  - Equipment: a move that needs something the athlete doesn't have is replaced, and strong athletes who want it get
  *    added weight on their main lifts (see [GearFit]).
+ *  - Sore joints: a move that loads one is replaced, and the circuit is no longer a rated game (see [JointCare]).
  *  - Auto-regulation: targets × [adjust] (see [AutoRegulation]), from how the last session really went.
  */
 object CircuitGenerator {
@@ -70,11 +71,13 @@ object CircuitGenerator {
         adjust: Double = 1.0,
         fit: BodyFit = BodyFit.NONE,
         gear: GearFit = GearFit.NONE,
+        care: JointCare = JointCare.NONE,
     ): Circuit {
         val weak = assessment?.weakDomains.orEmpty()
         val overload = 1.0 + 0.05 * sessionsCompleted.coerceIn(0, fit.maxOverloadSessions)
         var quieter = false
         var easier = false
+        var spared = false
         val taken = mutableSetOf<String>()
         val playingUp = tier.ordinal > athleteTier.ordinal
 
@@ -84,7 +87,10 @@ object CircuitGenerator {
             if (calm.id != usual.id) quieter = true
             val possible = gear.fit(slot, calm, taken)
             if (possible.id != calm.id && possible.level < (ExerciseCatalog.find(calm.id) ?: calm).level) easier = true
-            val exercise = (if (heavy) gear.weighted(slot) else null) ?: possible
+            val lift = if (heavy) gear.weighted(slot, care::easy) else null
+            val exercise = lift ?: care.swap(possible, tier, taken)
+            val swapped = lift == null && exercise.id != possible.id
+            if (swapped) spared = true
             taken += exercise.id
             val r = range(mode, tier, exercise.unit, conditioning)
             val pos = when {
@@ -93,7 +99,8 @@ object CircuitGenerator {
                 else -> positionInTier(assessment.domainScores[slot.domain] ?: assessment.composite, tier)
             }
             val target = ((r.low + (r.high - r.low) * pos) * overload * adjust * fit.load(slot.domain)).roundToInt().coerceAtLeast(1)
-            return CircuitItem(exercise, target, priority = slot.domain in weak)
+            // An easier move in the place of a sore joint's one: more repetitions, or it would hardly be training.
+            return CircuitItem(exercise, if (swapped) GearFit.amount(target, ExerciseCatalog.find(possible.id) ?: possible, exercise) else target, priority = slot.domain in weak)
         }
 
         fun List<CircuitItem>.weakFirst() = sortedByDescending { it.priority }
@@ -154,6 +161,7 @@ object CircuitGenerator {
             baseXp = (tier.baseXp * mode.xpMultiplier).roundToInt(),
             rating = tier.circuitRating + mode.ratingBonus - (if (quieter) LOW_IMPACT_RATING else 0) - (if (easier) EASIER_GEAR_RATING else 0),
             estimatedMinutes = minutes,
+            easy = spared,
         )
     }
 }

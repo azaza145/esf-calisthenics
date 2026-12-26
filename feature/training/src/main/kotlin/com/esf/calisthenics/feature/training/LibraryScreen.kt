@@ -71,6 +71,7 @@ import com.esf.calisthenics.core.domain.training.CircuitBuilder
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
 import com.esf.calisthenics.core.domain.training.GearFit
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.ProgressPoint
 import com.esf.calisthenics.core.model.BlockFormat
@@ -201,6 +202,11 @@ private fun DetailPage(state: LibraryUiState, x: Exercise, vm: LibraryViewModel)
             if (MoveGuides.of(x.id) != null) MoveDemo(look, x, Modifier.fillMaxWidth().height(DEMO_HEIGHT))
             Steps(x)
         }
+        val loaded = remember(state.athlete, x) { state.athlete?.let { JointCare.of(it).loaded(x) }.orEmpty() }
+        if (loaded.isNotEmpty() && !x.custom) Text(
+            "Loads your ${loaded.sorted().joinToString(" and ") { it.word }}. Leave it until that feels better.",
+            Modifier.padding(top = 10.dp), color = EsfColors.Loss, fontWeight = FontWeight.Bold,
+        )
         if (state.pickFor != null) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { vm.choose(x) }, Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Choose this exercise", fontWeight = FontWeight.Bold) }

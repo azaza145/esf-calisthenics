@@ -54,6 +54,7 @@ import com.esf.calisthenics.core.domain.story.QuestKind
 import com.esf.calisthenics.core.domain.story.QuestMove
 import com.esf.calisthenics.core.domain.story.ShadowGrade
 import com.esf.calisthenics.core.domain.story.ShadowSquad
+import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.GrowthState
@@ -132,6 +133,7 @@ internal fun DailyQuestContent(a: Athlete, g: GrowthState, today: Long, onBack: 
             },
             color = EsfColors.TextMuted,
         )
+        JointCare.words(a)?.let { Text("Going easy on your $it, so some moves are different.", Modifier.padding(top = 6.dp), color = EsfColors.Win, fontSize = 13.sp) }
         Spacer(Modifier.height(12.dp))
         if (q.cleared) {
             EsfCard(Modifier.fillMaxWidth()) {

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Go easy on a sore wrist, elbow or shoulder** (`JointCare`, `SoreCard`): one tap on Home ("Sore, injured or ill?"), on the Train plan or in Settings, and training goes on around the joint. Another tap ends it.
+  - Moves that load the joint are replaced in the circuits, special training, skill paths, Gates and the daily quest: by the closest move that spares it, or by work for the legs and the trunk. Never harder, always possible with the athlete's equipment, never a jump for those who avoid them. An easier move gets more repetitions. A sore wrist keeps push-ups with a straight wrist, on the fists or on handles.
+  - What is gentle is listed move by move (`JointCare.spares`), so a new move counts as loading until someone adds it. Reasons and sources: `docs/MOVES_RESEARCH.md`.
+  - A workout made easier this way gives XP and keeps the streak, but is not rated (`Circuit.easy`): the Elo can't fall because of a sore joint, or climb on easier moves. Overload and targets for healthy days stay as they were.
+  - Not changed: level tests, duels, records and the athlete's own circuits. An own circuit that loads the joint says so, and so does the page of an exercise.
+  - After two weeks the card says to ask a doctor or a physiotherapist. The choice stays with the profile on the phone.
 - **World map: cities without internet, parks in groups.** The city search uses a list of 69,472 cities in the app (`cities.bin`, 2.4 MB, from GeoNames, made by `tools/cities/cities.py`), also with French, Arabic and other names, and "Paris, Texas". It failed on phones without Google's address service. Only a name that isn't in the list goes to that service, and the message says what went wrong. Parks close together are one circle with their number; a tap opens the group.
 - **Training days** (`TrainingDays`, `hub_days`): choose the days you want to train, from "This week" on Home or from Settings. The others are rest days: they never break the training streak or the quest streak, and never add to one. Without a choice nothing changes.
   - **One tap moves a day.** "Not today? Move it to tomorrow" puts today's training off, and a day already missed can move too, up to 6 days late. A freeze spent on a day that moves comes back. Training on a rest day makes up for the last missed day by itself.

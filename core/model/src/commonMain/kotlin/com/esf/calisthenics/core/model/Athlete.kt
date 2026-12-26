@@ -103,6 +103,8 @@ data class Athlete(
     val gear: GearProfile? = null,
     /** Breaks for an injury or an illness, oldest first (see Pauses). */
     val pauses: List<Pause> = emptyList(),
+    /** Joints to go easy on, with the epoch day each one was chosen (see JointCare). */
+    val sore: Map<SoreArea, Long> = emptyMap(),
     /** The training days they chose, oldest choice first (see TrainingDays). */
     val plans: List<TrainingPlan> = emptyList(),
     /** Training days moved to another day, oldest first. */

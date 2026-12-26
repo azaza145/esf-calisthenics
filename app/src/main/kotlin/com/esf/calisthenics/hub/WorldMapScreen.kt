@@ -139,9 +139,14 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
         busy = "Finding $city…"
         note = null
         scope.launch {
-            val at = WhereAmI.city(context, NearYou.cleanCity(city))
+            val answer = CityFinder.find(context, NearYou.cleanCity(city))
             busy = null
-            if (at != null) move(at) else note = "Your phone doesn't find this city. Check the name and the internet, or move the map."
+            note = when (answer) {
+                is CitySearch.Found -> { move(answer.at); answer.note }
+                CitySearch.Unknown -> "No city of this name was found. Check how it is written, or move the map."
+                CitySearch.NoAnswer -> "This name isn't in the app's city list, and searching online didn't work. Check the internet, or type a bigger city nearby."
+                CitySearch.ListOnly -> "This name isn't in the app's city list. Check how it is written, or type a bigger city nearby."
+            }
         }
     }
     val top: @Composable () -> Unit = {
@@ -211,7 +216,7 @@ fun WorldMapScreen(c: AppContainer, onBack: () -> Unit, onEvent: (String) -> Uni
             }
             item {
                 TextButton(onClick = { if (!openMapNear(context, NearYou.Place.PARK.query, GeoPoint(lat, lon), zoom)) note = "No app on this phone can open a map." }) { Text("Search this area in Google Maps") }
-                Text("Parks © OpenStreetMap contributors. Anyone can add them, so check before you travel. ESF does not save your location. The map service sees the area you look at.", color = EsfColors.TextMuted, fontSize = 12.sp)
+                Text("Parks © OpenStreetMap contributors, cities © GeoNames. Anyone can add them, so check before you travel. ESF does not save your location. The map service sees the area you look at.", color = EsfColors.TextMuted, fontSize = 12.sp)
             }
         }
     }

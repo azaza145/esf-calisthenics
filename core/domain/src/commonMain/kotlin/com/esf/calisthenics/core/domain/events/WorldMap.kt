@@ -18,6 +18,9 @@ data class Park(val id: String, val name: String?, val at: GeoPoint, val equipme
     val title: String get() = name ?: "Workout park"
 }
 
+/** A city of the list in the app. [others]: there are more of that name. */
+data class City(val name: String, val country: String, val at: GeoPoint, val others: Boolean = false)
+
 /** Part of the map, in degrees. */
 data class MapArea(val south: Double, val west: Double, val north: Double, val east: Double)
 
@@ -58,6 +61,43 @@ object WorldMap {
         }.toList()
         val middle = GeoPoint((area.south + area.north) / 2, (area.west + area.east) / 2)
         return if (found.size <= MAX_FOUND) found else found.sortedBy { distance(middle, it.at) }.take(MAX_FOUND)
+    }
+
+    /**
+     * The city somebody typed, as "Casablanca" or "Paris, Texas", in the city list (`tools/cities/cities.py`), one per line:
+     * its names, the name to show, the country, names of the country or state, latitude and longitude times 1,000, people.
+     * The biggest one wins; a city's own name counts more than how others call it. [typed] and the list have their accents
+     * apart from the letters (Unicode NFKD). Null when it isn't there.
+     */
+    fun city(lines: Sequence<String>, typed: String): City? {
+        val parts = typed.replace('،', ',') // the Arabic comma
+        val name = cityKey(parts.substringBefore(','))
+        val where = cityKey(parts.substringAfter(',', ""))
+        if (name.isEmpty()) return null
+        var best: City? = null
+        var most = -1.0
+        var count = 0
+        for (line in lines) {
+            // Looked for as a whole first: that rules out nearly every line without cutting it up.
+            if (name !in line) continue
+            val part = line.split('\t')
+            if (part.size < 7) continue
+            val names = part[0].split('|')
+            if (name !in names || where.isNotEmpty() && where !in part[3].split('|')) continue
+            val people = part[6].toDoubleOrNull() ?: continue
+            val weight = if (names[0] == name) people else people / 10
+            if (names[0] == name) count++
+            if (weight <= most) continue
+            val at = GeoPoint((part[4].toIntOrNull() ?: continue) / 1000.0, (part[5].toIntOrNull() ?: continue) / 1000.0)
+            best = City(part[1], part[2], at)
+            most = weight
+        }
+        return best?.copy(others = where.isEmpty() && count > 1)
+    }
+
+    /** Letters and digits only, small, without the accents that stand apart after Unicode NFKD. */
+    fun cityKey(text: String): String = buildString {
+        for (c in text) if (c.isLetter() || c.category == CharCategory.DECIMAL_DIGIT_NUMBER) append(c.lowercase())
     }
 
     /** Metres between two points. */

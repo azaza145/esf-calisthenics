@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.Normalizer
 import java.util.zip.GZIPInputStream
 import kotlin.coroutines.resume
 
@@ -80,9 +81,34 @@ object WhereAmI {
         }.onFailure { if (waiting.isActive) waiting.resume(null) }
     }
 
-    /** Where a city is, from the phone's own address service. Null when it doesn't know the name or there is no internet. */
-    suspend fun city(context: Context, name: String): GeoPoint? = withContext(Dispatchers.IO) {
-        @Suppress("DEPRECATION") // the newer call needs Android 13
-        runCatching { Geocoder(context).getFromLocationName(name, 1)?.firstOrNull()?.let { GeoPoint(it.latitude, it.longitude) } }.getOrNull()
+}
+
+/** Where a typed city is, or why it isn't known. */
+sealed interface CitySearch {
+    data class Found(val at: GeoPoint, val note: String? = null) : CitySearch
+    data object Unknown : CitySearch
+    /** Not in the list, and the phone's address service didn't answer. */
+    data object NoAnswer : CitySearch
+    /** Not in the list, and this phone has no address service (some phones without Google). */
+    data object ListOnly : CitySearch
+}
+
+/** Cities come from the list in the app (`tools/cities/cities.py`): no internet, and nobody is asked. Only what isn't there goes to the phone's address service. */
+object CityFinder {
+    suspend fun find(context: Context, typed: String): CitySearch = withContext(Dispatchers.IO) {
+        val plain = Normalizer.normalize(typed, Normalizer.Form.NFKD)
+        val city = GZIPInputStream(context.assets.open("cities.bin")).bufferedReader().useLines { WorldMap.city(it, plain) }
+        if (city != null) return@withContext CitySearch.Found(
+            city.at, if (city.others) "This is ${city.name}, ${city.country}. For another one, add its country after a comma." else null,
+        )
+        if (!Geocoder.isPresent()) return@withContext CitySearch.ListOnly
+        try {
+            @Suppress("DEPRECATION") // the newer call needs Android 13
+            val found = Geocoder(context).getFromLocationName(typed, 1)?.firstOrNull()
+            if (found != null) CitySearch.Found(GeoPoint(found.latitude, found.longitude)) else CitySearch.Unknown
+        } catch (e: Exception) { // no internet, or the service is broken
+            Log.w("EsfMap", "address service: $e")
+            CitySearch.NoAnswer
+        }
     }
 }

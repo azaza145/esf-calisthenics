@@ -1,11 +1,8 @@
 # Downloads the world's workout parks again for the map in the app (tools/parks/parks.py) and commits the file.
-# Run it by hand on a working branch before a release: it also runs when the script changes there.
+# Run it by hand on a working branch before a release. Not on a push: it takes hours, and a branch made again started it too.
 name: Park list
 on:
   workflow_dispatch:
-  push:
-    branches-ignore: [main, ci-screens]
-    paths: ['tools/parks/**']
 concurrency:
   group: parks-${{ github.ref }}
 jobs:

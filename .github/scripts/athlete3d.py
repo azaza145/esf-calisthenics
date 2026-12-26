@@ -115,8 +115,8 @@ os.makedirs("smoke", exist_ok=True)
 adb("root")
 time.sleep(3)
 adb("wait-for-device")
+shell("settings", "put", "global", "hide_error_dialogs", "1")   # Android reads it with the next change of the screen
 shell("wm", "size", "540x1200"); shell("wm", "density", "210")
-shell("settings", "put", "global", "hide_error_dialogs", "1")
 print(shell("dumpsys SurfaceFlinger | grep -iE 'GLES' | head -3"))
 adb("uninstall", PKG)
 print(adb("install", apk, timeout=300).decode())
@@ -141,9 +141,11 @@ for cut in ("Textured", "Buzz cut", "Afro"):
     mark()
     tap_at(place)
     seen(f"Haircut {cut}", "Athlete built")
+mark()
 tap("Done")
-time.sleep(10)
-report("Home after the haircut")
+seen("Home after the haircut")
+if not quick and any("Skin painted" in line for _, line in log()):
+    problems.append("Home painted an athlete although the new one was ready")
 start()
 seen("Start after the haircut")
 if not quick and not any("Skin read" in line for _, line in log()):

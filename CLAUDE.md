@@ -19,7 +19,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur la PR 48 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -138,12 +138,12 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A undecies. Téléphone en poche (signalé par ANWAR le 26/12 : « it said measured and don't capt the signal »)
 - [x] Cause trouvée : 2 s seulement avant de compter, donc ranger le téléphone faisait deux « fautes » et arrêtait la série à 0, notée quand même « Measured ». L'ancien compteur ne sentait aucun squat (0 série sur 83 vrais enregistrements).
 - [x] Nouveau compteur (PR 47) : 5 s pour ranger le téléphone, une vibration quand on peut commencer, un bip par répétition, l'écran s'éteint dans la poche ; rien de senti = « Nothing measured », jamais « Measured »
-- [ ] **(Claude + ANWAR)** L'installer sur le Redmi
+- [x] **(Claude + ANWAR)** L'installer sur le Redmi (26/12, lancement sans plantage, le reste à essayer)
 - [ ] **(ANWAR)** Sur le Redmi, téléphone dans la poche avant : 10 squats, puis 5 tractions ou dips. Dire combien de bips ont été entendus.
 
 ### A duodecies. Free Flow et ce qu'il rapporte (demandes d'ANWAR du 26/12)
 - [x] « Free Flow » dans Train : la caméra reconnaît 18 mouvements et 7 maintiens et les compte, « Next » passe au suivant, les noms se corrigent à la fin (PR 48)
-- [ ] **(Claude + ANWAR)** L'installer sur le Redmi
+- [x] **(Claude + ANWAR)** L'installer sur le Redmi (26/12, lancement sans plantage, le reste à essayer)
 - [ ] **(ANWAR)** Sur le Redmi, téléphone au sol à 2-3 m, de côté : 5 pompes, 5 squats, puis 3 tractions ou dips. Dire quels noms étaient faux et si les bips suivent.
 - [x] « Event Organizer Pass » : le téléphone compte pour chaque athlète d'un événement, comme un juge (PR 48, gratuit tant que le paiement n'existe pas)
 - [ ] **(ANWAR)** Sur le Redmi, avec 2 ou 3 personnes : Hub, « Your events », créer un événement, « Judge everyone with this phone ». Dire si le compte est juste et ce qui ralentit.
@@ -314,7 +314,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
+- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
@@ -447,7 +447,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
 - **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
-- **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
+- **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ, une fois pour chaque application : ANWAR doit être devant le téléphone. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
 
 ### Ne jamais mettre dans Git
 `keystore.properties`, `*.jks`, mots de passe, captures ou sauvegardes montrant le profil d'ANWAR.

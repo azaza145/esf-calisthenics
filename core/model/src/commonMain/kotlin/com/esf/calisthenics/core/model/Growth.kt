@@ -46,6 +46,8 @@ data class GrowthState(
     val focus: MuscleFocus = MuscleFocus(),
     /** Who they follow, as their last links said (see Friends). */
     val friends: List<Friend> = emptyList(),
+    /** What the companion remembers (see Kairo). */
+    val kairo: KairoState = KairoState(),
 )
 
 @Serializable

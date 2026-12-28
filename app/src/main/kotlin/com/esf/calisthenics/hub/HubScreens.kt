@@ -127,7 +127,8 @@ object HubRoutes {
     const val FLOW_HISTORY = "hub_flow_history"
     const val NEXT_MOVE = "hub_next_move"
     const val MUSCLES = "hub_muscles"
-    val all = setOf(PRO, SHOP, SEASON, CREW, FRIENDS, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    const val KAIRO = "hub_kairo"
+    val all = setOf(KAIRO, PRO, SHOP, SEASON, CREW, FRIENDS, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable
@@ -243,6 +244,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
 
         HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
         HubTile("♟ Next Move", "Your training, read like chess: best moves, marks, every muscle in 3D" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(HubRoutes.NEXT_MOVE) }
+        HubTile("🧥 Doc Kairo", "The Loft: train with him, ask him, read his story" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Win) { go(HubRoutes.KAIRO) }
         StoryTiles(athlete, g, now / DAY_MS, go)
         val stage = LevelRoad.stage(athlete)
         val rewards = LevelRoad.ready(athlete, g).size

@@ -99,6 +99,9 @@ class AppContainer(context: Context) {
 
     /** The muscle the 3D body should open on, from another page. */
     val atlasMuscle = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** What Kairo said last and when he was last visited, so that a talk goes on after a look at another page. */
+    val kairoLine = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.companion.KairoLine?>(null)
+    var kairoAt = 0L
     /** "Start" on the widget opened the app. */
     val startToday = kotlinx.coroutines.flow.MutableStateFlow(false)
     val incomingChallenge = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.domain.growth.ChallengeLink.Payload?>(null)

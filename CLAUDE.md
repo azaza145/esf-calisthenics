@@ -459,11 +459,12 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : dans les tests 2 à 4, il meurt si l'écran dessine l'athlète. Y utiliser `home_no_athlete` et `plain_athletes`, aussi avec une `route` : Home est dessiné un instant derrière, avec son athlète. Pour voir le 3D sur GitHub, il faut `-gpu swangle` et lancer l'application avec `--ez software_3d true`, comme `athlete3d.py` : l'image est juste, mais très lente. La vitesse se mesure sur le PC ou un téléphone. `plain_athletes` et `software_3d` marchent aussi dans la version finale, mais seulement sur un émulateur.
 - **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
+- **Installer sur le Redmi** : la question d'installation vient une fois pour chaque application (normale et ESF Open). ANWAR doit être devant le téléphone.
 - **Recherche de ville** : le `Geocoder` d'Android manque sur certains téléphones et émulateurs. La liste `cities.bin` passe d'abord. Elle est faite par `tools/cities/cities.py`.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
-- **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
-- **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ, une fois pour chaque application : ANWAR doit être devant le téléphone. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
+- **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`. Les scripts de `.github/scripts` suppriment l'application et ses données : ils refusent un vrai téléphone, et si le Redmi est branché aussi, il faut choisir l'émulateur avec `ANDROID_SERIAL`.
+- **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
 
 ### Ne jamais mettre dans Git
 `keystore.properties`, `*.jks`, mots de passe, captures ou sauvegardes montrant le profil d'ANWAR.

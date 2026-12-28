@@ -1,6 +1,7 @@
 """Small helpers to drive the app on the emulator: buttons are found by their text, as a person would."""
 import re
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
@@ -9,6 +10,11 @@ PKG = "com.esf.calisthenics"
 
 def adb(*args, timeout=60, data=None):
     return subprocess.run(["adb", *args], capture_output=True, timeout=timeout, input=data).stdout
+
+
+# These tests remove the app and everything it saved. That must never happen on a phone that someone trains with.
+if adb("shell", "getprop", "ro.hardware").strip() not in (b"ranchu", b"goldfish"):
+    sys.exit("Only for an emulator. If a phone is connected too, choose the emulator with ANDROID_SERIAL.")
 
 
 def shot(name):

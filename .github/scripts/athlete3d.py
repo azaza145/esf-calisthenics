@@ -208,7 +208,8 @@ if not quick:
             tap_at(place_of(side)); time.sleep(4)
             shot(f"{prefix}_muscles_{side.lower()}")
         tap_at(place_of("Surface")); tap_at(place_of("Front")); time.sleep(5)
-        shell("input", "tap", "288", "190")   # the chest
+        # The chest: right of the middle, this far under "Back". The status bar isn't equally high on every emulator.
+        shell("input", "tap", "288", str(place_of("← Back")[2] + 92))
         time.sleep(5)
         shot(f"{prefix}_muscles_touched")
         if not any("chest" in t.lower() for t in texts()[:14]) or not find("When it is strong", "💪 When it is strong"):

@@ -44,6 +44,8 @@ data class GrowthState(
     val flow: List<FlowLog> = emptyList(),
     /** What they want from their muscles (see NextMove). */
     val focus: MuscleFocus = MuscleFocus(),
+    /** What the companion remembers (see Kairo). */
+    val kairo: KairoState = KairoState(),
 )
 
 @Serializable

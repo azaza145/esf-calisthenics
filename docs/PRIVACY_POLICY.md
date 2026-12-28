@@ -23,6 +23,9 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 
 You can delete all of it at any time in **Hub → Settings → Delete my data**, or by uninstalling the app.
 
+## Your own backup file
+In Settings you can save your profile, training history, events and saved spots, with the names other people gave you for an event or as witnesses, to a file. You choose where it goes and the password that locks it. We never receive the file or the password, and can't open it. Your photo and videos are not in it. "Delete my data" doesn't delete files you saved yourself.
+
 ## Android backup
 If backup is turned on in your phone's settings, Android saves a copy of your profile, training history and saved spots to your own Google account, so you can get it back on a new phone. Your photo, videos, evidence packs and sensor logs are not in that copy. We have no access to it. You can turn it off, or delete the backup, in your phone's settings.
 

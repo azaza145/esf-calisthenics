@@ -97,7 +97,9 @@ private const val WELCOME = "welcome"
 private const val MY_ATHLETE = "my_athlete"
 private const val PASSPORT_HOME = "passport_new_home"
 private const val PASSPORT_VERIFY = "passport_new_verify"
-private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD, HubRoutes.PHOTO, PASSPORT_HOME, PASSPORT_VERIFY)
+/** The backup page before there is an athlete: without the tabs. */
+private const val BACKUP_NEW = "backup_new"
+private val NO_BAR = setOf(ASSESSMENT, VERIFY, AVATAR_NEW_HOME, AVATAR_NEW_VERIFY, AVATAR_EDIT, WELCOME, MY_ATHLETE, HubRoutes.RECORD, HubRoutes.PHOTO, PASSPORT_HOME, PASSPORT_VERIFY, BACKUP_NEW)
 
 private val TABS = Dest.entries.map { it.route }
 private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.step(): Int? =
@@ -231,6 +233,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                             nav.navigate(ASSESSMENT) { popUpTo(0) { inclusive = true } }
                         }
                     },
+                    onBackup = { nav.navigate(BACKUP_NEW) { launchSingleTop = true } },
                 )
             }
             page(ASSESSMENT) {
@@ -398,8 +401,16 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.SQUAD) { com.esf.calisthenics.hub.SquadScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.RECORD, full = true) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
+            listOf(HubRoutes.BACKUP, BACKUP_NEW).forEach { r ->
+                page(r) {
+                    com.esf.calisthenics.hub.BackupScreen(
+                        c, onBack = { nav.popBackStack() },
+                        onRestored = { nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } } },
+                    )
+                }
+            }
             page(HubRoutes.SETTINGS) {
-                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDays = { nav.navigate(HubRoutes.DAYS) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDays = { nav.navigate(HubRoutes.DAYS) }, onBackup = { nav.navigate(HubRoutes.BACKUP) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
         }

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Progress that can't get lost** (`JsonStore`, `ProgressBackup`, `BackupScreen`; `V34ProgressSafeTest`).
+  - A save file that couldn't be read any more was taken for a new athlete, and an empty profile was written over it: everything was gone. Now the save before the last one stays next to each file. A damaged file is put aside and the spare copy takes its place. Each save reaches the disk before it replaces the old one.
+  - "Your backup" (Settings, and "I have a backup" on the welcome page of a new phone): the athlete, history, events, gems and rivals in one file, wherever the athlete wants. Locked with their password: AES-256-GCM, key by PBKDF2-HMAC-SHA256 with 310,000 rounds. A changed file or a wrong password doesn't open.
+  - The photo, videos and ESF Pro are not in it. Opening one shows who is in it before it replaces anything. The file is read again after saving.
+  - "Delete my data" also deletes the spare copies. Unfinished sessions and drafts stay out of Android's backup, their copies too.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.

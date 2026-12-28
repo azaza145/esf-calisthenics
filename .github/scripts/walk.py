@@ -30,7 +30,7 @@ def stop():
 
 def open_route(route, timescale=None, wait=9):
     stop()
-    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")  # or the app goes on with the workout or test of the check before
+    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/session.json.bak", "files/draft.json", "files/draft.json.bak")  # or the app goes on with the workout or test of the check before
     extra = ["--ef", "timescale", str(timescale)] if timescale else []
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", route, "--ez", "plain_athletes", "true", *extra)
     time.sleep(wait)
@@ -707,6 +707,60 @@ def features():
         if notification():
             raise Missing(f"the notification is still there after the workout: {notification()}")
 
+    def backup():
+        """Saved to a file with a password, then brought back on a phone without an athlete."""
+        name = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["name"]
+        open_route("hub_backup")
+        tap("Password (8 characters or more)")
+        type_text("walk%sthe%sbar")
+        back()
+        tap("The same password again")
+        type_text("walk%sthe%sbar")
+        back()
+        shot("walk_backup")
+        tap("Save backup", wait=6)
+        shot("walk_backup_where")
+        tap("SAVE", "Save", wait=6)
+        expect("Backup saved and checked")
+        shot("walk_backup_saved")
+        kept = ("athlete.json", "growth.json", "rivals.json", "draft.json", "session.json")
+        stop()
+        for f in kept:
+            adb("shell", "run-as", PKG, "sh", "-c", f"'[ -f files/{f} ] && mv files/{f} files/walk_{f}; rm -f files/{f}.bak'")
+        try:
+            open_route("home", wait=12)
+            back()
+            tap("I have a backup")
+            tap("Choose the file", wait=5)
+            shot("walk_backup_choose")
+            hit = next(((x, y) for t, x, y in nodes() if t.startswith("ESF-backup-")), None)
+            if not hit:
+                raise Missing(f"the backup is not in the list: {texts()[:20]}")
+            adb("shell", "input", "tap", str(hit[0]), str(hit[1]))
+            time.sleep(4)
+            tap("Password of this backup")
+            type_text("wrong%spassword")
+            back()
+            tap("Open", wait=6)
+            expect("Wrong password")
+            tap("Password of this backup")
+            for _ in range(16):
+                adb("shell", "input", "keyevent", "67")
+            type_text("walk%sthe%sbar")
+            back()
+            tap("Open", wait=6)
+            expect(f"Welcome back, {name}")
+            shot("walk_backup_found")
+            tap("Bring it back", wait=6)
+            restored = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))
+            if restored["name"] != name:
+                raise Missing(f"another athlete came back: {restored['name']}")
+            shot("walk_backup_back")
+        finally:
+            stop()
+            for f in kept:
+                adb("shell", "run-as", PKG, "sh", "-c", f"'rm -f files/{f}.bak; [ -f files/walk_{f} ] && mv files/walk_{f} files/{f}'")
+
     def widget():
         """Added from Settings, as a person would, then today's workout started from the home screen."""
         open_route("hub_settings")
@@ -731,7 +785,7 @@ def features():
         shot("walk_widget")
         expect("0 of 4 days", "1 of 4 days", "2 of 4 days", "3 of 4 days", "4 of 4 days")
         stop()  # the widget starts a closed app
-        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/session.json.bak")
         if find("Start"):
             tap("Start", wait=9)
             expect("SESSION IN PROGRESS")
@@ -782,7 +836,7 @@ def features():
 
         stop()
         adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
-        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/athlete.json.bak", "files/session.json", "files/session.json.bak", "files/draft.json", "files/draft.json.bak")
         try:
             start()
             enter_name("Kai")
@@ -803,7 +857,7 @@ def features():
             expect("Start my test")
         finally:
             stop()
-            adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
+            adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json", "files/draft.json.bak")
             adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
             start()  # check() wants the app running, now with the usual athlete
 
@@ -1007,7 +1061,7 @@ def features():
         """A new athlete who trains before the level test: three answers, then the workout, and the test waits on Home."""
         stop()
         adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
-        adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/athlete.json.bak", "files/session.json", "files/session.json.bak", "files/draft.json", "files/draft.json.bak")
         try:
             adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
             time.sleep(9)
@@ -1033,7 +1087,7 @@ def features():
             expect("Find your real level")
         finally:
             stop()
-            adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+            adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/session.json.bak", "files/draft.json", "files/draft.json.bak")
             adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
             open_route("hub")  # check() wants the app running, now with the usual athlete
 
@@ -1106,6 +1160,7 @@ def features():
     check("Workout when Android closes the app", killed_in_workout)
     check("Workout from the pill and the lock screen", outside_the_app)
     check("Home screen widget", widget)
+    check("Backup and coming back on a new phone", backup)
     check("Duel", duel)
     check("Event match", event)
     check("Back button in an event", event_back)
@@ -1237,7 +1292,7 @@ def squeezed(name, density):
 def register_here(name):
     """The first pages of a new athlete, with the keyboard open: the way on must stay in reach."""
     adb("shell", "run-as", PKG, "mv", "files/athlete.json", "files/athlete.aside")
-    adb("shell", "run-as", PKG, "rm", "-f", "files/session.json", "files/draft.json")
+    adb("shell", "run-as", PKG, "rm", "-f", "files/athlete.json.bak", "files/session.json", "files/session.json.bak", "files/draft.json", "files/draft.json.bak")
     try:
         stop()
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "plain_athletes", "true")
@@ -1260,7 +1315,7 @@ def register_here(name):
         raise
     finally:
         stop()
-        adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json")
+        adb("shell", "run-as", PKG, "rm", "-f", "files/draft.json", "files/draft.json.bak")
         adb("shell", "run-as", PKG, "mv", "files/athlete.aside", "files/athlete.json")
         open_route("hub", wait=5)  # check() wants the app running, now with the usual athlete
 

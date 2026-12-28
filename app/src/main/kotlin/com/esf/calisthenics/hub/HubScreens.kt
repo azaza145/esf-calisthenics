@@ -125,7 +125,8 @@ object HubRoutes {
     const val PHOTO = "hub_photo"
     const val FLOW = "hub_flow"
     const val FLOW_HISTORY = "hub_flow_history"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY)
+    const val BACKUP = "hub_backup"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, BACKUP)
 }
 
 @Composable
@@ -587,7 +588,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDays: () -> Unit, onDeleted: () -> Unit) {
+fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDays: () -> Unit, onBackup: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -627,6 +628,9 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }
+        SectionHeader("Your progress")
+        Text("Save it in a file that only your password opens, or bring it back on a new phone.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onBackup, modifier = Modifier.padding(top = 6.dp)) { Text("Backup") }
         if (c.money.selling) SectionHeader("Purchases")
         if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
         if (c.money.selling) TextButton(onClick = {
@@ -646,7 +650,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         msg?.let { Text(it, color = EsfColors.Accent) }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone. Backup files you saved yourself stay where you put them." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -659,6 +663,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
                     c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear(); c.sessions.clear()
                     c.drafts.update { com.esf.calisthenics.core.model.Draft() }
                     c.photos.keepOnly(null)
+                    c.backups.clear()
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
                     com.esf.calisthenics.core.avatar3d.Avatar3D.forget(context)

@@ -150,6 +150,15 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] ESF Pro : historique et analyse de la forme des séries Free Flow (PR 48). Ouvert à tous tant que Pro n'est pas vendu ; compter reste gratuit
 - [ ] **(ANWAR)** Sur le Redmi, après un Free Flow : « See your history and form ». Dire si les remarques sur la forme sont justes.
 
+### A terdecies. Grande mise à niveau (demande d'ANWAR du 28/12, 10 parties)
+Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49 et suivantes). Parties 1, 7, 9 et 10 : fil du film.
+- [x] Données : copie de secours de chaque fichier et sauvegarde chiffrée à emporter (Réglages, « Backup » ; page d'accueil, « I have a backup »)
+- [ ] **(Claude + ANWAR)** Sur le Redmi : enregistrer une sauvegarde **avant** de passer à la version Google Play, puis la rouvrir dedans
+- [ ] **(Claude)** Liens d'événement et de défi : leur signature est un simple calcul public (`Hash.fnv`), n'importe qui peut fabriquer un lien « de l'organisateur ». Il faut une vraie clé par téléphone (avec la clé de juge du fil « ESF Pro »)
+- [ ] **(Claude)** Partie 1 : ambiance sombre et dramatique, originale, du matin au soir
+- [ ] **(Claude)** Partie 7 : fil d'activité, amis suivis et clubs, sans serveur
+- [ ] **(ANWAR)** Partie 9 : sponsors et dons, rouverts par sa demande du 28/12 ; il faut d'abord un compte de paiement
+
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
 - [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
@@ -198,9 +207,6 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 - Plus de 4 thèmes de Gates et plus de 6 enquêtes, pour moins de répétition
 - Épreuve de classe et rival mystère (`docs/STORY_IDEAS.md`)
 - Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
-
-### En pause
-- **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
 
 ## 3. Ce qui est fait
 
@@ -269,7 +275,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 Détail par version : `CHANGELOG.md`.
 
 ### Demande d'ANWAR du 23/12 en 8 points
-Les points 1 à 7 sont faits (PR 13 à 15). Le 8, les sponsors, est en pause.
+Les points 1 à 7 sont faits (PR 13 à 15). Le 8, les sponsors, a été rouvert par ANWAR le 28/12.
 
 ### Fichiers hors du dépôt
 Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizontale de 32 s, 8 images, bannière, icône, et `film-source/` pour refaire les vidéos.
@@ -277,6 +283,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 ## 4. Pas encore testé, défauts connus
 
 **Jamais testé en vrai**
+- Sauvegarde chiffrée et copie de secours : règles testées (`V34ProgressSafeTest`), page utilisée seulement sur l'émulateur GitHub ; durée du calcul de la clé sur le Redmi inconnue
 - Compte des répétitions d'une vraie personne à la caméra, au test de niveau comme en entraînement (sur GitHub, seulement avec un athlète simulé)
 - Capteurs de proximité et d'inclinaison (testés seulement avec des signaux simulés)
 - Téléphone en poche (PR 47) : squats vérifiés sur 83 vrais enregistrements d'une base publique, avec d'autres téléphones que le Redmi (82 justes à une répétition près, 75 exacts). Tractions, dips et burpees : seulement avec des signaux fabriqués, jamais avec une vraie personne. Bips, vibrations et écran éteint dans la poche : jamais essayés sur un vrai téléphone. En marchant ou en se reposant, 2 à 13 % des essais de 30 s comptent une fausse répétition.
@@ -395,7 +402,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 | `feature/*` | assessment, home, training, ranking, skills, events, records |
 
 - Une nouvelle règle va dans `core/domain/src/commonMain`, avec un test dans `src/jvmTest`. Pas de `java.*` dans `commonMain`.
-- Les données sont des fichiers JSON sur le téléphone (`athlete.json`, `growth.json`, `rivals.json`, `session.json`, `draft.json`). Ne jamais garder une saisie seulement en mémoire : le Redmi ferme l'application en quelques secondes. Tout nouveau champ doit avoir une valeur par défaut, sinon les anciens profils ne se lisent plus.
+- Les données sont des fichiers JSON sur le téléphone (`athlete.json`, `growth.json`, `rivals.json`, `session.json`, `draft.json`). Ne jamais garder une saisie seulement en mémoire : le Redmi ferme l'application en quelques secondes. Tout nouveau champ doit avoir une valeur par défaut, sinon les anciens profils ne se lisent plus. Chaque fichier a une copie `.bak` : pour l'effacer à la main dans un test, effacer aussi la copie, sinon elle revient.
 - Les textes de l'application sont en anglais.
 
 ### Commandes

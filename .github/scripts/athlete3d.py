@@ -12,7 +12,7 @@ import re
 import sys
 import time
 
-from phone import PKG, Missing, adb, enter_name, find, shot, swipe, tap, texts
+from phone import PKG, Missing, adb, enter_name, find, nodes, shot, swipe, tap, texts
 
 DATA = f"/data/data/{PKG}"
 WATCHED = r"Avatar3D|Muscle3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
@@ -208,7 +208,8 @@ if not quick:
             tap_at(place_of(side)); time.sleep(4)
             shot(f"{prefix}_muscles_{side.lower()}")
         tap_at(place_of("Surface")); tap_at(place_of("Front")); time.sleep(5)
-        shell("input", "tap", "288", "190")   # the chest
+        # The chest: right of the middle, this far under "Back". The status bar isn't equally high on every emulator.
+        shell("input", "tap", "288", str(place_of("← Back")[2] + 92))
         time.sleep(5)
         shot(f"{prefix}_muscles_touched")
         if not any("chest" in t.lower() for t in texts()[:14]) or not find("When it is strong", "💪 When it is strong"):
@@ -218,6 +219,31 @@ if not quick:
         report("Back from the muscles")
     except Missing as e:
         problems.append(f"the muscles: {e}")
+
+if not quick:
+    # Kairo is another athlete in another room, with a clock of his own.
+    start()
+    wait_for("Athlete visible after")
+    try:
+        for _ in range(8):
+            card = next(((t, x, y) for t, x, y in nodes() if t.startswith("DOC KAIRO")), None)
+            if card:
+                break
+            swipe(0.71, 0.45); time.sleep(1.5)
+        if not card:
+            raise Missing(f"no card of Kairo on Home: {texts()[:14]}")
+        mark()
+        tap_at(card)
+        seen("Kairo in his room")
+        for ask in ("Strong", "Normal"):
+            if find(ask):
+                tap(ask); time.sleep(9)
+                report("Kairo shows the first move of the plan")
+                break
+        shell("input", "keyevent", "BACK"); time.sleep(4)
+        report("Back from Kairo")
+    except Missing as e:
+        problems.append(f"Kairo: {e}")
 
 # Someone new: the engine and the athlete are made ready while the name is typed, and show on the page after it.
 install()

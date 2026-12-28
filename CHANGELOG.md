@@ -12,6 +12,14 @@
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
+  - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
+  - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.
+  - He asks how the athlete feels and plans a workout that fits: XP, never Elo. He answers 16 questions and typed ones (English, some French) from the athlete's own log. Pain goes to rest and a doctor, an emergency or a crisis to real people.
+  - "Trains with you": in a workout he shows the exercises, says one short line and does his own set in the athlete's break, as many reps as they just did.
+  - His story has 6 chapters that open with workouts together, never with money.
+  - His words are written rules: no server and no language model. With "Speaks out loud" the phone's own voice reads them.
+  - Second on the list of ESF Pro. Until Pro is sold he is there for everyone.
 - **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
   - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
   - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.

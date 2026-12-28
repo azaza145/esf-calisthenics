@@ -23,7 +23,7 @@ import com.esf.calisthenics.core.domain.training.MoveGuide
 
 /** The move, performed on a loop, on the same dark ground as the 3D athlete who takes over. With reduced motion, its main positions stand side by side instead. */
 @Composable
-fun MoveGuideLoop(guide: MoveGuide, name: String, modifier: Modifier = Modifier) {
+fun MoveGuideLoop(guide: MoveGuide, name: String, modifier: Modifier = Modifier, /** Where the move is, when somebody else keeps the time. */ clock: (() -> Int)? = null) {
     val still = LocalReducedMotion.current || guide.frames.size == 1
     val stage = modifier.clip(RoundedCornerShape(20.dp))
         .background(Brush.verticalGradient(listOf(Color(0xFF1B1D2A), Color(0xFF262838))))
@@ -34,12 +34,20 @@ fun MoveGuideLoop(guide: MoveGuide, name: String, modifier: Modifier = Modifier)
         }
         return
     }
+    if (clock != null) {
+        Box(stage) { Timed(guide, clock, Modifier.matchParentSize()) }
+        return
+    }
     val time by produceState(0L, guide) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { value = it - start }
     }
     Box(stage) { Figure(guide.at(time), Modifier.matchParentSize()) }
 }
+
+/** Its own function, so that only the figure is drawn again on every frame. */
+@Composable
+private fun Timed(guide: MoveGuide, clock: () -> Int, modifier: Modifier) = Figure(guide.at(clock().toLong()), modifier)
 
 @Composable
 private fun Figure(pic: com.esf.calisthenics.core.domain.skills.Pictogram, modifier: Modifier) =

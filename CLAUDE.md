@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 49 · version 0.9.0 (code 9) · « Next Move » (analyse comme aux échecs) et les 102 muscles en 3D (PR 49)
+**Dernière mise à jour : 28 décembre 2026** · `main` = PR 51 · version 0.9.0 (code 9) · « Doc Kairo », le compagnon qui vit dans l'application (PR 51)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -152,11 +152,13 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 
 ### A terdecies. Un ESF Pro que l'on veut acheter (demande d'ANWAR du 26/12, 15 h 45, en 5 parties)
 - [x] 1. « Next Move » (PR 49) : l'entraînement lu comme une partie d'échecs, les 3 meilleurs coups, les muscles à travailler, comment les sentir, 102 muscles en 3D avec leurs noms
-- [ ] **(Claude)** 2. Un compagnon qui vit dans l'application, montre et motive (Pro)
+- [x] 2. « Doc Kairo » (PR 51) : un compagnon avec sa chambre en 3D (« The Loft »), qui montre chaque mouvement au niveau de l'athlète, prévoit la séance, répond, raconte son histoire et fait sa série pendant le repos
+- [ ] **(Claude)** 2 bis. Un avatar animé fait à partir de la photo de l'athlète, avec son accord
 - [ ] **(Claude)** 3. Compter dans la poche tous les exercices qui se sentent, essayé sur toute la bibliothèque ; la caméra avec les idées de Free Flow
 - [ ] **(Claude)** 4. Matchs : scanner le passeport d'un autre, clé du juge, points selon la difficulté, l'enchaînement et le repos, historique détaillé
-- [ ] **(Claude)** 5. Une page Pro claire : ce qui est payant, ce qui reste gratuit, et le code de déblocage
-- [ ] **(Claude + ANWAR)** Installer la PR 49 sur le Redmi
+- [ ] **(Claude)** 5. Trois niveaux, Free, Pro et Ultra (demande du 28/12) : ce qui est payant, ce qui reste gratuit, et le code de déblocage
+- [ ] **(Claude + ANWAR)** Installer les PR 49 et 50 sur le Redmi
+- [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
 ### A quaterdecies. Grande mise à niveau (demande d'ANWAR du 28/12, 10 parties)
@@ -223,7 +225,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | Onglet | Contenu |
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Home** | « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
+| **Home** | « Doc Kairo », le compagnon (`KairoScreen.kt`, `core/domain/companion`, aussi dans le Hub et dans Train) ; « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
@@ -281,6 +283,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 26/12 | Le téléphone de l'organisateur juge un événement : liste de noms, compte à la caméra, décision, classement en direct | 48 |
 | 26/12 | Historique et forme des séries Free Flow : meilleure série, distance de chaque répétition, rythme, conseils | 48 |
 | 26/12 | Next Move : analyse de l'entraînement comme aux échecs, 3 meilleurs coups, objectif, secrets ; 102 muscles en 3D avec leur page et un exercice pour les sentir | 49 |
+| 28/12 | Doc Kairo : compagnon avec sa chambre 3D, ses plans, ses réponses, son histoire, et ses séries pendant le repos | 51 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -301,6 +304,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
+- Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -384,6 +388,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement : le téléphone compte, l'organisateur décide (« It counts », « Do it again », « No result ») ; le meilleur essai reste ; les athlètes n'ont pas besoin de l'application ; seul le téléphone de l'organisateur peut écrire « judged » ; aucun Elo
 - Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
 - Next Move : ce nom ; un muscle principal compte 1 série, un muscle qui aide 0,5 ; jamais de coup proposé pour un muscle encore fatigué ; 3 muscles choisis au plus ; « Play this line » donne de l'XP, jamais d'Elo. Gratuit : le corps 3D, les noms et la position de la semaine ; Pro : tout le reste (ouvert à tous tant que Pro n'est pas vendu)
+- Doc Kairo : ce nom, son caractère et son histoire ; des mots écrits à la main, sans serveur ni IA qui écrit, donc rien ne sort du téléphone ; jamais de remarque sur un corps, un poids ou une absence ; l'amitié vient des entraînements et ne s'achète pas ; douleur ou détresse : il renvoie vers de vraies personnes. Pro, ouvert à tous tant que Pro n'est pas vendu
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -448,6 +453,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Téléphone en poche** (`PocketCounter`) : le capteur nourrit le compteur directement, car la page n'est plus dessinée quand l'écran est éteint. Squats : angle de la cuisse, qui tourne ; tractions et dips : hauteur calculée sur 1,3 s ; burpees : couché puis debout. Aucune série ne commence ni ne finit sur une faute avant la première bonne répétition. Régler les seuils seulement avec de vrais enregistrements : la base MM-Fit (téléphone dans la poche du pantalon) sert à vérifier, sa licence n'est pas claire, donc ne jamais la mettre dans Git. Méthode : `docs/POCKET_COUNTING.md`.
 - **Free Flow** (`FreeFlow.kt`) : pas de modèle entraîné, des règles sur ce qui reste en place et ce qui bouge, en longueurs de corps. Après un changement, lancer `V32FreeFlowTest`. Régler seulement avec de vraies personnes. Méthode et chiffres : `docs/FREE_FLOW.md`.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
+- **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.
 - **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.
 - **Texte dans une petite boîte** : `LineText` rétrécit aussi quand la hauteur manque ; dans un rond de 30 dp, donner plutôt `cappedSp` et `lineHeight`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
@@ -481,6 +487,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 |---|---|
 | Téléphone en poche | `docs/POCKET_COUNTING.md` |
 | Free Flow, reconnaissance du mouvement | `docs/FREE_FLOW.md` |
+| Doc Kairo : caractère, règles de ses mots, sources | `docs/KAIRO.md` |
 | Next Move, muscles : règles et sources | `docs/MUSCLES.md`, `tools/anatomy/README.md` |
 | Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |
 | Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |

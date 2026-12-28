@@ -49,6 +49,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.esf.calisthenics.core.domain.companion.KairoPlace
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.domain.training.recommendedMode
 import com.esf.calisthenics.core.model.Athlete
@@ -304,7 +305,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     onDays = { nav.navigate(HubRoutes.DAYS) },
                     onMoveDay = { day -> vscope.launch { c.moveTrainingDay(day) } },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
-                    analysis = { com.esf.calisthenics.hub.NextMoveCard(c) { nav.navigate(HubRoutes.NEXT_MOVE) } },
+                    analysis = {
+                        com.esf.calisthenics.hub.KairoCard(c) { nav.navigate(HubRoutes.KAIRO) }
+                        com.esf.calisthenics.hub.NextMoveCard(c) { nav.navigate(HubRoutes.NEXT_MOVE) }
+                    },
                     showAthlete = debugRoute != "home_no_athlete",
                     story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
@@ -347,7 +351,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
                     }
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) }, onAnalyse = { nav.navigate(HubRoutes.NEXT_MOVE) })
+                val growth by c.growth.growth.collectAsState(com.esf.calisthenics.core.model.GrowthState())
+                val hisToo = com.esf.calisthenics.hub.unlocked(c, growth, com.esf.calisthenics.core.domain.growth.ProFeature.COMPANION)
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) }, onAnalyse = { nav.navigate(HubRoutes.NEXT_MOVE) },
+                    kairo = { hisToo && (growth.kairo.partner || com.esf.calisthenics.core.domain.companion.Kairo.planned(it)) })
             }
             page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -397,6 +404,23 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 )
             }
             page(HubRoutes.MUSCLES, full = true) { com.esf.calisthenics.hub.MuscleAtlasScreen(c, onPlay = play, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.KAIRO, full = true) {
+                com.esf.calisthenics.hub.KairoScreen(
+                    c, onPlay = play, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() },
+                    go = { place ->
+                        when (place) {
+                            KairoPlace.NEXT_MOVE -> nav.navigate(HubRoutes.NEXT_MOVE)
+                            KairoPlace.MUSCLES -> nav.navigate(HubRoutes.MUSCLES)
+                            KairoPlace.SORE, KairoPlace.PAUSE -> nav.navigate(HubRoutes.PAUSE)
+                            KairoPlace.DAYS -> nav.navigate(HubRoutes.DAYS)
+                            KairoPlace.TRAIN, KairoPlace.LIBRARY -> navTo(Dest.TRAIN)
+                            KairoPlace.SKILLS -> navTo(Dest.SKILLS)
+                            KairoPlace.FREE_FLOW -> nav.navigate(HubRoutes.FLOW)
+                            KairoPlace.LEVEL_TEST -> nav.navigate(ASSESSMENT)
+                        }
+                    },
+                )
+            }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

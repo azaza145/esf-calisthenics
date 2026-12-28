@@ -23,6 +23,8 @@ data class OwnEvent(
     val place: String = "",
     /** Names waiting for their turn in front of the organizer's phone, in order. Stays on this phone. */
     val queue: List<String> = emptyList(),
+    /** Who said yes to the organizer's camera, as [OwnEventResult.who]. Stays on this phone. */
+    val filmed: List<String> = emptyList(),
 )
 
 @Serializable

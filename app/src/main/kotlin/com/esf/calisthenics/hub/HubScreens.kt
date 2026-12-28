@@ -647,6 +647,12 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         if (BuildConfig.PRIVACY_URL.isNotEmpty()) TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }) { Text("Privacy policy", color = EsfColors.Cyan) }
         if (c.money.ads.enabled) TextButton(onClick = { context.findActivity()?.let { c.money.ads.showPrivacyOptions(it) } }) { Text("Ad privacy choices", color = EsfColors.Cyan) }
         msg?.let { Text(it, color = EsfColors.Accent) }
+        SectionHeader("Camera")
+        com.esf.calisthenics.feature.assessment.CameraPrivacyNote()
+        Text("Everything can also be counted without it. To take your permission back, open the phone's settings and choose Permissions.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+        }, modifier = Modifier.padding(top = 6.dp)) { Text("Change the camera permission") }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
         Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)

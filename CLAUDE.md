@@ -294,6 +294,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
+- Accord de chaque athlète avant la caméra du juge : règles testées (`V38CameraConsentTest`), jamais essayé avec de vraies personnes ; les mots ne sont pas relus par un juriste
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin

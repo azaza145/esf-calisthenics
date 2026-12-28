@@ -39,7 +39,7 @@ The workout parks are in the app itself, so finding them tells nobody anything. 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Camera, motion and proximity sensors
-- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
+- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone. When an organizer's phone judges an event, the app asks each athlete before it uses the camera; without a yes it counts by tapping.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
 
 ### What Google's camera library sends

@@ -106,6 +106,7 @@ object HubRoutes {
     const val SHOP = "hub_shop"
     const val SEASON = "hub_season"
     const val CREW = "hub_crew"
+    const val FRIENDS = "hub_friends"
     const val WEEKLY = "hub_weekly"
     const val EVENTS = "hub_events"
     const val NEAR = "hub_near"
@@ -127,7 +128,7 @@ object HubRoutes {
     const val FLOW_HISTORY = "hub_flow_history"
     const val NEXT_MOVE = "hub_next_move"
     const val MUSCLES = "hub_muscles"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    val all = setOf(PRO, SHOP, SEASON, CREW, FRIENDS, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable
@@ -252,6 +253,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("⚡ ${wk.title}", "${wk.rule}. Ends in ${Weekly.endsInDays(now)} d · your best: ${g.weekly[wk.week]?.let { "$it ${wk.unit}" } ?: "—"}", EsfColors.Cyan) { go(HubRoutes.WEEKLY) }
         val sxp = Season.xp(athlete, now)
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
+        HubTile("🤝 Friends", if (g.friends.isEmpty()) "Follow each other's training, without an account" else "You follow ${g.friends.size} · see what they did", EsfColors.Sakura) { go(HubRoutes.FRIENDS) }
         HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
         HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
         HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
@@ -583,7 +585,7 @@ fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Invite to crew"))
             }, modifier = Modifier.padding(top = 8.dp)) { Text("Invite friends") }
             TextButton(onClick = { scope.launch { c.growth.update { it.copy(crew = null) } } }) { Text("Leave crew", color = EsfColors.Loss) }
-            Text("Crews are kept on this phone for now; live online crews come later.", fontSize = 12.sp, color = EsfColors.TextMuted)
+            Text("Crews are kept on this phone. When a member sends you their news (Hub, Friends), their score here is brought up to date.", fontSize = 12.sp, color = EsfColors.TextMuted)
         }
     }
 }

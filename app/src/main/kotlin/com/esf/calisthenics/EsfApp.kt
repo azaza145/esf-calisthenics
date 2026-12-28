@@ -374,6 +374,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.FRIENDS) { com.esf.calisthenics.hub.FriendsScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
             fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
             page(HubRoutes.NEAR) {
@@ -457,7 +458,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
         val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
         if (!open && c.voice.due(System.currentTimeMillis())) {
@@ -471,6 +472,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {
         if (incoming != null && ready.athlete != null) navTo(Dest.HUB)
+    }
+    val friend by c.incomingFriend.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(friend) {
+        if (friend != null && ready.athlete != null) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

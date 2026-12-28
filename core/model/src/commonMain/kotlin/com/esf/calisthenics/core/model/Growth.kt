@@ -44,6 +44,8 @@ data class GrowthState(
     val flow: List<FlowLog> = emptyList(),
     /** What they want from their muscles (see NextMove). */
     val focus: MuscleFocus = MuscleFocus(),
+    /** Who they follow, as their last links said (see Friends). */
+    val friends: List<Friend> = emptyList(),
 )
 
 @Serializable

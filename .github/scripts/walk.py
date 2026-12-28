@@ -169,6 +169,29 @@ def features():
         back()
         expect("Bar Wolves")
 
+    def friends():
+        now = int(time.time())
+        def news(name, item, sent):
+            return f"esf://friend?i=walkfriend1&n={name}&t=2&e=1480&d=12&w={(now // 86400 + 3) // 7}.42&s={base36(sent // 60)}&a=0!{base36(sent // 60)}!100!80!{item}"
+        def open_link(link):
+            # Quoted for the phone's own shell, or the & would cut the link.
+            adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{link}'")
+        open_route("hub_friends")
+        expect("Send my news")
+        open_link(news("Youssef", "Iron%20ladder", now - 7200))
+        expect("Follow Youssef?")
+        shot("walk_friends_ask")
+        tap("Follow")
+        expect("You follow Youssef now")
+        open_link(news("Youssef", "Night%20pull", now - 600))
+        expect("Youssef's news is up to date")
+        expect("trained Night pull")
+        shot("walk_friends")
+        tap("Send my news")
+        shot("walk_friends_send")
+        back()
+        expect("Friends")
+
     def own_events():
         open_route("hub_events")
         tap("Event name")
@@ -1179,6 +1202,7 @@ def features():
     check("Near you", near_you)
     check("World map", world_map)
     check("Crew", crew)
+    check("Friends, their news as a link", friends)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
     check("Back button on the big timer", big_timer)

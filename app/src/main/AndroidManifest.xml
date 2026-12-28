@@ -70,6 +70,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="esf" android:host="challenge" />
                 <data android:scheme="esf" android:host="event" />
+                <data android:scheme="esf" android:host="friend" />
             </intent-filter>
         </activity>
         <receiver android:name=".live.StepReceiver" android:exported="false" />

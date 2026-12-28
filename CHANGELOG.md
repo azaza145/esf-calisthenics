@@ -7,6 +7,11 @@
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Friends, without a server or an account** (`FriendsScreen`, `Friends`; `V36FriendsTest`). In the Hub.
+  - "Send my news" makes a message with a link: name, tier, Elo, streak, this week's challenge, the last 8 trainings and skills. Never a photo, age, weight, sore joint or place. The friend opens or pastes it.
+  - One feed of everyone's trainings and skills, this week's challenge between friends, and "Cheer". All on the phone, also offline.
+  - Someone new is only followed after a yes. Newer news replaces older, never the other way. Nobody checks what a friend's phone says, the page says so, and it never touches the athlete's Elo, XP or ranks.
+  - A crew member who sends their news brings their score in the crew up to date.
 - **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
   - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
   - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.

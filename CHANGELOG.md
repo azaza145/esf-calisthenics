@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The test scripts refuse to run on a real phone: they uninstall the app or clear its data on whatever device adb finds.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.

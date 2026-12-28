@@ -3,6 +3,11 @@
 set -u
 PKG=com.esf.calisthenics
 mkdir -p smoke
+# Random taps, and the app is removed at the end: never on a phone that someone trains with.
+case "$(adb shell getprop ro.hardware | tr -d '\r')" in
+  ranchu | goldfish) ;;
+  *) echo "Only for an emulator. If a phone is connected too, choose the emulator with ANDROID_SERIAL."; exit 1 ;;
+esac
 adb install -r apk/*.apk
 adb logcat -c
 # Streamed to the host, so the log survives even if the emulator itself dies.

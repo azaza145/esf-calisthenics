@@ -126,6 +126,8 @@ def features():
         shot("walk_event_bracket")
         tap("Play the quarter-final live")
         count_reps()
+        if any("TEST 2 OF 2" in t for t in texts()):  # the first event of some weeks is Hybrid Gauntlet, with two tests
+            count_reps()
         shot("walk_event_result")
         expect("Victory", "Knocked out")
         tap("OK")

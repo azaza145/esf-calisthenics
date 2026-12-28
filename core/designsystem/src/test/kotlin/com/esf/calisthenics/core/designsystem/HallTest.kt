@@ -6,8 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
 
 /** The scene behind the pages: text is readable on its darkest and its brightest point, on every shape of screen. */
 class HallTest {
@@ -47,9 +45,9 @@ class HallTest {
     @Test fun pictures() {
         val dir = System.getenv("ESF_HALL")?.let(::File) ?: return
         for (set in sets) for (dark in listOf(true, false)) for ((w, h) in listOf(360 to 780, 780 to 360)) {
-            val image = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
-            image.setRGB(0, 0, w, h, Hall.paint(w, h, Palette.of(set, dark), dark, 22 * 60 + 10), 0, w)
-            ImageIO.write(image, "png", File(dir, "hall_${set}_${if (dark) "night" else "day"}_$w.png"))
+            val pixels = Hall.paint(w, h, Palette.of(set, dark), dark, 22 * 60 + 10)
+            val bytes = ByteArray(pixels.size * 3) { (pixels[it / 3] shr (16 - it % 3 * 8)).toByte() }
+            File(dir, "hall_${set}_${if (dark) "night" else "day"}_$w.ppm").writeBytes("P6 $w $h 255\n".encodeToByteArray() + bytes)
         }
     }
 }

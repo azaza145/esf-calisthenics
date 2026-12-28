@@ -122,7 +122,7 @@ object Palette {
         background = Color(0xFFF6F4FF), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFECE8FB), on = Color(0xFF16142C), muted = Color(0xFF55527A),
         accent = Color(0xFF5B2BE0), accentDeep = Color(0xFF4318B8), onAccent = Color(0xFFFFFFFF),
         cyan = Color(0xFF00687A), sakura = Color(0xFFB0145A), gold = Color(0xFF7A4F00), win = Color(0xFF17703A), loss = Color(0xFFB3203A), outline = Color(0xFF8E8AB0),
-        light = Color(0xFF8B7BD0), glow = 0.8f,
+        light = Color(0xFF8B7BD0), glow = 0.75f,
     )
     val CalmNight = Tones(
         background = Color(0xFF121614), surface = Color(0xFF1B211E), surfaceHigh = Color(0xFF27302B), on = Color(0xFFEEF3EF), muted = Color(0xFFA8B5AD),

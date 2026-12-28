@@ -3,6 +3,7 @@ package com.esf.calisthenics.hub
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -38,6 +39,7 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.KeepScreenOn
 import com.esf.calisthenics.core.designsystem.LiveTestPanel
 import com.esf.calisthenics.core.designsystem.SectionHeader
+import com.esf.calisthenics.core.designsystem.isNarrow
 import com.esf.calisthenics.core.domain.events.OwnEvents
 import com.esf.calisthenics.core.domain.events.WorldMap
 import com.esf.calisthenics.core.domain.growth.DAY_MS
@@ -67,16 +69,18 @@ fun OwnEventsScreen(c: AppContainer, onBack: () -> Unit) {
     val g = growthOf(c)
     var openId by rememberSaveable { mutableStateOf(c.incomingEvent.value) }
     var testing by rememberSaveable { mutableStateOf(false) }
+    var judging by rememberSaveable { mutableStateOf(false) }
     val event = g.ownEvents.firstOrNull { it.id == openId }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         // Also when a link is opened while this screen is showing.
-        c.incomingEvent.collect { id -> if (id != null) { openId = id; testing = false; c.incomingEvent.value = null } }
+        c.incomingEvent.collect { id -> if (id != null) { openId = id; testing = false; judging = false; c.incomingEvent.value = null } }
     }
-    val up: () -> Unit = { if (testing) testing = false else openId = null }
+    val up: () -> Unit = { if (testing) testing = false else if (judging) judging = false else openId = null }
     BackHandler(enabled = event != null) { up() }
     if (event == null) Screen("Your events", "Invite and rank your friends", onBack) { EventList(c, me, g.ownEvents) { openId = it } }
     else if (testing) Screen(event.name, event.test.title, up) { Compete(c, me, event) { testing = false } }
-    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onGone = { openId = null }) }
+    else if (judging && event.mine) JudgeScreen(c, event, onBack = up)
+    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onJudge = { judging = true }, onGone = { openId = null }) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -134,6 +138,24 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     Text("Results travel in the messages you send each other, so nothing goes to a server. Your Elo doesn't change here.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
 }
 
+/** One athlete in a ranking. The result goes under the name when there is no room beside it. */
+@Composable
+internal fun RankingLine(rank: String, name: String, score: String, big: Boolean = false, action: @Composable () -> Unit = {}) {
+    val narrow = isNarrow()
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(rank, Modifier.widthIn(min = 32.dp).padding(end = 8.dp), fontWeight = FontWeight.Black, color = EsfColors.Accent, fontSize = if (big) 20.sp else 16.sp)
+        Column(Modifier.weight(1f)) {
+            Text(name, fontWeight = FontWeight.Bold)
+            if (narrow) Text(score, color = EsfColors.TextMuted)
+        }
+        if (!narrow) Text(score, color = EsfColors.TextMuted)
+        action()
+    }
+}
+
+/** How a result was counted, in a word. */
+internal fun how(r: OwnEventResult) = if (r.judged) " · ✓ judged" else if (r.measured) " · ✓ camera" else ""
+
 /** Opens the phone's own map app on [place]. This button never asks where the athlete is. */
 @Composable
 private fun MapButton(label: String, place: String) {
@@ -146,7 +168,7 @@ private fun MapButton(label: String, place: String) {
 }
 
 @Composable
-private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, onCompete: () -> Unit, onGone: () -> Unit) {
+private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, onCompete: () -> Unit, onJudge: () -> Unit, onGone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val now = c.clock.nowMillis()
@@ -159,6 +181,10 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
     Text(e.test.instructions, color = EsfColors.TextMuted, fontSize = 13.sp)
     Spacer(Modifier.height(10.dp))
     if (open) Button(onClick = onCompete, modifier = Modifier.fillMaxWidth()) { Text(if (OwnEvents.rank(e, who) == null) "Do the test" else "Try again") }
+    if (open && e.mine) {
+        OutlinedButton(onClick = onJudge, modifier = Modifier.fillMaxWidth()) { Text("Judge everyone with this phone") }
+        Text("Together in one place? The athletes come one by one in front of this phone and it counts for each of them. They don't need the app.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+    }
     OutlinedButton(onClick = {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, OwnEvents.message(e, me, c.clock.nowMillis()))
         context.startActivity(Intent.createChooser(send, "Send"))
@@ -180,10 +206,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
     if (ranking.isEmpty()) Text("No results yet. Be the first.", color = EsfColors.TextMuted)
     ranking.forEach { r ->
         val rank = OwnEvents.rank(e, r.who) ?: 0
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(if (rank == 1 && !open) "🏆" else "$rank", Modifier.width(32.dp), fontWeight = FontWeight.Black, color = EsfColors.Accent)
-            Text(r.name + if (r.who == who) " (you)" else "", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Text("${r.value} ${e.test.unit.short}${if (r.measured) " · ✓ camera" else ""}", color = EsfColors.TextMuted)
+        RankingLine(if (rank == 1 && !open) "🏆" else "$rank", r.name + if (r.who == who) " (you)" else "", "${r.value} ${e.test.unit.short}${how(r)}") {
             if (e.mine && r.who != who) TextButton(onClick = { banning = r }) { Text("Ban", color = EsfColors.Loss) }
         }
     }

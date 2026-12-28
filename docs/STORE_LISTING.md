@@ -36,7 +36,7 @@ Training that adapts
 
 Compete
 • Elo ranking, duels and weekly tournaments against simulated rivals.
-• Events with your friends: pick a test and a place, send the invitation, compare results.
+• Events with your friends: pick a test and a place, send the invitation, compare results. Together in one place, one phone judges everyone.
 • A world map of outdoor workout parks. Your approximate location is optional.
 • See how close you are to 24 official and community calisthenics records.
 

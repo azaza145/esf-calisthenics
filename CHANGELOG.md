@@ -1,6 +1,23 @@
 # Changelog
 
 ## Unreleased
+- **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
+  - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
+  - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
+  - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
+  - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **The organizer's phone judges an event** (`JudgeScreen`, Hub, Your events, "Judge everyone with this phone"). For athletes in one place: the phone stands on the floor, they come one after the other, and it counts each of them with the same rules. They don't need the app.
+  - The organizer types the names once, or pastes a whole list. "Call" starts the camera, which waits for the whole body, counts down and beeps for each rep. Burpees, and any set the organizer prefers, are counted by tapping.
+  - The phone counts, the organizer decides: it counts, do it again, or no result. The best try of each athlete stays. Who isn't there yet goes to the end of the list.
+  - The ranking grows on the same page. The names waiting stay on the organizer's phone; the ranking sent to friends says "judged", and only the organizer's phone can say that.
+  - An event keeps up to 300 results. A message carries the first 40.
+  - Camera counting beeps for each rep everywhere, as in the pocket.
+- **Free Flow: train without a plan** (Train, `FreeFlowScreen`, `docs/FREE_FLOW.md`). Put the phone down and move: the camera names the exercise and counts it. Nothing is chosen beforehand.
+  - 18 movements and 7 holds by simple rules on the body points: what stays in place and what moves. One beep for each rep, another sound for a new set. The name and the count are large enough to read from 3 m.
+  - Next starts a new set. So does another movement, or a pause of more than 9 seconds.
+  - At the end every name and number can be corrected, then it is saved as a workout: XP by the time it took, streak and history, never Elo.
+  - Every rep is written to `draft.json`: when Android closes the app, the sets are still there for 6 hours.
+  - Checked on public recordings of real people: 305 of 311 sets named right, 294 counted within one rep, 2 wrong sets in 10 hours of rest. Bars, handstands and holds only with drawn figures (`V32FreeFlowTest`).
 - **Counting with the phone in the pocket works now** (`PocketCounter`, `PocketPanel`; `docs/POCKET_COUNTING.md`). It said "Measured" without having felt anything.
   - Why: it started after 2 seconds, so putting the phone away was read as two bad reps, which ended the set at 0, and that 0 was saved as measured. And a squat was read as "swinging": the old detector counted none of 83 recorded sets of squats.
   - Now there are 5 seconds to put the phone away (less when the pocket is felt), it waits until you hold still, and buzzes when you can go. One beep and buzz for each rep, another one for a half rep. Before the first good rep nothing ends the set.

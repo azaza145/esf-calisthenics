@@ -21,6 +21,8 @@ data class OwnEvent(
     val chat: String? = null,
     /** Where they meet, as one would type it in a map: "Parc de la Ligue Arabe, Casablanca". Empty: anywhere. */
     val place: String = "",
+    /** Names waiting for their turn in front of the organizer's phone, in order. Stays on this phone. */
+    val queue: List<String> = emptyList(),
 )
 
 @Serializable
@@ -32,4 +34,6 @@ data class OwnEventResult(
     val atMillis: Long,
     /** Counted by the camera, not by tapping. */
     val measured: Boolean = false,
+    /** Done in front of the organizer's phone, which counted it. */
+    val judged: Boolean = false,
 )

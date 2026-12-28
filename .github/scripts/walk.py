@@ -190,6 +190,45 @@ def features():
         expect("Your events")
         shot("walk_own_events")
 
+    def event_judge():
+        """The organizer's phone counts for athletes who don't have the app: a replayed athlete does 5 push-ups for each."""
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Judge%sday")
+        back()  # the keyboard
+        tap("Max push-ups")
+        tap("Create event")
+        tap("Judge everyone with this phone", tries=20)
+        shot("walk_judge_empty")
+        tap("Names of the athletes")
+        type_text("Sara,Youssef,Lina")
+        back()  # the keyboard
+        tap("Add")
+        expect("WAITING (3)", "Waiting (3)")
+        shot("walk_judge_list")
+        tap("Call Sara", tries=20)
+        tap("Not here yet? Call Youssef first", tries=20)
+        expect("Youssef")
+        if any(t.startswith("Allow camera") for t in texts()):
+            shot("walk_judge_camera")
+        tap("Replay: Clean reps", tries=20, wait=8)
+        shot("walk_judge_live")
+        for _ in range(15):
+            if find("It counts, then show the ranking"):
+                break
+            time.sleep(3)
+        shot("walk_judge_decision")
+        expect("5 reps")
+        tap("It counts, then show the ranking", tries=20)
+        shot("walk_judge_ranking")
+        expect("WAITING (2)", "Waiting (2)")
+        expect("5 reps · ✓ judged")
+        # The next one by hand.
+        tap("Call Lina", tries=20)
+        tap("I tap to count", tries=20)
+        count_reps()
+        shot("walk_judge_taps")
+
     def near_you():
         open_route("hub_near")
         tap("City or area (optional)")
@@ -427,6 +466,47 @@ def features():
             time.sleep(3)
         shot("walk_pocket_done")
         expect("Air squat: 6 reps · Pocket motion (simulated)")
+
+    def free_flow():
+        """The camera names and counts the movement: a replayed athlete does 5 push-ups, 6 squats and 4 pull-ups. Then a name is put right and all is saved."""
+        open_route("train_plan")
+        tap("🌊 Free Flow", tries=20)
+        shot("walk_flow_intro")
+        expect("Start Free Flow")
+        tap("⚙ Simulated training (debug builds only)", tries=20, wait=14)
+        shot("walk_flow_live")
+        for _ in range(30):
+            seen = texts()
+            if "✓ Squats 6" in seen and any(t.startswith("Pull-ups") for t in seen):
+                break
+            time.sleep(2)
+        time.sleep(12)  # the last pull-ups
+        shot("walk_flow_last")
+        expect("✓ Push-ups 5")
+        # Android closes the app without a word: the sets are still there afterwards.
+        stop()
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", "hub_flow", "--ez", "plain_athletes", "true")
+        time.sleep(9)
+        clear_other_apps()
+        shot("walk_flow_reopened")
+        expect("You have 3 sets not saved yet")
+        tap("See and save")
+        shot("walk_flow_review")
+        expect("3. Pull-ups")
+        tap("3. Pull-ups\u00a0▾")
+        tap("Chin-ups", tries=10)
+        expect("3. Chin-ups")
+        tap("Save workout", tries=20, wait=4)
+        shot("walk_flow_saved")
+        expect("Streak:")
+        tap("See your history and form")
+        shot("walk_flow_history")
+        expect("Best set")
+        tap("Push-ups")
+        expect("Set 1 · 5 reps")
+        expect("How far each rep went")
+        back()
+        expect("Start Free Flow")
 
     def look_in_the_plan():
         """A tap on an exercise of the workout shows how it is done, a second one hides it."""
@@ -1031,6 +1111,7 @@ def features():
     check("Back button in an event", event_back)
     check("World records and the back button", world)
     check("Own events", own_events)
+    check("Judge of an event", event_judge)
     check("Near you", near_you)
     check("World map", world_map)
     check("Crew", crew)
@@ -1040,6 +1121,7 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("Counting with the phone in the pocket", pocket_count)
+    check("Free Flow", free_flow)
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
@@ -1131,7 +1213,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause", "hub_flow"]
 
 
 def squeezed(name, density):

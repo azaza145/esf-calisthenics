@@ -176,6 +176,7 @@ def features():
         def open_link(link):
             # Quoted for the phone's own shell, or the & would cut the link.
             adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{link}'")
+            time.sleep(4)  # the app takes the link after the command is done
         open_route("hub_friends")
         expect("Send my news")
         open_link(news("Youssef", "Iron%20ladder", now - 7200))

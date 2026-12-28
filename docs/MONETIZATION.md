@@ -9,7 +9,7 @@ ESF earns money in three honest ways. None of them changes a score, a rep count,
 | Product id | `esf_pro` (subscription) |
 | Base plans | `monthly`: $4.99 / month · `yearly`: $29.99 / year |
 | Offer | 7-day free trial on both plans (new subscribers) |
-| Unlocks | unlimited camera-verified tests (free: 1 a week), AI coach plans, deep analytics, Pro season track, Official Record Attempt, no ads |
+| Unlocks | Next Move and the pages of all 102 muscles (free: the 3D body, the names and the position of the week), history and form of Free Flow, unlimited camera-verified tests (free: 1 a week), AI coach plans, Pro season track, Official Record Attempt, no ads |
 | Always free | training, 7-test assessment, Elo ranking, events, skills, weekly challenge, crews, free season track |
 
 The paywall (`Hub → ESF Pro`) shows the price after the trial, says that renewal is automatic, explains how to cancel in Google Play, and has **Restore purchases**. Settings links to Google Play's subscription page.

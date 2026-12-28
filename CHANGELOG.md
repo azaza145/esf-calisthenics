@@ -6,11 +6,24 @@
   - "Your backup" (Settings, and "I have a backup" on the welcome page of a new phone): the athlete, history, events, gems and rivals in one file, wherever the athlete wants. Locked with their password: AES-256-GCM, key by PBKDF2-HMAC-SHA256 with 310,000 rounds. A changed file or a wrong password doesn't open.
   - The photo, videos and ESF Pro are not in it. Opening one shows who is in it before it replaces anything. The file is read again after saving.
   - "Delete my data" also deletes the spare copies. Unfinished sessions and drafts stay out of Android's backup, their copies too.
+- The test scripts refuse to run on a real phone: they uninstall the app or clear its data on whatever device adb finds.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
+  - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
+  - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.
+  - The last 5 workouts move by move, with the marks of chess: brilliant, great, good, inaccuracy, mistake, and an accuracy.
+  - Push against pull and 4 other balances, exercises that stopped growing with what to do, the sets of 16 parts of the body, and a secret a day with its study.
+  - The athlete chooses a goal (stronger, bigger, last longer, better control), up to 3 muscles and a skill.
+- **Every muscle in 3D** (`MuscleAtlasScreen`, `Muscle3D`). 102 muscles to turn, zoom and touch, in 3 layers down to the bones, or to find by name.
+  - For each one: what it does, what a strong one gives, what a weak one costs, how to feel it, how to stretch it, a fact, its limits, the athlete's own numbers, the best exercises for them and a workout with those.
+  - "Wake it up": a guided drill of 2 minutes to feel the muscle work on its own.
+  - It has its own small renderer, not the one of the athlete. A phone that can't draw it shows the flat body, which can be touched too.
+  - The body comes from BodyParts3D (CC BY 4.0, credited in the app).
+- Both are the first thing on the list of ESF Pro. Until Pro is sold they are open to everyone.
 - **The organizer's phone judges an event** (`JudgeScreen`, Hub, Your events, "Judge everyone with this phone"). For athletes in one place: the phone stands on the floor, they come one after the other, and it counts each of them with the same rules. They don't need the app.
   - The organizer types the names once, or pastes a whole list. "Call" starts the camera, which waits for the whole body, counts down and beeps for each rep. Burpees, and any set the organizer prefers, are counted by tapping.
   - The phone counts, the organizer decides: it counts, do it again, or no result. The best try of each athlete stays. Who isn't there yet goes to the end of the list.

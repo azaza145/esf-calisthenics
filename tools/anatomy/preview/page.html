@@ -1,0 +1,39 @@
+<canvas id=c></canvas><script>
+// The renderer of the app (MuscleGl.kt) once more in a browser: same file, same shaders.
+const q=async u=>(await fetch(u));
+window.ready=(async()=>{
+ const g=window.g=c.getContext('webgl2',{antialias:!location.search,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+ const buf=await (await q('/a/muscles.bin')).arrayBuffer(),d=new DataView(buf);let o=8;const n=d.getUint16(6,true);
+ const lo=[0,4,8].map(i=>d.getFloat32(o+i,true)),size=d.getFloat32(o+12,true);o+=16;const P=window.P=[];let pv=0,pi=0;
+ for(let i=0;i<n;i++){const l=d.getUint8(o++);const id=new TextDecoder().decode(new Uint8Array(buf,o,l));o+=l;const layer=d.getUint8(o),nv=d.getUint32(o+1,true),nf=d.getUint32(o+5,true),yaw=d.getFloat32(o+9,true),pitch=d.getFloat32(o+13,true);o+=17;P.push({id,layer,nv,nf,yaw,pitch,v0:pv,i0:pi});pv+=nv;pi+=nf*3}
+ const sh=async(t,u)=>{const s=g.createShader(t);g.shaderSource(s,await (await q(u)).text());g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))console.log('SHADER',g.getShaderInfoLog(s));return s};
+ const p=window.pr=g.createProgram();g.attachShader(p,await sh(g.VERTEX_SHADER,'/a/muscles.vert'));g.attachShader(p,await sh(g.FRAGMENT_SHADER,'/a/muscles.frag'));g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))console.log('LINK',g.getProgramInfoLog(p));g.useProgram(p);
+ // For the flat map: every muscle in a colour that is its number.
+ const q2=window.numbers=g.createProgram();g.attachShader(q2,await sh(g.VERTEX_SHADER,'/a/muscles.vert'));const f2=g.createShader(g.FRAGMENT_SHADER);g.shaderSource(f2,`#version 300 es
+precision highp float;flat in vec4 vTint;out vec4 oColor;void main(){oColor=vec4(vTint.rgb,1.0);}`);g.compileShader(f2);g.attachShader(q2,f2);g.linkProgram(q2);g.useProgram(p);window.main=p;
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Uint8Array(buf,o,pv*16),g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint8Array(buf,o+pv*16,pi*2),g.STATIC_DRAW);
+ for(let i=0;i<5;i++)g.enableVertexAttribArray(i);
+ window.U=x=>g.getUniformLocation(g.getParameter(g.CURRENT_PROGRAM),x);for(const x of [window.numbers,p]){g.useProgram(x);g.uniform3fv(U('uLow'),lo);g.uniform1f(U('uSize'),size)}window.lo=lo;window.size=size;window.raw=buf;window.raw0=o;
+})();
+// The muscle from its best side, as the app frames it (MuscleMesh.frame, Orbit.on).
+window.on=(id,W,H)=>{const p=P.find(x=>x.id==id),d=new DataView(window.raw);let a=[],apart=true;for(let i=0;i<p.nv;i++){const o=raw0+(p.v0+i)*16,v=[0,1,2].map(k=>lo[k]+d.getUint16(o+2*k,true)/65535*size);if(Math.abs(v[0])<.012)apart=false;a.push(v)}
+ if(apart)a=a.filter(v=>v[0]<=0);const L=[0,1,2].map(k=>Math.min(...a.map(v=>v[k]))),M=[0,1,2].map(k=>Math.max(...a.map(v=>v[k])));const r=Math.hypot(...L.map((x,k)=>(M[k]-x)/2));
+ return [p.yaw,p.pitch,Math.min(3.65,Math.max(.42,r*1.25/Math.tan(.25)/Math.min(1,W/H))),L.map((x,k)=>(x+M[k])/2)]};
+// As the app shows a chosen muscle: the ones above it seen through.
+window.chosen=(id,W,H,bg)=>{const [y,p,d,c]=on(id,W,H),me=P.find(x=>x.id==id),t={};for(const q of P)if(q.id[0]!='~')t[q.id]=[.42,.33,.38,.5];t[id]=[.78,1,.24,.92];return shot(W,H,y,p,d,c,t,P.filter(q=>q.id[0]!='~'&&q.layer<me.layer).map(q=>q.id),[],{chosen:id,bg})};
+const mul=(a,b)=>{const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r};
+// yaw, pitch, distance, target, tints {id:[r,g,b,a]}, ghost/hide lists, id: draw flat numbers instead
+window.shot=(W,H,yaw,pitch,dist,at,tints={},ghost=[],hide=[],opt={})=>{g.useProgram(opt.numbers?numbers:main);if(opt.numbers)P.forEach((p,i)=>tints[p.id]=[(p.id[0]=='~'?255:i)/255,0,0,1]);c.width=W;c.height=H;g.viewport(0,0,W,H);
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ // rows of the turn: right, up, back
+ const r=[cy,0,-sy],b=[sy*cp,sp,cy*cp],u=[-sy*sp,cp,-cy*sp];const eye=at.map((x,i)=>x+b[i]*dist);
+ const view=new Float32Array([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,...[r,u,b].map(v=>-(v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2])),1]);
+ let pj;if(opt.flat){const h=opt.flat/2,w=h*W/H;pj=new Float32Array([1/w,0,0,0,0,1/h,0,0,0,0,-2/6,0,0,0,-1,1]);pj[14]=-(dist*2/6)+0;pj[10]=-1/3;pj[14]=-0.0-1+ (3-dist)/3+0;}else{const f=1/Math.tan((opt.fov||0.5)/2),n=.05,x=8;pj=new Float32Array([f*H/W,0,0,0,0,f,0,0,0,0,-(x+n)/(x-n),-1,0,0,-2*x*n/(x-n),0]);}
+ g.uniformMatrix4fv(U('uClip'),false,mul(pj,view));g.uniformMatrix3fv(U('uTurn'),false,[r[0],u[0],b[0],r[1],u[1],b[1],r[2],u[2],b[2]]);g.uniform3fv(U('uEye'),opt.flat?at.map((x,i)=>x+b[i]*50):eye);
+ const t=new Float32Array(448);P.forEach((p,i)=>t.set(tints[p.id]||[0,0,0,0],i*4));g.uniform4fv(U('uTint'),t);
+ g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);g.clearColor(...(opt.bg||[0,0,0,0]));g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.disable(g.BLEND);g.depthMask(true);g.disable(g.CULL_FACE);
+ const draw=(p,k)=>{const o=p.v0*16;g.vertexAttribPointer(0,3,g.UNSIGNED_SHORT,true,16,o);g.vertexAttribPointer(1,2,g.UNSIGNED_BYTE,true,16,o+6);g.vertexAttribPointer(2,3,g.BYTE,true,16,o+8);g.vertexAttribPointer(3,1,g.UNSIGNED_BYTE,false,16,o+11);g.vertexAttribPointer(4,2,g.SHORT,false,16,o+12);g.uniform1i(U('uKind'),k);g.drawElements(g.TRIANGLES,p.nf*3,g.UNSIGNED_SHORT,p.i0*2)};
+ for(const p of P)if(!hide.includes(p.id)&&!ghost.includes(p.id))draw(p,p.id[0]=='~'?2:0);
+ g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);for(const p of P)if(ghost.includes(p.id))draw(p,1);if(opt.chosen){g.depthFunc(g.GREATER);draw(P.find(p=>p.id==opt.chosen),3);g.depthFunc(g.LEQUAL)}g.depthMask(true);
+ return c.toDataURL('image/png')};
+</script>

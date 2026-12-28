@@ -121,6 +121,9 @@ object SkillPaths {
 
     fun name(skillId: String) = if (skillId == FREESTYLE) "Freestyle 360" else "Path to ${SkillCatalog.byId(skillId).name}"
 
+    /** The exercise that is the skill itself. Null for a skill without a path. */
+    fun goalMove(skillId: String): String? = plans[skillId]?.steps?.last()?.first
+
     fun of(a: Athlete, skillId: String, nowMillis: Long): SkillPath {
         val plan = plans.getValue(skillId)
         val skill = SkillCatalog.skills.firstOrNull { it.id == skillId }

@@ -68,4 +68,5 @@ object SkillCatalog {
     ) + MoreSkills.list
 
     fun byId(id: String): Skill = skills.first { it.id == id }
+    fun find(id: String): Skill? = skills.firstOrNull { it.id == id }
 }

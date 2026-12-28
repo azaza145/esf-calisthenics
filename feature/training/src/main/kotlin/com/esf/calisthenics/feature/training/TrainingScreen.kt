@@ -108,6 +108,8 @@ fun TrainingScreen(
     /** Starts [initialMode] or [initialCircuit] at once: "Start" on the home screen widget, the first workout. */
     startNow: Boolean = false,
     onFreeFlow: () -> Unit = {},
+    /** Opens the analysis of the workout that was just saved. */
+    onAnalyse: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -149,7 +151,7 @@ fun TrainingScreen(
         }
     }
 
-    state.outcome?.let { OutcomeDialog(it, viewModel::dismissOutcome) }
+    state.outcome?.let { OutcomeDialog(it, { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
     if (state.leaving) AlertDialog(
         onDismissRequest = { viewModel.askToLeave(false) },
         title = { Text("Abandon this workout?") },
@@ -598,12 +600,13 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 }
 
 @Composable
-private fun OutcomeDialog(o: WorkoutOutcome, onDismiss: () -> Unit) {
+private fun OutcomeDialog(o: WorkoutOutcome, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
     val delta = o.ratingAfter - o.ratingBefore
     val s = o.score
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { Button(onClick = onDismiss) { Text("Nice") } },
+        dismissButton = { TextButton(onClick = onAnalyse) { Text("♟ Next Move") } },
         title = { Text("+${rolling(o.xp.total)} XP") },
         text = {
             Box {

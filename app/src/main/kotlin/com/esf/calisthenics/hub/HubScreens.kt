@@ -125,7 +125,9 @@ object HubRoutes {
     const val PHOTO = "hub_photo"
     const val FLOW = "hub_flow"
     const val FLOW_HISTORY = "hub_flow_history"
-    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY)
+    const val NEXT_MOVE = "hub_next_move"
+    const val MUSCLES = "hub_muscles"
+    val all = setOf(PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable
@@ -240,6 +242,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         toast?.let { Text(it, color = EsfColors.Sakura, modifier = Modifier.padding(top = 8.dp)) }
 
         HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
+        HubTile("♟ Next Move", "Your training, read like chess: best moves, marks, every muscle in 3D" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(HubRoutes.NEXT_MOVE) }
         StoryTiles(athlete, g, now / DAY_MS, go)
         val stage = LevelRoad.stage(athlete)
         val rewards = LevelRoad.ready(athlete, g).size
@@ -274,7 +277,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
             }
         }
         SectionHeader("Go further")
-        if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Unlimited verified tests, AI coach plans, analytics, Pro season, record attempts", EsfColors.Gold) { go(HubRoutes.PRO) }
+        if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Next Move analysis, all muscles in 3D, history and form, unlimited verified tests", EsfColors.Gold) { go(HubRoutes.PRO) }
         HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(if (pro || !c.money.selling) HubRoutes.RECORD else HubRoutes.PRO) }
         HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }

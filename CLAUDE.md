@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 26 décembre 2026** · `main` = PR 48 · version 0.9.0 (code 9) · « Free Flow » (la caméra reconnaît et compte), juge d'événement, historique et forme (PR 48)
+**Dernière mise à jour : 26 décembre 2026** · `main` = PR 49 · version 0.9.0 (code 9) · « Next Move » (analyse comme aux échecs) et les 102 muscles en 3D (PR 49)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -19,7 +19,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur la PR 48 (26/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 25/12 vers 11 h avec toutes les PR jusqu'à la 33. Athlète visible en 2,4 s, 59 images/s sur Home, 334 Mo, 28 °C, pas de plantage |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -138,17 +138,26 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A undecies. Téléphone en poche (signalé par ANWAR le 26/12 : « it said measured and don't capt the signal »)
 - [x] Cause trouvée : 2 s seulement avant de compter, donc ranger le téléphone faisait deux « fautes » et arrêtait la série à 0, notée quand même « Measured ». L'ancien compteur ne sentait aucun squat (0 série sur 83 vrais enregistrements).
 - [x] Nouveau compteur (PR 47) : 5 s pour ranger le téléphone, une vibration quand on peut commencer, un bip par répétition, l'écran s'éteint dans la poche ; rien de senti = « Nothing measured », jamais « Measured »
-- [ ] **(Claude + ANWAR)** L'installer sur le Redmi
+- [x] **(Claude + ANWAR)** L'installer sur le Redmi (26/12, lancement sans plantage, le reste à essayer)
 - [ ] **(ANWAR)** Sur le Redmi, téléphone dans la poche avant : 10 squats, puis 5 tractions ou dips. Dire combien de bips ont été entendus.
 
 ### A duodecies. Free Flow et ce qu'il rapporte (demandes d'ANWAR du 26/12)
 - [x] « Free Flow » dans Train : la caméra reconnaît 18 mouvements et 7 maintiens et les compte, « Next » passe au suivant, les noms se corrigent à la fin (PR 48)
-- [ ] **(Claude + ANWAR)** L'installer sur le Redmi
+- [x] **(Claude + ANWAR)** L'installer sur le Redmi (26/12, lancement sans plantage, le reste à essayer)
 - [ ] **(ANWAR)** Sur le Redmi, téléphone au sol à 2-3 m, de côté : 5 pompes, 5 squats, puis 3 tractions ou dips. Dire quels noms étaient faux et si les bips suivent.
 - [x] « Event Organizer Pass » : le téléphone compte pour chaque athlète d'un événement, comme un juge (PR 48, gratuit tant que le paiement n'existe pas)
 - [ ] **(ANWAR)** Sur le Redmi, avec 2 ou 3 personnes : Hub, « Your events », créer un événement, « Judge everyone with this phone ». Dire si le compte est juste et ce qui ralentit.
 - [x] ESF Pro : historique et analyse de la forme des séries Free Flow (PR 48). Ouvert à tous tant que Pro n'est pas vendu ; compter reste gratuit
 - [ ] **(ANWAR)** Sur le Redmi, après un Free Flow : « See your history and form ». Dire si les remarques sur la forme sont justes.
+
+### A terdecies. Un ESF Pro que l'on veut acheter (demande d'ANWAR du 26/12, 15 h 45, en 5 parties)
+- [x] 1. « Next Move » (PR 49) : l'entraînement lu comme une partie d'échecs, les 3 meilleurs coups, les muscles à travailler, comment les sentir, 102 muscles en 3D avec leurs noms
+- [ ] **(Claude)** 2. Un compagnon qui vit dans l'application, montre et motive (Pro)
+- [ ] **(Claude)** 3. Compter dans la poche tous les exercices qui se sentent, essayé sur toute la bibliothèque ; la caméra avec les idées de Free Flow
+- [ ] **(Claude)** 4. Matchs : scanner le passeport d'un autre, clé du juge, points selon la difficulté, l'enchaînement et le repos, historique détaillé
+- [ ] **(Claude)** 5. Une page Pro claire : ce qui est payant, ce qui reste gratuit, et le code de déblocage
+- [ ] **(Claude + ANWAR)** Installer la PR 49 sur le Redmi
+- [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
 ### B. Préparer Google Play
 - [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
@@ -208,7 +217,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | Onglet | Contenu |
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
-| **Home** | Athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
+| **Home** | « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
@@ -265,6 +274,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 26/12 | Free Flow : la caméra reconnaît le mouvement, le compte, et l'entraînement se corrige puis s'enregistre | 48 |
 | 26/12 | Le téléphone de l'organisateur juge un événement : liste de noms, compte à la caméra, décision, classement en direct | 48 |
 | 26/12 | Historique et forme des séries Free Flow : meilleure série, distance de chaque répétition, rythme, conseils | 48 |
+| 26/12 | Next Move : analyse de l'entraînement comme aux échecs, 3 meilleurs coups, objectif, secrets ; 102 muscles en 3D avec leur page et un exercice pour les sentir | 49 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -283,6 +293,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Free Flow (PR 48) : jamais essayé avec une vraie caméra. Pompes, squats, fentes, sit-ups et jumping jacks vérifiés sur les points du corps de vraies personnes filmées (base publique : 305 séries sur 311 bien nommées, 294 justes à une répétition près, et les règles ont été réglées sur ces mêmes enregistrements). Barre, dips, équilibre et maintiens : seulement avec les dessins de l'application. Deux personnes dans l'image : jamais essayé.
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
+- Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -314,7 +325,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 **Défauts connus**
 - 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
 - `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
-- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Un vrai téléphone y gagnera sans doute bien moins. **À mesurer sur le PC et le Redmi**, avec le blocage au lancement, que GitHub n'a jamais montré
+- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
@@ -348,6 +359,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12 : **« le plus important c'est il doit adapter à tous les phones »**. Chaque nouvel écran doit tenir sur un petit téléphone avec un grand texte, un téléphone pliable, un téléphone couché et une tablette.
 - 25/12, 16 h 32 : **les 5 onglets restent** (Home, Train, Compete, Skills, Hub), avec toutes leurs pages. ANWAR a vu la version simplifiée à 4 onglets et la trouve ennuyeuse : ne pas la reproposer.
 - 26/12 : un mode d'entraînement libre où la caméra reconnaît et compte le mouvement, « Next » pour le suivant ; nom laissé à Claude : « Free Flow ». Ce qu'il rapportera, dans cet ordre : le téléphone juge des événements dans l'« Event Organizer Pass », puis l'historique et l'analyse de la forme dans ESF Pro. Compter reste gratuit.
+- 26/12, 15 h 45 : la version payante doit donner envie. En Pro : analyse des muscles comme aux échecs, un compagnon qui vit dans l'application. Compter dans la poche pour tous les exercices. Matchs avec passeport scanné, juge avec une clé, points selon la difficulté, l'enchaînement et le repos. Ce qui doit être payant l'est.
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 **Choix de Claude, qu'ANWAR peut changer**
@@ -364,6 +376,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Free Flow : une série commence à la deuxième répétition (à la première pour tractions, muscle-ups et pompes en équilibre), car s'asseoir ressemble à un squat ; une pause de plus de 9 s commence une nouvelle série ; XP selon la durée, jamais d'Elo
 - Juge d'un événement : le téléphone compte, l'organisateur décide (« It counts », « Do it again », « No result ») ; le meilleur essai reste ; les athlètes n'ont pas besoin de l'application ; seul le téléphone de l'organisateur peut écrire « judged » ; aucun Elo
 - Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
+- Next Move : ce nom ; un muscle principal compte 1 série, un muscle qui aide 0,5 ; jamais de coup proposé pour un muscle encore fatigué ; 3 muscles choisis au plus ; « Play this line » donne de l'XP, jamais d'Elo. Gratuit : le corps 3D, les noms et la position de la semaine ; Pro : tout le reste (ouvert à tous tant que Pro n'est pas vendu)
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -427,6 +440,9 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Onglets** : la navigation ne dit où elle est qu'après la première image, d'où `lastRoute` dans `EsfApp.kt` (sinon la barre arrive en retard et un appui tombe sur la carte derrière). L'onglet Home revient en arrière avec `popBackStack` : rouvert comme les autres, il montrait la dernière page ouverte depuis Home.
 - **Téléphone en poche** (`PocketCounter`) : le capteur nourrit le compteur directement, car la page n'est plus dessinée quand l'écran est éteint. Squats : angle de la cuisse, qui tourne ; tractions et dips : hauteur calculée sur 1,3 s ; burpees : couché puis debout. Aucune série ne commence ni ne finit sur une faute avant la première bonne répétition. Régler les seuils seulement avec de vrais enregistrements : la base MM-Fit (téléphone dans la poche du pantalon) sert à vérifier, sa licence n'est pas claire, donc ne jamais la mettre dans Git. Méthode : `docs/POCKET_COUNTING.md`.
 - **Free Flow** (`FreeFlow.kt`) : pas de modèle entraîné, des règles sur ce qui reste en place et ce qui bouge, en longueurs de corps. Après un changement, lancer `V32FreeFlowTest`. Régler seulement avec de vraies personnes. Méthode et chiffres : `docs/FREE_FLOW.md`.
+- **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
+- **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.
+- **Texte dans une petite boîte** : `LineText` rétrécit aussi quand la hauteur manque ; dans un rond de 30 dp, donner plutôt `cappedSp` et `lineHeight`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Nouvel exercice et articulations** : `JointCare` donne la liste des mouvements doux pour le poignet, le coude et l'épaule. Un mouvement absent de ces listes est remplacé quand l'articulation est sensible : l'ajouter s'il est vraiment doux.
@@ -443,6 +459,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).
 - **L'émulateur de GitHub n'a pas de vraie carte graphique** : dans les tests 2 à 4, il meurt si l'écran dessine l'athlète. Y utiliser `home_no_athlete` et `plain_athletes`, aussi avec une `route` : Home est dessiné un instant derrière, avec son athlète. Pour voir le 3D sur GitHub, il faut `-gpu swangle` et lancer l'application avec `--ez software_3d true`, comme `athlete3d.py` : l'image est juste, mais très lente. La vitesse se mesure sur le PC ou un téléphone. `plain_athletes` et `software_3d` marchent aussi dans la version finale, mais seulement sur un émulateur.
 - **Carte du monde sans noms de rues sur un émulateur** : défaut connu de MapLibre avec OpenFreeMap sur émulateur (maplibre-native, ticket 3648) ; un vrai Pixel 3 les affiche.
+- **Installer sur le Redmi** : la question d'installation vient une fois pour chaque application (normale et ESF Open). ANWAR doit être devant le téléphone.
 - **Recherche de ville** : le `Geocoder` d'Android manque sur certains téléphones et émulateurs. La liste `cities.bin` passe d'abord. Elle est faite par `tools/cities/cities.py`.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
@@ -457,6 +474,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 |---|---|
 | Téléphone en poche | `docs/POCKET_COUNTING.md` |
 | Free Flow, reconnaissance du mouvement | `docs/FREE_FLOW.md` |
+| Next Move, muscles : règles et sources | `docs/MUSCLES.md`, `tools/anatomy/README.md` |
 | Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |
 | Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |
 | Histoire et design | `docs/STORY_IDEAS.md`, `docs/DESIGN_RESEARCH.md` |

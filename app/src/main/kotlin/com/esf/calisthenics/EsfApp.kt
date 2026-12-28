@@ -301,6 +301,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     onDays = { nav.navigate(HubRoutes.DAYS) },
                     onMoveDay = { day -> vscope.launch { c.moveTrainingDay(day) } },
                     onMyAthlete = { nav.navigate(MY_ATHLETE) },
+                    analysis = { com.esf.calisthenics.hub.NextMoveCard(c) { nav.navigate(HubRoutes.NEXT_MOVE) } },
                     showAthlete = debugRoute != "home_no_athlete",
                     story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
                     onWorld = {
@@ -343,7 +344,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
                     }
                 }
-                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) })
+                TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) }, onAnalyse = { nav.navigate(HubRoutes.NEXT_MOVE) })
             }
             page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }
@@ -381,6 +382,18 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             page(HubRoutes.FLOW) { com.esf.calisthenics.hub.FreeFlowScreen(c, onHistory = { nav.navigate(HubRoutes.FLOW_HISTORY) }, onBack = { nav.popBackStack() }) }
             page(HubRoutes.FLOW_HISTORY) { com.esf.calisthenics.hub.FlowHistoryScreen(c, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
+            val play: (com.esf.calisthenics.core.model.Circuit) -> Unit = { circuit ->
+                pendingMode = null
+                pendingCircuit = circuit
+                navTo(Dest.TRAIN)
+            }
+            page(HubRoutes.NEXT_MOVE) {
+                com.esf.calisthenics.hub.NextMoveScreen(
+                    c, onBody = { muscle -> c.atlasMuscle.value = muscle; nav.navigate(HubRoutes.MUSCLES) }, onPlay = play,
+                    onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() },
+                )
+            }
+            page(HubRoutes.MUSCLES, full = true) { com.esf.calisthenics.hub.MuscleAtlasScreen(c, onPlay = play, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

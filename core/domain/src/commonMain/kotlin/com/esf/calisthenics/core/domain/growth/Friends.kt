@@ -31,6 +31,8 @@ object Friends {
     /** Who somebody is, on every link they send. Says nothing about them. */
     fun idOf(a: Athlete): String = Hash.fnv("friend|${a.id}").toUInt().toString(36) + Hash.fnv("${a.id}|friend").toUInt().toString(36)
 
+    internal fun isId(s: String) = s.length in 4..20 && s.all { it in 'a'..'z' || it in '0'..'9' }
+
     /** What the athlete did, newest first. */
     fun mine(a: Athlete): List<FeedItem> {
         val trainings = a.workouts.filter { !it.suspicious }.map {
@@ -61,7 +63,7 @@ object Friends {
         val q = link.substringAfter('?').split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
         // A phone with a wrong clock may be a day ahead, no more: news from next year would never be replaced.
         fun time(s: String): Long? = (s.toLong(36)).takeIf { it in 0..Int.MAX_VALUE.toLong() }?.let { it * 60_000 }?.takeIf { it <= now + DAY_MS }
-        val id = q.getValue("i").takeIf { it.length in 4..20 && it.all { c -> c in 'a'..'z' || c in '0'..'9' } } ?: return null
+        val id = q.getValue("i").takeIf { isId(it) } ?: return null
         val name = clean(ChallengeLink.dec(q.getValue("n")), MAX_NAME).ifEmpty { return null }
         val elo = q.getValue("e").toInt().takeIf { it in 100..4000 } ?: return null
         val (week, score) = q.getValue("w").split('.').let { it[0].toLong() to it[1].toInt() }
@@ -90,11 +92,15 @@ object Friends {
 
     fun unfollow(g: GrowthState, id: String): GrowthState = g.copy(friends = g.friends.filterNot { it.id == id })
 
-    /** Somebody of the crew brings their score up to date by sending their news. */
+    /** News of somebody in the athlete's club also brings their line on its board up to date. */
     private fun crew(g: GrowthState, f: Friend, before: String = f.name): GrowthState {
         val c: Crew = g.crew ?: return g
-        if (c.members.none { it.name == before }) return g
-        return g.copy(crew = c.copy(members = c.members.map { if (it.name == before) CrewMember(f.name, f.elo, f.tier, f.weekScore) else it }))
+        val old = c.members.firstOrNull { it.id == f.id } ?: c.members.firstOrNull { it.id.isEmpty() && it.name == before } ?: return g
+        if (old.sentAtMillis >= f.sentAtMillis) return g
+        // News holds the last few trainings only, so it may know of fewer than the board.
+        val done = f.items.count { it.kind == FeedKind.TRAINING && Weekly.weekIndex(it.atMillis / DAY_MS) == f.week }
+        val new = CrewMember(f.name, f.elo, f.tier, f.weekScore, f.id, f.week, if (old.week == f.week) maxOf(old.trainings, done) else done, f.sentAtMillis)
+        return g.copy(crew = c.copy(members = c.members.map { if (it == old) new else it }))
     }
 
     /** One line of the feed. [friend] is null for the athlete's own. */
@@ -123,5 +129,5 @@ object Friends {
     private const val MAX_XP = 100_000
 
     /** No line breaks, no invisible characters that turn text around. */
-    private fun clean(s: String, max: Int) = s.filter { it >= ' ' && it !in '\u007F'..'\u009F' && it !in '\u200B'..'\u200F' && it !in '\u202A'..'\u202E' && it !in '\u2066'..'\u2069' }.trim().take(max)
+    internal fun clean(s: String, max: Int) = s.filter { it >= ' ' && it !in '\u007F'..'\u009F' && it !in '\u200B'..'\u200F' && it !in '\u202A'..'\u202E' && it !in '\u2066'..'\u2069' }.trim().take(max)
 }

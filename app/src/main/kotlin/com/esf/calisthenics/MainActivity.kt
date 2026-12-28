@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         com.esf.calisthenics.core.domain.growth.Friends.parse(data, container.clock.nowMillis())?.let { container.incomingFriend.value = it; return }
+        com.esf.calisthenics.core.domain.growth.Clubs.parse(data, container.clock.nowMillis())?.let { container.incomingClub.value = it; return }
         val p = com.esf.calisthenics.core.domain.growth.ChallengeLink.parse(data) ?: return
         container.incomingChallenge.value = p
         kotlinx.coroutines.MainScope().launch {

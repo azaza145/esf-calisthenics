@@ -2,6 +2,7 @@ package com.esf.calisthenics.hub
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.cappedSp
+import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Friends
 import com.esf.calisthenics.core.domain.growth.Weekly
@@ -52,7 +55,7 @@ import com.esf.calisthenics.core.model.GrowthState
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.launch
 
-private fun ago(at: Long, now: Long): String {
+internal fun ago(at: Long, now: Long): String {
     val min = (now - at).coerceAtLeast(0) / 60_000
     return when {
         min < 2 -> "just now"
@@ -63,8 +66,13 @@ private fun ago(at: Long, now: Long): String {
     }
 }
 
-private fun share(context: Context, text: String, title: String) =
+internal fun share(context: Context, text: String, title: String) =
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title))
+
+internal fun copiedText(context: Context): String {
+    val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+    return if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString().orEmpty() else ""
+}
 
 /** Friends without a server: each one sends their news as a message, and the feed is made on this phone. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,6 +85,7 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
     val now = c.clock.nowMillis()
     var said by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<Friend?>(null) }
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
     val incoming by c.incomingFriend.collectAsState()
 
     fun keep(f: Friend) = scope.launch {
@@ -92,9 +101,15 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
         asking = null
     }
     // Someone new is only followed after a yes: any web page can open a link.
-    fun got(f: Friend) { if (f.id == Friends.idOf(me) || g.friends.any { it.id == f.id }) keep(f) else { said = null; asking = f } }
+    fun got(f: Friend) { openId = null; if (f.id == Friends.idOf(me) || g.friends.any { it.id == f.id }) keep(f) else { said = null; asking = f } }
     LaunchedEffect(incoming) { incoming?.let { got(it); c.incomingFriend.value = null } }
 
+    val opened = g.friends.firstOrNull { it.id == openId }
+    BackHandler(enabled = opened != null) { openId = null }
+    if (opened != null) return FriendPage(me, g, opened, now, onBack = { openId = null }, onShare = { share(context, it, "Challenge ${opened.name}") }) {
+        openId = null
+        scope.launch { c.growth.update { Friends.unfollow(it, opened.id) }; said = "You no longer follow ${opened.name}." }
+    }
     Screen("Friends", "Train together, wherever you are", onBack) {
         asking?.let { f ->
             EsfCard(Modifier.fillMaxWidth()) {
@@ -117,9 +132,7 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(onClick = { share(context, Friends.message(Friends.me(me, g, c.clock.nowMillis())), "Send my news") }) { Text("Send my news") }
             OutlinedButton(onClick = {
-                val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
-                val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString().orEmpty() else ""
-                val f = Friends.parse(text, c.clock.nowMillis())
+                val f = Friends.parse(copiedText(context), c.clock.nowMillis())
                 if (f == null) said = "No news found in what you copied. Copy your friend's whole message first." else got(f)
             }) { Text("Paste a friend's") }
         }
@@ -132,11 +145,49 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
             SectionHeader("You follow ${g.friends.size}")
             g.friends.sortedByDescending { it.sentAtMillis }.forEach { f ->
                 RankingLine("•", f.name, "${f.tier.displayName} · Elo ${f.elo} · ${f.streak} day${if (f.streak == 1) "" else "s"} · news ${ago(f.sentAtMillis, now)}") {
-                    TextButton(onClick = { scope.launch { c.growth.update { Friends.unfollow(it, f.id) }; said = "You no longer follow ${f.name}." } }) { Text("Unfollow", color = EsfColors.Loss) }
+                    TextButton(onClick = { openId = f.id; said = null }) { Text("Open") }
                 }
             }
             Text("This is what your friends' phones say; nobody checks it. It never changes your Elo or your ranks.", color = EsfColors.TextMuted, fontSize = 12.sp)
         }
+    }
+}
+
+/** Everything a friend's messages have said so far, next to the athlete's own numbers. */
+@Composable
+private fun FriendPage(me: Athlete, g: GrowthState, f: Friend, now: Long, onBack: () -> Unit, onShare: (String) -> Unit, onUnfollow: () -> Unit) {
+    val week = Weekly.current(now)
+    val mine = g.weekly[week.week] ?: 0
+    Screen(f.name, "News from ${ago(f.sentAtMillis, now)}", onBack) {
+        EsfCard(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Initial(f.name, f.tier)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(f.tier.displayName, fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 25.sp, color = EsfColors.tier(f.tier))
+                    Text("${f.items.count { it.kind == FeedKind.TRAINING }} trainings and ${f.items.count { it.kind == FeedKind.SKILL }} skills in their news so far", color = EsfColors.TextMuted, fontSize = 13.sp)
+                }
+            }
+        }
+        SectionHeader("${f.name} and you")
+        fun days(n: Int) = "$n day${if (n == 1) "" else "s"}"
+        RankingLine("", "Elo", "${f.elo} · you ${me.rating}")
+        RankingLine("", "Training streak", "${days(f.streak)} · you ${days(me.streakDays)}")
+        RankingLine("", week.title, "${if (f.week == week.week && f.weekScore > 0) "${f.weekScore}" else "no result"} · you ${if (mine > 0) "$mine" else "no result"}")
+        if (mine > 0) Button(onClick = {
+            onShare("${f.name}, beat my ${week.title}: $mine ${week.unit}! " + ChallengeLink.build(ChallengeLink.Payload(me.name, me.rating, me.tier, week.id, mine)))
+        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Challenge ${f.name}") }
+        else Text("Do this week's challenge, then you can challenge ${f.name} with your result.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        SectionHeader("What they did")
+        if (f.items.isEmpty()) Text("Nothing in their news yet.", color = EsfColors.TextMuted)
+        f.items.forEach { i ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Text(if (i.kind == FeedKind.SKILL) "★ Unlocked ${i.title}" else "Trained ${i.title}", fontWeight = FontWeight.Bold)
+                Text(ago(i.atMillis, now) + if (i.kind == FeedKind.TRAINING) " · ${i.value}% · +${i.xp} XP" else "", color = EsfColors.TextMuted, fontSize = 13.sp)
+            }
+        }
+        Text("This is what ${f.name}'s phone says; nobody checks it.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        TextButton(onClick = onUnfollow) { Text("Unfollow", color = EsfColors.Loss) }
     }
 }
 
@@ -176,7 +227,7 @@ private fun ColumnScope.Feed(me: Athlete, g: GrowthState, now: Long, cheer: (Str
 
 /** The first letter in the colour of the tier. */
 @Composable
-private fun Initial(name: String, tier: Tier) {
+internal fun Initial(name: String, tier: Tier) {
     val color = EsfColors.tier(tier)
     Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
         LineText(name.take(1).uppercase(), fontSize = cappedSp(18f), fontWeight = FontWeight.Black, color = color)

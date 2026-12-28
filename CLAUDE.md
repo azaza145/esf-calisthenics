@@ -221,7 +221,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -295,6 +295,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
 - Amis (`Friends.kt`) : règles testées (`V36FriendsTest`) ; message échangé entre deux vrais téléphones jamais essayé. Rien ne prouve qui a écrit un message : à signer avec la clé par téléphone du fil « ESF Pro » quand elle existera
+- Clubs (`Clubs.kt`) : règles testées (`V39ClubsTest`) ; tableau jamais échangé entre de vrais téléphones. Sans serveur, un tableau ne change que quand quelqu'un envoie le message
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -333,7 +334,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
 **Limites voulues tant qu'il n'y a pas de serveur**
-- Rivaux simulés, équipes et données locales au téléphone
+- Rivaux simulés, données locales au téléphone
 - Les Gates, enquêtes et défis changent chaque semaine selon la date, sans internet. Il y a 4 Gates et 6 enquêtes, ensuite elles reviennent.
 
 ## 5. Décisions à respecter

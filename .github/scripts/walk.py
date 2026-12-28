@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Uses the debug build like a person would, one feature after the other, and reports every one that doesn't work.
 
-  walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
+  walk.py features   duels, events, world records, clubs, weekly challenge, videos, library, own circuits
   walk.py looks      the main screens in the Day theme and with large text, what a screen reader would say, and on tablets
   walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
   walk.py versions   the same way through the app, for the oldest and the newest Android
@@ -152,31 +152,43 @@ def features():
         back()
         expect("PLANET SCORE")
 
-    def crew():
+    def open_link(link):
+        # Quoted for the phone's own shell, or the & would cut the link.
+        adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{link}'")
+        time.sleep(4)  # the app takes the link after the command is done
+
+    def club():
+        now = int(time.time())
+        def board(code, name, member, score):
+            sent = base36(now // 60 - 10)
+            return f"esf://club?c={code}&n={name}&b={sent}&m=walk{member.lower()}!{member}!2!1480!{(now // 86400 + 3) // 7}!{score}!4!{sent}"
         open_route("hub_crew")
-        tap("Crew name")
+        tap("Club name")
         type_text("Bar%sWolves")
-        shot("walk_crew_typing")
-        tap("Create crew")
+        back()  # the keyboard
+        shot("walk_club_start")
+        tap("Create the club")
         expect("Bar Wolves")
-        tap("Friend's name")
-        type_text("Mina")
-        tap("Add")
+        code = next(t.split("code ")[1][:6] for t in texts() if "code " in t)
+        # A member's message for the same club: no question, the board grows.
+        open_link(board(code, "Bar%20Wolves", "Mina", 42))
+        expect("The board is up to date")
         expect("Mina")
-        shot("walk_crew")
-        tap("Invite friends")
-        shot("walk_crew_invite")
+        shot("walk_club")
+        tap("Invite or send the board")
+        shot("walk_club_send")
         back()
+        # Another club asks first.
+        open_link(board("ABC234", "Night%20Owls", "Karim", 30))
+        expect("Join Night Owls?")
+        shot("walk_club_ask")
+        tap("Not now")
         expect("Bar Wolves")
 
     def friends():
         now = int(time.time())
         def news(name, item, sent):
             return f"esf://friend?i=walkfriend1&n={name}&t=2&e=1480&d=12&w={(now // 86400 + 3) // 7}.42&s={base36(sent // 60)}&a=0!{base36(sent // 60)}!100!80!{item}"
-        def open_link(link):
-            # Quoted for the phone's own shell, or the & would cut the link.
-            adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{link}'")
-            time.sleep(4)  # the app takes the link after the command is done
         open_route("hub_friends")
         expect("Send my news")
         open_link(news("Youssef", "Iron%20ladder", now - 7200))
@@ -192,6 +204,9 @@ def features():
         shot("walk_friends_send")
         back()
         expect("Friends")
+        tap("Open", tries=20)
+        expect("Youssef and you")
+        shot("walk_friend_page")
 
     def own_events():
         open_route("hub_events")
@@ -1202,7 +1217,7 @@ def features():
     check("Judge of an event", event_judge)
     check("Near you", near_you)
     check("World map", world_map)
-    check("Crew", crew)
+    check("Club, its board as a link", club)
     check("Friends, their news as a link", friends)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)

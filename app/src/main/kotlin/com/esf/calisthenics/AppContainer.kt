@@ -92,6 +92,8 @@ class AppContainer(context: Context) {
     val incomingEvent = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A friend's news that opened the app. Only followed after a yes. */
     val incomingFriend = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Friend?>(null)
+    /** The board of a club that opened the app. Another club than one's own is only joined after a yes. */
+    val incomingClub = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Crew?>(null)
     /** A saved spot the athlete wants to make an event at, until Your events has read it. */
     val newEventPlace = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 

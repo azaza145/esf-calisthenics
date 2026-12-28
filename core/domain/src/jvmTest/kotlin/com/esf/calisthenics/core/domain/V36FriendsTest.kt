@@ -73,7 +73,7 @@ class V36FriendsTest {
     @Test fun newsBringsTheCrewUpToDate() {
         val g = GrowthState(crew = Crew("Wolves", "ABC234", listOf(CrewMember("Anna", 1000, Tier.BEGINNER), CrewMember("Youssef", 1000, Tier.BEGINNER))))
         val member = Friends.receive(g, friend(), me).first.crew!!.members.last()
-        assertEquals(CrewMember("Youssef", 1480, Tier.ADVANCED, 42), member)
+        assertEquals(CrewMember("Youssef", 1480, Tier.ADVANCED, 42, friend().id, Weekly.weekIndex(now / DAY_MS), 1, now), member)
     }
 
     @Test fun newsNeverTouchesTheAthletesOwnProgress() {

@@ -11,7 +11,11 @@
   - "Send my news" makes a message with a link: name, tier, Elo, streak, this week's challenge, the last 8 trainings and skills. Never a photo, age, weight, sore joint or place. The friend opens or pastes it.
   - One feed of everyone's trainings and skills, this week's challenge between friends, and "Cheer". All on the phone, also offline.
   - Someone new is only followed after a yes. Newer news replaces older, never the other way. Nobody checks what a friend's phone says, the page says so, and it never touches the athlete's Elo, XP or ranks.
-  - A crew member who sends their news brings their score in the crew up to date.
+  - A friend's page: their level, their numbers next to yours, everything their news has said, and a challenge to send them.
+- **Clubs that share one board** (`ClubScreen`, `Clubs`; `V39ClubsTest`). They replace the crews, which were a list on one phone; a crew becomes a club by itself.
+  - The board travels as a message in the group's own chat. Whoever opens it gets everybody's latest line, adds their own and can send it on: the newer line wins, and one's own only comes from one's own phone. Up to 30 members.
+  - This week's trainings together against a goal of 3 for each member who is around, and the ranking of the weekly challenge.
+  - Joining needs a yes. A member can be taken off the board on one's own phone and stays off. Nobody checks the lines, and they never touch Elo or ranks.
 - **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
   - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
   - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.

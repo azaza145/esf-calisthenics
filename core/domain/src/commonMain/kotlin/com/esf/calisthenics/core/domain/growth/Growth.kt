@@ -322,7 +322,7 @@ object ChallengeLink {
     }
 }
 
-/** Local crews: a team name, a share code, and friends added by name or from their challenge links. */
+/** The name and code of a club. What it does together is in [Clubs]. */
 object Crews {
     fun code(name: String, createdAt: Long): String {
         val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -331,8 +331,4 @@ object Crews {
     }
 
     fun create(name: String, me: CrewMember, now: Long) = Crew(name.trim().take(24), code(name, now), listOf(me), now)
-
-    fun add(c: Crew, m: CrewMember): Crew = if (c.members.size >= 12 || c.members.any { it.name == m.name }) c else c.copy(members = c.members + m)
-
-    fun score(c: Crew): Int = c.members.sumOf { it.weeklyScore }
 }

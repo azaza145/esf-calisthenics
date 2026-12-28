@@ -12,7 +12,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.ui.platform.LocalConfiguration
-import com.esf.calisthenics.hub.CrewScreen
+import com.esf.calisthenics.hub.ClubScreen
 import com.esf.calisthenics.hub.HubRoutes
 import com.esf.calisthenics.hub.HubScreen
 import com.esf.calisthenics.hub.ProScreen
@@ -373,7 +373,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
-            page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.CREW) { ClubScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.FRIENDS) { com.esf.calisthenics.hub.FriendsScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
             fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
@@ -458,7 +458,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null) return@LaunchedEffect
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null || c.incomingClub.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
         val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
         if (!open && c.voice.due(System.currentTimeMillis())) {
@@ -476,6 +476,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val friend by c.incomingFriend.collectAsState()
     androidx.compose.runtime.LaunchedEffect(friend) {
         if (friend != null && ready.athlete != null) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
+    }
+    val club by c.incomingClub.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(club) {
+        if (club != null && ready.athlete != null) nav.navigate(HubRoutes.CREW) { launchSingleTop = true }
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

@@ -59,10 +59,29 @@ data class ProEntitlement(
 )
 
 @Serializable
-data class Crew(val name: String, val code: String, val members: List<CrewMember> = emptyList(), val createdAtMillis: Long = 0)
+data class Crew(
+    val name: String,
+    val code: String,
+    val members: List<CrewMember> = emptyList(),
+    val createdAtMillis: Long = 0,
+    /** Taken off the board on this phone, as [CrewMember.id]. */
+    val removed: List<String> = emptyList(),
+)
 
 @Serializable
-data class CrewMember(val name: String, val elo: Int, val tier: Tier, val weeklyScore: Int = 0)
+data class CrewMember(
+    val name: String,
+    val elo: Int,
+    val tier: Tier,
+    /** Their best in the weekly challenge of [week]. */
+    val weeklyScore: Int = 0,
+    /** The same as [Friend.id]. Empty: written down by name in an older version. */
+    val id: String = "",
+    val week: Long = 0,
+    /** Trainings done in [week]. */
+    val trainings: Int = 0,
+    val sentAtMillis: Long = 0,
+)
 
 /** A challenge received through a link from a friend. */
 @Serializable

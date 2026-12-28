@@ -79,7 +79,7 @@ import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.CosmeticKind
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.growth.LevelRoad
-import com.esf.calisthenics.core.domain.growth.Crews
+import com.esf.calisthenics.core.domain.growth.Clubs
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Entitlements
 import com.esf.calisthenics.core.domain.growth.ProFeature
@@ -88,7 +88,6 @@ import com.esf.calisthenics.core.domain.growth.Season
 import com.esf.calisthenics.core.domain.growth.StreakGuard
 import com.esf.calisthenics.core.domain.growth.Weekly
 import com.esf.calisthenics.core.model.Athlete
-import com.esf.calisthenics.core.model.CrewMember
 import com.esf.calisthenics.core.model.GrowthState
 import com.esf.calisthenics.money.Products
 import kotlinx.coroutines.delay
@@ -254,7 +253,8 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         val sxp = Season.xp(athlete, now)
         HubTile("🎴 Season ${Season.id(now)} · level ${Season.level(sxp)}/${Season.LEVELS}", "${Season.daysLeft(now)} days left · ${if (c.money.selling) "free + Pro reward tracks" else "two reward tracks"}", EsfColors.Sakura) { go(HubRoutes.SEASON) }
         HubTile("🤝 Friends", if (g.friends.isEmpty()) "Follow each other's training, without an account" else "You follow ${g.friends.size} · see what they did", EsfColors.Sakura) { go(HubRoutes.FRIENDS) }
-        HubTile("👥 ${g.crew?.name ?: "Start a crew"}", g.crew?.let { "Code ${it.code} · ${it.members.size} members · crew score ${Crews.score(it)}" } ?: "Train with friends, share a code, compare weekly scores", EsfColors.Win) { go(HubRoutes.CREW) }
+        val club = g.crew?.let { Clubs.fresh(it, athlete, g, now) }
+        HubTile("👥 ${club?.name ?: "Club"}", club?.let { val w = Clubs.week(it, now); "${it.members.size} member${if (it.members.size == 1) "" else "s"} · ${w.trainings} of ${w.goal} trainings together this week" } ?: "One board for your gym, park or friends", EsfColors.Win) { go(HubRoutes.CREW) }
         HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
         HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
         if (g.inbox.isNotEmpty()) {
@@ -331,7 +331,7 @@ fun ProScreen(c: AppContainer, onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("Always free: training, the 7-test assessment, Elo ranking, events, skills, weekly challenge, crews and the free season track. Pro never changes your scores.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        Text("Always free: training, the 7-test assessment, Elo ranking, events, skills, weekly challenge, clubs and the free season track. Pro never changes your scores.", color = EsfColors.TextMuted, fontSize = 13.sp)
         if (!pro) {
             SectionHeader("Choose a plan")
             subs.forEach { o ->
@@ -505,7 +505,6 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
                 n = n.copy(inbox = n.inbox.map { if (it.challengeId == wk.id && score > it.score) it.copy(beaten = true) else it })
                 // First result of the week: a small gem reward.
                 if (cur.weekly[wk.week] == null && score > 0) n = n.copy(gems = n.gems + 30)
-                n.crew?.let { crew -> n = n.copy(crew = crew.copy(members = crew.members.map { m -> if (m.name == athlete.name) m.copy(weeklyScore = maxOf(m.weeklyScore, score)) else m })) }
                 n
             }
             saved = "Saved: $score ${wk.unit} · top ${100 - Weekly.percentile(wk, score)}% (estimate)"
@@ -538,54 +537,6 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
         if (g.inbox.isNotEmpty()) {
             SectionHeader("Friends who challenged you")
             g.inbox.forEach { inv -> Text("${if (inv.beaten) "✓" else "⚔"} ${inv.from}: ${inv.score} (${inv.challengeId}) · Elo ${inv.elo}", modifier = Modifier.padding(vertical = 3.dp)) }
-        }
-    }
-}
-
-@Composable
-fun CrewScreen(c: AppContainer, onBack: () -> Unit) {
-    val athlete = athleteOf(c) ?: return
-    val g = growthOf(c)
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var friend by remember { mutableStateOf("") }
-    val now = c.clock.nowMillis()
-    val wk = Weekly.current(now)
-    Screen(g.crew?.name ?: "Crews", "Train together", onBack) {
-        val crew = g.crew
-        if (crew == null) {
-            Text("Make a crew with your training partners. Share the code; add friends from their challenge links or by name. Crew score = everyone's best on this week's challenge.", color = EsfColors.TextMuted)
-            OutlinedTextField(name, { name = it.take(24) }, label = { Text("Crew name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            Button(onClick = {
-                scope.launch { c.growth.update { it.copy(crew = Crews.create(name, CrewMember(athlete.name, athlete.rating, athlete.tier, it.weekly[wk.week] ?: 0), now)) } }
-            }, enabled = name.isNotBlank()) { Text("Create crew") }
-        } else {
-            Text("Code ${crew.code} · crew score ${Crews.score(crew)}", fontWeight = FontWeight.Black, fontSize = 18.sp, color = EsfColors.Cyan)
-            SectionHeader("Members · ${wk.title}")
-            crew.members.sortedByDescending { it.weeklyScore }.forEachIndexed { i, m ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text("${i + 1}", Modifier.width(28.dp), fontWeight = FontWeight.Black, color = EsfColors.Accent)
-                    Text(m.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                    Text("${m.weeklyScore} · Elo ${m.elo}", color = EsfColors.TextMuted)
-                }
-            }
-            g.inbox.filter { inv -> crew.members.none { it.name == inv.from } }.forEach { inv ->
-                TextButton(onClick = { scope.launch { c.growth.update { cur -> cur.copy(crew = cur.crew?.let { Crews.add(it, CrewMember(inv.from, inv.elo, inv.tier, if (inv.challengeId == wk.id) inv.score else 0)) }) } } }) {
-                    Text("+ Add ${inv.from} (from their challenge)", color = EsfColors.Cyan)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(friend, { friend = it.take(24) }, label = { Text("Friend's name") }, singleLine = true, modifier = Modifier.weight(1f))
-                TextButton(onClick = { scope.launch { c.growth.update { cur -> cur.copy(crew = cur.crew?.let { Crews.add(it, CrewMember(friend.trim(), 1000, com.esf.calisthenics.core.model.Tier.BEGINNER)) }) }; friend = "" } }, enabled = friend.isNotBlank()) { Text("Add") }
-            }
-            Button(onClick = {
-                val text = "Join my ESF Calisthenics crew \"${crew.name}\" (code ${crew.code}) and beat my ${wk.title}: " +
-                    ChallengeLink.build(ChallengeLink.Payload(athlete.name, athlete.rating, athlete.tier, wk.id, g.weekly[wk.week] ?: 0))
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Invite to crew"))
-            }, modifier = Modifier.padding(top = 8.dp)) { Text("Invite friends") }
-            TextButton(onClick = { scope.launch { c.growth.update { it.copy(crew = null) } } }) { Text("Leave crew", color = EsfColors.Loss) }
-            Text("Crews are kept on this phone. When a member sends you their news (Hub, Friends), their score here is brought up to date.", fontSize = 12.sp, color = EsfColors.TextMuted)
         }
     }
 }
@@ -651,7 +602,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         msg?.let { Text(it, color = EsfColors.Accent) }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and crews from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and club from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },

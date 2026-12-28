@@ -96,5 +96,5 @@ K = 40 for the first 30 rated games, then 20, and 10 from 2400
 
 ## Limits without a server
 
-Rivals are simulated, crews live on one phone, events travel in messages, and nobody reviews video proofs.
+Rivals are simulated, clubs and friends travel in messages, events travel in messages, and nobody reviews video proofs.
 What comes next is in [`docs/ROADMAP.md`](docs/ROADMAP.md).

@@ -808,6 +808,7 @@ def features():
             tap("Open", wait=6)
             expect("Wrong password")
             tap("Password of this backup")
+            adb("shell", "input", "keyevent", "123")  # to the end: a tap can land inside the text
             for _ in range(16):
                 adb("shell", "input", "keyevent", "67")
             type_text("walk%sthe%sbar")

@@ -446,7 +446,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Recherche de ville** : le `Geocoder` d'Android manque sur certains téléphones et émulateurs. La liste `cities.bin` passe d'abord. Elle est faite par `tools/cities/cities.py`.
 - **Fichiers `.gz` dans `assets`** : Android les renomme et les décompresse à la construction ; `parks.bin` est un gzip sous un autre nom exprès.
 - **Cloud Claude** : au 24/12, Google Maven est inaccessible. Seuls les tests du domaine peuvent y tourner ; le reste se construit sur GitHub. Blender (`tools/makehuman`) y marche.
-- **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`.
+- **Émulateurs du PC** : `Pixel_6_Pro` contient le profil d'ANWAR, ne jamais l'effacer. Utiliser `ESF_Release_Test`. Les scripts de `.github/scripts` suppriment l'application et ses données : ils refusent un vrai téléphone, et si le Redmi est branché aussi, il faut choisir l'émulateur avec `ANDROID_SERIAL`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
 
 ### Ne jamais mettre dans Git

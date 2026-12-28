@@ -530,7 +530,7 @@ def features():
             tap("♟ NEXT MOVE", wait=4)
             shot("walk_next_move")
             expect("YOUR POSITION THIS WEEK")
-            for words in ("Push ahead.", "Brilliant", "Mistake", "Hamstrings"):
+            for words in ("Push ahead.", "Brilliant", "Mistake", "0 Hamstrings"):
                 for _ in range(9):
                     if any(words in t for t in texts()):
                         break
@@ -544,7 +544,7 @@ def features():
             shot("walk_muscle")
             expect("Posterior deltoid", "Deltoid")
             tap("☆ Bring it forward")
-            tap("Wake it up · 2 min", "Wake it up · 3 min")
+            tap(*(f"Wake it up · {m} min" for m in range(1, 6)))
             shot("walk_muscle_drill")
             expect("1 of ")
             tap("Next")

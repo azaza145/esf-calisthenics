@@ -533,10 +533,10 @@ def features():
             shot("walk_next_move")
             expect("YOUR POSITION THIS WEEK")
             for words in ("Push ahead.", "Brilliant", "Mistake", "0 Hamstrings"):
-                for _ in range(9):
+                for _ in range(18):
                     if any(words in t for t in texts()):
                         break
-                    swipe(0.71, 0.4)
+                    swipe(0.71, 0.4, 1200)  # slowly: a quick swipe goes on by itself and can jump over a card
                     time.sleep(1.2)
                 expect(words)
             shot("walk_next_move_marks")

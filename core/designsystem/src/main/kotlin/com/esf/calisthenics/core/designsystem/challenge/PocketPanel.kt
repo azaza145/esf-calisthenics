@@ -40,6 +40,7 @@ import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.challenge.ChallengeRule
 import com.esf.calisthenics.core.domain.challenge.PocketCounter
 import com.esf.calisthenics.core.domain.challenge.PocketCue
+import com.esf.calisthenics.core.domain.challenge.PocketMove
 import com.esf.calisthenics.core.domain.challenge.PocketPhase
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.SimulatedSignals
@@ -51,12 +52,12 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun PocketPanel(
-    key: String, cap: Int?, countdownSeconds: Int?, rule: ChallengeRule, logger: SensorLogger?, idleEndSeconds: Int, onDone: (LiveResult) -> Unit,
+    key: String, cap: Int?, countdownSeconds: Int?, rule: ChallengeRule, perCycle: Int, logger: SensorLogger?, idleEndSeconds: Int, onDone: (LiveResult) -> Unit,
 ) {
     val counter = remember(key) {
         PocketCounter(
             rule.pocket, minRepMs = (rule.minRepSeconds * 1000).toLong(), cap = cap,
-            idleEndMs = if (countdownSeconds == null) idleEndSeconds * 1000L else null, clockMs = countdownSeconds?.let { it * 1000L },
+            idleEndMs = if (countdownSeconds == null) idleEndSeconds * 1000L else null, clockMs = countdownSeconds?.let { it * 1000L }, perCycle = perCycle,
         )
     }
     val trace = remember(key) { ArrayDeque<Float>() }
@@ -72,7 +73,7 @@ internal fun PocketPanel(
         finished = true
         counter.stop()
         logger?.save("pocket")
-        done(LiveResult(counter.reps.toDouble(), SensorMode.POCKET, pain, counter.capReached, counter.formStopped, counter.setEvents, counter.averageSmoothness))
+        done(LiveResult(counter.reps.toDouble(), SensorMode.POCKET, pain, counter.capReached, counter.formStopped, counter.setEvents, counter.averageSmoothness, trust = counter.trust))
     }
     fun hear(cue: PocketCue?) {
         if (cue == null) return
@@ -126,7 +127,7 @@ internal fun PocketPanel(
                 color = EsfColors.TextMuted, textAlign = TextAlign.Center,
             )
             LineText("${counter.reps}${cap?.let { " / $it" } ?: ""}", fontSize = 72.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent)
-            Text("One beep for each rep", color = EsfColors.TextMuted, textAlign = TextAlign.Center)
+            Text(if (rule.pocket == PocketMove.RHYTHM) "Counts by rhythm: the number follows a moment later" else "One beep for each rep", color = EsfColors.TextMuted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Trace(trace.toList())
             counter.averageSmoothness?.let { Text("Smoothness $it / 100", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }

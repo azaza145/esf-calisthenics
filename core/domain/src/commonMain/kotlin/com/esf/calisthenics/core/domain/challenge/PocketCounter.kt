@@ -17,6 +17,8 @@ enum class PocketMove(val start: String) {
     LEG("Stand tall and stay still"),
     /** From standing to the floor and back up. */
     BURPEE("Stand tall and stay still"),
+    /** Anything else that comes back: counted by its rhythm ([RhythmCounter]), without a rule for the single rep. */
+    RHYTHM("Take the start position and stay still"),
 }
 
 /** Something the athlete must hear and feel, because the screen is in the pocket. */
@@ -200,6 +202,8 @@ class PocketCounter(
     private val idleEndMs: Long? = null,
     private val clockMs: Long? = null,
     private val pocketMs: Long = POCKET_MS,
+    /** For [PocketMove.RHYTHM]: legs or sides that take turns make one cycle out of two reps. */
+    private val perCycle: Int = 1,
 ) {
     var phase = PocketPhase.POCKETING; private set
     val events = mutableListOf<RepEvent>()
@@ -212,11 +216,19 @@ class PocketCounter(
     /** When counting began: the clock of a timed test runs from here. */
     var countingSince: Long? = null; private set
     /** The movement as the phone feels it, -1 to 1, for the live graph. */
-    val level: Double get() = sense?.level ?: 0.0
+    val level: Double get() = sense?.level ?: g?.let { ((lastReadingSize - it.size) / 4).coerceIn(-1.0, 1.0) } ?: 0.0
     /** The time of the last reading. An old one means that the sensor has gone silent. */
     var lastReading: Long? = null; private set
 
+    private val rhythm = if (move == PocketMove.RHYTHM) RhythmCounter() else null
+    private var found: Rhythm? = null
+    private var readAt = 0L
+    /** How far the count can be believed. */
+    val trust: CountTrust get() = if (rhythm == null) CountTrust.JUDGED else RhythmTrust.of(found)
+
     private var startedAt: Long? = null
+    private var settledAt: Long? = null
+    private var lastReadingSize = 0.0
     private var g: Vec? = null
     private var mean = Vec(0.0, 0.0, 0.0)
     private var spread = 1.0
@@ -253,7 +265,7 @@ class PocketCounter(
         val a = Vec(ax, ay, az)
         val last = lastReading
         if (last == null) { startedAt = t; g = a; mean = a; lastSize = a.size }
-        lastReading = t
+        lastReading = t; lastReadingSize = a.size
         val passed = if (last == null) 20L else t - last
         if (passed <= 0) return null
         // After a pause of the sensor the past is worth nothing, but one late reading must not become a jump.
@@ -265,6 +277,7 @@ class PocketCounter(
         spread += follow(dt, 0.35) * (off * off - spread)
         if (sqrt(spread) > STILL) stillSince = null else if (stillSince == null) stillSince = t
         val still = stillSince?.let { t - it } ?: 0
+        if (rhythm != null) return listen(rhythm, a, still, t)
         if (sense?.busy != true) busySince = null else if (busySince == null) busySince = t
         // Gone from the start position and not back: that was the phone finding its place in the pocket, or the athlete getting up. Start from here.
         if (reps == 0 && move != PocketMove.BURPEE && busySince?.let { t - it > LOST_MS } == true) begin()
@@ -287,6 +300,34 @@ class PocketCounter(
         }
     }
 
+    /** [PocketMove.RHYTHM]: nothing is judged on the way. Every [READ_MS] the whole set is counted again, so the number can still change. */
+    private fun listen(rhythm: RhythmCounter, a: Vec, still: Long, t: Long): PocketCue? {
+        when (phase) {
+            PocketPhase.POCKETING -> { if (t - (startedAt ?: t) >= pocketMs) settle(t); return null }
+            PocketPhase.SETTLING -> {
+                rhythm.feed(a.x, a.y, a.z, t)
+                // Some never stand still. Their reps count all the same.
+                if (settledAt == null) settledAt = t
+                if (still < STILL_MS && t - (settledAt ?: t) < IMPATIENT_MS) return null
+                phase = PocketPhase.COUNTING; countingSince = t; readAt = t
+                return PocketCue.READY
+            }
+            else -> rhythm.feed(a.x, a.y, a.z, t)
+        }
+        if (t - readAt < READ_MS) return tick(t)
+        readAt = t
+        val before = reps
+        read(rhythm)
+        capReached = cap != null && reps >= cap
+        return if (capReached) done() else tick(t) ?: if (reps > before) PocketCue.REP else null
+    }
+
+    private fun read(rhythm: RhythmCounter) {
+        found = rhythm.read()?.takeIf { it.cycles >= LEAST_CYCLES && it.size >= LEAST_SIZE && it.likeness >= RhythmTrust.LEAST }
+        events.clear()
+        found?.let { events += it.events(perCycle) }
+    }
+
     /** The time has moved on: ends the set when the clock or the pause is over. */
     fun tick(t: Long): PocketCue? {
         if (phase != PocketPhase.COUNTING) return null
@@ -297,7 +338,11 @@ class PocketCounter(
     }
 
     /** The athlete ends the set. */
-    fun stop() { if (phase != PocketPhase.DONE) done() }
+    fun stop() {
+        if (phase == PocketPhase.DONE) return
+        rhythm?.let(::read)
+        done()
+    }
 
     private fun done(): PocketCue { phase = PocketPhase.DONE; return PocketCue.DONE }
 
@@ -307,6 +352,7 @@ class PocketCounter(
             PocketMove.LEG -> LegSense(mean)
             PocketMove.BURPEE -> BurpeeSense(mean)
             PocketMove.PULL, PocketMove.DIP -> LiftSense(mean, move == PocketMove.DIP)
+            PocketMove.RHYTHM -> null
         }
         spare = if (move == PocketMove.LEG && !legMoved) LiftSense(mean, down = true) else null
         early.clear(); spareTurns.clear()
@@ -355,6 +401,12 @@ class PocketCounter(
         private const val STEP = 0.2
         /** The longest rest between two reps that prove each other. */
         private const val PAIR_MS = 4_000L
+        /** How often a rhythm is looked for. */
+        private const val READ_MS = 2_000L
+        private const val IMPATIENT_MS = 3_000L
+        private const val LEAST_CYCLES = 2
+        /** m/s². Under this a phone at rest feels a rhythm in nothing. */
+        private const val LEAST_SIZE = 0.3
         /** m/s², the most a body at rest shakes a phone. */
         private const val STILL = 0.6
     }

@@ -344,8 +344,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 }
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val camera = remember {
-                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, cap, onDone, onCancel ->
-                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
+                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, perCycle, cap, onDone, onCancel ->
+                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel, perCycle)
                     }
                 }
                 val growth by c.growth.growth.collectAsState(com.esf.calisthenics.core.model.GrowthState())

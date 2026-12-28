@@ -35,7 +35,7 @@ import com.esf.calisthenics.core.model.MeasureUnit
 /** The camera counter, which lives with the level test. The app hands it over, so that features don't depend on each other. */
 class CameraCounter(
     val ready: Boolean,
-    val panel: @Composable (key: String, pose: PoseExercise, cap: Int, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) -> Unit,
+    val panel: @Composable (key: String, pose: PoseExercise, perCycle: Int, cap: Int, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) -> Unit,
 )
 
 /** One exercise of the current round being counted by the phone. */
@@ -72,20 +72,21 @@ internal fun LiveSetContent(item: CircuitItem, live: LiveSet, countBy: CountBy, 
     CountBy.of(live.mode)?.takeIf { it != countBy }?.let { by ->
         TextButton(onClick = { vm.countBy(by) }) { Text("Use ${by.title.lowercase()} for every exercise", color = EsfColors.Accent) }
     }
-    if (plan.pose == null) Text("The camera can't judge this movement yet.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+    if (plan.pose == null) Text("The camera can't count this movement.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text("Counts when: ${plan.rule.targetPoint}", style = MaterialTheme.typography.bodySmall)
-        if (live.mode != SensorMode.TAP) Text("No rep: ${plan.rule.noCount}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        if (plan.byRhythm(live.mode)) Text("Counted by its rhythm, give or take 1. It counts the reps, it doesn't judge them.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+        else if (live.mode != SensorMode.TAP) Text("No rep: ${plan.rule.noCount}", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
         Text("Ends by itself at ${item.target} ${x.unit.short}${if (plan.perSide) " per side" else ""}.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
     }
     val key = "$round-${live.item}-${x.id}-$side-${live.mode}"
     val pose = plan.pose
     Column(Modifier.fillMaxWidth()) {
-        if (live.mode == SensorMode.CAMERA && pose != null) camera.panel(key, pose, item.target, vm::liveDone, vm::closeLive)
+        if (live.mode == SensorMode.CAMERA && pose != null) camera.panel(key, pose, plan.perCycle, item.target, vm::liveDone, vm::closeLive)
         else LiveChallengePanel(
             key = key, rule = plan.rule, mode = live.mode, tempo = Tempo(), isHold = x.unit == MeasureUnit.SECONDS, unitShort = x.unit.short,
             cap = item.target, countdownSeconds = null, hint = null, logger = null, onDone = vm::liveDone,
-            idleEndSeconds = Verification.IDLE_END_SECONDS, onMode = vm::setLiveMode,
+            idleEndSeconds = Verification.IDLE_END_SECONDS, perCycle = plan.perCycle, onMode = vm::setLiveMode,
         )
     }
     OutlinedButton(onClick = vm::closeLive, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Back to the round") }

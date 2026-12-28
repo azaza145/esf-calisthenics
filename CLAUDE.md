@@ -298,6 +298,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
 - Grande salle derrière les pages (`Hall.kt`) : lisibilité vérifiée par `HallTest` ; jamais vue sur un vrai téléphone, temps de dessin sur le Redmi inconnu
+- Carte d'un exploit (`AchievementCard.kt`) : règles testées (`V40AchievementsTest`), jamais partagée depuis un vrai téléphone
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute

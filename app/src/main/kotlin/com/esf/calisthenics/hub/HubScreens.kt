@@ -122,13 +122,14 @@ object HubRoutes {
     const val PAUSE = "hub_pause"
     const val DAYS = "hub_days"
     const val PASSPORT = "hub_passport"
+    const val ACHIEVEMENTS = "hub_achievements"
     const val PHOTO = "hub_photo"
     const val FLOW = "hub_flow"
     const val FLOW_HISTORY = "hub_flow_history"
     const val NEXT_MOVE = "hub_next_move"
     const val MUSCLES = "hub_muscles"
     const val KAIRO = "hub_kairo"
-    val all = setOf(KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    val all = setOf(KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, ACHIEVEMENTS, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable

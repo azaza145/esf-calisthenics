@@ -71,6 +71,14 @@ object Hall {
         }
     }
 
+    /** The hall as a picture of its own, for cards: midnight blue and brass, with the clock at [minutes]. */
+    fun picture(width: Int, height: Int, minutes: Int): Bitmap {
+        val scale = min(1f, WIDTH * 1.5f / min(width, height))
+        val w = max(1, (width * scale).toInt())
+        val h = max(1, (height * scale).toInt())
+        return Bitmap.createBitmap(paint(w, h, Palette.of(ColorSet.MYSTERY, true), true, minutes), w, h, Bitmap.Config.ARGB_8888)
+    }
+
     private fun step(a: Float, b: Float, x: Float): Float { val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t) }
     private fun line(d: Float, w: Float) = 1 - step(w * 0.5f, w * 0.5f + 0.004f, abs(d))
     private fun wrap(x: Float, m: Float) = x - m * floor(x / m)

@@ -12,6 +12,9 @@
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **A card for one achievement** (`AchievementsScreen`, `AchievementCard`, `Achievements`; `V40AchievementsTest`). From the athlete passport.
+  - Skills, personal bests, a verified level, the training streak and the last milestone of workouts, each as a picture for a feed: the hall at night, the move or the athlete in the light of the window, and the clock at the time it was done.
+  - The card says how it was counted: logged by the athlete, done live in the app, or checked in a live circuit. Never the photo, age or weight.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

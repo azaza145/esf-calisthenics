@@ -606,7 +606,12 @@ def features():
             open_route("hub_kairo")
             if any("Most people call me Doc" in t for t in texts()):
                 raise Missing("Kairo introduces himself a second time")
-            tap("What should I train today?", "Strong")  # he only asks again after a few days away
+            # The walk already trained today, so he offers rest and not a plan. Asked for one, he gives it.
+            tap("Ask him about training")
+            type_text("today")
+            back()
+            tap("Ask")
+            time.sleep(4)
             tap("Train with Kairo", wait=5)
             tap("Start session", tries=16)
             shot("walk_kairo_ready")

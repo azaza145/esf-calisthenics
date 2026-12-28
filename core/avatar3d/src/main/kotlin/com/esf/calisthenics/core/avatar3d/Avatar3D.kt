@@ -175,6 +175,10 @@ fun Avatar3DView(
     /** Called once, when the graphics driver has finished drawing the athlete for the first time. */
     onVisible: () -> Unit = {},
     move: String? = null,
+    /** Where the movement is, in milliseconds, when somebody else keeps the time (a set with a counter). Without it the movement repeats by itself. */
+    clock: (() -> Int)? = null,
+    /** Walls, windows and a wooden floor around the athlete instead of an empty stage. */
+    room: Room? = null,
 ) {
     // An exercise starts from the plain standing body, without the crowns that float above it.
     val spec = remember(athlete, move != null) { if (move == null) athlete else Avatar3D.training(athlete) }
@@ -280,8 +284,10 @@ fun Avatar3DView(
         }
     }
     val motion = remember(built, move) { move?.let { humans.firstOrNull()?.motion(it) } }
-    val floorResources = remember(motion == null) { Stage3D.AthleteResources(stage) }
-    val floor = remember(motion == null) { floorNodes(stage, floorResources, spec, podium = motion == null) }
+    val floorResources = remember(motion == null, room) { Stage3D.AthleteResources(stage) }
+    val floor = remember(motion == null, room) {
+        if (room != null) roomNodes(stage, floorResources, room) else floorNodes(stage, floorResources, spec, podium = motion == null)
+    }
     val equipmentResources = remember(motion) { Stage3D.AthleteResources(stage) }
     val equipment = remember(motion) { motion?.let { equipmentNodes(stage, equipmentResources, it.props, humans.first().metre) }.orEmpty() }
     // Weights, rings that move, bands and ropes follow the athlete.
@@ -395,7 +401,7 @@ fun Avatar3DView(
             fun perform() {
                 val m = motion ?: return
                 if (moveStart[0] == 0L || !seen) moveStart[0] = nanos
-                val millis = ((nanos - moveStart[0]) / 1_000_000L).toInt()
+                val millis = if (clock != null && !reducedMotion) clock() else ((nanos - moveStart[0]) / 1_000_000L).toInt()
                 // With reduced motion the positions follow each other as still pictures.
                 val moment = if (reducedMotion) m.positions[millis / STILL_MILLIS % m.positions.size] else millis % m.loopMillis
                 if (moment == momentShown[0] && (reducedMotion || !seen)) return
@@ -621,6 +627,38 @@ private fun equipmentNodes(stage: Stage3D, res: Stage3D.AthleteResources, props:
         res.node(node)
     }
 }
+
+/** The colours of a room. */
+data class Room(val wall: Color, val floor: Color, val window: Color)
+
+/** Four walls with tall windows around the athlete, so that there is a wall behind them from every side. The camera stays inside. */
+private fun roomNodes(stage: Stage3D, res: Stage3D.AthleteResources, room: Room): List<Node> {
+    val engine = stage.engine
+    fun paint(c: Color, rough: Float) = res.material(stage.materialLoader.createColorInstance(c, metallic = 0f, roughness = rough, reflectance = 0.3f))
+    val wall = paint(room.wall, 0.95f); val boards = paint(room.floor, 0.7f); val glass = paint(room.window, 0.4f)
+    val frame = paint(Color(0xFF14161C), 0.6f)
+    fun box(x: Float, y: Float, z: Float, w: Float, h: Float, d: Float, m: MaterialInstance) = res.node(
+        CubeNode(engine, Cube.Builder().size(Size(w, h, d)).build(engine), m).apply { position = Position(x, y, z); isShadowCaster = false; isShadowReceiver = true },
+    )
+    return buildList {
+        add(box(0f, -0.02f, 0f, WALL * 2, 0.04f, WALL * 2, boards))
+        for (side in 0 until 4) {
+            // [along] the wall and [off] it, toward the middle of the room.
+            fun put(along: Float, y: Float, off: Float, w: Float, h: Float, d: Float, m: MaterialInstance) {
+                val far = WALL - off
+                add(if (side % 2 == 0) box(along, y, if (side == 0) -far else far, w, h, d, m) else box(if (side == 1) -far else far, y, along, d, h, w, m))
+            }
+            put(0f, WALL_HEIGHT / 2, 0f, WALL * 2, WALL_HEIGHT, 0.1f, wall)
+            for (x in listOf(-3.2f, 0f, 3.2f)) {
+                put(x, 2.5f, 0.06f, 1.7f, 2.4f, 0.06f, frame)
+                for (i in 0..1) put(x - 0.4f + 0.8f * i, 2.5f, 0.1f, 0.7f, 2.2f, 0.06f, glass)
+            }
+        }
+    }
+}
+
+private const val WALL = 5.4f
+private const val WALL_HEIGHT = 5f
 
 private fun floorNodes(stage: Stage3D, res: Stage3D.AthleteResources, s: AvatarSpec, podium: Boolean): List<Node> {
     val engine = stage.engine

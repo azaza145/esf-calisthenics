@@ -77,6 +77,8 @@ import com.esf.calisthenics.core.designsystem.shineOnce
 import com.esf.calisthenics.core.designsystem.sink
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
+import com.esf.calisthenics.core.domain.companion.Kairo
+import com.esf.calisthenics.core.domain.companion.KairoCoach
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.training.BodyFit
@@ -110,6 +112,8 @@ fun TrainingScreen(
     onFreeFlow: () -> Unit = {},
     /** Opens the analysis of the workout that was just saved. */
     onAnalyse: () -> Unit = {},
+    /** Kairo trains along in this circuit: he shows the exercises and does his own set in the breaks. */
+    kairo: (Circuit) -> Boolean = { false },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -146,12 +150,12 @@ fun TrainingScreen(
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
-            state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera)
+            state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera, kairo(circuit))
             else -> ReviewContent(state, circuit, run, viewModel)
         }
     }
 
-    state.outcome?.let { OutcomeDialog(it, { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
+    state.outcome?.let { OutcomeDialog(it, kairo(circuit), { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
     if (state.leaving) AlertDialog(
         onDismissRequest = { viewModel.askToLeave(false) },
         title = { Text("Abandon this workout?") },
@@ -328,14 +332,14 @@ private fun CircuitSummary(c: Circuit) {
 // --- active session ---------------------------------------------------------------------------
 
 @Composable
-private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel, camera: CameraCounter) {
+private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel, camera: CameraCounter, kairo: Boolean) {
     val block = c.blocks[run.block]
     val live = state.live
     val liveItem = live?.let { block.items.getOrNull(it.item) }
     if (live != null && liveItem != null) return LiveSetContent(liveItem, live, state.countBy, run.roundsLogged(run.block) + 1, camera, vm)
     val t = rememberTicker(vm::now)
     val estimated = SessionScoring.estimatedSeconds(c)
-    val athlete = remember(state.athlete) { state.athlete?.let { AvatarEngine.forAthlete(it) } }
+    val athlete = remember(state.athlete, kairo) { if (kairo) Kairo.spec else state.athlete?.let { AvatarEngine.forAthlete(it) } }
 
     Text("SESSION IN PROGRESS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
     Text("${formatClock((t - run.startedAt) / 1000)} total · plan ~${formatClock(estimated.toLong())}", color = EsfColors.TextMuted)
@@ -375,6 +379,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
                 )
             }
         }
+        if (kairo) block.items.first().let { KairoSays(KairoCoach.ready(it.exercise, it.target), Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(12.dp))
         CountCard(state.countBy, moves, camera.ready, vm::countBy)
         Spacer(Modifier.height(12.dp))
@@ -401,7 +406,8 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
             }
         }
         Spacer(Modifier.height(12.dp))
-        MovesPreview("COMING NEXT", moves, athlete)
+        val round = run.logs[run.block].orEmpty().lastOrNull()
+        if (kairo && round != null) KairoTurn(block.items, round, logged, left.toInt()) else MovesPreview("COMING NEXT", moves, athlete)
         SessionFooter(vm)
         return
     }
@@ -431,6 +437,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         BlockFormat.SETS -> BigTimer("SET ${logged + 1} OF ${block.rounds}", formatClock(blockElapsed), "block time (not scored)")
     }
 
+    if (kairo) KairoSays(KairoCoach.work(logged + 1, block.rounds), Modifier.padding(top = 12.dp))
     Spacer(Modifier.height(12.dp))
     val at = run.item.coerceIn(0, block.items.lastIndex)
     val item = block.items[at]
@@ -600,7 +607,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 }
 
 @Composable
-private fun OutcomeDialog(o: WorkoutOutcome, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
+private fun OutcomeDialog(o: WorkoutOutcome, kairo: Boolean, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
     val delta = o.ratingAfter - o.ratingBefore
     val s = o.score
     AlertDialog(
@@ -611,6 +618,7 @@ private fun OutcomeDialog(o: WorkoutOutcome, onAnalyse: () -> Unit, onDismiss: (
         text = {
             Box {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (kairo) KairoSays(KairoCoach.end(s.completion, if (o.personalRecord) 1 else 0), Modifier.padding(bottom = 10.dp))
                 Text(o.message.fact, color = EsfColors.Cyan, fontWeight = FontWeight.Bold)
                 Text(
                     "“${o.message.quote}”", style = MaterialTheme.typography.titleMedium,

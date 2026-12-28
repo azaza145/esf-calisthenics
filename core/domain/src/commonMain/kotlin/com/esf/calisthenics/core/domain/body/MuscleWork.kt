@@ -215,5 +215,9 @@ object MuscleWork {
         ExerciseCatalog.builtIn.mapNotNull { x -> of(x.id)[muscle]?.let { x to it } }
             .sortedWith(compareByDescending<Pair<Exercise, Double>> { it.second }.thenBy { (x, _) -> of(x.id).values.count { it == MAIN } }.thenBy { it.first.level })
 
+    /** 0: nothing in common, 1: the same muscles in the same roles. */
+    fun alike(a: Map<String, Double>, b: Map<String, Double>): Double =
+        (a.keys + b.keys).let { all -> all.sumOf { minOf(a[it] ?: 0.0, b[it] ?: 0.0) } / all.sumOf { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) } }
+
     internal val listed: List<String> = patterns.flatMap { it.ids.toList() }
 }

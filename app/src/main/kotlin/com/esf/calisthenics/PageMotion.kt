@@ -8,18 +8,16 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.esf.calisthenics.core.designsystem.EsfColors
+import com.esf.calisthenics.core.designsystem.HallPage
 import com.esf.calisthenics.core.designsystem.PageWidth
 
 /**
@@ -55,7 +53,7 @@ internal object PageMotion {
  * keep a readable width in the middle; a page that uses the whole screen in its own way says [full].
  */
 internal fun NavGraphBuilder.page(route: String, full: Boolean = false, content: @Composable (NavBackStackEntry) -> Unit) = composable(route) { entry ->
-    Box(Modifier.fillMaxSize().background(EsfColors.Background), contentAlignment = Alignment.TopCenter) {
+    HallPage {
         Box(if (full) Modifier.fillMaxSize() else Modifier.widthIn(max = PageWidth).fillMaxSize()) { content(entry) }
     }
 }

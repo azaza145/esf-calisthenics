@@ -375,7 +375,7 @@ object NextMove {
         repeat(3) {
             val x = able.keys.filter { x -> out.none { it.exercise.id == x.id } }.maxByOrNull { x ->
                 val load = able.getValue(x)
-                val same = out.maxOfOrNull { o -> alike(load, MuscleWork.of(o.exercise)) } ?: 0.0
+                val same = out.maxOfOrNull { o -> MuscleWork.alike(load, MuscleWork.of(o.exercise)) } ?: 0.0
                 load.getValue(muscle) * 2 + fitsGoal(x, f.goal, a.tier) - same * 1.5 + (if (x.id in classics) 0.4 else 0.0) + if (SkillPaths.best(a, x.id) != null) 0.3 else 0.0
             } ?: return out
             val load = able.getValue(x)
@@ -389,10 +389,6 @@ object NextMove {
         }
         return out
     }
-
-    /** 0: nothing in common, 1: the same muscles in the same roles. */
-    private fun alike(a: Map<String, Double>, b: Map<String, Double>): Double =
-        (a.keys + b.keys).let { all -> all.sumOf { minOf(a[it] ?: 0.0, b[it] ?: 0.0) } / all.sumOf { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) } }
 
     /** How much of a good week a muscle had, 0..1. A muscle outside the teams needs little: 3 sets for a beginner. */
     fun share(s: MuscleState, tier: Tier): Double = (s.week / (Team.of(s.id)?.let { target(it, tier) } ?: (3 * (1 + 0.4 * tier.ordinal)))).coerceIn(0.0, 1.0)

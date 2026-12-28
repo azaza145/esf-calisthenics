@@ -12,7 +12,7 @@ import re
 import sys
 import time
 
-from phone import PKG, Missing, adb, enter_name, find, shot, swipe, tap, texts
+from phone import PKG, Missing, adb, enter_name, find, nodes, shot, swipe, tap, texts
 
 DATA = f"/data/data/{PKG}"
 WATCHED = r"Avatar3D|Muscle3D|ANR in|Fatal signal|FATAL EXCEPTION|Displayed com\.esf|has died|Abort message|Filament|filament"
@@ -218,6 +218,31 @@ if not quick:
         report("Back from the muscles")
     except Missing as e:
         problems.append(f"the muscles: {e}")
+
+if not quick:
+    # Kairo is another athlete in another room, with a clock of his own.
+    start()
+    wait_for("Athlete visible after")
+    try:
+        for _ in range(8):
+            card = next(((t, x, y) for t, x, y in nodes() if t.startswith("DOC KAIRO")), None)
+            if card:
+                break
+            swipe(0.71, 0.45); time.sleep(1.5)
+        if not card:
+            raise Missing(f"no card of Kairo on Home: {texts()[:14]}")
+        mark()
+        tap_at(card)
+        seen("Kairo in his room")
+        for ask in ("Strong", "Normal"):
+            if find(ask):
+                tap(ask); time.sleep(9)
+                report("Kairo shows the first move of the plan")
+                break
+        shell("input", "keyevent", "BACK"); time.sleep(4)
+        report("Back from Kairo")
+    except Missing as e:
+        problems.append(f"Kairo: {e}")
 
 # Someone new: the engine and the athlete are made ready while the name is typed, and show on the page after it.
 install()

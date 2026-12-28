@@ -39,19 +39,26 @@ import com.esf.calisthenics.core.model.SponsorBook
 import kotlinx.coroutines.launch
 
 /** What sponsors gave for [e] and where it went. The organizer writes, everyone in the event reads. No money passes through the app. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.SponsorAccounts(c: AppContainer, e: OwnEvent) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val book = e.book ?: SponsorBook()
-    var cancelling by remember { mutableStateOf<Int?>(null) }
-    // On the event as it is saved now, not as it was drawn.
-    fun change(how: (OwnEvent) -> OwnEvent) {
-        scope.launch { c.growth.update { g -> g.ownEvents.firstOrNull { it.id == e.id }?.let { OwnEvents.save(g, how(it)) } ?: g } }
+    Accounts(
+        c, e.book ?: SponsorBook(), mine = e.mine, by = e.organizer, report = { Sponsors.report(e) },
+        intro = "Does a company or a person help your event? Write down what they gave and what you spent it on. Everyone in the event can read it.",
+        after = "A sponsor changes nothing in the ranking. Send the ranking again so that everyone has the new accounts.",
+    ) { how ->
+        // On the event as it is saved now, not as it was drawn.
+        scope.launch { c.growth.update { g -> g.ownEvents.firstOrNull { it.id == e.id }?.let { OwnEvents.save(g, Sponsors.write(it, how)) } ?: g } }
     }
+}
 
-    if (book.lines.isEmpty()) Text("Does a company or a person help your event? Write down what they gave and what you spent it on. Everyone in the event can read it.", color = EsfColors.TextMuted)
+/** Open accounts: who gave what, what it was spent on, and what is left. [change] gets what to do with the book as it is saved. */
+@Composable
+internal fun ColumnScope.Accounts(c: AppContainer, book: SponsorBook, mine: Boolean, by: String, report: () -> String, intro: String, after: String, currencyFixed: Boolean = false, change: ((SponsorBook) -> SponsorBook) -> Unit) {
+    val context = LocalContext.current
+    var cancelling by remember { mutableStateOf<Int?>(null) }
+
+    if (book.lines.isEmpty()) Text(intro, color = EsfColors.TextMuted)
     else {
         EsfCard(Modifier.fillMaxWidth()) {
             Text("Given: ${Sponsors.amount(Sponsors.given(book), book.currency)}", fontWeight = FontWeight.Bold)
@@ -65,20 +72,20 @@ internal fun ColumnScope.SponsorAccounts(c: AppContainer, e: OwnEvent) {
             if (book.lines.none { it.given == given }) Text("Nothing yet.", color = EsfColors.TextMuted)
             book.lines.forEachIndexed { i, l ->
                 if (l.given == given) RankingLine("•", "${l.who}: ${l.what}", (if (l.cents == 0L) "goods" else Sponsors.amount(l.cents, book.currency)) + l.cancelled?.let { " · cancelled: $it" }.orEmpty()) {
-                    if (e.mine && l.cancelled == null) TextButton(onClick = { cancelling = i }) { Text("Cancel", color = EsfColors.Loss) }
+                    if (mine && l.cancelled == null) TextButton(onClick = { cancelling = i }) { Text("Cancel", color = EsfColors.Loss) }
                 }
             }
         }
         OutlinedButton(onClick = {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Sponsors.report(e))
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report())
             context.startActivity(Intent.createChooser(send, "Share the accounts"))
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Share the accounts") }
     }
     Text(
-        "Written by ${e.organizer}. The app doesn't check it and never moves money. A sponsor changes nothing in the ranking.",
+        "Written by $by. The app doesn't check it and never moves money. $after",
         color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
     )
-    if (e.mine && book.lines.size < Sponsors.MAX_LINES) AddLine(book, { code -> change { Sponsors.currency(it, code) } }) { given, who, what, cents ->
+    if (mine && book.lines.size < Sponsors.MAX_LINES) AddLine(book, currencyFixed, { code -> change { Sponsors.currency(it, code) } }) { given, who, what, cents ->
         val now = c.clock.nowMillis()
         change { Sponsors.add(it, given, who, what, cents, now) }
     }
@@ -97,7 +104,7 @@ internal fun ColumnScope.SponsorAccounts(c: AppContainer, e: OwnEvent) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.AddLine(book: SponsorBook, onCurrency: (String) -> Unit, onAdd: (given: Boolean, who: String, what: String, cents: Long) -> Unit) {
+private fun ColumnScope.AddLine(book: SponsorBook, currencyFixed: Boolean, onCurrency: (String) -> Unit, onAdd: (given: Boolean, who: String, what: String, cents: Long) -> Unit) {
     var given by rememberSaveable { mutableStateOf(true) }
     var who by rememberSaveable { mutableStateOf("") }
     var what by rememberSaveable { mutableStateOf("") }
@@ -115,7 +122,7 @@ private fun ColumnScope.AddLine(book: SponsorBook, onCurrency: (String) -> Unit,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
     )
     if (cents == null) Text("Only numbers, like 1500 or 1500.50.", color = EsfColors.Loss, fontSize = 13.sp)
-    if (book.lines.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (book.lines.isEmpty() && !currencyFixed) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Sponsors.CURRENCIES.forEach { code -> FilterChip(book.currency == code, { onCurrency(code) }, label = { Text(code) }) }
     }
     Button(
@@ -123,7 +130,7 @@ private fun ColumnScope.AddLine(book: SponsorBook, onCurrency: (String) -> Unit,
         enabled = who.isNotBlank() && what.isNotBlank() && cents != null, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) { Text("Write it down") }
     Text(
-        "Only names the sponsor agreed to show, never bank details. A line can't be erased, only cancelled with a reason. Send the ranking again so that everyone has the new accounts.",
+        "Only names the sponsor agreed to show, never bank details. A line can't be erased, only cancelled with a reason.",
         color = EsfColors.TextMuted, fontSize = 12.sp,
     )
 }

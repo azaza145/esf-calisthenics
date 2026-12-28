@@ -11,6 +11,11 @@
   - The organizer of an event writes down what each sponsor gave, money or goods, and what it was spent on. Everyone in the event reads it, and it can be shared as text. The event says "Sponsored by ...".
   - A line is never erased, only cancelled with a reason. The accounts travel whole with the organizer's invitation, or not at all; an athlete's message carries none.
   - No money passes through the app and nothing checks the accounts, which the page says. A sponsor changes nothing in the ranking.
+- **An athlete's file for a sponsor** (`ProjectScreen`, `AthleteFilePdf`, `AthleteProjects`; `V41AthleteFileTest`). In the Hub.
+  - A goal from Skills with its steps, the training of the last 4 weeks, the athlete's own words, what it costs, and open accounts with the same rules as an event's. Sent as a PDF or as text.
+  - What comes from the phone is never typed, and the file says so. Never the age, height or weight. An athlete under 18 needs the yes of a parent or guardian first.
+  - No money passes through the app and it is not a public appeal for donations, which the page says.
+- **Live video of an event** (`OwnEvents.liveLink`). The organizer pastes a link from YouTube, Twitch, Instagram, TikTok, Facebook or Kick, and it travels with the invitation. Links to any other page are refused. The app itself streams and records nothing.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

@@ -170,6 +170,40 @@ private fun MapButton(label: String, place: String) {
     if (none) Text("No app on this phone can open a map.", color = EsfColors.Loss, fontSize = 13.sp)
 }
 
+/** The button to watch the event, and for its organizer the place to say where. The video stays on its own site. */
+@Composable
+private fun LiveVideo(c: AppContainer, e: OwnEvent, open: Boolean) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var none by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    e.live?.let { link ->
+        OutlinedButton(onClick = {
+            none = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) }.isFailure
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (open) "Watch it live" else "Watch the video") }
+        if (none) Text("No app on this phone can open the video.", color = EsfColors.Loss, fontSize = 13.sp)
+    }
+    if (!e.mine) return
+    TextButton(onClick = { editing = true }) { Text(if (e.live == null) "Add a live video" else "Change the video link") }
+    if (editing) {
+        var link by rememberSaveable { mutableStateOf(e.live.orEmpty()) }
+        val fine = link.isBlank() || OwnEvents.liveLink(link) != null
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Where can people watch?") },
+            text = {
+                Column {
+                    OutlinedTextField(link, { link = it.take(160) }, label = { Text("Video link") }, singleLine = true, isError = !fine)
+                    if (!fine) Text("Use a link from YouTube, Twitch, Instagram, TikTok, Facebook or Kick.", color = EsfColors.Loss, fontSize = 13.sp)
+                    Text("Start the live video in that app, then paste its link here and send the ranking again. Ask everyone who will be seen first, and for a child ask a parent.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                }
+            },
+            confirmButton = { TextButton(onClick = { val l = link; editing = false; scope.launch { c.growth.update { g -> g.ownEvents.firstOrNull { it.id == e.id }?.let { OwnEvents.save(g, OwnEvents.live(it, l)) } ?: g } } }, enabled = fine) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
+}
+
 @Composable
 private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, onCompete: () -> Unit, onJudge: () -> Unit, onAccounts: () -> Unit, onGone: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -205,6 +239,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
         }, modifier = Modifier.fillMaxWidth()) { Text("Open the group chat") }
         if (noChat) Text("No app on this phone can open the chat link.", color = EsfColors.Loss, fontSize = 13.sp)
     }
+    LiveVideo(c, e, open)
     if (e.mine || e.book != null) OutlinedButton(onClick = onAccounts, modifier = Modifier.fillMaxWidth()) { Text(if (e.book == null) "Add a sponsor" else "Sponsors and accounts") }
     SectionHeader(if (open) "Ranking" else "Final ranking")
     val ranking = OwnEvents.ranking(e)

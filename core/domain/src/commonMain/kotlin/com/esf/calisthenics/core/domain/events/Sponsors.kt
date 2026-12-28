@@ -30,27 +30,33 @@ object Sponsors {
     fun spent(b: SponsorBook): Long = b.lines.filter { !it.given && it.cancelled == null }.sumOf { it.cents }
     fun left(b: SponsorBook): Long = given(b) - spent(b)
 
-    /** Writes a line, or returns the event as it was when something is missing or there is no more room. */
-    fun add(e: OwnEvent, given: Boolean, who: String, what: String, cents: Long, now: Long): OwnEvent {
-        val b = e.book ?: SponsorBook()
+    /** Writes a line, or returns the book as it was when something is missing or there is no more room. */
+    fun add(b: SponsorBook, given: Boolean, who: String, what: String, cents: Long, now: Long): SponsorBook {
         val w = clean(who, MAX_WHO)
         val t = clean(what, MAX_WHAT)
-        if (!e.mine || w.isEmpty() || t.isEmpty() || cents !in 0..MAX_CENTS || b.lines.size >= MAX_LINES) return e
+        if (w.isEmpty() || t.isEmpty() || cents !in 0..MAX_CENTS || b.lines.size >= MAX_LINES) return b
         // Whole seconds, as in the link.
-        return e.copy(book = b.copy(lines = b.lines + MoneyLine(given, w, t, cents, now / 1000 * 1000)))
+        return b.copy(lines = b.lines + MoneyLine(given, w, t, cents, now / 1000 * 1000))
     }
 
-    fun cancel(e: OwnEvent, index: Int, reason: String): OwnEvent {
-        val b = e.book ?: return e
+    fun cancel(b: SponsorBook, index: Int, reason: String): SponsorBook {
         val r = clean(reason, MAX_REASON)
-        val line = b.lines.getOrNull(index) ?: return e
-        if (!e.mine || r.isEmpty() || line.cancelled != null) return e
-        return e.copy(book = b.copy(lines = b.lines.mapIndexed { i, l -> if (i == index) l.copy(cancelled = r) else l }))
+        val line = b.lines.getOrNull(index) ?: return b
+        return if (r.isEmpty() || line.cancelled != null) b else b.copy(lines = b.lines.mapIndexed { i, l -> if (i == index) l.copy(cancelled = r) else l })
     }
 
     /** Only while nothing is written: amounts are never converted. */
-    fun currency(e: OwnEvent, code: String): OwnEvent =
-        if (!e.mine || code !in CURRENCIES || e.book?.lines.orEmpty().isNotEmpty()) e else e.copy(book = SponsorBook(code))
+    fun currency(b: SponsorBook, code: String): SponsorBook = if (code !in CURRENCIES || b.lines.isNotEmpty()) b else SponsorBook(code)
+
+    /** Changes the accounts of an event. Only its organizer can. */
+    fun write(e: OwnEvent, how: (SponsorBook) -> SponsorBook): OwnEvent {
+        val old = e.book ?: SponsorBook()
+        val new = if (e.mine) how(old) else old
+        return if (new == old) e else e.copy(book = new)
+    }
+
+    fun add(e: OwnEvent, given: Boolean, who: String, what: String, cents: Long, now: Long): OwnEvent = write(e) { add(it, given, who, what, cents, now) }
+    fun cancel(e: OwnEvent, index: Int, reason: String): OwnEvent = write(e) { cancel(it, index, reason) }
 
     /** "1 500,50" or "1500.5" as hundredths. Null when it isn't an amount. */
     fun cents(text: String): Long? {
@@ -65,15 +71,16 @@ object Sponsors {
         return (if (cents < 0) "-" else "") + whole + (if (a % 100 == 0L) "" else "." + (a % 100).toString().padStart(2, '0')) + " $currency"
     }
 
-    /** The accounts as a message anyone can read, also without the app. */
-    fun report(e: OwnEvent): String {
-        val b = e.book ?: return ""
-        fun part(given: Boolean) = b.lines.filter { it.given == given }.joinToString("\n") { l ->
+    /** The accounts, line by line, for anyone who reads them without the app. */
+    fun lines(b: SponsorBook): List<String> {
+        fun part(given: Boolean) = b.lines.filter { it.given == given }.map { l ->
             "- ${l.who}: ${l.what}, ${if (l.cents == 0L) "goods" else amount(l.cents, b.currency)}" + l.cancelled?.let { " (cancelled: $it)" }.orEmpty()
-        }.ifEmpty { "- nothing" }
-        return "Accounts of \"${e.name}\", written by ${e.organizer}\n\nGiven: ${amount(given(b), b.currency)}\n${part(true)}\n\n" +
-            "Spent: ${amount(spent(b), b.currency)}\n${part(false)}\n\nLeft: ${amount(left(b), b.currency)}"
+        }.ifEmpty { listOf("- nothing") }
+        return listOf("Given: ${amount(given(b), b.currency)}") + part(true) + "Spent: ${amount(spent(b), b.currency)}" + part(false) + "Left: ${amount(left(b), b.currency)}"
     }
+
+    /** The accounts of an event as a message. */
+    fun report(e: OwnEvent): String = e.book?.let { "Accounts of \"${e.name}\", written by ${e.organizer}\n\n" + lines(it).joinToString("\n") }.orEmpty()
 
     // --- in the event's link --------------------------------------------------------------------
 
@@ -95,6 +102,6 @@ object Sponsors {
     }.getOrNull()
 
     /** No line breaks, no invisible characters that turn text around. */
-    private fun clean(s: String, max: Int) =
+    internal fun clean(s: String, max: Int) =
         s.filter { it >= ' ' && it !in '\u007F'..'\u009F' && it !in '\u200B'..'\u200F' && it !in '\u202A'..'\u202E' && it !in '\u2066'..'\u2069' }.trim().take(max).trim()
 }

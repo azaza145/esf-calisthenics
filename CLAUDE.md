@@ -211,7 +211,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 - Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
 
 ### En pause
-- **Sponsors** : rouverts par ANWAR le 28/12. Fait : événements « Sponsored » avec comptes ouverts, sans argent dans l'application (choix du coordinateur et de Claude, réponse d'ANWAR attendue). Dons et financement participatif : en attente. Au Maroc, la loi 18-18 (associations autorisées) et la loi 15-18 (plateformes agréées) les encadrent, lu sur le web le 28/12, à vérifier avec un juriste.
+- **Sponsors** : rouverts par ANWAR le 28/12. Fait : événements « Sponsored » avec comptes ouverts, lien vidéo en direct et dossier d'athlète pour un sponsor, sans argent dans l'application (choix du coordinateur et de Claude, réponse d'ANWAR attendue). Dons et financement participatif : en attente. Au Maroc, la loi 18-18 (associations autorisées) et la loi 15-18 (plateformes agréées) les encadrent, lu sur le web le 28/12, à vérifier avec un juriste.
 
 ## 3. Ce qui est fait
 
@@ -297,6 +297,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
+- Dossier d'athlète pour un sponsor (`ProjectScreen.kt`) et vidéo en direct d'un événement : règles testées (`V41AthleteFileTest`) ; PDF jamais ouvert sur un vrai téléphone, jamais montré à un vrai sponsor, texte sur les dons non relu par un juriste
 - Sponsors d'un événement (`Sponsors.kt`) : règles testées (`V37SponsorsTest`) ; jamais essayé entre deux vrais téléphones ni avec un vrai sponsor. Comme les autres liens, rien ne prouve encore que l'organisateur l'a écrit
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo

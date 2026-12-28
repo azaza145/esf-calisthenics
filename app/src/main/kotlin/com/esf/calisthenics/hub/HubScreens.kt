@@ -128,7 +128,8 @@ object HubRoutes {
     const val NEXT_MOVE = "hub_next_move"
     const val MUSCLES = "hub_muscles"
     const val KAIRO = "hub_kairo"
-    val all = setOf(KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    const val PROJECT = "hub_project"
+    val all = setOf(KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES, PROJECT)
 }
 
 @Composable
@@ -280,6 +281,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         }
         SectionHeader("Go further")
         if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Next Move analysis, all muscles in 3D, history and form, unlimited verified tests", EsfColors.Gold) { go(HubRoutes.PRO) }
+        HubTile("🤝 Your athlete file", g.project?.let(com.esf.calisthenics.core.domain.growth.AthleteProjects::goal)?.let { "${it.name}: goal, costs and open accounts" } ?: "For a sponsor: your goal, your steps, what it costs", EsfColors.Win) { go(HubRoutes.PROJECT) }
         HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(if (pro || !c.money.selling) HubRoutes.RECORD else HubRoutes.PRO) }
         HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }

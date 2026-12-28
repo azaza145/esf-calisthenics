@@ -41,6 +41,7 @@ import com.esf.calisthenics.core.designsystem.LiveTestPanel
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.isNarrow
 import com.esf.calisthenics.core.domain.events.OwnEvents
+import com.esf.calisthenics.core.domain.events.Sponsors
 import com.esf.calisthenics.core.domain.events.WorldMap
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.model.AssessmentTest
@@ -70,17 +71,19 @@ fun OwnEventsScreen(c: AppContainer, onBack: () -> Unit) {
     var openId by rememberSaveable { mutableStateOf(c.incomingEvent.value) }
     var testing by rememberSaveable { mutableStateOf(false) }
     var judging by rememberSaveable { mutableStateOf(false) }
+    var accounts by rememberSaveable { mutableStateOf(false) }
     val event = g.ownEvents.firstOrNull { it.id == openId }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         // Also when a link is opened while this screen is showing.
-        c.incomingEvent.collect { id -> if (id != null) { openId = id; testing = false; judging = false; c.incomingEvent.value = null } }
+        c.incomingEvent.collect { id -> if (id != null) { openId = id; testing = false; judging = false; accounts = false; c.incomingEvent.value = null } }
     }
-    val up: () -> Unit = { if (testing) testing = false else if (judging) judging = false else openId = null }
+    val up: () -> Unit = { if (testing) testing = false else if (judging) judging = false else if (accounts) accounts = false else openId = null }
     BackHandler(enabled = event != null) { up() }
     if (event == null) Screen("Your events", "Invite and rank your friends", onBack) { EventList(c, me, g.ownEvents) { openId = it } }
     else if (testing) Screen(event.name, event.test.title, up) { Compete(c, me, event) { testing = false } }
     else if (judging && event.mine) JudgeScreen(c, event, onBack = up)
-    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onJudge = { judging = true }, onGone = { openId = null }) }
+    else if (accounts) Screen("Sponsors", event.name, up) { SponsorAccounts(c, event) }
+    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onJudge = { judging = true }, onAccounts = { accounts = true }, onGone = { openId = null }) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -103,7 +106,7 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     if (events.isNotEmpty()) SectionHeader("Running and finished")
     events.forEach { e ->
         val rank = OwnEvents.rank(e, OwnEvents.who(me))
-        HubTile("🏟 ${e.name}", "${e.test.title}${if (e.place.isEmpty()) "" else " · 📍 ${WorldMap.label(e.place)}"} · ${timeLeft(e, now)} · ${e.results.size} result${if (e.results.size == 1) "" else "s"}${rank?.let { " · you're #$it" }.orEmpty()}", EsfColors.Cyan) { open(e.id) }
+        HubTile("🏟 ${e.name}", "${Sponsors.label(e)?.let { "$it · " }.orEmpty()}${e.test.title}${if (e.place.isEmpty()) "" else " · 📍 ${WorldMap.label(e.place)}"} · ${timeLeft(e, now)} · ${e.results.size} result${if (e.results.size == 1) "" else "s"}${rank?.let { " · you're #$it" }.orEmpty()}", EsfColors.Cyan) { open(e.id) }
     }
     SectionHeader("Got an invitation?")
     Text("Copy the whole message your friend sent, then paste it here. It also brings new results.", color = EsfColors.TextMuted, fontSize = 13.sp)
@@ -168,7 +171,7 @@ private fun MapButton(label: String, place: String) {
 }
 
 @Composable
-private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, onCompete: () -> Unit, onJudge: () -> Unit, onGone: () -> Unit) {
+private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, onCompete: () -> Unit, onJudge: () -> Unit, onAccounts: () -> Unit, onGone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val now = c.clock.nowMillis()
@@ -178,6 +181,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
     var banning by remember { mutableStateOf<OwnEventResult?>(null) }
     var noChat by remember { mutableStateOf(false) }
     Text(timeLeft(e, now), color = if (open) EsfColors.Accent else EsfColors.TextMuted, fontWeight = FontWeight.Bold)
+    Sponsors.label(e)?.let { Text(it, color = EsfColors.Gold, fontWeight = FontWeight.Bold) }
     Text(e.test.instructions, color = EsfColors.TextMuted, fontSize = 13.sp)
     Spacer(Modifier.height(10.dp))
     if (open) Button(onClick = onCompete, modifier = Modifier.fillMaxWidth()) { Text(if (OwnEvents.rank(e, who) == null) "Do the test" else "Try again") }
@@ -201,6 +205,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
         }, modifier = Modifier.fillMaxWidth()) { Text("Open the group chat") }
         if (noChat) Text("No app on this phone can open the chat link.", color = EsfColors.Loss, fontSize = 13.sp)
     }
+    if (e.mine || e.book != null) OutlinedButton(onClick = onAccounts, modifier = Modifier.fillMaxWidth()) { Text(if (e.book == null) "Add a sponsor" else "Sponsors and accounts") }
     SectionHeader(if (open) "Ranking" else "Final ranking")
     val ranking = OwnEvents.ranking(e)
     if (ranking.isEmpty()) Text("No results yet. Be the first.", color = EsfColors.TextMuted)

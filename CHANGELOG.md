@@ -7,6 +7,10 @@
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Sponsored events with open accounts** (`SponsorScreen`, `Sponsors`; `V37SponsorsTest`).
+  - The organizer of an event writes down what each sponsor gave, money or goods, and what it was spent on. Everyone in the event reads it, and it can be shared as text. The event says "Sponsored by ...".
+  - A line is never erased, only cancelled with a reason. The accounts travel whole with the organizer's invitation, or not at all; an athlete's message carries none.
+  - No money passes through the app and nothing checks the accounts, which the page says. A sponsor changes nothing in the ranking.
 - **Next Move: your training read like chess** (`NextMoveScreen`, `NextMove`; `docs/MUSCLES.md`). On Home, in the Hub and after each workout.
   - The body, front and back, coloured by the work of the last 7 days or by recovery, and one number for the week.
   - The 3 best moves from here, with sets, reps, rest and the reason. "Play this line" opens them as a workout: XP, never Elo. They fit the level, the equipment and sore joints, and never load a muscle that is still tired.

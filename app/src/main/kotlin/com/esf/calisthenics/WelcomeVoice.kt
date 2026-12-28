@@ -51,6 +51,12 @@ class WelcomeVoice(context: Context) {
     /** From the settings: always heard, whatever else is going on. */
     fun sample(line: WelcomeLine, name: String, tier: Tier) = start(line, name, tier, voice = true, music = true)
 
+    /** Something Kairo says, in the phone's own voice. A screen reader reads it already. */
+    fun say(text: String) {
+        stop()
+        if (!context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) speak(text, Tier.ADVANCED)
+    }
+
     private fun start(line: WelcomeLine, name: String, tier: Tier, voice: Boolean, music: Boolean) {
         stop()
         val level = tier.name.lowercase()

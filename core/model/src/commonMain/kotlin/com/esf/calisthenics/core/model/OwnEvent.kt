@@ -25,6 +25,8 @@ data class OwnEvent(
     val queue: List<String> = emptyList(),
     /** What sponsors gave and what it was spent on (see Sponsors). Null: no sponsor. */
     val book: SponsorBook? = null,
+    /** Who said yes to the organizer's camera, as [OwnEventResult.who]. Stays on this phone. */
+    val filmed: List<String> = emptyList(),
 )
 
 @Serializable

@@ -253,6 +253,9 @@ def features():
         tap("Call Sara", tries=20)
         tap("Not here yet? Call Youssef first", tries=20)
         expect("Youssef")
+        expect("Youssef, may the camera count you?")
+        shot("walk_judge_consent")
+        tap("Yes, use the camera", tries=20)
         if any(t.startswith("Allow camera") for t in texts()):
             shot("walk_judge_camera")
         tap("Replay: Clean reps", tries=20, wait=8)
@@ -269,7 +272,7 @@ def features():
         expect("5 reps · ✓ judged")
         # The next one by hand.
         tap("Call Lina", tries=20)
-        tap("I tap to count", tries=20)
+        tap("No, count by tapping", tries=20)
         count_reps()
         shot("walk_judge_taps")
 

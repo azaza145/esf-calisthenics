@@ -16,6 +16,9 @@
   - The organizer of an event writes down what each sponsor gave, money or goods, and what it was spent on. Everyone in the event reads it, and it can be shared as text. The event says "Sponsored by ...".
   - A line is never erased, only cancelled with a reason. The accounts travel whole with the organizer's invitation, or not at all; an athlete's message carries none.
   - No money passes through the app and nothing checks the accounts, which the page says. A sponsor changes nothing in the ranking.
+- **The camera asks the athlete, not only the owner of the phone** (`JudgeScreen`, `OwnEvents.mayFilm`; `V38CameraConsentTest`).
+  - When the organizer's phone judges an event, each athlete answers before the camera looks at them. No means counting by tapping, and a yes can be taken back at any time. Answers stay on the phone and never travel in the event's link.
+  - Settings, "Camera": what the camera does, and a button to the phone's page where the permission is taken back.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

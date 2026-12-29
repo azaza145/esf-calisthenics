@@ -2,7 +2,7 @@
 """Uses the debug build like a person would, one feature after the other, and reports every one that doesn't work.
 
   walk.py features   registration, body, look, days, going on after Android closed the app, duels, events, matches, plans
-  walk.py features2  map, crews, weekly challenge, videos, library, own circuits, counting, Free Flow, Next Move, Kairo, passport
+  walk.py features2  map, club, friends, weekly challenge, videos, library, own circuits, counting, Free Flow, Next Move, Kairo, passport
   walk.py looks      the main screens in the Day theme and with large text, what a screen reader would say, and on tablets
   walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
   walk.py versions   the same way through the app, for the oldest and the newest Android
@@ -154,22 +154,69 @@ def features(second=False):
         back()
         expect("PLANET SCORE")
 
-    def crew():
+    def open_link(link):
+        # Quoted for the phone's own shell, or the & would cut the link.
+        adb("shell", f"am start -n {PKG}/.MainActivity -a android.intent.action.VIEW -d '{link}'")
+        time.sleep(4)  # the app takes the link after the command is done
+
+    def club():
+        now = int(time.time())
+        def board(code, name, member, score):
+            sent = base36(now // 60 - 10)
+            return f"esf://club?c={code}&n={name}&b={sent}&m=walk{member.lower()}!{member}!2!1480!{(now // 86400 + 3) // 7}!{score}!4!{sent}"
         open_route("hub_crew")
-        tap("Crew name")
+        tap("Club name")
         type_text("Bar%sWolves")
-        shot("walk_crew_typing")
-        tap("Create crew")
-        expect("Bar Wolves")
-        tap("Friend's name")
-        type_text("Mina")
-        tap("Add")
+        back()  # the keyboard
+        shot("walk_club_start")
+        tap("Create the club")
+        expect("Invite or send the board")
+        code = next((t.split("CODE ")[1][:6] for t in texts() if "CODE " in t), None)  # the line above the title is in capitals
+        if not code:
+            raise Missing(f"no club code: {texts()[:14]}")
+        # A member's message for the same club: no question, the board grows.
+        open_link(board(code, "Bar%20Wolves", "Mina", 42))
+        expect("The board is up to date")
         expect("Mina")
-        shot("walk_crew")
-        tap("Invite friends")
-        shot("walk_crew_invite")
+        shot("walk_club")
+        tap("Invite or send the board")
+        shot("walk_club_send")
         back()
+        # Another club asks first.
+        open_link(board("ABC234", "Night%20Owls", "Karim", 30))
+        expect("Join Night Owls?")
+        shot("walk_club_ask")
+        tap("Not now")
         expect("Bar Wolves")
+
+    def friends():
+        now = int(time.time())
+        def news(name, item, sent):
+            return f"esf://friend?i=walkfriend1&n={name}&t=2&e=1480&d=12&w={(now // 86400 + 3) // 7}.42&s={base36(sent // 60)}&a=0!{base36(sent // 60)}!100!80!{item}"
+        open_route("hub_friends")
+        expect("Send my news")
+        open_link(news("Youssef", "Iron%20ladder", now - 7200))
+        expect("Follow Youssef?")
+        shot("walk_friends_ask")
+        tap("Follow")
+        expect("You follow Youssef now")
+        open_link(news("Youssef", "Night%20pull", now - 600))
+        expect("Youssef's news is up to date")
+        expect("Youssef trained Night pull")
+        shot("walk_friends")
+        tap("Send my news")
+        shot("walk_friends_send")
+        back()
+        expect("Friends")
+        for _ in range(12):
+            if find("Open"):
+                break
+            swipe(0.71, 0.375)
+            time.sleep(1.5)
+        shot("walk_friends_list")
+        tap("Open", tries=20)
+        expect("YOUSSEF AND YOU")  # headers are written in capitals
+        shot("walk_friend_page")
 
     def own_events():
         open_route("hub_events")
@@ -194,6 +241,51 @@ def features(second=False):
         expect("Your events")
         shot("walk_own_events")
 
+    def sponsors():
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Sponsor%sday")
+        back()  # the keyboard
+        tap("Create event")
+        tap("Add a sponsor", tries=20)
+        for field, words in (("Sponsor's name", "Example%sShop"), ("What for", "Prizes"), ("Amount, empty for goods", "1500")):
+            tap(field, tries=20)
+            type_text(words)
+            back()  # the keyboard
+        tap("Write it down", tries=20)
+        expect("Given: 1 500 MAD")
+        shot("walk_sponsors")
+        back()
+        expect("Sponsored by Example Shop")
+        shot("walk_sponsored_event")
+        tap("Add a live video", tries=20)
+        tap("Video link")
+        type_text("https://twitch.tv/example")
+        back()  # the keyboard
+        shot("walk_live_link")
+        tap("Save")
+        expect("Watch it live")
+
+    def athlete_file():
+        """Goal, one cost and the accounts, then the PDF in Android's share sheet."""
+        open_route("hub_project")
+        expect("Your athlete file")
+        shot("walk_file")
+        tap("Crow pose", "Wall handstand", "L-sit", "Pistol squat", "Muscle-up", "Front lever")
+        for field, words in (("Rings, travel, a coach", "Rings"), ("Price", "400")):
+            tap(field, tries=20)
+            type_text(words)
+            back()  # the keyboard
+        tap("Add this cost", tries=20)
+        tap("Open the accounts", tries=20)
+        expect("Your accounts")
+        back()
+        expect("Your athlete file")
+        tap("Share as a PDF", tries=30)
+        shot("walk_file_share")
+        back()
+        shot("walk_file_ready")
+
     def event_judge():
         """The organizer's phone counts for athletes who don't have the app: a replayed athlete does 5 push-ups for each."""
         open_route("hub_events")
@@ -213,6 +305,9 @@ def features(second=False):
         tap("Call Sara", tries=20)
         tap("Not here yet? Call Youssef first", tries=20)
         expect("Youssef")
+        expect("Youssef, may the camera count you?")
+        shot("walk_judge_consent")
+        tap("Yes, use the camera", tries=20)
         if any(t.startswith("Allow camera") for t in texts()):
             shot("walk_judge_camera")
         tap("Replay: Clean reps", tries=20, wait=8)
@@ -229,7 +324,7 @@ def features(second=False):
         expect("5 reps · ✓ judged")
         # The next one by hand.
         tap("Call Lina", tries=20)
-        tap("I tap to count", tries=20)
+        tap("No, count by tapping", tries=20)
         count_reps()
         shot("walk_judge_taps")
 
@@ -255,6 +350,19 @@ def features(second=False):
         expect("Pull-up")
         tap("Choose this exercise", tries=20)
         tap("Create match", tries=20)
+        # Somebody else on this phone is asked before the camera looks at them.
+        tap("Or a name, without the app", tries=20)
+        type_text("Sara")
+        back()
+        tap("Add", tries=20)
+        tap("Call Sara", tries=20)
+        tap("Start", tries=20)
+        expect("Sara, may the camera count you?")
+        shot("walk_match_camera")
+        tap("No, count another way", tries=20)
+        expect("SET 1 OF 1")
+        back()
+        tap("Remove", tries=20)
         tap("Scan a passport", tries=20)
         tap("Paste a code I copied", tries=20)
         shot("walk_match_scan")
@@ -280,7 +388,7 @@ def features(second=False):
         shot("walk_match_ranking")
         tap("Close the match", tries=20)
         expect("🏁 This match is closed.")
-        tap("Every decision (5)", tries=20)
+        tap(next((t for t in texts() if t.startswith("Every decision (")), "Every decision"), tries=20)  # its number depends on what was decided
         shot("walk_match_log")
         expect("✓ The log is complete.")
         back()
@@ -666,6 +774,44 @@ def features(second=False):
         back()
         expect("Start Free Flow")
 
+    def gates():
+        """The opponent of the week, the gems of a gate that was cleared, and the record against all four."""
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        now = int(time.time() * 1000)
+        week = (now // 86_400_000 + 3) // 7
+        bosses = ["The Stone Warden", "The Tide Colossus", "The Ash Runner", "The Chain Keeper"]
+
+        def cleared(w, tier, seconds):
+            return {"id": f"g{w}", "circuitName": "Gate", "tier": tier, "mode": "HYBRID", "completion": 1.0, "xpGained": 50, "ratingBefore": 1200, "ratingAfter": 1200,
+                    "atMillis": now - (week - w) * 7 * 86_400_000, "elapsedSeconds": seconds, "gateId": f"gate-{w}-{tier}",
+                    "items": [{"exerciseId": "pushup", "name": "Push-up", "unit": "REPS", "target": 40, "total": 40, "bestRound": 20}]}
+
+        def down_to(words):
+            for _ in range(18):
+                if any(words in t for t in texts()):
+                    return
+                swipe(0.71, 0.4, 1200)
+                time.sleep(1.2)
+            raise Missing(f"no {words} on the page: {texts()[:14]}")
+
+        try:
+            stop()
+            seed("athlete.json", json.dumps({**json.loads(before), "workouts": [cleared(week, "BEGINNER", 1210), cleared(week - 1, "INTERMEDIATE", 1325)]}))
+            open_route("hub_gates")
+            shot("walk_gates")
+            expect(bosses[week % 4])
+            down_to("Collect 20 gems")
+            tap("Collect 20 gems")
+            expect("Try for a faster time")
+            down_to("Beaten 1× · best E-rank · fastest 20:10")
+            down_to("Beaten 1× · best C-rank · fastest 22:05")
+            down_to("Not beaten yet")
+            shot("walk_gates_opponents")
+        finally:
+            stop()
+            seed("athlete.json", before)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
+
     def accuracy():
         """What is proved about the counters, what isn't, and what this athlete made of their counts."""
         before = adb("shell", "run-as", PKG, "cat", "files/growth.json").decode()
@@ -843,6 +989,18 @@ def features(second=False):
         if any("PASSPORT" in t or "IDENTITY" in t for t in texts()):
             raise Missing("the passport check does not go away")
         expect("Hub")
+
+    def achievements():
+        open_route("hub_achievements")
+        expect("Your achievements")
+        shot("walk_achievements")
+        tap("First workout", "10 workouts", "25 workouts", tries=20)
+        expect("Share this card")
+        time.sleep(3)  # the card is drawn
+        shot("walk_achievement_card")
+        tap("Share this card")
+        shot("walk_achievement_share")
+        back()
 
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
@@ -1511,13 +1669,16 @@ def features(second=False):
         check("Back button in an event", event_back)
         check("World records and the back button", world)
         check("Own events", own_events)
+        check("Sponsors, accounts and live video of an event", sponsors)
+        check("The athlete's file for a sponsor", athlete_file)
         check("Judge of an event", event_judge)
         check("Match with a judge", match)
         check("Free, Pro, Ultra and an unlock code", plans)
         return
     check("Near you", near_you)
     check("World map", world_map)
-    check("Crew", crew)
+    check("Club, its board as a link", club)
+    check("Friends, their news as a link", friends)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
     check("Back button on the big timer", big_timer)
@@ -1526,12 +1687,14 @@ def features(second=False):
     check("Counting with the phone in the pocket", pocket_count)
     check("Counting an exercise by its rhythm", rhythm_count)
     check("Free Flow", free_flow)
+    check("Gates and their opponents", gates)
     check("How well the phone counts", accuracy)
     check("Next Move", next_move)
     check("Doc Kairo", kairo)
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
+    check("One achievement as a card", achievements)
     check("Own photo on the passport and the profile", own_photo)
     check("Equipment and added weight", equipment)
     check("Flexibility and mobility", opening)
@@ -1567,8 +1730,16 @@ def looks():
         for route in ROUTES:
             def steps():
                 open_route(route, wait=7)
+                for _ in range(12):  # the first page of a new emulator can take longer: only the tabs are there
+                    if set(texts()) - set(TABS):
+                        break
+                    time.sleep(2)
+                    print(f"        {route} is still empty", flush=True)
+                else:
+                    raise Missing(f"nothing on the page: {texts()}")
                 shot(f"{prefix}_{route}")
                 if audit:
+                    time.sleep(1)
                     unlabelled(route)
                 swipe(0.79, 0.21, 400)
                 time.sleep(2)
@@ -1621,7 +1792,8 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles",
+                "hub_friends", "hub_gates", "hub_achievements", "hub_project"]
 
 
 def squeezed(name, density):

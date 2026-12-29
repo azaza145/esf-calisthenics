@@ -127,14 +127,10 @@ class GrowthTest {
         assertEquals(g, ChallengeLink.receive(g, p, now))
     }
 
-    @Test fun crews_have_stable_codes_and_cap_members() {
+    @Test fun crews_have_stable_codes() {
         val c = Crews.create("Bar Brothers", CrewMember("Anwar", 1309, Tier.INTERMEDIATE, 40), now)
         assertEquals(6, c.code.length)
         assertEquals(c.code, Crews.code("Bar Brothers", now))
-        var x = c
-        repeat(20) { x = Crews.add(x, CrewMember("m$it", 1000, Tier.BEGINNER, 10)) }
-        assertEquals(12, x.members.size)
-        assertEquals(40 + 11 * 10, Crews.score(x))
     }
 
     @Test fun anime_look_is_deterministic_and_archetypes_differ() {

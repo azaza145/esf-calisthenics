@@ -58,6 +58,7 @@ import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.Tempo
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.growth.ProFeature
+import com.esf.calisthenics.core.domain.story.Passports
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.ExerciseFilter
 import com.esf.calisthenics.core.domain.training.Mobility
@@ -511,8 +512,12 @@ private fun ColumnScope.Turn(c: AppContainer, me: Athlete, m: Match, player: Str
     val x = move(plan[i]) ?: return
     val count = WorkoutCounting.plan(x)
     val camera = remember { PoseModel.installed(context) }
+    val who = m.players.firstOrNull { it.id == player }
+    // Android asked the owner of the phone. Everybody else is asked here, before the camera looks at them. Null: not asked yet.
+    val own = who?.number != null && who.number == Passports.number(me.id)
+    var mayFilm by rememberSaveable { mutableStateOf(if (own) true else null) }
     var last by rememberSaveable { mutableStateOf<SensorMode?>(SensorMode.CAMERA) }
-    val mode = WorkoutCounting.startMode(count, last, camera)
+    val mode = WorkoutCounting.startMode(count, last, camera && mayFilm != false)
     // One leg at a time: the first side's count and when it began.
     var first by rememberSaveable(i) { mutableIntStateOf(-1) }
     var began by rememberSaveable(i) { mutableLongStateOf(0L) }
@@ -531,9 +536,13 @@ private fun ColumnScope.Turn(c: AppContainer, me: Athlete, m: Match, player: Str
     Text(x.cue, color = EsfColors.TextMuted)
     done.lastOrNull()?.let { RestClock(c, it, m.restSeconds, chains = it.exercise != x.id) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        count.modes.forEach { o -> FilterChip(o == mode, { last = o }, enabled = o != SensorMode.CAMERA || camera, label = { Text(o.title) }) }
+        count.modes.forEach { o -> FilterChip(o == mode, { last = o; if (o == SensorMode.CAMERA && mayFilm == false) mayFilm = null }, enabled = o != SensorMode.CAMERA || camera, label = { Text(o.title) }) }
     }
     if (count.byRhythm(mode)) Text("Counted by its rhythm, give or take 1. The judge can correct it.", color = EsfColors.TextMuted, fontSize = 13.sp)
+    if (mode == SensorMode.CAMERA && mayFilm == null) {
+        AskForTheCamera(who?.name.orEmpty(), { mayFilm = true }, { mayFilm = false }, no = "No, count another way", note = "You can change it at any time. A result counts the same, whatever counted it.")
+        return
+    }
     val id = "match-${m.id}-$player-$i-$first-$mode"
     val pose = count.pose
     key(id) {
@@ -543,6 +552,7 @@ private fun ColumnScope.Turn(c: AppContainer, me: Athlete, m: Match, player: Str
             hint = null, logger = null, onDone = ::counted, idleEndSeconds = Verification.IDLE_END_SECONDS, perCycle = count.perCycle, onMode = { last = it },
         )
     }
+    if (mode == SensorMode.CAMERA && !own) TextButton(onClick = { mayFilm = false }) { Text("${who?.name.orEmpty()} doesn't want the camera any more", color = EsfColors.TextMuted) }
     SimulatorPanel(mode, Modifier.padding(top = 12.dp))
 }
 

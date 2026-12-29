@@ -40,11 +40,29 @@ object OwnEvents {
 
     private val CHAT_HOSTS = listOf("chat.whatsapp.com/", "whatsapp.com/channel/", "t.me/", "discord.gg/", "discord.com/invite/")
 
+    /** Pages with a video or a channel. Not the whole site: some have pages that send people on to any address. */
+    private val LIVE_HOSTS = listOf(
+        "youtube.com/live/", "youtube.com/watch?v=", "youtube.com/@", "youtu.be/", "twitch.tv/", "kick.com/",
+        "instagram.com/", "tiktok.com/@", "facebook.com/watch", "facebook.com/share/v/", "fb.watch/",
+    )
+
     /** Only invitations to known chat apps: an event may not send people to any other page. */
-    fun chatLink(text: String): String? {
-        val rest = text.trim().removePrefix("https://").removePrefix("www.")
-        val host = CHAT_HOSTS.firstOrNull { rest.startsWith(it) } ?: return null
-        return "https://$rest".takeIf { rest.length in host.length + 1..120 && rest.all { c -> c.code < 128 && (c.isLetterOrDigit() || c in "/-_.+?=") } }
+    fun chatLink(text: String): String? = known(text, CHAT_HOSTS, "/-_.+?=")
+
+    /** Only videos on known sites. The app shows no video itself and records nothing. */
+    fun liveLink(text: String): String? = known(text, LIVE_HOSTS, "/-_.?=&@")
+
+    private fun known(text: String, hosts: List<String>, signs: String): String? {
+        val rest = text.trim().removePrefix("https://").removePrefix("www.").removePrefix("m.")
+        val host = hosts.firstOrNull { rest.startsWith(it) } ?: return null
+        return "https://$rest".takeIf { rest.length in host.length + 1..120 && rest.all { c -> c.code < 128 && (c.isLetterOrDigit() || c in signs) } }
+    }
+
+    /** The organizer says where to watch. Empty text takes it away, a link from another site changes nothing. */
+    fun live(e: OwnEvent, text: String): OwnEvent = when {
+        !e.mine -> e
+        text.isBlank() -> e.copy(live = null)
+        else -> liveLink(text)?.let { e.copy(live = it) } ?: e
     }
 
     /** The organizer takes an athlete out; [unban] lets them back in with a new result. */
@@ -92,6 +110,15 @@ object OwnEvents {
     /** The athlete whose turn it is goes to the end: not there yet, or wants to rest. */
     fun later(e: OwnEvent, name: String): OwnEvent = if (name in e.queue) e.copy(queue = e.queue - name + name) else e
 
+    /** The camera of the organizer's phone may only look at someone who said yes, in this event. */
+    fun mayFilm(e: OwnEvent, name: String): Boolean = guest(e, name) in e.filmed
+
+    /** What the athlete answered. A no takes an earlier yes back; they are then counted by tapping. */
+    fun camera(e: OwnEvent, name: String, yes: Boolean): OwnEvent {
+        val id = guest(e, name)
+        return e.copy(filmed = if (yes) (e.filmed - id + id).takeLast(MAX_KEPT) else e.filmed - id)
+    }
+
     /** The organizer's decision: this counts. The best try of each athlete stays. [measured]: the camera counted, not a finger. */
     fun judge(e: OwnEvent, name: String, value: Int, measured: Boolean, now: Long): OwnEvent {
         val n = athleteName(name)
@@ -114,8 +141,8 @@ object OwnEvents {
         // What the event is was fixed by the invitation: a later link only brings results.
         val base = when {
             known == null -> incoming.copy(mine = false, results = emptyList())
-            // Bans and the chat are the organizer's, and come with the ranking they send.
-            !known.mine && incoming.mine -> known.copy(banned = incoming.banned, chat = incoming.chat)
+            // Bans, the chat, the video and the accounts are the organizer's, and come with the ranking they send.
+            !known.mine && incoming.mine -> known.copy(banned = incoming.banned, chat = incoming.chat, book = incoming.book, live = incoming.live)
             else -> known
         }
         val out = base.banned.map { it.who }.toSet()
@@ -139,7 +166,9 @@ object OwnEvents {
         val query = "i=${e.id}&n=${ChallengeLink.enc(e.name)}&t=${e.test.name}&o=${ChallengeLink.enc(e.organizer)}" +
             "&s=${(e.startsAtMillis / 1000).toString(36)}&e=${(e.endsAtMillis / 1000).toString(36)}&r=$results" +
             (if (e.mine) "&m=1&b=${e.banned.joinToString(";") { it.who }}" else "") + e.chat?.let { "&c=${ChallengeLink.enc(it)}" }.orEmpty() +
-            (if (e.place.isEmpty()) "" else "&p=${ChallengeLink.enc(e.place)}")
+            e.live?.let { "&l=${ChallengeLink.enc(it)}" }.orEmpty() +
+            (if (e.place.isEmpty()) "" else "&p=${ChallengeLink.enc(e.place)}") +
+            e.book?.takeIf { e.mine && it.lines.isNotEmpty() }?.let { "&h=${Sponsors.encode(it)}" }.orEmpty()
         return "${ChallengeLink.SCHEME}://$HOST?$query&k=${sign(query)}"
     }
 
@@ -162,7 +191,9 @@ object OwnEvents {
             mine = q["m"] == "1",
             banned = q["b"].orEmpty().split(';').filter { it.isNotEmpty() }.take(MAX_RESULTS).map { OwnEventResult(it.take(12), "", 0, 0) },
             chat = q["c"]?.let { chatLink(ChallengeLink.dec(it)) },
+            live = q["l"]?.let { liveLink(ChallengeLink.dec(it)) },
             place = clean(ChallengeLink.dec(q["p"].orEmpty()), MAX_PLACE),
+            book = q["h"]?.takeIf { q["m"] == "1" }?.let { Sponsors.decode(it) },
         )
         val days = (e.endsAtMillis - e.startsAtMillis) / DAY_MS
         e.takeIf { it.id.length in 1..12 && it.name.isNotEmpty() && days in 1..DAYS.max() && it.results.all { r -> r.value in 1..10_000 } }
@@ -174,11 +205,13 @@ object OwnEvents {
         val unit = e.test.unit.short
         val head = when {
             !isOpen(e, now) -> "Final ranking of \"${e.name}\" in ESF Calisthenics:\n" + ranking(e).take(10).mapIndexed { i, r -> "${i + 1}. ${r.name}: ${r.value} $unit" }.joinToString("\n")
-            e.mine -> "Join my ESF Calisthenics event \"${e.name}\": ${e.test.title}."
+            e.mine -> "Join my ESF Calisthenics event \"${e.name}\": ${e.test.title}." + Sponsors.label(e)?.let { " $it." }.orEmpty()
             mine != null -> "My result in \"${e.name}\": ${mine.value} $unit. Add it to the ranking."
             else -> "Join \"${e.name}\" in ESF Calisthenics: ${e.test.title}."
         }
         val where = if (e.place.isEmpty() || !isOpen(e, now)) "" else "\nWhere: ${e.place}"
-        return "$head$where\n\nTo open it: copy this message, then in the app go to Hub, Your events, Paste.\n${link(e)}"
+        // Readable without the app too.
+        val watch = e.live?.let { "\nVideo: $it" }.orEmpty()
+        return "$head$where$watch\n\nTo open it: copy this message, then in the app go to Hub, Your events, Paste.\n${link(e)}"
     }
 }

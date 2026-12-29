@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The opponents of the Gates have a face** (`Boss`, `BossPicture`, `tools/gates/bosses.py`). Four original pictures: the Stone Warden, the Tide Colossus, the Ash Runner and the Chain Keeper, each in its own hall.
+  - The Gates page opens on the opponent of the week. Below the gates, the four of them with the athlete's own record: times beaten, best rank, fastest clear, and in how many weeks each comes back. One that has not been met stays in the dark.
+  - A cleared gate shows the beaten opponent on the result.
+  - Read in the background and only as large as shown. A phone that can't read one keeps the words. Each picture has a description for a screen reader.
 - **Real rest** (`RealRest`): from the last rep of a set to the first rep of the next one, for sets the phone counted. At the end of a workout next to the planned rest, and in Kairo's answer to "Do I rest enough?".
 - **The phone learns your counts** (`CountBook`): what it counted is kept next to the number the athlete saved. After three right sets it knows the usual time of a rep, and says so when a count comes at half or double that pace, or when the same correction was made three times. Such a set isn't "Measured", and no number is changed by itself.
 - **How well the phone counts** (Settings, "Counting"): the results on recordings of real people, the athlete's own, and what nobody has proved.
@@ -30,6 +34,31 @@
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Friends, without a server or an account** (`FriendsScreen`, `Friends`; `V36FriendsTest`). In the Hub.
+  - "Send my news" makes a message with a link: name, tier, Elo, streak, this week's challenge, the last 8 trainings and skills. Never a photo, age, weight, sore joint or place. The friend opens or pastes it.
+  - One feed of everyone's trainings and skills, this week's challenge between friends, and "Cheer". All on the phone, also offline.
+  - Someone new is only followed after a yes. Newer news replaces older, never the other way. Nobody checks what a friend's phone says, the page says so, and it never touches the athlete's Elo, XP or ranks.
+  - A friend's page: their level, their numbers next to yours, everything their news has said, and a challenge to send them.
+- **Clubs that share one board** (`ClubScreen`, `Clubs`; `V39ClubsTest`). They replace the crews, which were a list on one phone; a crew becomes a club by itself.
+  - The board travels as a message in the group's own chat. Whoever opens it gets everybody's latest line, adds their own and can send it on: the newer line wins, and one's own only comes from one's own phone. Up to 30 members.
+  - This week's trainings together against a goal of 3 for each member who is around, and the ranking of the weekly challenge.
+  - Joining needs a yes. A member can be taken off the board on one's own phone and stays off. Nobody checks the lines, and they never touch Elo or ranks.
+- **A card for one achievement** (`AchievementsScreen`, `AchievementCard`, `Achievements`; `V40AchievementsTest`). From the athlete passport.
+  - Skills, personal bests, a verified level, the training streak and the last milestone of workouts, each as a picture for a feed: the hall at night, the move or the athlete in the light of the window, and the clock at the time it was done.
+  - The card says how it was counted: logged by the athlete, done live in the app, or checked in a live circuit. Never the photo, age or weight.
+- **Sponsored events with open accounts** (`SponsorScreen`, `Sponsors`; `V37SponsorsTest`).
+  - The organizer of an event writes down what each sponsor gave, money or goods, and what it was spent on. Everyone in the event reads it, and it can be shared as text. The event says "Sponsored by ...".
+  - A line is never erased, only cancelled with a reason. The accounts travel whole with the organizer's invitation, or not at all; an athlete's message carries none.
+  - No money passes through the app and nothing checks the accounts, which the page says. A sponsor changes nothing in the ranking.
+- **An athlete's file for a sponsor** (`ProjectScreen`, `AthleteFilePdf`, `AthleteProjects`; `V41AthleteFileTest`). In the Hub.
+  - A goal from Skills with its steps, the training of the last 4 weeks, the athlete's own words, what it costs, and open accounts with the same rules as an event's. Sent as a PDF or as text.
+  - What comes from the phone is never typed, and the file says so. Never the age, height or weight. An athlete under 18 needs the yes of a parent or guardian first.
+  - No money passes through the app and it is not a public appeal for donations, which the page says.
+- **Live video of an event** (`OwnEvents.liveLink`). The organizer pastes a link from YouTube, Twitch, Instagram, TikTok, Facebook or Kick, and it travels with the invitation. Links to any other page are refused. The app itself streams and records nothing.
+- **The camera asks the athlete, not only the owner of the phone** (`JudgeScreen`, `OwnEvents.mayFilm`; `V38CameraConsentTest`).
+  - When the organizer's phone judges an event, each athlete answers before the camera looks at them. No means counting by tapping, and a yes can be taken back at any time. Answers stay on the phone and never travel in the event's link.
+  - A match asks everybody except the owner of the phone in the same way. After a no, the set is counted by tapping or another sensor.
+  - Settings, "Camera": what the camera does, and a button to the phone's page where the permission is taken back.
 - **Licence card** (`LicenceCard`, `Licences`; Hub, Athlete passport). A dark metal card in the colour of the level, made to be shown: photo or portrait, number, level, Elo, what the athlete is best at. A tap turns it over: the signed code for a judge, the 4 best records with their rank, judged matches. Below it, all records and the history with its days. The passport with its stamps stays, one tap away. Shared as a picture, front side only.
 - **Free, Pro and Ultra** (`PlansScreen`, `Entitlements`, `UnlockCode`, `AthleteReport`; `docs/MONETIZATION.md`). Hidden in the first free version, where everything stays open.
   - One page shows what each plan holds. Free keeps training, counting, Elo and matches. No plan changes a score, a judge's point or the Elo.

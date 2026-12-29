@@ -42,7 +42,7 @@ fun ProofClipButton(skillId: String, proof: String, onProof: (String) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text("Proof clip (required)", fontWeight = FontWeight.Bold)
         Text(
-            "Record one continuous ${ProofClips.SECONDS} s clip of the skill, whole body in view. It stays on this phone.",
+            "Record one continuous ${ProofClips.SECONDS} s clip of the skill, whole body in view. It stays on this phone. Ask anyone else in the picture first.",
             style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted,
         )
         if (recorded != null) Text("✓ Clip saved (${recorded.length() / 1024} KB)", color = EsfColors.Accent, fontWeight = FontWeight.Bold)

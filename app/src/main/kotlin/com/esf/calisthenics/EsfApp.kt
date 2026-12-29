@@ -12,7 +12,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.ui.platform.LocalConfiguration
-import com.esf.calisthenics.hub.CrewScreen
+import com.esf.calisthenics.hub.ClubScreen
 import com.esf.calisthenics.hub.HubRoutes
 import com.esf.calisthenics.hub.HubScreen
 import com.esf.calisthenics.hub.ProScreen
@@ -265,7 +265,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             listOf(PASSPORT_HOME to Dest.HOME.route, PASSPORT_VERIFY to VERIFY).forEach { (r, then) ->
                 page(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             }
-            page(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
+            page(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }, onAchievements = { nav.navigate(HubRoutes.ACHIEVEMENTS) }) }
+            page(HubRoutes.ACHIEVEMENTS) { com.esf.calisthenics.hub.AchievementsScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }, onAthlete = { nav.navigate(AVATAR_EDIT) }) }
             page(MY_ATHLETE) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
@@ -385,7 +386,9 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.PRO) { ProScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
-            page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.CREW) { ClubScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.FRIENDS) { com.esf.calisthenics.hub.FriendsScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.PROJECT) { com.esf.calisthenics.hub.ProjectScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.ULTRA) { ProScreen(c, first = com.esf.calisthenics.core.domain.growth.Plan.ULTRA) { nav.popBackStack() } }
             page(HubRoutes.REPORT) { com.esf.calisthenics.hub.ReportScreen(c, onPro = { nav.navigate(HubRoutes.ULTRA) }, onBack = { nav.popBackStack() }) }
             page(HubRoutes.ARENA) { com.esf.calisthenics.hub.ArenaScreen(c, onPro = { nav.navigate(HubRoutes.ULTRA) }, onPassport = { nav.navigate(HubRoutes.PASSPORT) }, onBack = { nav.popBackStack() }) }
@@ -498,7 +501,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null) return@LaunchedEffect
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null || c.incomingClub.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
         val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
         if (!open && c.voice.due(System.currentTimeMillis())) {
@@ -512,6 +515,15 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {
         if (incoming != null && ready.athlete != null) navTo(Dest.HUB)
+    }
+    val friend by c.incomingFriend.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(friend) {
+        // Already on the page: it takes the link itself. Opened again, it would start from nothing.
+        if (friend != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.FRIENDS) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
+    }
+    val club by c.incomingClub.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(club) {
+        if (club != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.CREW) nav.navigate(HubRoutes.CREW) { launchSingleTop = true }
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

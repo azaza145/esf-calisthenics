@@ -43,6 +43,7 @@ import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.events.OwnEvents
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.esf.calisthenics.core.model.OwnEvent
+import com.esf.calisthenics.feature.assessment.CameraPrivacyNote
 import com.esf.calisthenics.feature.assessment.CameraVerifiedPanel
 import com.esf.calisthenics.feature.assessment.PoseModel
 import com.esf.calisthenics.feature.assessment.poseExerciseFor
@@ -76,7 +77,7 @@ internal fun JudgeScreen(c: AppContainer, e: OwnEvent, onBack: () -> Unit) {
         }
         result == null -> Screen("Now", e.test.title, { call(null) }) {
             Turn(athlete)
-            key(attempt) { Count(c, e, "$athlete-$attempt") { v, byCamera -> value = v; measured = byCamera } }
+            key(attempt) { Count(c, e, athlete, attempt, { yes -> change { OwnEvents.camera(it, athlete, yes) } }) { v, byCamera -> value = v; measured = byCamera } }
             val others = e.queue.filterNot { it.equals(athlete, ignoreCase = true) }
             if (others.size < e.queue.size && others.isNotEmpty()) TextButton(onClick = { change { OwnEvents.later(it, athlete) }; call(others.first()) }) {
                 Text("Not here yet? Call ${others.first()} first", color = EsfColors.TextMuted)
@@ -136,20 +137,36 @@ private fun ColumnScope.Scores(e: OwnEvent) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.Count(c: AppContainer, e: OwnEvent, id: String, onDone: (Int, Boolean) -> Unit) {
+private fun ColumnScope.Count(c: AppContainer, e: OwnEvent, athlete: String, attempt: Int, onAnswer: (Boolean) -> Unit, onDone: (Int, Boolean) -> Unit) {
     val context = LocalContext.current
     // The camera rules have no burpee: there the organizer taps.
     val cameraFits = e.test != AssessmentTest.BURPEES_3MIN && remember { PoseModel.installed(context) }
     var camera by rememberSaveable { mutableStateOf(cameraFits) }
+    val allowed = OwnEvents.mayFilm(e, athlete)
+    if (cameraFits && camera && !allowed) return AskForTheCamera(athlete, onYes = { onAnswer(true) }, onNo = { onAnswer(false); camera = false })
     if (cameraFits) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(camera, { camera = true }, label = { Text("Camera") })
         FilterChip(!camera, { camera = false }, label = { Text("I tap to count") })
     }
     if (camera && cameraFits) {
-        CameraVerifiedPanel("judge-${e.id}-$id", poseExerciseFor(e.test), null, null, { onDone(it.value.toInt(), !it.simulated) }, { camera = false })
+        CameraVerifiedPanel("judge-${e.id}-$athlete-$attempt", poseExerciseFor(e.test), null, null, { onDone(it.value.toInt(), !it.simulated) }, { camera = false })
+        TextButton(onClick = { onAnswer(false); camera = false }) { Text("$athlete doesn't want the camera any more", color = EsfColors.TextMuted) }
         SimulatorPanel(SensorMode.CAMERA, Modifier.padding(top = 12.dp))
     } else LiveTestPanel(test = e.test, now = c.clock::nowMillis, onConfirm = { onDone(it.toInt(), false) })
     EsfCard(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text(e.test.instructions, color = EsfColors.TextMuted) }
+}
+
+/** The phone isn't the athlete's own, so Android's question went to somebody else. This one is for them. */
+@Composable
+internal fun ColumnScope.AskForTheCamera(athlete: String, onYes: () -> Unit, onNo: () -> Unit, no: String = "No, count by tapping", note: String = "You can change it at any time, and both ways count the same in the ranking.") {
+    EsfCard(Modifier.fillMaxWidth()) {
+        Text("$athlete, may the camera count you?", fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 25.sp)
+        CameraPrivacyNote(Modifier.padding(top = 8.dp))
+        Text("Your name and result go in the ranking, which the organizer can send to others. Under 18, a parent or guardian answers.", modifier = Modifier.padding(top = 8.dp))
+    }
+    Button(onClick = onYes, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 60.dp)) { Text("Yes, use the camera", fontWeight = FontWeight.Black) }
+    OutlinedButton(onClick = onNo, modifier = Modifier.fillMaxWidth()) { Text(no) }
+    Text("Show this to the athlete. $note", color = EsfColors.TextMuted, fontSize = 13.sp)
 }
 
 @Composable

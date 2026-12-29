@@ -7,6 +7,7 @@
 | Fallback figure, props, podium, crowns | Generated in code from primitives (`core/avatar3d/Avatar3D.kt`) | Project's own |
 | Image-based lighting `environments/neutral/neutral_ibl.ktx`, bundled materials | Shipped inside `io.github.sceneview:sceneview:2.3.0` | Apache-2.0 |
 | Rendering engine | Google Filament (via SceneView) | Apache-2.0 |
+| Pictures of the four opponents of the Gates `core/designsystem/src/main/res/drawable-nodpi/gate_*.webp` | Drawn for this project with Blender 5.2.6 by `tools/gates/bosses.py`: original creatures, shaped from our own athlete body (made with MakeHuman, CC0, see below). No picture, model or texture of anyone else | Project's own |
 | Launcher icon and splash logo | Vector drawn for this project (`app/src/main/res/drawable/ic_logo_fg.xml`, `ic_splash_logo.xml`) | Project's own |
 | Icons in UI | Material Icons (Compose) | Apache-2.0 |
 | Pose model `feature/assessment/src/main/assets/pose/pose_landmarker_lite.task` (5,777,746 bytes; BlazePose detector + 33-landmark model, float16) | Google MediaPipe, downloaded on 2026-12-22 from https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task (model card: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) | Apache-2.0 |

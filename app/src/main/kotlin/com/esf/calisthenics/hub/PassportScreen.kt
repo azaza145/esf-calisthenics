@@ -111,7 +111,7 @@ private fun PassportPicture(passport: Passport, picture: ImageBitmap?, modifier:
 /** From the Hub: the licence card and the passport with its stamps, to look at, to scan or to share. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
+fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit, onAchievements: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val growth = growthOf(c)
     var stamps by rememberSaveable { mutableStateOf(false) }
@@ -121,12 +121,12 @@ fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
             FilterChip(!stamps, { stamps = false }, label = { Text("Licence card") })
             FilterChip(stamps, { stamps = true }, label = { Text("Stamp page") })
         }
-        if (stamps) Stamps(c, athlete, growth, onPhoto) else LicenceSide(c, athlete, growth, licence, onPhoto)
+        if (stamps) Stamps(c, athlete, growth, onPhoto, onAchievements) else LicenceSide(c, athlete, growth, licence, onPhoto, onAchievements)
     }
 }
 
 @Composable
-private fun ColumnScope.LicenceSide(c: AppContainer, a: Athlete, g: GrowthState, l: Licence, onPhoto: () -> Unit) {
+private fun ColumnScope.LicenceSide(c: AppContainer, a: Athlete, g: GrowthState, l: Licence, onPhoto: () -> Unit, onAchievements: () -> Unit) {
     val card = rememberLicenceCard()
     var turned by rememberSaveable { mutableStateOf(false) }
     LicencePicture(l, a, turned, { turned = !turned }, Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally), { c.passportPhoto(a) }) { c.seals.passport(l.passport, g, c.clock.nowMillis()) }
@@ -135,6 +135,7 @@ private fun ColumnScope.LicenceSide(c: AppContainer, a: Athlete, g: GrowthState,
     ShareButton("Share my licence", "esf_licence.png", "My athlete licence on ESF Calisthenics: ${l.passport.tier.displayName}, ${l.passport.title}, Elo ${l.passport.elo}.") {
         card.front(l, a, c.passportPhoto(a)).asAndroidBitmap()
     }
+    AchievementButton(onAchievements)
     PhotoButton(a, onPhoto)
     if (l.records.isNotEmpty()) {
         SectionHeader("Records")
@@ -153,7 +154,7 @@ private fun ColumnScope.LicenceSide(c: AppContainer, a: Athlete, g: GrowthState,
 }
 
 @Composable
-private fun ColumnScope.Stamps(c: AppContainer, athlete: Athlete, growth: GrowthState, onPhoto: () -> Unit) {
+private fun ColumnScope.Stamps(c: AppContainer, athlete: Athlete, growth: GrowthState, onPhoto: () -> Unit, onAchievements: () -> Unit) {
     val (passport, picture) = rememberPassport(c, athlete, growth)
     PassportPicture(passport, picture, Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
     Spacer(Modifier.height(4.dp))
@@ -166,12 +167,17 @@ private fun ColumnScope.Stamps(c: AppContainer, athlete: Athlete, growth: Growth
         Text("A judge scans it to let you into a match. It holds your name, number, level, Elo and judged matches, signed by this phone.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
         CodeToShow(passport to growth.matchResults.size, "My passport code", "My ESF athlete passport. Copy this message, then open the ESF app, Hub, Matches, Scan a code, Paste:") { c.seals.passport(passport, growth, c.clock.nowMillis()) }
     }
+    AchievementButton(onAchievements)
     PhotoButton(athlete, onPhoto)
     Text(
         "Your number stays the same for life. Skills, verified levels, gates, duels and training days add stamps. Your age, height and weight are never on it.",
         color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp),
     )
 }
+
+@Composable
+private fun AchievementButton(onAchievements: () -> Unit) =
+    OutlinedButton(onClick = onAchievements, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Share one achievement") }
 
 @Composable
 private fun PhotoButton(a: Athlete, onPhoto: () -> Unit) =

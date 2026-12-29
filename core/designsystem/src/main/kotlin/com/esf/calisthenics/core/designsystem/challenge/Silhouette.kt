@@ -22,18 +22,21 @@ fun SkillSilhouette(
     /** Colour of the arms and legs, so that they stay readable in front of the body. */
     limbColor: Color = color,
 ) {
-    Canvas(modifier) {
-        val s = size.minDimension / 100f
-        val ox = (size.width - 100f * s) / 2
-        val oy = (size.height - 100f * s) / 2
-        fun o(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
-        pic.props.forEach { pr ->
-            drawLine(propColor, o(pr.a.x, pr.a.y), o(pr.b.x, pr.b.y), strokeWidth = pr.width * s, cap = StrokeCap.Round)
-        }
-        // Limbs 0 and 1 are the neck and the torso.
-        pic.limbs.forEachIndexed { i, l -> drawLimb(l, s, ::o, if (i < 2) color else limbColor) }
-        drawCircle(color, pic.headRadius * s, o(pic.head.x, pic.head.y))
+    Canvas(modifier) { drawSilhouette(pic, color, propColor, limbColor) }
+}
+
+/** The same outside a page, for pictures that are shared. Fills the area it is drawn in. */
+fun DrawScope.drawSilhouette(pic: Pictogram, color: Color, propColor: Color, limbColor: Color = color) {
+    val s = size.minDimension / 100f
+    val ox = (size.width - 100f * s) / 2
+    val oy = (size.height - 100f * s) / 2
+    fun o(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
+    pic.props.forEach { pr ->
+        drawLine(propColor, o(pr.a.x, pr.a.y), o(pr.b.x, pr.b.y), strokeWidth = pr.width * s, cap = StrokeCap.Round)
     }
+    // Limbs 0 and 1 are the neck and the torso.
+    pic.limbs.forEachIndexed { i, l -> drawLimb(l, s, ::o, if (i < 2) color else limbColor) }
+    drawCircle(color, pic.headRadius * s, o(pic.head.x, pic.head.y))
 }
 
 /** A tapered capsule: a circle at each end joined by the tangent quad. */

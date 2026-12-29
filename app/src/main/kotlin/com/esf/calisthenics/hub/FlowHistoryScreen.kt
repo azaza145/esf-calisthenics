@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,9 @@ fun FlowHistoryScreen(c: AppContainer, onPro: () -> Unit, onBack: () -> Unit) {
         val days = FlowHistory.days(g, move)
         FlowProgress(move, days, FlowHistory.months(g, move, now))
         SectionHeader("Form in the last training")
-        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s) }
+        val joints = unlocked(c, g, ProFeature.BIOMECHANICS)
+        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s, joints) }
+        if (!joints) TextButton(onClick = onPro) { Text("★ ESF Ultra also reads your joints, left and right", color = EsfColors.Cyan) }
         Text(
             "Every rep is compared with the others of its set. Two trainings can't be compared this way, because the phone never stands in the same place. The camera can be wrong: it sees points of your body, not muscles.",
             style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp),

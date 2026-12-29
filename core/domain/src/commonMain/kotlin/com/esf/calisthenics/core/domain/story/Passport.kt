@@ -61,6 +61,11 @@ object Passports {
     fun stamps(a: Athlete, g: GrowthState): List<PassportStamp> = buildList {
         a.unlockedSkills.maxByOrNull { SkillCatalog.byId(it.skillId).rarity }?.let { add(PassportStamp(SkillCatalog.byId(it.skillId).name, "Skill mastered", it.atMillis)) }
         if (a.verified) add(PassportStamp(a.tier.displayName, "Level verified", a.verifiedAtMillis))
+        g.matchResults.filter { it.proves }.takeIf { it.isNotEmpty() }?.let { all ->
+            val won = all.count { it.rank == 1 }
+            if (won > 0) add(PassportStamp("Match won", if (won == 1) "1 win, judged" else "$won wins, judged", all.filter { it.rank == 1 }.minOf { it.atMillis }))
+            else add(PassportStamp("Match", if (all.size == 1) "1 judged" else "${all.size} judged", all.minOf { it.atMillis }))
+        }
         g.story.gatesClaimed.size.takeIf { it > 0 }?.let { add(PassportStamp("Gate cleared", if (it == 1) "1 gate" else "$it gates")) }
         a.duels.filter { it.outcome == DuelOutcome.WIN }.takeIf { it.isNotEmpty() }?.let { won -> add(PassportStamp("Duel won", if (won.size == 1) "1 win" else "${won.size} wins", won.minOf { it.atMillis })) }
         if (a.streakDays >= 7) add(PassportStamp("${a.streakDays} days", "Training streak"))

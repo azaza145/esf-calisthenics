@@ -68,6 +68,9 @@ doesn't prove that the rest works on people. Exercises that turn upside down or 
 
 **Not proven yet:** any of it on a phone, in the app, with a real person.
 
+## What it learns from the athlete
+`CountBook` lays every count next to the number the athlete saved. From three right sets of an exercise it knows the usual time of a rep. A count at less than 0.6 or more than 1.7 times that is doubted: the usual mistakes of a rhythm are half and double. The same correction three times in a row is remembered too. It only warns; it never changes a number. These two limits are a choice, not yet tried on people. The numbers of this page are shown in the app (`CountProof`): change them together.
+
 ## Changing a threshold
 Check it on recordings of real people, not only on made-up signals: the old detector passed all of its made-up tests. The level
 test can record the sensors of a set (`SensorLogger`, a switch on its page).

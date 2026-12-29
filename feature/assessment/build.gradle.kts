@@ -31,4 +31,6 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    // Reads the QR codes of passports, judge keys and results on the phone itself (Apache 2.0).
+    implementation(libs.zxing.core)
 }

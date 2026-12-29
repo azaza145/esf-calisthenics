@@ -55,6 +55,7 @@ class AppContainer(context: Context) {
 
     val voice = WelcomeVoice(context)
     val photos = PhotoStore(context)
+    val backups = BackupFiles(context, this)
 
     val observeAthlete = ObserveAthleteUseCase(athletes)
     val submitAssessment = SubmitAssessmentUseCase(athletes, clock)
@@ -77,15 +78,22 @@ class AppContainer(context: Context) {
     val rivalRepo: com.esf.calisthenics.core.domain.repository.RivalRepository get() = rivals
     val growth = com.esf.calisthenics.core.data.FileGrowthRepository(context.filesDir)
     val story = com.esf.calisthenics.core.domain.usecase.StoryUseCases(athletes, growth, clock)
+    /** Signs this athlete's passport and the results judged on this phone. Made at first use, never on the thread that draws. */
+    val phoneKey = com.esf.calisthenics.hub.PhoneKey()
+    val seals = com.esf.calisthenics.core.domain.arena.Seals(phoneKey)
     val money = com.esf.calisthenics.money.Money(
         store = when {
-            !BuildConfig.SELLING -> com.esf.calisthenics.money.NoStore
+            // Debug builds can show the paid version without being built again: a file named try_selling.
+            !BuildConfig.SELLING && !(BuildConfig.DEBUG && java.io.File(context.filesDir, "try_selling").exists()) -> com.esf.calisthenics.money.NoStore
             BuildConfig.FAKE_STORE -> com.esf.calisthenics.money.FakeStore(clock::nowMillis)
+            BuildConfig.CODE_ONLY -> com.esf.calisthenics.money.CodeStore
             else -> com.esf.calisthenics.money.PlayStore(context)
         },
         growth = growth,
         ads = com.esf.calisthenics.money.RewardedAds(context),
         clock = clock,
+        codes = BuildConfig.UNLOCK_KEY.takeIf { it.isNotEmpty() }?.let { com.esf.calisthenics.core.domain.growth.UnlockCode(it, phoneKey::verify) },
+        passport = { athletes.current()?.let { com.esf.calisthenics.core.domain.story.Passports.number(it.id) } },
     )
     /** A challenge link that opened the app, shown once on Home. */
     /** Id of an event whose link was just opened, already saved in growth. */

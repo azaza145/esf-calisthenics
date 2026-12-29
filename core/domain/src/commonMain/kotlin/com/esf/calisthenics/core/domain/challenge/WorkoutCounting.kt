@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.challenge
 
+import com.esf.calisthenics.core.domain.training.Mobility
 import com.esf.calisthenics.core.domain.companion.KairoSet
 import com.esf.calisthenics.core.model.Exercise
 import com.esf.calisthenics.core.model.MeasureUnit
@@ -89,6 +90,8 @@ object WorkoutCounting {
         "step_jack", "bar_walk", "handstand_walk", "negative_pullup", "one_arm_chin_negative", "ring_archer_pushup", "ring_archer_pullup",
         "bar_muscle_up", "ring_strict_muscle_up", "one_arm_muscle_up", "step_back_burpee",
         "barbell_squat", // plates hide the shoulders
+        // Slow and loose on purpose (Mobility): there is no rep to judge.
+        "wrist_rock", "rock_back", "dog_to_plank", "squat_to_stand", "leg_swing", "hip_hinge", "arm_sweep",
     )
     /** Held for time, but moving: there is no angle to hold. */
     private val MOVING = setOf("bear_crawl", "shadow_boxing", "sprint_in_place")
@@ -106,7 +109,7 @@ object WorkoutCounting {
         val modes = buildList {
             if (x.id in FLOOR_PUSH) add(SensorMode.TOUCH_TO_SCORE)
             if (felt != null) add(SensorMode.POCKET)
-            if (hold && !x.custom && x.id !in MOVING) add(SensorMode.HOLD_TILT)
+            if (hold && !x.custom && x.id !in MOVING && !Mobility.has(x.id)) add(SensorMode.HOLD_TILT)
             if (judged != null) add(SensorMode.CAMERA)
             add(SensorMode.TAP)
             // After the taps, which are surer than a count that can be one off.

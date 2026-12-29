@@ -31,6 +31,7 @@ import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.isNarrow
 import com.esf.calisthenics.core.domain.challenge.FlowForm
+import com.esf.calisthenics.core.domain.challenge.JointRead
 import com.esf.calisthenics.core.domain.challenge.FlowHistory
 import com.esf.calisthenics.core.domain.challenge.FlowMove
 import com.esf.calisthenics.core.model.FlowLog
@@ -102,7 +103,7 @@ private fun Number(value: String, label: String) = Column {
 
 /** One set: a bar for how far each rep went, the pace, and what to work on. */
 @Composable
-fun SetFormCard(name: String, move: FlowMove, set: FlowLog) {
+fun SetFormCard(name: String, move: FlowMove, set: FlowLog, /** Angles, left and right. */ joints: Boolean = true) {
     EsfCard(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text("$name · ${amount(move, set.count)}${if (move.hold) "" else " reps"}", fontWeight = FontWeight.Bold)
         val f = set.form
@@ -118,11 +119,19 @@ fun SetFormCard(name: String, move: FlowMove, set: FlowLog) {
             FlowForm.pace(f)?.let { Text("${"%.1f".format(Locale.ENGLISH, it)} s a rep", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
             Small("${f.depth.size}")
         }
-        FlowForm.notes(move, f).forEach { n ->
+        val seen = f.joints?.takeIf { joints }
+        seen?.let { j ->
+            JointRead.angles(j)?.let {
+                Text(it, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                Small("Read by one camera. Next to laboratory cameras, such angles are often 15 to 30° off.")
+            }
+        }
+        (seen?.let { JointRead.notes(move, it) }.orEmpty() + FlowForm.notes(move, f)).forEach { n ->
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (n.good) "✓" else "!", fontWeight = FontWeight.Black, color = if (n.good) EsfColors.Win else EsfColors.Gold)
                 Text(n.text)
             }
         }
+        seen?.let { JointRead.place(move, it) }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp)) }
     }
 }

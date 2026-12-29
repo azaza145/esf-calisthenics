@@ -4,52 +4,77 @@ import com.esf.calisthenics.core.domain.OpenEdition
 import android.app.Activity
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.growth.DAY_MS
+import com.esf.calisthenics.core.domain.growth.Entitlements
+import com.esf.calisthenics.core.domain.growth.UnlockCode
 import com.esf.calisthenics.core.domain.growth.RewardedVideo
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.repository.GrowthRepository
 import com.esf.calisthenics.core.model.ProEntitlement
 
 /** Joins the store, the ads and growth.json. Every grant goes through here, once. */
-class Money(val store: Store, private val growth: GrowthRepository, val ads: RewardedAds, private val clock: Clock) {
+class Money(val store: Store, private val growth: GrowthRepository, val ads: RewardedAds, private val clock: Clock, /** Null when this build knows no seller. */ private val codes: UnlockCode? = null, private val passport: suspend () -> String? = { null }) {
 
     /** False in the free version: no prices, packs or subscription anywhere, and the Pro features are open to everyone. */
     val selling: Boolean get() = store !is NoStore
 
+    /** Whether an unlock code can be entered. */
+    val takesCodes: Boolean get() = selling && codes != null
+
     /** At app start: ask the store what the user owns (the store is the source of truth for Pro). */
     suspend fun refresh() {
         if (!selling) {
-            growth.update { g -> if (g.pro?.source == INCLUDED && g.pro?.expiresAtMillis == null) g else g.copy(pro = ProEntitlement(Products.PRO, null, source = INCLUDED)) }
+            growth.update { g -> if (g.pro?.source == Entitlements.INCLUDED && g.pro?.expiresAtMillis == null) g else g.copy(pro = ProEntitlement(Products.ULTRA, null, source = Entitlements.INCLUDED)) }
             if (OpenEdition.on) growth.update(OpenEdition::stock)
             return
         }
         // Coming from the free version: Pro has to be bought from now on.
-        growth.update { g -> if (g.pro?.source == INCLUDED) g.copy(pro = null) else g }
+        val number = passport()
+        growth.update { g ->
+            val sold = if (g.pro?.source == Entitlements.INCLUDED) g.copy(pro = null) else g
+            if (number == null) sold else codes?.check(sold, number, clock.nowMillis()) ?: sold
+        }
         runCatching { store.connect() }
         val owned = runCatching { store.restore() }.getOrNull() ?: return
-        val pro = owned.firstOrNull { it.productId == Products.PRO }
+        fun of(vararg ids: String) = ids.firstNotNullOfOrNull { id -> owned.firstOrNull { it.productId == id } }?.let(::entitled)
+        // Only drop what the store gave; never touch another source.
+        fun keep(old: ProEntitlement?) = old.takeUnless { it?.source == source() && store is PlayStore }
+        val plan = of(Products.ULTRA, Products.PRO)
+        val pass = of(Products.PASS)
         growth.update { g ->
-            when {
-                pro != null -> g.copy(pro = ProEntitlement(Products.PRO, pro.expiresAtMillis ?: (clock.nowMillis() + 3 * DAY_MS), pro.trial, source(), pro.orderId))
-                // Only drop Pro the store gave; never touch another source.
-                g.pro?.source == source() && store is PlayStore -> g.copy(pro = null)
-                else -> g
-            }
+            // A better plan from a code stays.
+            val better = plan != null && Entitlements.plan(g.copy(pro = plan), clock.nowMillis()) >= Entitlements.plan(g.copy(pro = keep(g.pro)), clock.nowMillis())
+            g.copy(pro = if (better) plan else keep(g.pro), pass = pass ?: keep(g.pass))
         }
     }
 
     private fun source() = if (store is FakeStore) "debug" else "play"
 
+    /** Play re-confirms at each start; 3 days of offline grace in between. */
+    private fun entitled(r: PurchaseResult.Success) = ProEntitlement(r.productId, r.expiresAtMillis ?: (clock.nowMillis() + 3 * DAY_MS), r.trial, source(), r.orderId)
+
+    /** Reads an unlock code out of what was typed or pasted, and says what happened. */
+    suspend fun redeem(text: String): String {
+        val number = passport() ?: return "Create your athlete first."
+        val now = clock.nowMillis()
+        val answer = codes?.read(text, number, now) ?: return "This version takes no codes."
+        val u = answer.unlock ?: return answer.problem.orEmpty()
+        var changed = false
+        growth.update { g -> codes.use(g, u, now).also { changed = it != g } }
+        val until = java.text.DateFormat.getDateInstance().format(java.util.Date(u.untilMillis))
+        return if (changed) "Unlocked until $until. Thank you!" else "You already have this or more."
+    }
+
     suspend fun buy(activity: Activity, offer: StoreOffer): String = when (val r = store.buy(activity, offer)) {
         is PurchaseResult.Success -> {
             growth.update { g ->
-                if (r.productId == Products.PRO) {
-                    // Play re-confirms at each start; 3 days of offline grace in between.
-                    g.copy(pro = ProEntitlement(Products.PRO, r.expiresAtMillis ?: (clock.nowMillis() + 3 * DAY_MS), r.trial, source(), r.orderId))
-                } else {
+                if (r.productId == Products.PASS) g.copy(pass = entitled(r))
+                else if (r.productId in Products.subscriptions) g.copy(pro = entitled(r))
+                else {
                     Cosmetics.packs.firstOrNull { it.productId == r.productId }?.let { Cosmetics.grantPack(g, it) } ?: g
                 }
             }
-            if (r.productId == Products.PRO) (if (r.trial) "Welcome to ESF Pro! Your free trial has started." else "Welcome to ESF Pro!")
+            val name = when (r.productId) { Products.PRO -> "ESF Pro"; Products.ULTRA -> "ESF Ultra"; Products.PASS -> "the Event Organizer Pass"; else -> null }
+            if (name != null) "Welcome to $name!" + if (r.trial) " Your free trial has started." else ""
             else "Pack added to your collection."
         }
         PurchaseResult.Cancelled -> "Purchase cancelled."
@@ -59,7 +84,8 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
 
     suspend fun restore(): String {
         refresh()
-        return if (growth.current().pro != null) "ESF Pro restored." else "No active subscription found for this Google account."
+        val g = growth.current()
+        return if (g.pro != null || g.pass != null) "Your plan is restored." else "No active subscription found for this Google account."
     }
 
     /** User tapped "Watch a video". Grants the reward only when the SDK confirms it was earned. */
@@ -71,10 +97,5 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
         if (!ads.show(activity)) return "The video isn't ready yet. Try again in a moment."
         growth.update { RewardedVideo.grant(it, today, reward) }
         return "Thanks! ${reward.label}"
-    }
-
-    private companion object {
-        /** [ProEntitlement.source] of the free version. */
-        const val INCLUDED = "included"
     }
 }

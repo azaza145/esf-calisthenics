@@ -75,12 +75,14 @@ import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.avatar.AvatarEngine
 import com.esf.calisthenics.core.domain.body.Anatomy
 import com.esf.calisthenics.core.domain.body.BodyArea
+import com.esf.calisthenics.core.domain.body.MuscleActions
 import com.esf.calisthenics.core.domain.body.MuscleInfo
 import com.esf.calisthenics.core.domain.body.MuscleSecrets
 import com.esf.calisthenics.core.domain.body.MuscleState
 import com.esf.calisthenics.core.domain.body.NextMove
 import com.esf.calisthenics.core.domain.body.WakeStep
 import com.esf.calisthenics.core.domain.growth.ProFeature
+import com.esf.calisthenics.core.domain.training.Mobility
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Circuit
@@ -221,7 +223,7 @@ private fun MuscleSheet(
                 "More about this muscle",
                 listOfNotNull(
                     "What a strong one gives you and what a weak one costs", "How to feel it work, and a guided drill to wake it up",
-                    "How to stretch it, a fact and its limits", if (m.trains) "Your own numbers and a workout just for it" else null,
+                    "Who works with it and against it, how to stretch it, a fact and its limits", if (m.trains) "Your own numbers and a workout just for it" else null,
                 ),
                 onPro,
             )
@@ -244,7 +246,25 @@ private fun MuscleSheet(
         OutlinedButton(onClick = { waking = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)) {
             Text("Wake it up · ${(steps.sumOf { it.seconds } + 30) / 60} min")
         }
+        val roles = remember(m.id) { MuscleActions.of(m.id) }
+        if (roles.isNotEmpty()) {
+            Text("🤝 Who works with it, who against it", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+            roles.forEach { r ->
+                Text(r.action, fontWeight = FontWeight.SemiBold, color = EsfColors.Cyan, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                if (r.helpers.isNotEmpty()) Text("With: ${MuscleActions.names(r.helpers)}", fontSize = 14.sp)
+                if (r.against.isNotEmpty()) Text("Against: ${MuscleActions.names(r.against)}", color = EsfColors.TextMuted, fontSize = 14.sp)
+                else if (r.opposite.isNotEmpty()) Text("Against: the same muscles of the other side", color = EsfColors.TextMuted, fontSize = 14.sp)
+            }
+        }
         Fact("🤸 Stretch it", m.stretch)
+        remember(m.id) { Mobility.stretchFor(m.id) }?.let { x ->
+            var seen by rememberSaveable(m.id) { mutableStateOf(false) }
+            OutlinedButton(onClick = { seen = !seen }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)) { Text(if (seen) "Hide it" else "See it: ${x.name}") }
+            if (seen) {
+                MoveDemo(remember(a) { AvatarEngine.forAthlete(a) }, x, Modifier.fillMaxWidth().height(shareOfHeight(0.27f, 130.dp, 340.dp)).padding(top = 8.dp))
+                MoveGuides.of(x.id)?.steps?.forEachIndexed { n, s -> Text("${n + 1}  $s", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
+            }
+        }
         Fact("🔎 Good to know", m.fact)
         Fact("🚧 Its limits", m.limit)
         if (m.trains) {

@@ -4,8 +4,12 @@ import com.esf.calisthenics.core.domain.body.Analysis
 import com.esf.calisthenics.core.domain.body.BestMove
 import com.esf.calisthenics.core.domain.body.NextMove
 import com.esf.calisthenics.core.domain.body.Ready
+import com.esf.calisthenics.core.domain.challenge.FlowForm
+import com.esf.calisthenics.core.domain.challenge.FlowWorkout
 import com.esf.calisthenics.core.domain.growth.DAY_MS
+import com.esf.calisthenics.core.domain.growth.Entitlements
 import com.esf.calisthenics.core.domain.growth.Pauses
+import com.esf.calisthenics.core.domain.growth.ProFeature
 import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.domain.skills.SkillCatalog
 import com.esf.calisthenics.core.domain.skills.SkillPaths
@@ -15,6 +19,7 @@ import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.ExerciseProgress
 import com.esf.calisthenics.core.domain.training.JointCare
 import com.esf.calisthenics.core.domain.training.MoveGuides
+import com.esf.calisthenics.core.domain.training.RealRest
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BlockFormat
 import com.esf.calisthenics.core.model.Circuit
@@ -95,6 +100,23 @@ object KairoTalk {
 
     /** A sentence can begin with the name of a move, which is written small inside of one. */
     private fun sentences(t: String): String = t.indices.joinToString("") { i -> if (i == 0 || i > 1 && t[i - 1] == ' ' && t[i - 2] in ".!?") t[i].uppercase() else t[i].toString() }
+
+    /** What the camera saw in the last Free Flow training. One correction, and the move done right. */
+    private fun KairoEyes.seen(): KairoLine? {
+        val joints = Entitlements.has(g, ProFeature.BIOMECHANICS, now)
+        val at = g.flow.firstOrNull()?.atMillis ?: return null
+        val days = now / DAY_MS - at / DAY_MS
+        if (days > SEEN_DAYS) return null
+        val sets = g.flow.filter { it.atMillis == at }.mapNotNull { l -> FlowWorkout.move(l.move)?.let { m -> l.form?.takeIf { it.depth.size >= 4 }?.let { m to it } } }
+        if (sets.isEmpty()) return null
+        val whenever = if (days <= 0L) "today" else if (days == 1L) "yesterday" else "$days days ago"
+        val fault = sets.firstNotNullOfOrNull { (m, f) -> FlowForm.first(m, f, joints)?.let { m to it } }
+        val show = (fault?.first ?: sets.first().first).exercise?.let { ExerciseCatalog.find(it) }?.takeIf { MoveGuides.of(it.id) != null }
+        val open = KairoAct.Open("Film the next set", KairoPlace.FREE_FLOW)
+        return if (fault != null) line("seen", "The camera watched your ${fault.first.title.lowercase()} $whenever. ${fault.second.text} It sees points of a body, not what you feel, so check it in the next set.", show = show, offer = open)
+        else line("seenok", "I went through what the camera saw $whenever: ${sets.size} set${if (sets.size == 1) "" else "s"}, and no rep that worried me. Now one more rep, or a slower one. Not both.", show = show, offer = open)
+    }
+    private const val SEEN_DAYS = 14L
 
     // --- when the athlete comes in ----------------------------------------------------------------------------------
 
@@ -220,7 +242,7 @@ object KairoTalk {
                 val x = ExerciseCatalog.find(if (JointCare.of(a).easy(ExerciseCatalog.find("scapula_pushup")!!)) "scapula_pushup" else "glute_bridge")
                 line("warmup", "Five minutes. Get warm first: march on the spot or jumping jacks for two minutes. Then circles with shoulders, elbows, wrists and hips. Then the first move of your workout, but easier and slower, twice. Long stretches are better after training than before it.", replies = about(KairoTopic.TODAY, KairoTopic.FORM), show = x)
             }
-            KairoTopic.FORM -> line(
+            KairoTopic.FORM -> seen() ?: line(
                 "form", "Film one set from the side, or let the camera do it in Free Flow: it counts, and it tells you when your reps get shorter. My own rule is simple. The last rep should look like the first one. When it doesn't, the set is over.",
                 replies = listOf(KairoReply.Move("pushup", "Show me a push-up"), KairoReply.Move("air_squat", "Show me a squat")), offer = KairoAct.Open("Open Free Flow", KairoPlace.FREE_FLOW),
             )
@@ -293,7 +315,17 @@ object KairoTalk {
             week >= 6 -> "$week workouts in 7 days, and nothing looks worn out. Still, take one day off. Strength arrives on the quiet days."
             else -> "Yes. Everything I can see is fresh."
         }
-        return line("rest", "$text It's an estimate from your log. How you feel beats it.", replies = about(KairoTopic.TODAY, KairoTopic.PAIN), offer = KairoAct.Open("Choose my training days", KairoPlace.DAYS))
+        // Between the sets: only what the phone really measured, in the last workout that has it.
+        val sets = honest.firstOrNull { it.restSeconds != null && day - it.atMillis / DAY_MS <= SEEN_DAYS }?.let { w ->
+            val real = w.restSeconds!!; val plan = w.restPlanned ?: return@let null
+            val said = "Between your sets it was ${RealRest.clock(real)}, and the plan said ${RealRest.clock(plan)}."
+            when {
+                real < 0.7 * plan -> " $said Take all of it. The next set pays you back."
+                real > 1.5 * plan -> " $said That's fine for strength. For endurance, come back sooner."
+                else -> " $said Just right."
+            }
+        }.orEmpty()
+        return line("rest", "$text$sets It's an estimate from your log. How you feel beats it.", replies = about(KairoTopic.TODAY, KairoTopic.PAIN), offer = KairoAct.Open("Choose my training days", KairoPlace.DAYS))
     }
 
     private fun KairoEyes.week(): KairoLine {

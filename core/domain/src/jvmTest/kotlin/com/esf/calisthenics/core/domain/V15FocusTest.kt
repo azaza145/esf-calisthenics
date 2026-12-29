@@ -5,6 +5,7 @@ import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
 import com.esf.calisthenics.core.domain.training.Focus
 import com.esf.calisthenics.core.domain.training.FocusTraining
+import com.esf.calisthenics.core.domain.training.Mobility
 import com.esf.calisthenics.core.domain.training.MoveGuides
 import com.esf.calisthenics.core.domain.training.MovementMastery
 import com.esf.calisthenics.core.model.Athlete
@@ -81,7 +82,7 @@ class V15FocusTest {
     @Test fun mastered_needs_the_goal_and_totals_add_up() {
         val none = MovementMastery.of(athlete())
         assertEquals(0, none.mastered)
-        assertEquals(ExerciseCatalog.builtIn.size, none.total)
+        assertEquals("stretches are no skill to master", ExerciseCatalog.builtIn.size - Mobility.ids.size, none.total)
         val m = MovementMastery.of(athlete(log("pushup" to 20, "pullup" to 5, "plank" to 40), log("pushup" to 10)))
         assertEquals(1, m.mastered)
         assertEquals(3, m.tried)

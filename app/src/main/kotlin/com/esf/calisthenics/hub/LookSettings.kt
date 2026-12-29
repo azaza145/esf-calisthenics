@@ -38,7 +38,7 @@ internal fun LookSettings() {
             FilterChip(
                 EsfThemeState.colors == set, { EsfThemeState.save(context, set) }, label = { Text(set.title) },
                 leadingIcon = {
-                    val shown = if (set == ColorSet.AUTO) listOf(ColorSet.CALM, ColorSet.NEON, ColorSet.SUNSET).map { Palette.of(it, EsfThemeState.dark).accent }
+                    val shown = if (set == ColorSet.AUTO) listOf(ColorSet.CALM, ColorSet.NEON, ColorSet.SUNSET, ColorSet.MYSTERY).map { Palette.of(it, EsfThemeState.dark).accent }
                     else Palette.of(set, EsfThemeState.dark).let { listOf(it.accent, it.cyan, it.sakura) }
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { shown.forEach { Box(Modifier.size(9.dp).clip(CircleShape).background(it)) } }
                 },
@@ -46,4 +46,10 @@ internal fun LookSettings() {
         }
     }
     Text(EsfThemeState.colors.info, color = EsfColors.TextMuted, fontSize = 13.sp)
+    SectionHeader("Behind the pages")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(EsfThemeState.hall, { EsfThemeState.saveHall(context, true) }, label = { Text("The great hall") })
+        FilterChip(!EsfThemeState.hall, { EsfThemeState.saveHall(context, false) }, label = { Text("Plain") })
+    }
+    if (EsfThemeState.hall) Text("The clock in the window shows the real time.", color = EsfColors.TextMuted, fontSize = 13.sp)
 }

@@ -193,6 +193,10 @@ object MuscleWork {
         Pattern("CALVES | ANKLE GRIP | QUADS delt_side TRUNK", "jump_rope"),
         // Sit-ups of Free Flow
         Pattern("abs HIPFLEX | OBLIQUES | transversus scm", "flow_sit_up"),
+        // --- stretches and mobility (Mobility says what they open): no work for a muscle, only a quiet trunk ---
+        Pattern("| | transversus",
+            "hip_flexor_stretch", "couch_stretch", "forward_fold", "deep_squat_hold", "calf_stretch", "knee_hug", "downward_dog", "cobra_stretch", "child_pose",
+            "seated_shoulder_stretch", "wall_shoulder_stretch", "wrist_rock", "rock_back", "dog_to_plank", "squat_to_stand", "leg_swing", "hip_hinge", "arm_sweep"),
     )
 
     private val byExercise: Map<String, Map<String, Double>> =

@@ -1,6 +1,10 @@
 package com.esf.calisthenics.core.domain.companion
 
+import com.esf.calisthenics.core.domain.challenge.FlowForm
+import com.esf.calisthenics.core.domain.challenge.FlowMove
+import com.esf.calisthenics.core.domain.challenge.FlowWorkout
 import com.esf.calisthenics.core.model.Exercise
+import com.esf.calisthenics.core.model.FlowEntry
 import com.esf.calisthenics.core.model.MeasureUnit
 
 /**
@@ -33,6 +37,18 @@ object KairoCoach {
         logged > target -> pick(round, "$logged. I asked for $target. Fine, now I have to.", "More than planned. Keep one in the tank for the next.")
         logged == target -> pick(round, "$logged. Clean. My turn.", "That's the plan. Rest, I'm on.", "$logged, as agreed. Watch me struggle.")
         else -> pick(round, "$logged is honest. I'll do $logged as well.", "It gets heavier now, that's normal. $logged from me too.", "$logged. Good moment to stop. My turn.")
+    }
+
+    /**
+     * After a set the camera watched: one thing, the most useful one, never a list. [joints]: with what the angles and the two
+     * sides say. Null when the set says nothing, like a hold or two reps.
+     */
+    fun watched(e: FlowEntry, turn: Int, joints: Boolean): String? {
+        val m = FlowWorkout.move(e.move) ?: return null
+        val f = e.form
+        if (m.hold || f == null || f.depth.size < 4) return null
+        val fix = FlowForm.first(m, f, joints) ?: return pick(turn, "${e.count}, and I have nothing to correct. Same again.", "Clean set. I looked for something and found nothing.", "${e.count} reps, all alike. That's the hard part.")
+        return pick(turn, "One thing for the next set. ", "I saw something. ", "Good work. Next time: ") + fix.text
     }
 
     /** At the end, on the page with the result. [completion] 0..1. */

@@ -25,7 +25,7 @@ object SessionSteps {
 
     /** Goes to the next block, or ends the workout after the last one. */
     fun advance(c: Circuit, r: SessionRun, now: Long): SessionRun =
-        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), item = 0, restUntil = null)
+        if (r.block + 1 < c.blocks.size) r.copy(block = r.block + 1, draft = targets(c, r.block + 1), measured = emptyMap(), counted = emptyMap(), item = 0, restUntil = null)
         else r.copy(restUntil = null, endedAt = now)
 
     /** Writes down the round being done, then: rest, the next block, or the end. */
@@ -35,10 +35,11 @@ object SessionSteps {
         val start = r.blockStartedAt[b] ?: now
         val rounds = r.logs[b].orEmpty() + listOf(r.draft)
         val measured = if (r.measured.isEmpty()) r.measuredLogs else r.measuredLogs + (b to (r.measuredLogs[b].orEmpty() + (rounds.lastIndex to r.measured)))
+        val counted = if (r.counted.isEmpty()) r.countedLogs else r.countedLogs + (b to (r.countedLogs[b].orEmpty() + (rounds.lastIndex to r.counted)))
         // EMOM: a round "ends" on its minute even if the reps were done early.
         val endedAt = if (block.format == BlockFormat.EMOM) maxOf(now, start + rounds.size * 60_000L) else now
         val next = r.copy(
-            logs = r.logs + (b to rounds), measured = emptyMap(), measuredLogs = measured, blockEndedAt = r.blockEndedAt + (b to endedAt),
+            logs = r.logs + (b to rounds), measured = emptyMap(), measuredLogs = measured, counted = emptyMap(), countedLogs = counted, blockEndedAt = r.blockEndedAt + (b to endedAt),
             draft = targets(c, b), item = 0,
         )
         if (block.format != BlockFormat.AMRAP && rounds.size >= block.rounds) return advance(c, next, now)

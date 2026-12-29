@@ -19,6 +19,9 @@ data class SessionRun(
     val measured: Map<Int, String> = emptyMap(),
     /** The same for the logged rounds: block -> round -> items. */
     val measuredLogs: Map<Int, Map<Int, Map<Int, String>>> = emptyMap(),
+    /** The same rounds with what the phone counted and when, also where the athlete then put the number right. */
+    val counted: Map<Int, PhoneCount> = emptyMap(),
+    val countedLogs: Map<Int, Map<Int, Map<Int, PhoneCount>>> = emptyMap(),
     /** The exercise of the round the athlete is at: they are shown one at a time. */
     val item: Int = 0,
     val restUntil: Long? = null,
@@ -36,6 +39,14 @@ data class SessionRun(
 
     fun blockStarted(block: Int) = blockStartedAt.containsKey(block)
 }
+
+/** One exercise of one round, counted by the phone. [from] and [to]: app-clock time of the first and the last rep. */
+@Serializable
+data class PhoneCount(/** A SensorMode name. */ val mode: String, val value: Int, val from: Long, val to: Long, /** The usual time of a rep. */ val repMs: Long? = null)
+
+/** What became of a count once the athlete had looked at it: [kept] is the number they saved. */
+@Serializable
+data class CountCheck(val exerciseId: String, val mode: String, val counted: Int, val kept: Int, val atMillis: Long, val repMs: Long? = null)
 
 /** The workout under way, kept on disk: phones short of memory close the app within seconds of leaving it. */
 @Serializable

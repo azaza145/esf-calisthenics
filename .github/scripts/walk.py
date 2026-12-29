@@ -18,18 +18,10 @@ import sys
 import tempfile
 import time
 
-from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, seed, shot, stop, swipe, tap, texts, tree
 
 problems = []
 TABS = ["Home", "Train", "Compete", "Skills", "Hub"]
-
-
-def seed(name, text, folder="files"):
-    adb("shell", f"run-as {PKG} sh -c 'mkdir -p {folder} && cat > {folder}/{name}'", data=text.encode())
-
-
-def stop():
-    adb("shell", "am", "force-stop", PKG)
 
 
 def open_route(route, timescale=None, wait=9):

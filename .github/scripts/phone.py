@@ -22,6 +22,14 @@ def shot(name):
         f.write(adb("exec-out", "screencap", "-p"))
 
 
+def seed(name, text, folder="files"):
+    adb("shell", f"run-as {PKG} sh -c 'mkdir -p {folder} && cat > {folder}/{name}'", data=text.encode())
+
+
+def stop():
+    adb("shell", "am", "force-stop", PKG)
+
+
 def tree():
     adb("shell", "rm", "-f", "/sdcard/ui.xml")
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")

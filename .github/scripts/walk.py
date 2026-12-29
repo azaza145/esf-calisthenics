@@ -1724,8 +1724,16 @@ def looks():
         for route in ROUTES:
             def steps():
                 open_route(route, wait=7)
+                for _ in range(12):  # the first page of a new emulator can take longer: only the tabs are there
+                    if set(texts()) - set(TABS):
+                        break
+                    time.sleep(2)
+                    print(f"        {route} is still empty", flush=True)
+                else:
+                    raise Missing(f"nothing on the page: {texts()}")
                 shot(f"{prefix}_{route}")
                 if audit:
+                    time.sleep(1)
                     unlabelled(route)
                 swipe(0.79, 0.21, 400)
                 time.sleep(2)

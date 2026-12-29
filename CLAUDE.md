@@ -302,6 +302,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 28/12 | Free, Pro et Ultra : page des niveaux, codes de déblocage signés, rapport d'athlète en PDF | 58 |
 | 28/12 | Souplesse et mobilité, muscles qui aident et s'opposent, suite de chaque exercice | 58 |
 | 29/12 | Couleurs de la photo pour l'athlète 3D ; angles des articulations, gauche et droite ; vrai repos, rythme appris, page sur la précision du comptage | 58 |
+| 29/12 | Progression protégée : copie de secours de chaque fichier, sauvegarde chiffrée à emporter sur un autre téléphone | 58 |
 
 Détail par version : `CHANGELOG.md`.
 

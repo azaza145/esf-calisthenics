@@ -1074,6 +1074,9 @@ def features():
             stop()
             for f in kept:
                 adb("shell", "run-as", PKG, "sh", "-c", f"'rm -f files/{f}.bak; [ -f files/walk_{f} ] && mv files/walk_{f} files/{f}'")
+        # The app was closed to put the files back: it has to start on them again.
+        open_route("home_no_athlete")
+        expect(name)
 
     def widget():
         """Added from Settings, as a person would, then today's workout started from the home screen."""

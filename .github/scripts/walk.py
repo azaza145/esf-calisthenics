@@ -297,6 +297,15 @@ def features(second=False):
     def plans():
         """The paid version: what is locked, a code from tools/unlock for another passport or changed is refused, the right one opens Ultra. The key is for tests only."""
         code = "ESF1/U/esf_ultra!4070908800!ESF-ATRS-NB7T!TEST%201!1798400000/MEQCIELWND2-sBaOurGzt6urG2XYjFbKEh9HMBibwFxUqrHIAiAzXF3F0PlxYYH9Eh_pStL_NyH3aXu9rsdsKskOXIRQfw"
+        def type_code(words):
+            """Long texts typed in one go can lose a key on a slow emulator: in pieces, and read again before it is used."""
+            for start in range(0, len(words), 12):
+                adb("shell", "input", "text", f"'{words[start:start + 12]}'")
+                time.sleep(0.6)
+            time.sleep(1)
+            if words not in texts():
+                raise Missing(f"the code was not typed as it is: {[t for t in texts() if t.startswith('ESF1')]}")
+
         stop()
         seed("try_selling", "1")
         try:
@@ -309,7 +318,7 @@ def features(second=False):
             tap("Free ✓")
             shot("walk_plans_free")
             tap("Unlock code", tries=20)
-            type_text(code.replace("TEST", "FAKE"))
+            type_code(code.replace("TEST", "FAKE"))
             back()  # the keyboard
             tap("Use the code", tries=20)
             swipe(0.71, 0.375)  # the answer stands under the button
@@ -318,7 +327,7 @@ def features(second=False):
             shot("walk_plans_refused")
             open_route("hub_pro")
             tap("Unlock code", tries=20)
-            type_text(code)
+            type_code(code)
             back()
             tap("Use the code", tries=20)
             swipe(0.71, 0.375)

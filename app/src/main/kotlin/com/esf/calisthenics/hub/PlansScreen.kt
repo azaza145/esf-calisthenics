@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.AppContainer
@@ -151,7 +153,7 @@ private fun ColumnScope.EnterCode(c: AppContainer, number: String, say: (String)
     fun use(text: String) { scope.launch { say(c.money.redeem(text)); code = "" } }
     SectionHeader("Have a code?")
     Text("It is made for one passport. Yours is $number.", color = EsfColors.TextMuted, fontSize = 13.sp)
-    OutlinedTextField(code, { code = it.take(600) }, label = { Text("Unlock code") }, maxLines = 4, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(code, { code = it.take(600) }, label = { Text("Unlock code") }, maxLines = 4, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii), modifier = Modifier.fillMaxWidth())
     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Button(onClick = { use(code) }, enabled = code.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Use the code") }
         OutlinedButton(onClick = { use(copiedText(context)) }, Modifier.heightIn(min = 48.dp)) { Text("Paste it") }

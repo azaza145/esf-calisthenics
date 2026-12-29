@@ -158,15 +158,15 @@ private fun ColumnScope.Count(c: AppContainer, e: OwnEvent, athlete: String, att
 
 /** The phone isn't the athlete's own, so Android's question went to somebody else. This one is for them. */
 @Composable
-private fun ColumnScope.AskForTheCamera(athlete: String, onYes: () -> Unit, onNo: () -> Unit) {
+internal fun ColumnScope.AskForTheCamera(athlete: String, onYes: () -> Unit, onNo: () -> Unit, no: String = "No, count by tapping", note: String = "You can change it at any time, and both ways count the same in the ranking.") {
     EsfCard(Modifier.fillMaxWidth()) {
         Text("$athlete, may the camera count you?", fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 25.sp)
         CameraPrivacyNote(Modifier.padding(top = 8.dp))
         Text("Your name and result go in the ranking, which the organizer can send to others. Under 18, a parent or guardian answers.", modifier = Modifier.padding(top = 8.dp))
     }
     Button(onClick = onYes, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 60.dp)) { Text("Yes, use the camera", fontWeight = FontWeight.Black) }
-    OutlinedButton(onClick = onNo, modifier = Modifier.fillMaxWidth()) { Text("No, count by tapping") }
-    Text("Show this to the athlete. You can change it at any time, and both ways count the same in the ranking.", color = EsfColors.TextMuted, fontSize = 13.sp)
+    OutlinedButton(onClick = onNo, modifier = Modifier.fillMaxWidth()) { Text(no) }
+    Text("Show this to the athlete. $note", color = EsfColors.TextMuted, fontSize = 13.sp)
 }
 
 @Composable

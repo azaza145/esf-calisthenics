@@ -309,7 +309,17 @@ object ChallengeLink {
     const val SCHEME = "esf"
     const val HOST = "challenge"
 
-    data class Payload(val from: String, val elo: Int, val tier: Tier, val challengeId: String, val score: Int)
+    /** [key]: the phone that signed the link, from [LinkSeal]. */
+    data class Payload(val from: String, val elo: Int, val tier: Tier, val challengeId: String, val score: Int, val key: String = "")
+
+    enum class Sender { FRIEND, NOT_THAT_FRIEND, UNKNOWN }
+
+    /** Whether a challenge from [name] comes from somebody the athlete follows, or only uses their name. */
+    fun sender(g: GrowthState, name: String, key: String): Sender = when {
+        key.isNotEmpty() && g.friends.any { it.key == key } -> Sender.FRIEND
+        g.friends.any { it.key.isNotEmpty() && it.name.equals(name.trim(), ignoreCase = true) } -> Sender.NOT_THAT_FRIEND
+        else -> Sender.UNKNOWN
+    }
 
     private fun sig(p: Payload) = (Hash.fnv("esf|${p.from}|${p.elo}|${p.tier}|${p.challengeId}|${p.score}") ushr 8).toString(36)
 
@@ -341,8 +351,8 @@ object ChallengeLink {
     }.getOrNull()
 
     fun receive(g: GrowthState, p: Payload, now: Long): GrowthState {
-        if (g.inbox.any { it.from == p.from && it.challengeId == p.challengeId && it.score == p.score }) return g
-        return g.copy(inbox = (listOf(ChallengeInvite(p.from, p.elo, p.tier, p.challengeId, p.score, now)) + g.inbox).take(20))
+        if (g.inbox.any { it.from == p.from && it.challengeId == p.challengeId && it.score == p.score && it.key == p.key }) return g
+        return g.copy(inbox = (listOf(ChallengeInvite(p.from, p.elo, p.tier, p.challengeId, p.score, now, key = p.key)) + g.inbox).take(20))
     }
 }
 

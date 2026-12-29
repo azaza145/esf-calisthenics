@@ -81,6 +81,8 @@ class AppContainer(context: Context) {
     /** Signs this athlete's passport and the results judged on this phone. Made at first use, never on the thread that draws. */
     val phoneKey = com.esf.calisthenics.hub.PhoneKey()
     val seals = com.esf.calisthenics.core.domain.arena.Seals(phoneKey)
+    /** Signs what athletes send each other, with the same key. */
+    val links = com.esf.calisthenics.core.domain.growth.LinkSeal(phoneKey)
     val money = com.esf.calisthenics.money.Money(
         store = when {
             // Debug builds can show the paid version without being built again: a file named try_selling.
@@ -104,6 +106,14 @@ class AppContainer(context: Context) {
     val incomingClub = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Crew?>(null)
     /** "Follow ...?", until it is answered. Not on the page: a page that is opened again would forget the question. */
     val askedFriend = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Friend?>(null)
+    /** A club's code, and a member whose line came from another phone than before. */
+    val askedMember = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, com.esf.calisthenics.core.model.CrewMember>?>(null)
+    /** A link opened the app and is being read: no welcome over what it brings. */
+    @Volatile var readingLink = false
+    /** Why nothing was taken from a link, until it is read. */
+    val linkNote = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** A result for an event from another phone than the athlete's first one, until the organizer has answered. */
+    val askedEvent = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.hub.LinkSays.Event?>(null)
     /** "Join ...?", kept for the same reason. */
     val askedClub = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Crew?>(null)
     /** A saved spot the athlete wants to make an event at, until Your events has read it. */

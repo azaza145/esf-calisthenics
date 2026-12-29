@@ -26,4 +26,6 @@ data class Friend(
     val weekScore: Int = 0,
     val items: List<FeedItem> = emptyList(),
     val sentAtMillis: Long = 0,
+    /** The phone their news comes from. Empty: it was never signed. */
+    val key: String = "",
 )

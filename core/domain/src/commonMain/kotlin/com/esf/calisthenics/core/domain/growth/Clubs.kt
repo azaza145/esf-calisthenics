@@ -11,7 +11,10 @@ import com.esf.calisthenics.core.model.Tier
  * and can send it on, so the board in the group chat keeps growing whoever sends it. Of two lines about the same athlete
  * the newer one wins, and an athlete's own line only ever comes from their own phone.
  *
- * Nobody checks the lines. They never touch anyone's Elo, XP or ranks.
+ * Every line is signed by the phone it is about, for this club only. So a member can pass on the lines of others but not change
+ * them, and a line from another phone than before waits for a yes (see [moved]).
+ *
+ * Nobody checks what the lines say. They never touch anyone's Elo, XP or ranks.
  */
 object Clubs {
     const val HOST = "club"
@@ -23,6 +26,8 @@ object Clubs {
     /** Someone who sent nothing for so long is not passed on any more. */
     private const val KEEP_DAYS = 60
     private const val MAX_LINK = 6000
+    /** Some chat apps cut a message after 4000 letters. The newest lines go first, and the others are on their way with somebody else. */
+    private const val ROOM = 3400
     private const val MAX_VALUE = 100_000
     private const val MINUTE = 60_000L
 
@@ -61,10 +66,18 @@ object Clubs {
         board.members.filter { it.id != mine && it.id !in club.removed }.forEach { m ->
             // Someone written down by name in an older version turns into the real one.
             val at = all.indexOfFirst { it.id == m.id }.takeIf { it >= 0 } ?: all.indexOfFirst { it.id.isEmpty() && it.name == m.name }
-            if (at < 0) { if (all.size < MAX_MEMBERS) all += m } else if (m.sentAtMillis > all[at].sentAtMillis) all[at] = m
+            if (at < 0) { if (all.size < MAX_MEMBERS) all += m } else if (m.sentAtMillis > all[at].sentAtMillis && (all[at].key.isEmpty() || m.key == all[at].key)) all[at] = m
         }
         return club.copy(members = all)
     }
+
+    /** Newer lines on [board] that a different phone signed than the one the member had: a new phone, or somebody else. */
+    fun moved(c: Crew, board: Crew, mine: String): List<CrewMember> = board.members.filter { m ->
+        m.id != mine && m.key.isNotEmpty() && c.members.any { it.id == m.id && it.key.isNotEmpty() && it.key != m.key && m.sentAtMillis > it.sentAtMillis }
+    }
+
+    /** The athlete says that [m] really is on this new phone. */
+    fun accept(c: Crew, m: CrewMember): Crew = c.copy(members = c.members.map { if (it.id == m.id) m else it })
 
     /** On this phone only: they leave the board, and the next message doesn't bring them back. */
     fun remove(c: Crew, m: CrewMember): Crew =
@@ -84,15 +97,30 @@ object Clubs {
 
     // --- the link -------------------------------------------------------------------------------
 
-    fun link(c: Crew, now: Long): String {
-        val members = c.members.filter { it.id.isNotEmpty() && it.sentAtMillis >= now - KEEP_DAYS * DAY_MS }.sortedByDescending { it.sentAtMillis }.take(MAX_MEMBERS).joinToString("~") { m ->
-            listOf(m.id, ChallengeLink.enc(m.name).replace("~", "%7E"), m.tier.ordinal, m.elo, m.week, m.weeklyScore, m.trainings, (m.sentAtMillis / MINUTE).toString(36)).joinToString("!")
-        }
+    private fun line(m: CrewMember) =
+        listOf(m.id, ChallengeLink.enc(m.name).replace("~", "%7E"), m.tier.ordinal, m.elo, m.week, m.weeklyScore, m.trainings, (m.sentAtMillis / MINUTE).toString(36)).joinToString("!")
+
+    /** What a member's phone signs. The club is part of it: a line can't be carried into another one. */
+    private fun signed(code: String, line: String) = "esf-club|$code|$line"
+
+    /** The athlete's own line, [mine], is signed here with [seal]. Of the others only lines go out that whoever reads them can check. */
+    fun link(c: Crew, now: Long, seal: LinkSeal? = null, mine: String = ""): String {
+        var room = ROOM
+        val members = c.members.filter { it.id.isNotEmpty() && it.sentAtMillis >= now - KEEP_DAYS * DAY_MS && (it.id == mine || it.key.isEmpty() || it.seal.isNotEmpty()) }
+            .sortedWith(compareByDescending<CrewMember> { it.id == mine }.thenByDescending { it.sentAtMillis }).take(MAX_MEMBERS).map { m ->
+                val line = line(m)
+                val own = if (m.id == mine && seal != null) seal.sign(signed(c.code, line)) else ""
+                when {
+                    own.isNotEmpty() -> "$line!${seal?.mine}!$own"
+                    m.seal.isNotEmpty() -> "$line!${m.key}!${m.seal}"
+                    else -> line
+                }
+            }.takeWhile { room -= it.length + 1; room >= 0 }.joinToString("~")
         return "${ChallengeLink.SCHEME}://$HOST?c=${c.code}&n=${ChallengeLink.enc(c.name)}&b=${(c.createdAtMillis / MINUTE).toString(36)}&m=$members"
     }
 
-    /** The board in [text], which may be a whole message around a link. Null when there is none. A line that makes no sense is left out. */
-    fun parse(text: String, now: Long): Crew? = runCatching {
+    /** The board in [text], which may be a whole message around a link. Null when there is none. A line that makes no sense, or that was changed, is left out. */
+    fun parse(text: String, now: Long, seal: LinkSeal? = null): Crew? = runCatching {
         val start = text.indexOf("${ChallengeLink.SCHEME}://$HOST?")
         if (start < 0) return null
         val link = text.substring(start).takeWhile { !it.isWhitespace() }
@@ -104,12 +132,15 @@ object Clubs {
         val members = q["m"].orEmpty().split('~').filter { it.isNotEmpty() }.take(MAX_MEMBERS).mapNotNull { one ->
             runCatching {
                 val p = one.split('!')
+                val signature = p.getOrNull(9).orEmpty()
+                if (seal != null && p.size > 8) require(p.size == 10 && seal.verify(p[8], signed(code, p.take(8).joinToString("!")), signature))
                 val sent = time(p[7])
                 // A phone with a wrong clock may be a day ahead, no more: a line from next year would never be replaced.
                 require(sent <= now + DAY_MS && Friends.isId(p[0]) && p[3].toInt() in 100..4000)
                 CrewMember(
                     Friends.clean(ChallengeLink.dec(p[1]), 24).ifEmpty { "Athlete" }, p[3].toInt(), Tier.entries[p[2].toInt()], p[5].toInt().coerceIn(0, MAX_VALUE), p[0],
                     p[4].toLong(), p[6].toInt().coerceIn(0, 50), sent,
+                    key = if (seal != null) p.getOrNull(8).orEmpty() else "", seal = if (seal != null) signature else "",
                 )
             }.getOrNull()
         }.distinctBy { it.id }
@@ -117,10 +148,10 @@ object Clubs {
     }.getOrNull()
 
     /** Whole message for the share sheet. */
-    fun message(c: Crew, now: Long): String {
+    fun message(c: Crew, now: Long, seal: LinkSeal? = null, mine: String = ""): String {
         val w = week(c, now)
         val best = w.ranking.firstOrNull()?.let { " ${it.name} leads ${Weekly.current(now).title} with ${it.weeklyScore}." }.orEmpty()
         return "Club \"${c.name}\" on ESF Calisthenics: ${w.trainings} training${if (w.trainings == 1) "" else "s"} together this week.$best " +
-            "To join or to see the board, copy this message and paste it in the app under Hub, Club: ${link(c, now)}"
+            "To join or to see the board, copy this message and paste it in the app under Hub, Club: ${link(c, now, seal, mine)}"
     }
 }

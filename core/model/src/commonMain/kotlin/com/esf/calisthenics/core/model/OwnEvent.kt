@@ -29,6 +29,10 @@ data class OwnEvent(
     val live: String? = null,
     /** Who said yes to the organizer's camera, as [OwnEventResult.who]. Stays on this phone. */
     val filmed: List<String> = emptyList(),
+    /** The phone of the organizer, which [id] is made from (see OwnEvents). Empty: made before links were signed. */
+    val key: String = "",
+    /** When the organizer sent the ranking that is here. */
+    val sentAtMillis: Long = 0,
 )
 
 @Serializable
@@ -42,4 +46,6 @@ data class OwnEventResult(
     val measured: Boolean = false,
     /** Done in front of the organizer's phone, which counted it. */
     val judged: Boolean = false,
+    /** The phone that sent it. Empty: this one, or the ranking of the organizer. */
+    val key: String = "",
 )

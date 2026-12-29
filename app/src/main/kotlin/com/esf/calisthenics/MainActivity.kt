@@ -9,6 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.esf.calisthenics.hub.CHANGED_LINK
+import com.esf.calisthenics.hub.LinkSays
+import com.esf.calisthenics.hub.readLink
+import com.esf.calisthenics.hub.takeEvent
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -71,7 +75,7 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
-    /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. esf://event?... goes to Your events. Edited links are ignored. */
+    /** esf://challenge?... from a friend: stored in the inbox and shown on the Hub. esf://event?... goes to Your events. A link that was changed only shows why nothing was taken from it. */
     private fun handleLink(intent: Intent?) {
         if (intent?.action == START_TODAY) {
             container.startToday.value = true
@@ -79,20 +83,21 @@ class MainActivity : ComponentActivity() {
             return
         }
         val data = intent?.dataString ?: return
-        com.esf.calisthenics.core.domain.events.OwnEvents.parse(data)?.let { e ->
-            kotlinx.coroutines.MainScope().launch {
-                val me = container.athleteRepo.current()
-                container.growth.update { com.esf.calisthenics.core.domain.events.OwnEvents.receive(it, e, me) }
-                container.incomingEvent.value = e.id
-            }
-            return
-        }
-        com.esf.calisthenics.core.domain.growth.Friends.parse(data, container.clock.nowMillis())?.let { container.incomingFriend.value = it; return }
-        com.esf.calisthenics.core.domain.growth.Clubs.parse(data, container.clock.nowMillis())?.let { container.incomingClub.value = it; return }
-        val p = com.esf.calisthenics.core.domain.growth.ChallengeLink.parse(data) ?: return
-        container.incomingChallenge.value = p
+        if (!data.startsWith("esf://")) return
+        container.readingLink = true
         kotlinx.coroutines.MainScope().launch {
-            container.growth.update { com.esf.calisthenics.core.domain.growth.ChallengeLink.receive(it, p, container.clock.nowMillis()) }
+            when (val said = container.readLink(data)) {
+                is LinkSays.Event -> container.takeEvent(said)
+                is LinkSays.News -> container.incomingFriend.value = said.friend
+                is LinkSays.Board -> container.incomingClub.value = said.crew
+                is LinkSays.Challenge -> {
+                    container.incomingChallenge.value = said.payload
+                    container.growth.update { com.esf.calisthenics.core.domain.growth.ChallengeLink.receive(it, said.payload, container.clock.nowMillis()) }
+                }
+                LinkSays.Changed -> container.linkNote.value = CHANGED_LINK
+                LinkSays.Nothing -> container.linkNote.value = "This link can't be read. Ask for the message again and copy all of it."
+            }
+            container.readingLink = false
         }
     }
 

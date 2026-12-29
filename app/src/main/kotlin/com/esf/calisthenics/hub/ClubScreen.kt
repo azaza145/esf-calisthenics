@@ -56,6 +56,7 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
     val club = g.crew?.let { Clubs.fresh(it, me, g, now) }
     var said by remember { mutableStateOf<String?>(null) }
     val asking by c.askedClub.collectAsState()
+    val moved by c.askedMember.collectAsState()
     var leaving by remember { mutableStateOf(false) }
     val incoming by c.incomingClub.collectAsState()
 
@@ -69,6 +70,7 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
             Clubs.Outcome.UPDATED -> said = "The board is up to date."
             else -> said = "You already have everything on this board."
         }
+        c.askedMember.value = c.growth.current().crew?.takeIf { it.code == board.code }?.let { Clubs.moved(it, board, Friends.idOf(me)).firstOrNull() }?.let { said = null; board.code to it }
     }
     LaunchedEffect(incoming) { incoming?.let { got(it); c.incomingClub.value = null } }
 
@@ -92,16 +94,38 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
         }
+        moved?.takeIf { it.first == club?.code }?.second?.let { m ->
+            EsfCard(Modifier.fillMaxWidth()) {
+                Text("Is this really ${m.name}?", fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 25.sp)
+                Text("Their line on this board comes from another phone than before. Only say yes if ${m.name} told you themselves that they changed phones.", color = EsfColors.TextMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    Button(onClick = { c.askedMember.value = null; scope.launch { c.growth.update { cur -> cur.copy(crew = cur.crew?.let { Clubs.accept(it, m) }) } } }) { Text("Yes, it's them") }
+                    TextButton(onClick = { c.askedMember.value = null }) { Text("No") }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         said?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp)) }
         val paste: () -> Unit = {
-            val board = Clubs.parse(copiedText(context), c.clock.nowMillis())
-            if (board == null) said = "No club found in what you copied. Copy the whole message first." else scope.launch { got(board) }
+            val text = copiedText(context)
+            scope.launch {
+                when (val it = c.readLink(text)) {
+                    is LinkSays.Board -> got(it.crew)
+                    LinkSays.Changed -> said = CHANGED_LINK
+                    else -> said = "No club found in what you copied. Copy the whole message first."
+                }
+            }
         }
         if (club == null) Start(paste) { name -> scope.launch { c.growth.update { cur -> if (cur.crew == null) cur.copy(crew = Clubs.create(name, me, cur, c.clock.nowMillis())) else cur } } }
         else {
             Together(club, now)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Button(onClick = { share(context, Clubs.message(Clubs.fresh(club, me, g, c.clock.nowMillis()), c.clock.nowMillis()), "Send the board") }) { Text("Invite or send the board") }
+                Button(onClick = {
+                    scope.launch {
+                        val at = c.clock.nowMillis()
+                        share(context, c.signed { Clubs.message(Clubs.fresh(club, me, g, at), at, c.links, Friends.idOf(me)) }, "Send the board")
+                    }
+                }) { Text("Invite or send the board") }
                 OutlinedButton(onClick = paste) { Text("Paste a board") }
             }
             Text(
@@ -110,7 +134,7 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
             )
             Members(club, Friends.idOf(me), now) { m -> scope.launch { c.growth.update { cur -> cur.copy(crew = cur.crew?.let { Clubs.remove(Clubs.fresh(it, me, cur, now), m) }) } } }
             TextButton(onClick = { leaving = true }) { Text("Leave the club", color = EsfColors.Loss) }
-            Text("This is what the members' phones say; nobody checks it. It never changes your Elo or your ranks.", color = EsfColors.TextMuted, fontSize = 12.sp)
+            Text("Each phone signs its own line, so nobody can change the others. Nobody checks what the lines say. It never changes your Elo or your ranks.", color = EsfColors.TextMuted, fontSize = 12.sp)
         }
     }
     if (leaving) AlertDialog(

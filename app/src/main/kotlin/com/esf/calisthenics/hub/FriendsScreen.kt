@@ -83,15 +83,16 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     val incoming by c.incomingFriend.collectAsState()
 
-    suspend fun keep(f: Friend) {
+    suspend fun keep(f: Friend, sure: Boolean = false) {
         var outcome = Friends.Outcome.ALREADY_SEEN
-        c.growth.update { cur -> Friends.receive(cur, f, me).also { outcome = it.second }.first }
+        c.growth.update { cur -> Friends.receive(cur, f, me, sure).also { outcome = it.second }.first }
         said = when (outcome) {
             Friends.Outcome.NEW -> "You follow ${f.name} now. Send them your news too, so that they see you."
             Friends.Outcome.UPDATED -> "${f.name}'s news is up to date."
             Friends.Outcome.ALREADY_SEEN -> "You already have this news from ${f.name}."
             Friends.Outcome.YOURSELF -> "That is your own message. Send it to a friend."
             Friends.Outcome.FULL -> "You follow ${Friends.MAX_FRIENDS} friends already. Unfollow one first."
+            Friends.Outcome.OTHER_PHONE -> { said = null; c.askedFriend.value = f; return }
         }
         c.askedFriend.value = null
     }
@@ -106,34 +107,44 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
 
     val opened = g.friends.firstOrNull { it.id == openId }
     BackHandler(enabled = opened != null) { openId = null }
-    if (opened != null) return FriendPage(me, g, opened, now, onBack = { openId = null }, onShare = { share(context, it, "Challenge ${opened.name}") }) {
+    if (opened != null) return FriendPage(me, g, opened, now, onBack = { openId = null }, onShare = { scope.launch { share(context, c.signed { it }, "Challenge ${opened.name}") } }) {
         openId = null
         scope.launch { c.growth.update { Friends.unfollow(it, opened.id) }; said = "You no longer follow ${opened.name}." }
     }
     Screen("Friends", "Train together, wherever you are", onBack) {
         asking?.let { f ->
+            // Already followed: the question is about their phone.
+            val moved = g.friends.any { it.id == f.id }
             EsfCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Initial(f.name, f.tier)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Follow ${f.name}?", fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 23.sp)
+                        Text(if (moved) "Is this really ${f.name}?" else "Follow ${f.name}?", fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 23.sp)
                         Text("${f.tier.displayName} · Elo ${f.elo}, as their message says", color = EsfColors.TextMuted, fontSize = 13.sp)
+                        if (moved) Text("It comes from another phone than before. Only say yes if ${f.name} told you themselves that they changed phones.", color = EsfColors.Loss, fontSize = 13.sp)
+                        else if (f.key.isEmpty()) Text("This message isn't signed: anyone could have written it.", color = EsfColors.TextMuted, fontSize = 13.sp)
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Button(onClick = { scope.launch { keep(f) } }) { Text("Follow") }
-                    TextButton(onClick = { c.askedFriend.value = null }) { Text("Not now") }
+                    Button(onClick = { scope.launch { keep(f, sure = moved) } }) { Text(if (moved) "Yes, it's them" else "Follow") }
+                    TextButton(onClick = { c.askedFriend.value = null }) { Text(if (moved) "No" else "Not now") }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
         if (g.friends.isEmpty()) Text("Send your news to a friend, and paste theirs here. You then see each other's trainings and compare this week's challenge. No account needed, and it works offline.", color = EsfColors.TextMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Button(onClick = { share(context, Friends.message(Friends.me(me, g, c.clock.nowMillis())), "Send my news") }) { Text("Send my news") }
+            Button(onClick = { scope.launch { share(context, c.signed { Friends.message(Friends.me(me, g, c.clock.nowMillis())) }, "Send my news") } }) { Text("Send my news") }
             OutlinedButton(onClick = {
-                val f = Friends.parse(copiedText(context), c.clock.nowMillis())
-                if (f == null) said = "No news found in what you copied. Copy your friend's whole message first." else scope.launch { got(f) }
+                val text = copiedText(context)
+                scope.launch {
+                    when (val it = c.readLink(text)) {
+                        is LinkSays.News -> got(it.friend)
+                        LinkSays.Changed -> said = CHANGED_LINK
+                        else -> said = "No news found in what you copied. Copy your friend's whole message first."
+                    }
+                }
             }) { Text("Paste a friend's") }
         }
         Text("Your message holds your name, tier, Elo, streak, this week's challenge and your last ${Friends.SENT_ITEMS} trainings and skills. Never your photo, body or place.", color = EsfColors.TextMuted, fontSize = 12.sp)
@@ -186,7 +197,7 @@ private fun FriendPage(me: Athlete, g: GrowthState, f: Friend, now: Long, onBack
                 Text(ago(i.atMillis, now) + if (i.kind == FeedKind.TRAINING) " · ${i.value}% · +${i.xp} XP" else "", color = EsfColors.TextMuted, fontSize = 13.sp)
             }
         }
-        Text("This is what ${f.name}'s phone says; nobody checks it.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text(if (f.key.isEmpty()) "This is what ${f.name}'s messages say. They weren't signed yet, and nobody checks them." else "Signed by ${f.name}'s phone, the same one each time. Nobody checks what it says.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         TextButton(onClick = onUnfollow) { Text("Unfollow", color = EsfColors.Loss) }
     }
 }

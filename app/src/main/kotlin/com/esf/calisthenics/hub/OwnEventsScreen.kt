@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,6 +53,8 @@ import com.esf.calisthenics.core.model.OwnEventResult
 import com.esf.calisthenics.feature.assessment.CameraVerifiedPanel
 import com.esf.calisthenics.feature.assessment.PoseModel
 import com.esf.calisthenics.feature.assessment.poseExerciseFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /** How long an event is still open, in words. */
@@ -114,9 +117,13 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     OutlinedButton(onClick = {
         val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
         val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString().orEmpty() else ""
-        val e = OwnEvents.parse(text)
-        if (e == null) problem = "No invitation found in what you copied."
-        else scope.launch { problem = null; c.growth.update { OwnEvents.receive(it, e, me) }; open(e.id) }
+        scope.launch {
+            when (val said = c.readLink(text)) {
+                is LinkSays.Event -> { problem = null; c.takeEvent(said) }
+                LinkSays.Changed -> problem = CHANGED_LINK
+                else -> problem = "No invitation found in what you copied."
+            }
+        }
     }, modifier = Modifier.padding(top = 6.dp)) { Text("Paste") }
     problem?.let { Text(it, color = EsfColors.Loss) }
 
@@ -136,10 +143,13 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
     OutlinedTextField(chat, { chat = it.take(160) }, label = { Text("Group chat link (optional)") }, singleLine = true, isError = !chatOk, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     Text(if (chatOk) "From WhatsApp, Telegram or Discord, so that everyone can talk." else "Use an invitation link from WhatsApp, Telegram or Discord.", color = if (chatOk) EsfColors.TextMuted else EsfColors.Loss, fontSize = 12.sp)
     Button(onClick = {
-        val e = OwnEvents.create(name, test, days, me, c.clock.nowMillis(), chat, place)
-        scope.launch { c.growth.update { OwnEvents.save(it, e) }; name = ""; chat = ""; place = ""; open(e.id) }
+        scope.launch {
+            val key = withContext(Dispatchers.Default) { c.links.mine }
+            val e = OwnEvents.create(name, test, days, me, c.clock.nowMillis(), chat, place, key)
+            c.growth.update { OwnEvents.save(it, e) }; name = ""; chat = ""; place = ""; open(e.id)
+        }
     }, enabled = name.isNotBlank() && chatOk, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Create event") }
-    Text("Results travel in the messages you send each other, so nothing goes to a server. Your Elo doesn't change here.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    Text("Results travel in the messages you send each other, so nothing goes to a server. Your phone signs them: only yours can send the ranking of an event you make. Your Elo doesn't change here.", color = EsfColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
 }
 
 /** One athlete in a ranking. The result goes under the name when there is no room beside it. */
@@ -226,11 +236,18 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
         Text("Together in one place? The athletes come one by one in front of this phone and it counts for each of them. They don't need the app.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
     }
     OutlinedButton(onClick = {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, OwnEvents.message(e, me, c.clock.nowMillis()))
-        context.startActivity(Intent.createChooser(send, "Send"))
+        scope.launch {
+            val message = c.signed { OwnEvents.message(e, me, c.clock.nowMillis(), c.links.mine) }
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message), "Send"))
+        }
     }, modifier = Modifier.fillMaxWidth()) {
         Text(if (!open) "Share the final ranking" else if (e.mine) "Invite friends and send the ranking" else "Send my result")
     }
+    val key by produceState<String?>(null) { value = withContext(Dispatchers.Default) { c.links.mine } }
+    if (e.mine && key?.let { OwnEvents.organizes(e, it) } == false) Text(
+        "You made this event on another phone, and friends only take the ranking from that one. From here you can take part, or make a new event.",
+        color = EsfColors.Loss, fontSize = 13.sp,
+    )
     if (e.place.isNotEmpty()) {
         Text("📍 ${WorldMap.label(e.place)}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
         MapButton("Open the map", e.place)

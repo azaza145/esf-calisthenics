@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.events
 
+import com.esf.calisthenics.core.domain.arena.Sha256
 import com.esf.calisthenics.core.domain.growth.ChallengeLink
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Hash
@@ -12,7 +13,10 @@ import com.esf.calisthenics.core.model.OwnEventResult
 /**
  * Events athletes make themselves. There is no server: one kind of link carries the event with the results its
  * sender knows. The organizer sends it to invite, athletes send it back with their result, and the organizer sends
- * the ranking again; every phone merges what it receives. Never touches Elo: the results come from friends' phones.
+ * the ranking again; every phone merges what it receives.
+ *
+ * The id of an event is made from what it is and from its organizer's phone, so nobody else can send its ranking or change its
+ * rules (see [take]). The ranking is the organizer's; an athlete's link only ever brings their own result. Never touches Elo: the results come from friends' phones.
  */
 object OwnEvents {
     const val HOST = "event"
@@ -25,18 +29,24 @@ object OwnEvents {
     const val MAX_KEPT = 300
     const val MAX_ATHLETE = 24
     private const val MAX_EVENTS = 30
+    private const val SIGNED_ID = 16
     /** Two phones' clocks are never quite the same. */
     private const val CLOCK_SLACK = 3_600_000L
 
     fun who(a: Athlete): String = Hash.fnv("who|${a.id}").toUInt().toString(36)
 
-    fun create(name: String, test: AssessmentTest, days: Int, organizer: Athlete, now: Long, chat: String = "", place: String = ""): OwnEvent {
+    fun create(name: String, test: AssessmentTest, days: Int, organizer: Athlete, now: Long, chat: String = "", place: String = "", key: String = ""): OwnEvent {
         val n = clean(name, MAX_NAME)
-        return OwnEvent(
+        val e = OwnEvent(
             id = Hash.fnv("$n|${organizer.id}|$now").toUInt().toString(36), name = n, test = test,
-            organizer = clean(organizer.name, 24), startsAtMillis = now, endsAtMillis = now + days * DAY_MS, mine = true, chat = chatLink(chat), place = clean(place, MAX_PLACE),
+            organizer = clean(organizer.name, 24), startsAtMillis = now, endsAtMillis = now + days * DAY_MS, mine = true, chat = chatLink(chat), place = clean(place, MAX_PLACE), key = key,
         )
+        return if (key.isEmpty()) e else e.copy(id = madeId(e))
     }
+
+    /** Everything that is fixed from the start, and the phone that made it. */
+    private fun madeId(e: OwnEvent): String =
+        Sha256.hex(listOf(e.name, e.test.name, e.organizer, e.startsAtMillis / 1000, e.endsAtMillis / 1000, e.place, e.chat.orEmpty(), e.key).joinToString("\n")).take(SIGNED_ID)
 
     private val CHAT_HOSTS = listOf("chat.whatsapp.com/", "whatsapp.com/channel/", "t.me/", "discord.gg/", "discord.com/invite/")
 
@@ -134,7 +144,38 @@ object OwnEvents {
 
     fun remove(g: GrowthState, id: String): GrowthState = g.copy(ownEvents = g.ownEvents.filter { it.id != id })
 
-    /** Joins an event, or adds its new results to the one already here. My own result only ever comes from this phone. */
+    enum class Outcome { TAKEN, NOT_SIGNED, NOT_THE_ORGANIZER, OLDER, OTHER_PHONE, ASK_THE_ORGANIZER }
+
+    /**
+     * What a link signed by the phone [by] brings. The organizer's phone brings the whole ranking, with the bans, the video and the
+     * accounts. Any other phone brings the result of its athlete, who is known by that phone from then on: from another one the
+     * result only counts once the organizer says that it is them ([sure]).
+     */
+    fun take(g: GrowthState, incoming: OwnEvent, me: Athlete?, by: String, sure: Boolean = false): Pair<GrowthState, Outcome> {
+        if (incoming.key.isEmpty()) return receive(g, incoming, me) to Outcome.TAKEN
+        val known = g.ownEvents.firstOrNull { it.id == incoming.id }
+        if (by.isEmpty()) return g to Outcome.NOT_SIGNED
+        val base = known ?: incoming.copy(mine = false, results = emptyList(), banned = emptyList(), book = null, live = null, sentAtMillis = 0)
+        fun inTime(r: OwnEventResult) = r.atMillis in base.startsAtMillis - CLOCK_SLACK..base.endsAtMillis + CLOCK_SLACK
+        val mine = me?.let { who(it) }
+        if (incoming.mine) {
+            if (by != incoming.key) return g to Outcome.NOT_THE_ORGANIZER
+            if (known?.mine == true) return g to Outcome.TAKEN
+            if (incoming.sentAtMillis < base.sentAtMillis) return g to Outcome.OLDER
+            val theirs = incoming.results.filter { it.who != mine && inTime(it) }
+            val out = incoming.banned.map { it.who }.toSet()
+            // A longer ranking than a link can carry: who isn't in it may still be further down.
+            val rest = base.results.filter { r -> r.who == mine || incoming.results.size >= MAX_RESULTS && theirs.none { it.who == r.who } }
+            return save(g, base.copy(banned = incoming.banned, book = incoming.book, live = incoming.live, sentAtMillis = incoming.sentAtMillis, results = best((theirs + rest).filter { it.who !in out }))) to Outcome.TAKEN
+        }
+        val r = incoming.results.firstOrNull()?.takeIf { it.who != mine && inTime(it) && base.banned.none { b -> b.who == it.who } } ?: return save(g, base) to Outcome.TAKEN
+        val before = base.results.firstOrNull { it.who == r.who }
+        if (before != null && before.key != by && !sure) return g to if (base.mine) Outcome.OTHER_PHONE else Outcome.ASK_THE_ORGANIZER
+        val all = best(base.results + r.copy(judged = false)).map { if (it.who == r.who) it.copy(key = by) else it }
+        return save(g, base.copy(results = all)) to Outcome.TAKEN
+    }
+
+    /** Events from before links were signed. Joins an event, or adds its new results to the one already here. My own result only ever comes from this phone. */
     fun receive(g: GrowthState, incoming: OwnEvent, me: Athlete?): GrowthState {
         val known = g.ownEvents.firstOrNull { it.id == incoming.id }
         val others = incoming.results.filter { me == null || it.who != who(me) }
@@ -154,21 +195,28 @@ object OwnEvents {
 
     // --- the link -----------------------------------------------------------------------------
 
-    private fun clean(s: String, max: Int) = s.filter { it >= ' ' }.trim().take(max)
+    private fun clean(s: String, max: Int) = s.filter { it >= ' ' }.trim().take(max).trim().let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1).trim() else it }
     private fun sign(query: String) = (Hash.fnv("esf-event|$query") ushr 8).toString(36)
 
-    fun link(e: OwnEvent): String {
-        val results = ranking(e).take(MAX_RESULTS).joinToString(";") { r ->
+    /** Whether this phone, [key], may send the ranking. Not any more when the event came here in a backup: its key stays in the old phone. */
+    fun organizes(e: OwnEvent, key: String): Boolean = e.mine && (e.key.isEmpty() || e.key == key)
+
+    /** [me], [key] and [now] go into the link of a signed event; LinkSeal then signs the whole. */
+    fun link(e: OwnEvent, me: Athlete? = null, key: String = "", now: Long = 0): String {
+        val organizer = organizes(e, key)
+        val own = me?.let { who(it) }.orEmpty()
+        val results = ranking(e).filter { e.key.isEmpty() || organizer || it.who == own }.take(MAX_RESULTS).joinToString(";") { r ->
             // 0 = tapped at home, 1 = camera, 2 and 3 = the same in front of the organizer's phone.
             val how = (if (r.measured) 1 else 0) + (if (r.judged) 2 else 0)
             listOf(r.who, r.value.toString(), (r.atMillis / 1000).toString(36), how.toString(), ChallengeLink.enc(r.name)).joinToString(".")
         }
         val query = "i=${e.id}&n=${ChallengeLink.enc(e.name)}&t=${e.test.name}&o=${ChallengeLink.enc(e.organizer)}" +
             "&s=${(e.startsAtMillis / 1000).toString(36)}&e=${(e.endsAtMillis / 1000).toString(36)}&r=$results" +
-            (if (e.mine) "&m=1&b=${e.banned.joinToString(";") { it.who }}" else "") + e.chat?.let { "&c=${ChallengeLink.enc(it)}" }.orEmpty() +
+            (if (organizer) "&m=1&b=${e.banned.joinToString(";") { it.who }}" else "") + e.chat?.let { "&c=${ChallengeLink.enc(it)}" }.orEmpty() +
             e.live?.let { "&l=${ChallengeLink.enc(it)}" }.orEmpty() +
             (if (e.place.isEmpty()) "" else "&p=${ChallengeLink.enc(e.place)}") +
-            e.book?.takeIf { e.mine && it.lines.isNotEmpty() }?.let { "&h=${Sponsors.encode(it)}" }.orEmpty()
+            e.book?.takeIf { organizer && it.lines.isNotEmpty() }?.let { "&h=${Sponsors.encode(it)}" }.orEmpty() +
+            (if (e.key.isEmpty()) "" else "&g=${e.key}&u=$own&x=${(now / 1000).toString(36)}")
         return "${ChallengeLink.SCHEME}://$HOST?$query&k=${sign(query)}"
     }
 
@@ -193,14 +241,19 @@ object OwnEvents {
             chat = q["c"]?.let { chatLink(ChallengeLink.dec(it)) },
             live = q["l"]?.let { liveLink(ChallengeLink.dec(it)) },
             place = clean(ChallengeLink.dec(q["p"].orEmpty()), MAX_PLACE),
+            key = q["g"].orEmpty(),
+            sentAtMillis = q["x"]?.let { time(it) } ?: 0,
             book = q["h"]?.takeIf { q["m"] == "1" }?.let { Sponsors.decode(it) },
         )
         val days = (e.endsAtMillis - e.startsAtMillis) / DAY_MS
-        e.takeIf { it.id.length in 1..12 && it.name.isNotEmpty() && days in 1..DAYS.max() && it.results.all { r -> r.value in 1..10_000 } }
+        val real = if (e.key.isEmpty()) e.id.length in 1..12 else e.id == madeId(e)
+        // An athlete only speaks for themself.
+        val read = if (e.key.isEmpty() || e.mine) e else e.copy(results = e.results.filter { it.who == q["u"] })
+        read.takeIf { real && it.name.isNotEmpty() && days in 1..DAYS.max() && it.results.all { r -> r.value in 1..10_000 } }
     }.getOrNull()
 
     /** The message around the link. */
-    fun message(e: OwnEvent, me: Athlete, now: Long): String {
+    fun message(e: OwnEvent, me: Athlete, now: Long, key: String = ""): String {
         val mine = e.results.firstOrNull { it.who == who(me) }
         val unit = e.test.unit.short
         val head = when {
@@ -212,6 +265,6 @@ object OwnEvents {
         val where = if (e.place.isEmpty() || !isOpen(e, now)) "" else "\nWhere: ${e.place}"
         // Readable without the app too.
         val watch = e.live?.let { "\nVideo: $it" }.orEmpty()
-        return "$head$where$watch\n\nTo open it: copy this message, then in the app go to Hub, Your events, Paste.\n${link(e)}"
+        return "$head$where$watch\n\nTo open it: copy this message, then in the app go to Hub, Your events, Paste.\n${link(e, me, key, now)}"
     }
 }

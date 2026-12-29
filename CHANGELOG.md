@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **Links that can't be faked** (`LinkSeal`, `Links.kt`; `V46SignedLinksTest`). News of a friend, the board of a club, events and challenges are signed with the phone's own key, the one of the passport.
+  - A link that was changed or cut brings nothing, and the app says so instead of staying silent.
+  - The app remembers the phone of each friend, club member and athlete in an event. When another phone uses the name, it asks first: "Is this really ...?" A message whose signature was taken off is treated the same way.
+  - The id of a new event is made from its rules and its organizer's phone. Only that phone can send the ranking, bans, accounts and video, nobody can change the rules on the way, and an older ranking no longer comes back over a newer one. An athlete's link brings their own result only.
+  - Every line of a club's board carries the signature of its own member, so that others can pass it on but not change it. A board keeps under 4096 letters, where some chat apps cut a message: the newest lines go first.
+  - A challenge says whether it comes from the phone of the friend it names.
+  - Links from before still open. A first message without a signature says that anyone could have written it.
+  - What it can't do: prove that a result is true, or who holds the phone. The first phone seen under a name is believed. After moving to a new phone friends have to say yes once, and events made on the old one can't be ranked from the new one.
 - **The opponents of the Gates have a face** (`Boss`, `BossPicture`, `tools/gates/bosses.py`). Four original pictures: the Stone Warden, the Tide Colossus, the Ash Runner and the Chain Keeper, each in its own hall.
   - The Gates page opens on the opponent of the week. Below the gates, the four of them with the athlete's own record: times beaten, best rank, fastest clear, and in how many weeks each comes back. One that has not been met stays in the dark.
   - A cleared gate shows the beaten opponent on the result.

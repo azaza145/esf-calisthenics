@@ -7,12 +7,15 @@
   walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
   walk.py versions   the same way through the app, for the oldest and the newest Android
 """
+import base64
 import glob
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
@@ -94,15 +97,45 @@ def base36(n):
     return base36(n // 36) + digits[n % 36] if n >= 36 else digits[n]
 
 
+class OtherPhone:
+    """A phone with its own key, which signs links as LinkSeal does."""
+    def __init__(self):
+        self.pem = os.path.join(tempfile.mkdtemp(), "key.pem")
+        subprocess.run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", self.pem], check=True)
+        der = subprocess.run(["openssl", "ec", "-in", self.pem, "-pubout", "-outform", "DER"], check=True, capture_output=True).stdout
+        self.key = self.text(der[27:])  # the first 27 bytes are the same for every key
+
+    @staticmethod
+    def text(raw):
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    def seal(self, link):
+        signed = f"{link}&y={self.key}"
+        return signed + "&z=" + self.text(subprocess.run(["openssl", "dgst", "-sha256", "-sign", self.pem], input=signed.encode(), check=True, capture_output=True).stdout)
+
+
+def fnv(text):
+    h = 0x811C9DC5
+    for ch in text:
+        h = ((h ^ ord(ch)) * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def signed_event(phone, value, sent):
+    """An event that [phone] organizes, with its ranking. The id is made from what the event is and from the phone."""
+    start, end = sent // 86400 * 86400, sent // 86400 * 86400 + 7 * 86400
+    made = "\n".join(["Harbour cup", "PUSH_UPS", "Lina", str(start), str(end), "", "", phone.key])
+    query = (f"i={hashlib.sha256(made.encode()).hexdigest()[:16]}&n=Harbour%20cup&t=PUSH_UPS&o=Lina&s={base36(start)}&e={base36(end)}"
+             f"&r=omar1.{value}.{base36(sent)}.1.Omar&m=1&b=&g={phone.key}&u=lina1&x={base36(sent)}")
+    return f"esf://event?{query}&k={base36(fnv('esf-event|' + query) >> 8)}"
+
+
 def event_link():
     """An event of another athlete with a result in it, signed as OwnEvents.link does."""
     now = int(time.time())
     query = (f"i=walk1&n=Beach%20battle&t=PUSH_UPS&o=Sara&s={base36(now - 3600)}&e={base36(now - 3600 + 7 * 86400)}"
              f"&r=sara1.31.{base36(now - 600)}.1.Sara&m=1&b=&p=Casablanca%20beach")
-    h = 0x811C9DC5
-    for ch in f"esf-event|{query}":
-        h = ((h ^ ord(ch)) * 0x01000193) & 0xFFFFFFFF
-    return f"esf://event?{query}&k={base36(h >> 8)}"
+    return f"esf://event?{query}&k={base36(fnv('esf-event|' + query) >> 8)}"
 
 
 def features(second=False):
@@ -217,6 +250,39 @@ def features(second=False):
         tap("Open", tries=20)
         expect("YOUSSEF AND YOU")  # headers are written in capitals
         shot("walk_friend_page")
+
+    def signed_links():
+        """The same friend from another phone, a changed link, and a ranking that isn't the organizer's."""
+        now = int(time.time())
+        youssef, thief = OtherPhone(), OtherPhone()
+        def news(sent, elo=1480):
+            return f"esf://friend?i=walkfriend2&n=Yassin&t=2&e={elo}&d=12&w={(now // 86400 + 3) // 7}.42&s={base36(sent // 60)}&a="
+        open_route("hub_friends")
+        open_link(youssef.seal(news(now - 7200)))
+        expect("Follow Yassin?")
+        if any("isn't signed" in t for t in texts()):
+            raise Missing(f"a signed message is called unsigned: {texts()[:14]}")
+        tap("Follow")
+        expect("You follow Yassin now")
+        open_link(thief.seal(news(now - 3600, 3999)))
+        expect("Is this really Yassin?")
+        shot("walk_other_phone")
+        tap("No")
+        open_link(youssef.seal(news(now - 1800)))
+        expect("Yassin's news is up to date")
+        open_link(youssef.seal(news(now - 600)).replace("e=1480", "e=3999"))
+        expect("Not added")
+        shot("walk_changed_link")
+        tap("OK")
+        # An event of Lina's: her ranking is taken, the thief's is not.
+        open_link(youssef.seal(signed_event(youssef, 31, now - 600)))
+        expect("Harbour cup")
+        expect("Omar")
+        open_link(thief.seal(signed_event(youssef, 99, now - 300)))
+        expect("Not added")
+        shot("walk_not_the_organizer")
+        tap("OK")
+        expect("31 reps")
 
     def own_events():
         open_route("hub_events")
@@ -1679,6 +1745,7 @@ def features(second=False):
     check("World map", world_map)
     check("Club, its board as a link", club)
     check("Friends, their news as a link", friends)
+    check("Signed links: another phone, a changed link, another organizer", signed_links)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
     check("Back button on the big timer", big_timer)

@@ -42,7 +42,7 @@ class ColorContrastTest {
     }
 
     @Test fun coloursFollowTheDay() {
-        assertEquals(listOf(ColorSet.CALM, ColorSet.NEON, ColorSet.SUNSET, ColorSet.CALM), listOf(8, 14, 19, 23).map { ColorSet.AUTO.at(it) })
+        assertEquals(listOf(ColorSet.CALM, ColorSet.NEON, ColorSet.SUNSET, ColorSet.MYSTERY, ColorSet.MYSTERY), listOf(8, 14, 19, 23, 3).map { ColorSet.AUTO.at(it) })
         assertEquals(ColorSet.NEON, ColorSet.NEON.at(23))
         assertEquals(listOf(false, true, true, false), listOf(6, 7, 18, 19).map { ThemeMode.daylight(it) })
     }

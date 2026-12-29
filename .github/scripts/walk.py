@@ -58,6 +58,16 @@ def expect(*starts):
         raise Missing(f"expected {' / '.join(starts)}, on screen: {seen[:14]}")
 
 
+def reach(words):
+    """Scrolls down until a text with these words is on the screen."""
+    for _ in range(18):
+        if any(words in t for t in texts()):
+            return
+        swipe(0.71, 0.4, 1200)
+        time.sleep(1.2)
+    raise Missing(f"no {words} on the page: {texts()[:14]}")
+
+
 def check(name, steps):
     """Runs one feature and keeps going after a problem, so that one run shows all of them."""
     adb("logcat", "-c")
@@ -853,6 +863,9 @@ def features(second=False):
         time.sleep(12)  # the last pull-ups
         shot("walk_flow_last")
         expect("✓ Push-ups 5")
+        expect("out of 10")  # the mark of the last rep, on the picture
+        reach("Average of")
+        shot("walk_flow_judged")
         # Android closes the app without a word: the sets are still there afterwards.
         stop()
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "route", "hub_flow", "--ez", "plain_athletes", "true")
@@ -869,14 +882,22 @@ def features(second=False):
         tap("Save workout", tries=20, wait=4)
         shot("walk_flow_saved")
         expect("Streak:")
-        tap("See your history and form")
+        reach("Your movement print")
+        tap("How to read it", tries=20)
+        shot("walk_flow_print")
+        tap("See your history and form", tries=20)
         shot("walk_flow_history")
         expect("Best set")
         tap("Push-ups")
         expect("Set 1 · 5 reps")
-        expect("How far each rep went")
-        expect("Elbow: from about")
+        reach("out of 10, on average")
+        shot("walk_flow_marks")
+        reach("How far each rep went")
+        reach("Elbow: from about")
         shot("walk_flow_joints")
+        reach("Your movement prints")
+        reach("Share this print")
+        shot("walk_flow_prints")
         back()
         expect("Start Free Flow")
 

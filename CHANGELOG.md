@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Every rep gets a mark out of 10** (`RepJudge`, `MoveOverlay`; `V49RepJudgeTest`). In Free Flow, and in a workout filmed by the camera for the exercises whose form the app can read.
+  - A rep starts at 10 and loses points only for what the camera saw: too short, bent arms, not deep, hips out of line, swinging, legs helping, dropping, one side ahead. What it could not see costs nothing and is named.
+  - Live on the picture: the angle of every joint, the trail of the shoulders, the faulty part in red. Under it: the average, the speed on the way, arms, back and legs, and one thing to do better.
+  - "History and form" shows all marks, what cost the most, and how much slower the last reps went up. No Elo, no match points, and the count never changes.
+- **Your movement print** (`MovementPrint`, `MovementPrintArt`, `PrintPanel`). Each set leaves a drawing made by the athlete's own joints, one line a rep, in the colours of their athlete. Tapped, it plays the best rep next to the weakest one. The best and the newest are kept, and can be shared as a picture. No picture of the person is in it.
 - **Every drawn move is shown by the 3D athlete** (`V48ReleaseMovesTest`). The last six: swing 90 and 270, alley-oop, gienger, shrimp flip and shoulder flag. The test looks at four bodies: hands on the bar at the start and the catch, both feet on the floor after a quarter and three quarters, and no part of the body through the bar on the way.
   - Some drawings and steps were wrong and are redrawn from written descriptions (`docs/MOVES_RESEARCH.md`): swing 90 and 270 end on the floor, not back on the bar; the full turns happen at the back of the swing, not at the front; the alley-oop goes backward over the bar; the shrimp flip goes under the bar, between the arms.
 - **Kairo watches your workouts too** (`SetWatch`; `V47SetWatchTest`). When he trains along, he says one thing after a set that the camera counted in a normal workout, as he already did in Free Flow. Only for the exercises whose form the app can read, and only when it saw at least 4 reps and most of the set. Otherwise he says nothing about it.

@@ -36,6 +36,13 @@ object FlowWorkout {
 
     fun entry(s: FlowSet) = FlowEntry(s.move.name, s.count, ((s.endMs - s.startMs) / 1000).toInt().coerceAtLeast(1), FlowForm.of(s))
 
+    /** The athlete puts a name right. Marks and print were made for another movement, unless both are the same to the camera. */
+    fun rename(e: FlowEntry, m: FlowMove): FlowEntry {
+        val same = setOf(FlowMove.PULL_UP.name, FlowMove.CHIN_UP.name)
+        val keep = e.move == m.name || e.move in same && m.name in same
+        return e.copy(move = m.name, form = if (keep) e.form else e.form?.copy(notes = emptyList(), lost = emptyMap(), unseen = emptyList(), print = null))
+    }
+
     /** "Push-ups 12", or "Plank 0:40". */
     fun label(e: FlowEntry): String {
         val m = move(e.move) ?: return "?"

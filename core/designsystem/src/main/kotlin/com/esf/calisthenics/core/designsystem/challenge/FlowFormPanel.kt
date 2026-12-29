@@ -30,11 +30,14 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.LineText
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.isNarrow
+import com.esf.calisthenics.core.domain.challenge.Fault
 import com.esf.calisthenics.core.domain.challenge.FlowForm
 import com.esf.calisthenics.core.domain.challenge.JointRead
 import com.esf.calisthenics.core.domain.challenge.FlowHistory
 import com.esf.calisthenics.core.domain.challenge.FlowMove
+import com.esf.calisthenics.core.domain.challenge.RepJudge
 import com.esf.calisthenics.core.model.FlowLog
+import com.esf.calisthenics.core.model.SetForm
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -92,6 +95,22 @@ fun FlowProgress(move: FlowMove, days: List<FlowHistory.Day>, months: Pair<Int, 
     }
 }
 
+/** The marks of the set, what cost the most, and what nobody could see. */
+@Composable
+private fun Marks(f: SetForm) {
+    val average = RepJudge.average(f) ?: return
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LineText(RepJudge.words(average), fontSize = 34.sp, fontWeight = FontWeight.Black, color = noteColor(average))
+        Text("out of 10, on average", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 6.dp))
+    }
+    NoteGrid(f.notes, Modifier.padding(vertical = 6.dp))
+    RepJudge.worst(f)?.let { Text("Cost you the most: ${it.title.replaceFirstChar(Char::lowercase)}. ${it.cue}", fontWeight = FontWeight.Bold) }
+    RepJudge.slower(f)?.takeIf { it >= 10 }?.let { Text("Speed on the way up: $it% slower at the end than at the start.") }
+    val unseen = f.unseen.mapNotNull { n -> Fault.entries.firstOrNull { it.name == n }?.unseen }
+    if (unseen.isNotEmpty()) Small("Not judged, because the camera could not see it from there: ${unseen.joinToString(", ")}.")
+    Box(Modifier.height(8.dp))
+}
+
 @Composable
 private fun Small(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
 
@@ -111,6 +130,7 @@ fun SetFormCard(name: String, move: FlowMove, set: FlowLog, /** Angles, left and
             Text(if (move.hold) "A hold: only its time is kept." else "No measures of the reps.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             return@EsfCard
         }
+        Marks(f)
         val short = FlowForm.shortReps(f).map { it - 1 }.toSet()
         val top = f.depth.max()
         Text("How far each rep went" + if (short.isEmpty()) "" else ". Golden: clearly shorter.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))

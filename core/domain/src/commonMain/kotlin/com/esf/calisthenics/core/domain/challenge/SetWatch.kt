@@ -17,7 +17,10 @@ class SetWatch private constructor(private val move: FlowMove) {
     /** What was seen of a set of [counted] reps, or null when that isn't enough to say something about it. */
     fun seen(counted: Int): FlowEntry? =
         (flow.sets + listOfNotNull(flow.set)).filter { it.move == move }.maxByOrNull { it.count }
-            ?.takeIf { it.count >= LEAST && it.count >= counted * MOST }?.let(FlowWorkout::entry)
+            ?.takeIf { it.count >= LEAST && it.count >= counted * MOST }?.let(FlowWorkout::entry)?.let { e -> e.copy(form = e.form?.copy(print = null)) }
+
+    /** The set under way, for the marks on the picture. */
+    val live: FlowSet? get() = flow.set?.takeIf { it.move == move }
 
     companion object {
         private const val LEAST = 4

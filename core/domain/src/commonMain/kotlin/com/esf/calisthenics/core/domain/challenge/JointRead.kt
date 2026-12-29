@@ -99,11 +99,30 @@ object JointRead {
     private val EVEN = setOf(FlowMove.SQUAT, FlowMove.PULL_UP, FlowMove.CHIN_UP, FlowMove.DIP)
     private val ONE_LEG = setOf(FlowMove.LUNGE, FlowMove.PISTOL)
 
+    private fun view(width: Double) = if (width <= NARROW) SIDE else if (width >= WIDE) FRONT else BETWEEN
+
+    /** The most bent and the straightest angle of one rep, by the same rules as [of]. Null when the view doesn't allow it. */
+    fun rep(m: FlowMove, r: RepJoints): Pair<Double?, Double?>? {
+        val (joint, from) = main(m) ?: return null
+        if (view(r.width) != from) return null
+        fun one(sides: List<Double?>): Double? {
+            if (m in ONE_LEG) return sides[if (m == FlowMove.PISTOL) r.stands else r.lead]
+            val (a, b) = sides
+            return if (a == null || b == null) a ?: b else if (abs(a - b) <= AGREE) (a + b) / 2 else null
+        }
+        return one(r.bent[joint.ordinal]) to one(r.straight[joint.ordinal])
+    }
+
+    /** How much further one shoulder went in this rep, or null when the view or the movement says nothing about it. */
+    fun leaned(m: FlowMove, r: RepJoints): Double? = if (m in EVEN && view(r.width) == FRONT) r.shoulders else null
+    fun comparesSides(m: FlowMove) = m in EVEN
+    fun locks(m: FlowMove) = m in LOCK
+
     fun of(s: FlowSet): SetJoints? {
         val reps = s.reps.mapNotNull { it.joints }
         if (reps.isEmpty() || reps.size != s.reps.size) return null
         val width = reps.map { it.width }.sorted()[reps.size / 2]
-        val view = if (width <= NARROW) SIDE else if (width >= WIDE) FRONT else BETWEEN
+        val view = view(width)
         // From the front, the higher knee isn't surely the one in front.
         val legs = if (s.move in ONE_LEG && view != FRONT) reps.map { if (s.move == FlowMove.PISTOL) it.stands else it.lead } else emptyList()
         val (joint, from) = main(s.move) ?: (null to null)

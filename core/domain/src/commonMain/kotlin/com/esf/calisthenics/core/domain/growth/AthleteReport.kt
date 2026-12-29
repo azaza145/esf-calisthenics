@@ -3,6 +3,7 @@ package com.esf.calisthenics.core.domain.growth
 import com.esf.calisthenics.core.domain.body.NextMove
 import com.esf.calisthenics.core.domain.challenge.FlowForm
 import com.esf.calisthenics.core.domain.challenge.JointRead
+import com.esf.calisthenics.core.domain.challenge.RepJudge
 import com.esf.calisthenics.core.domain.challenge.FlowHistory
 import com.esf.calisthenics.core.domain.elo.EloTitle
 import com.esf.calisthenics.core.domain.story.Passports
@@ -59,7 +60,7 @@ object AthleteReport {
             val day = FlowHistory.days(g, m).last()
             val f = day.sets.mapNotNull { it.form }.maxByOrNull { it.ms.size } ?: return@mapNotNull null
             val pace = FlowForm.pace(f)?.let { ", one rep every ${(it * 10).roundToInt() / 10.0} s" }.orEmpty()
-            Line("${m.title}: best set ${day.best}$pace. " + (f.joints?.let { j -> listOfNotNull(JointRead.angles(j)?.let { "$it." }) + JointRead.notes(m, j).map { it.text } }.orEmpty() + FlowForm.notes(m, f).map { it.text }).joinToString(" "))
+            Line("${m.title}: best set ${day.best}$pace. " + RepJudge.average(f)?.let { "Average mark ${RepJudge.words(it)} out of 10. " }.orEmpty() + (f.joints?.let { j -> listOfNotNull(JointRead.angles(j)?.let { "$it." }) + JointRead.notes(m, j).map { it.text } }.orEmpty() + FlowForm.notes(m, f).map { it.text }).joinToString(" "))
         }
         if (form.isNotEmpty()) add(Section("Form in the last training", form, "Seen by one camera. Reps are compared with each other inside one set, not with a perfect one. Angles are rounded to ten degrees and can be 15 to 30 degrees off: good for following a set, not for a diagnosis."))
 

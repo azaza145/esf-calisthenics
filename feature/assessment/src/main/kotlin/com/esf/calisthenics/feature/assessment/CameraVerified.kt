@@ -12,7 +12,6 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -54,14 +52,18 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
+import com.esf.calisthenics.core.designsystem.challenge.MoveOverlay
 import com.esf.calisthenics.core.designsystem.challenge.PainStopButton
+import com.esf.calisthenics.core.designsystem.challenge.noteOnPicture
 import com.esf.calisthenics.core.designsystem.challenge.rememberCountSound
 import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.shareOfHeight
+import com.esf.calisthenics.core.domain.challenge.BodyPart
 import com.esf.calisthenics.core.domain.challenge.CountTrust
 import com.esf.calisthenics.core.domain.challenge.FramingResult
 import com.esf.calisthenics.core.domain.challenge.Landmark
+import com.esf.calisthenics.core.domain.challenge.LiveTrace
 import com.esf.calisthenics.core.domain.challenge.PocketCue
 import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.PoseHoldTimer
@@ -69,6 +71,7 @@ import com.esf.calisthenics.core.domain.challenge.PoseMath
 import com.esf.calisthenics.core.domain.challenge.PoseRepCounter
 import com.esf.calisthenics.core.domain.challenge.PoseRhythmCounter
 import com.esf.calisthenics.core.domain.challenge.PoseSmoother
+import com.esf.calisthenics.core.domain.challenge.RepJudge
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.model.AssessmentTest
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -178,8 +181,6 @@ private fun PoseCamera(modifier: Modifier, /** The pose, when, and the width of 
     AndroidView({ previewView }, modifier)
 }
 
-private val BONES = listOf(11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16, 11 to 23, 12 to 24, 23 to 24, 23 to 25, 25 to 27, 24 to 26, 26 to 28)
-
 /**
  * The first sentence is true because of [PoseCamera]: each picture goes to the model on the phone and is then dropped.
  * The second one is from Google's terms for MediaPipe, which ask apps to tell people about it (see docs/PRIVACY_POLICY.md).
@@ -192,25 +193,12 @@ fun CameraPrivacyNote(modifier: Modifier = Modifier) {
     }
 }
 
-/** The body as the camera sees it, drawn over its picture. */
-@Composable
-private fun Skeleton(pose: List<Landmark>?, seen: Boolean) {
-    Canvas(Modifier.fillMaxSize()) {
-        val lm = pose ?: return@Canvas
-        val c = if (seen) Color(0xFF69F0AE) else Color(0xFFFFB74D)
-        BONES.forEach { (a, b) ->
-            if (lm[a].visibility > 0.3 && lm[b].visibility > 0.3)
-                drawLine(c, Offset((lm[a].x * size.width).toFloat(), (lm[a].y * size.height).toFloat()), Offset((lm[b].x * size.width).toFloat(), (lm[b].y * size.height).toFloat()), 6f)
-        }
-    }
-}
-
 /**
  * The camera with the body drawn on it, for pages that count in their own way. [onPose] gets the smoothed body, the time
  * and the width of the picture divided by its height. A [replay] (debug) stands in for the camera.
  */
 @Composable
-fun PoseFeed(replay: ((Long) -> List<Landmark>?)?, onPose: (List<Landmark>?, Long, Float) -> Unit, onError: (String) -> Unit) {
+fun PoseFeed(replay: ((Long) -> List<Landmark>?)?, onPose: (List<Landmark>?, Long, Float) -> Unit, onError: (String) -> Unit, /** Angles and trail, and the parts to show in red. */ view: LiveTrace.View? = null, faulty: Set<BodyPart> = emptySet()) {
     var pose by remember { mutableStateOf<List<Landmark>?>(null) }
     val give by rememberUpdatedState(onPose)
     if (replay != null) {
@@ -226,7 +214,7 @@ fun PoseFeed(replay: ((Long) -> List<Landmark>?)?, onPose: (List<Landmark>?, Lon
             }
         }
     } else PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t, shape -> pose = lm; give(lm, t, shape) }, onError = onError)
-    Skeleton(pose, PoseMath.framing(pose).ok)
+    MoveOverlay(pose, PoseMath.framing(pose).ok, view, faulty)
 }
 
 /** Asks for the camera with the reason and the privacy note, then shows [content]. */
@@ -277,6 +265,8 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     val counter = remember(key) { PoseRepCounter(exercise) }
     val watcher = remember(key) { watch?.let { com.esf.calisthenics.core.domain.challenge.SetWatch.of(it) } }
     val timer = remember(key) { PoseHoldTimer(exercise) }
+    val trace = remember(key) { LiveTrace() }
+    var view by remember(key) { mutableStateOf<LiveTrace.View?>(null) }
     val rhythm = remember(key) { if (exercise == PoseExercise.ANY) PoseRhythmCounter(perCycle) else null }
     var felt by remember(key) { mutableIntStateOf(0) }
     val reps = if (rhythm != null) felt else counter.reps
@@ -291,6 +281,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
 
     fun handle(lm: List<Landmark>?, t: Long, widthToHeight: Double = 1.0) {
         pose = lm
+        view = trace.feed(lm, t, widthToHeight)
         framing = PoseMath.framing(lm)
         if (framing.ok) { if (framedSince == null) framedSince = t } else if (!running) framedSince = null
         if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { watcher?.feed(it, t); if (isHold) timer.feed(it, t) else if (rhythm != null) rhythm.feed(it, t) else counter.feed(it, t) }
@@ -339,7 +330,16 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             } else {
                 PoseCamera(Modifier.fillMaxSize(), onPose = { lm, t, s -> shape = s; handle(lm, t, s.toDouble()) }, onError = { error = it })
             }
-            Skeleton(pose, framing.ok)
+            // Marks only for an exercise whose form is watched. The count has its own rules and is never changed by them.
+            val judged = watcher?.live
+            val marks = remember(judged?.count, judged?.startMs) { judged?.let(RepJudge::marks).orEmpty() }
+            MoveOverlay(pose, framing.ok, view, marks.lastOrNull()?.faults?.map { it.part(judged!!.move) }?.toSet().orEmpty())
+            marks.lastOrNull()?.takeIf { running }?.let { m ->
+                Text(
+                    RepJudge.words(m.note), fontSize = 34.sp, fontWeight = FontWeight.Black, color = noteOnPicture(m.note),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp),
+                )
+            }
             Text(
                 framing.message, color = Color.White, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),

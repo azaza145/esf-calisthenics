@@ -44,6 +44,9 @@ internal class FlowFrame(lm: List<Landmark>, val t: Long, /** The length of the 
     val knees = pair(lm[PoseIndex.L_KNEE], lm[PoseIndex.R_KNEE])
     val ankles = pair(lm[PoseIndex.L_ANKLE], lm[PoseIndex.R_ANKLE])
 
+    /** The 13 points of [PoseIndex.BODY], in that order. */
+    val points: List<P> = listOf(nose) + pair(lm[PoseIndex.L_SHOULDER], lm[PoseIndex.R_SHOULDER]) + elbows + wrists + pair(lm[PoseIndex.L_HIP], lm[PoseIndex.R_HIP]) + knees + ankles
+
     val joints = Joints(lm, unit)
     val wristY = wrists.sumOf { it.y } / 2
     val floor = ankles.maxOf { it.y }
@@ -83,7 +86,13 @@ class FlowRep(
     /** How far the body went, in body lengths. 0: not measured. */ val depth: Double = 0.0,
     /** See FlowFrame.sag, in the middle of the rep. */ val sag: Double? = null,
     val joints: RepJoints? = null,
-)
+    val tempo: RepTempo? = null,
+    /** Pull-ups and dips: how far the hips went to and fro under the hands, in body lengths, and how far the legs kicked, in degrees. */
+    val swing: Double? = null, val kick: Double? = null,
+    val trace: RepTrace? = null,
+) {
+    internal fun with(trace: RepTrace?) = FlowRep(move, startMs, endMs, counted, depth, sag, joints, tempo, swing, kick, trace)
+}
 
 /** Follows one signal of the body and says, at each turn back, what the body did in between. */
 internal abstract class FlowSense(private val attempt: Double, private val signal: (FlowFrame) -> Double) {
@@ -114,10 +123,19 @@ internal abstract class FlowSense(private val attempt: Double, private val signa
         val during = past.filter { it.t in turn.startMs..turn.endMs }
         if (during.size < 4 || turn.endMs - turn.startMs < 350) return null
         return judge(turn, during)?.let { (move, full) ->
-            FlowRep(move, turn.startMs, turn.endMs, full, turn.range, during.mapNotNull { it.sag }.sorted().let { it.getOrNull(it.size / 2) }, RepJoints(during))
+            val hangs = move == FlowMove.PULL_UP || move == FlowMove.DIP
+            FlowRep(
+                move, turn.startMs, turn.endMs, full, turn.range, during.mapNotNull { it.sag }.sorted().let { it.getOrNull(it.size / 2) }, RepJoints(during),
+                lowersFirst?.let { RepTempo.of(during.map { f -> f.t to signal(f) }, turn.range, it) },
+                swing = if (hangs) during.travel { f -> (f.hip.x - f.wrists.sumOf { it.x } / 2) / f.unit } else null,
+                kick = if (hangs) (0..1).mapNotNull { side -> during.mapNotNull { it.joints.angles[Joint.HIP.ordinal][side] }.takeIf { it.size > 0.8 * during.size }?.let { it.max() - it.min() } }.maxOrNull() else null,
+                trace = RepTrace.of(during),
+            )
         }
     }
     companion object { private const val REST_MS = 2_500L; private const val LONGEST_MS = 12_000L }
+    /** The body goes down first, as in a push-up, or up first, as in a pull-up. Null: neither. */
+    protected open val lowersFirst: Boolean? = false
     /** The movement and whether the range was full. Null: something else. */
     abstract fun judge(turn: Turn, during: List<FlowFrame>): Pair<FlowMove, Boolean>?
 
@@ -136,6 +154,7 @@ internal abstract class FlowSense(private val attempt: Double, private val signa
 
 /** Shoulders toward the hands and away, hands below: push-ups, dips, handstand push-ups. */
 internal class PressSense : FlowSense(0.08, { -it.overHands }) {
+    override val lowersFirst = true
     override fun judge(turn: Turn, during: List<FlowFrame>): Pair<FlowMove, Boolean>? {
         if (!during.handsHold(turn.range) || during.minOf { it.overHands } < -0.12 || during.minOf { it.overTopHand } < -0.2) return null
         val trunk = during.middle { it.trunk }
@@ -171,6 +190,7 @@ internal class PullSense : FlowSense(0.12, { it.overTopHand }) {
 
 /** Hips down toward the feet and up again: squats and lunges. */
 internal class LegsSense : FlowSense(0.12, { -it.hipHeight }) {
+    override val lowersFirst = true
     override fun judge(turn: Turn, during: List<FlowFrame>): Pair<FlowMove, Boolean>? {
         val tall = during.maxOf { it.hipHeight }
         val low = during.minBy { it.hipHeight }
@@ -208,6 +228,7 @@ internal class BridgeSense : FlowSense(0.10, { it.hipHeight }) {
 
 /** Hands from the hips to over the head while the feet jump apart: jumping jacks. */
 internal class JackSense : FlowSense(0.25, { -it.overHands }) {
+    override val lowersFirst = null
     override fun judge(turn: Turn, during: List<FlowFrame>): Pair<FlowMove, Boolean>? {
         if (during.minOf { it.trunk } < 60 || during.maxOf { it.overHands } < 0.1 || during.minOf { it.overHands } > 0) return null
         val apart = during.travel { abs(it.ankles[0].x - it.ankles[1].x) / it.unit }
@@ -315,6 +336,7 @@ class FlowCounter {
         while (past.first().t < t - PAST_MS) past.removeFirst()
         val reps = listOfNotNull(burpees.feed(f), pulls.feed(f, past), presses.feed(f, past), legs.feed(f, past), jacks.feed(f, past), sitUps.feed(f, past), raises.feed(f, past), bridges.feed(f, past))
         reps.forEach { seen += it; rep(it) }
+        wind(t)
         hold(f)
         loose.values.removeAll { t - it.endMs > LONE_MS }
     }
@@ -328,7 +350,7 @@ class FlowCounter {
             return
         }
         if (now != null && now.move == r.move && r.endMs - now.endMs < REST_MS) {
-            set = now.copy(count = now.count + 1, endMs = r.endMs, reps = now.reps + r)
+            set = now.copy(count = now.count + 1, endMs = r.endMs, reps = now.reps.dropLast(1) + whole(now.reps.last(), r.startMs) + r)
             loose.clear()
             return
         }
@@ -336,8 +358,30 @@ class FlowCounter {
         loose[r.move] = r
         if (before == null && !r.move.sure) return
         close()
-        set = FlowSet(r.move, if (before == null) 1 else 2, (before ?: r).startMs, r.endMs, listOfNotNull(before, r))
+        set = FlowSet(r.move, if (before == null) 1 else 2, (before ?: r).startMs, r.endMs, listOfNotNull(before?.let { whole(it, r.startMs) }, r))
         loose.clear()
+    }
+
+    /** A rep is counted while the body still goes back. Its trace is closed with the rest of the way. */
+    private fun whole(r: FlowRep, until: Long): FlowRep {
+        if (r.trace == null || r.trace.whole) return r
+        val way = past.filter { it.t in r.startMs..until.coerceAtMost(r.endMs + TAIL_MS) }
+        val first = way.firstOrNull() ?: return r
+        val off = way.map { f -> f.points.indices.sumOf { hypot(f.points[it].x - first.points[it].x, f.points[it].y - first.points[it].y) } }
+        // The rests before and after the rep are not part of it: from where the body leaves its place to where it is back,
+        // not to where the next rep is already under way.
+        val still = 0.05 * off.max()
+        val from = off.indexOfFirst { it > still }.coerceAtLeast(1) - 1
+        val home = way.indices.filter { way[it].t >= r.endMs }
+        val near = home.minOfOrNull { off[it] } ?: return r
+        val to = home.first { off[it] <= near + still }
+        return r.with(RepTrace.of(way.subList(from, to + 1), whole = true) ?: r.trace)
+    }
+    /** The last rep of a set has no next one that closes it. */
+    private fun wind(t: Long) {
+        val now = set ?: return
+        val last = now.reps.lastOrNull() ?: return
+        if (last.trace?.whole == false && t - last.endMs > TAIL_MS + 500) set = now.copy(reps = now.reps.dropLast(1) + whole(last, t))
     }
 
     private fun hold(f: FlowFrame) {
@@ -366,7 +410,10 @@ class FlowCounter {
         }
     }
 
-    private fun close() { set?.let { sets = sets + it }; set = null }
+    private fun close() {
+        set?.let { s -> sets = sets + if (s.reps.isEmpty()) s else s.copy(reps = s.reps.dropLast(1) + whole(s.reps.last(), Long.MAX_VALUE)) }
+        set = null
+    }
 
     /** The athlete goes on to the next movement: what was counted is kept, whatever comes now is a new set. */
     fun next() { close(); loose.clear(); holdMove = null; holdSince = null }
@@ -377,6 +424,7 @@ class FlowCounter {
             PoseIndex.L_KNEE to PoseIndex.R_KNEE, PoseIndex.L_ANKLE to PoseIndex.R_ANKLE,
         )
         private const val PAST_MS = 13_000L
+        private const val TAIL_MS = 2_000L
         private const val GAP_S = 1.5
         private const val RULER_S = 90.0
         /** The longest pause between the first two reps of a set, and how long one rep alone is remembered. */

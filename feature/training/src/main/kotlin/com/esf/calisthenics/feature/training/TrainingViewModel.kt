@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.domain.challenge.ChallengeRules
 import com.esf.calisthenics.core.domain.challenge.CountBy
+import com.esf.calisthenics.core.domain.challenge.CountTrust
+import com.esf.calisthenics.core.domain.challenge.SetPace
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.domain.challenge.WorkoutCounting
 import com.esf.calisthenics.core.domain.repository.Clock
 import com.esf.calisthenics.core.domain.repository.DraftStore
 import com.esf.calisthenics.core.domain.repository.SessionStore
+import com.esf.calisthenics.core.domain.training.EnergyUsed
 import com.esf.calisthenics.core.domain.training.BlockResult
 import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.domain.training.FocusTraining
@@ -50,6 +53,8 @@ data class TrainingUiState(
     val run: SessionRun? = null,
     val submitting: Boolean = false,
     val outcome: WorkoutOutcome? = null,
+    /** With [outcome], for athletes who gave their weight. */
+    val energy: EnergyUsed? = null,
     /** Tendons, explosive power, coordination and freestyle, for today. */
     val focus: List<FocusPlan> = emptyList(),
     /** The exercise being counted live, in place of the round. */
@@ -225,12 +230,15 @@ class TrainingViewModel(
         val weaker = if (first != null && first.value < r.value) first else r
         val value = weaker.value.toInt()
         // A sensor or a camera that counted nothing has not measured a 0.
-        val byPhone = value > 0 && r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true
+        val byPhone = value > 0 && r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true &&
+            weaker.trust != CountTrust.CHECK
         val noReps = (first?.events.orEmpty() + r.events).count { !it.counted }
         val note = buildString {
             append("${item.exercise.name}: $value ${item.exercise.unit.short} · ${r.mode.title}")
             if (r.simulated) append(" (simulated)")
             if (noReps > 0) append(" · $noReps not counted")
+            weaker.trust.note?.takeIf { value > 0 }?.let { append(" · $it") }
+            if (weaker.mode.trusted) SetPace.of(weaker.events)?.let { append(". ${it.text}") }
             if (r.stoppedForPain) append(". ${ChallengeRules.SAFETY}")
         }
         _state.update { s ->
@@ -316,11 +324,11 @@ class TrainingViewModel(
             val outcome = complete(c, blockResults(c, r), elapsedSeconds(r), s.rpe)
             _state.update { it.copy(phase = Phase.PLAN, run = null, submitting = false, rpe = null) }
             regenerate()
-            _state.update { it.copy(outcome = outcome) }
+            _state.update { it.copy(outcome = outcome, energy = EnergyUsed.of(s.athlete?.body?.weightKg, elapsedSeconds(r), s.rpe)) }
         }
     }
 
-    fun dismissOutcome() = _state.update { it.copy(outcome = null) }
+    fun dismissOutcome() = _state.update { it.copy(outcome = null, energy = null) }
 
     fun setRpe(v: Int) = _state.update { it.copy(rpe = v) }
 

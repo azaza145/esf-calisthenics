@@ -56,7 +56,7 @@ object SimulatedSignals {
         val half = s == SimScript.POCKET_HALF && k % 2 == 1L
         val thigh: Double
         val lift: Double
-        if (move == PocketMove.LEG || move == PocketMove.BURPEE) {
+        if (move == PocketMove.LEG || move == PocketMove.BURPEE || move == PocketMove.RHYTHM) {
             lift = 0.0
             thigh = when {
                 s == SimScript.POCKET_KIP -> swing(tc, 300, 90.0)

@@ -24,7 +24,7 @@ object PoseReplay {
     /** Which exercises a replay can drive. */
     fun supports(e: PoseExercise, s: PoseReplayScript) = when (s) {
         PoseReplayScript.HOLD -> e == PoseExercise.L_SIT
-        else -> e == PoseExercise.PUSH_UP || e == PoseExercise.DIP
+        else -> e == PoseExercise.PUSH_UP || e == PoseExercise.DIP || e == PoseExercise.ANY && s == PoseReplayScript.CLEAN
     }
 
     /** Landmarks at [t] ms after the replay started, or null once the script is over. */

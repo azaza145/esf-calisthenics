@@ -59,6 +59,7 @@ import com.esf.calisthenics.core.designsystem.challenge.rememberCountSound
 import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.designsystem.shareOfHeight
+import com.esf.calisthenics.core.domain.challenge.CountTrust
 import com.esf.calisthenics.core.domain.challenge.FramingResult
 import com.esf.calisthenics.core.domain.challenge.Landmark
 import com.esf.calisthenics.core.domain.challenge.PocketCue
@@ -66,6 +67,7 @@ import com.esf.calisthenics.core.domain.challenge.PoseExercise
 import com.esf.calisthenics.core.domain.challenge.PoseHoldTimer
 import com.esf.calisthenics.core.domain.challenge.PoseMath
 import com.esf.calisthenics.core.domain.challenge.PoseRepCounter
+import com.esf.calisthenics.core.domain.challenge.PoseRhythmCounter
 import com.esf.calisthenics.core.domain.challenge.PoseSmoother
 import com.esf.calisthenics.core.domain.challenge.SensorMode
 import com.esf.calisthenics.core.model.AssessmentTest
@@ -74,6 +76,9 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import java.util.concurrent.Executors
+
+/** Without a rep for so long, a set counted by its rhythm is over. */
+private const val IDLE_END_MS = 10_000L
 
 /** On-device pose model shipped in the APK (Google MediaPipe, Apache-2.0). */
 object PoseModel {
@@ -239,10 +244,11 @@ fun CameraAccess(content: @Composable () -> Unit) {
 
 /**
  * Camera verified mode: framing check, then a countdown, then on-device pose rules count the reps
- * (or run the hold clock). Feedback comes at the end of each rep.
+ * (or run the hold clock). Feedback comes at the end of each rep. [PoseExercise.ANY] has no rules: it is counted by its rhythm,
+ * where [perCycle] reps make one movement that comes back.
  */
 @Composable
-fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) {
+fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit, perCycle: Int = 1) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
@@ -270,19 +276,23 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     var finished by remember(key) { mutableStateOf(false) }
     val counter = remember(key) { PoseRepCounter(exercise) }
     val timer = remember(key) { PoseHoldTimer(exercise) }
+    val rhythm = remember(key) { if (exercise == PoseExercise.ANY) PoseRhythmCounter(perCycle) else null }
+    var felt by remember(key) { mutableIntStateOf(0) }
+    val reps = if (rhythm != null) felt else counter.reps
 
     fun finish(pain: Boolean = false, capHit: Boolean = false) {
         if (finished) return
         finished = true
-        val v = if (isHold) (timer.heldMs / 1000).toDouble() else counter.reps.toDouble()
-        onDone(LiveResult(v, SensorMode.CAMERA, pain, capHit, counter.stopped || timer.stopped, counter.events.toList(), simulated = replay != null))
+        rhythm?.let { it.take(it.whole()()) }
+        val v = if (isHold) (timer.heldMs / 1000).toDouble() else (rhythm?.reps ?: counter.reps).toDouble()
+        onDone(LiveResult(v, SensorMode.CAMERA, pain, capHit, counter.stopped || timer.stopped, (rhythm?.events ?: counter.events).toList(), simulated = replay != null, trust = rhythm?.trust ?: CountTrust.JUDGED))
     }
 
     fun handle(lm: List<Landmark>?, t: Long, widthToHeight: Double = 1.0) {
         pose = lm
         framing = PoseMath.framing(lm)
         if (framing.ok) { if (framedSince == null) framedSince = t } else if (!running) framedSince = null
-        if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { if (isHold) timer.feed(it, t) else counter.feed(it, t) }
+        if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { if (isHold) timer.feed(it, t) else if (rhythm != null) rhythm.feed(it, t) else counter.feed(it, t) }
         tick++
     }
 
@@ -290,6 +300,20 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     val sound = rememberCountSound()
     LaunchedEffect(running) { if (running) sound(PocketCue.READY) }
     LaunchedEffect(counter.events.size) { counter.events.lastOrNull()?.let { sound(if (it.counted) PocketCue.REP else PocketCue.NO_REP) } }
+
+    // The whole set is counted again every second, away from the thread that draws the page.
+    if (rhythm != null) LaunchedEffect(running) {
+        while (running && !finished) {
+            rhythm.work(sensorNow())?.let { work ->
+                rhythm.take(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { work() })
+                if (rhythm.reps > felt) sound(PocketCue.REP)
+                felt = rhythm.reps
+            }
+            val last = rhythm.events.lastOrNull()?.atMs
+            if (last != null && sensorNow() - last > IDLE_END_MS) finish()
+            kotlinx.coroutines.delay(200)
+        }
+    }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // Never higher than most of the screen, or the count and Stop are out of sight on a wide one.
@@ -320,7 +344,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
                 modifier = Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),
             )
             if (running) Text(
-                if (isHold) formatClock(timer.heldMs / 1000) else "${counter.reps}",
+                if (isHold) formatClock(timer.heldMs / 1000) else "$reps",
                 fontSize = 64.sp, fontWeight = FontWeight.Black, color = EsfColors.Accent,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
             )
@@ -335,9 +359,9 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             val ca = countdownAt
             if (!running && ca != null && sensorNow() - ca >= 3000) { running = true; startedAt = sensorNow() }
             if (running) {
-                val reps = if (isHold) (timer.heldMs / 1000).toInt() else counter.reps
+                val done = if (isHold) (timer.heldMs / 1000).toInt() else rhythm?.reps ?: counter.reps
                 when {
-                    cap != null && reps >= cap -> finish(capHit = true)
+                    cap != null && done >= cap -> finish(capHit = true)
                     counter.stopped || timer.stopped -> finish()
                     countdownSeconds != null && sensorNow() - startedAt >= countdownSeconds * 1000L -> finish()
                 }
@@ -347,6 +371,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             running -> {
                 Text(
                     if (isHold) (if (timer.inside) "In position · clock running" else "Out of position · clock paused")
+                    else if (rhythm != null) (if (felt == 0) "Go! It counts once it knows your movement" else "Counting by rhythm")
                     else counter.events.lastOrNull()?.let { if (it.counted) "Good rep" else "No rep: ${it.fault}" } ?: "Go!",
                     fontWeight = FontWeight.Bold,
                 )

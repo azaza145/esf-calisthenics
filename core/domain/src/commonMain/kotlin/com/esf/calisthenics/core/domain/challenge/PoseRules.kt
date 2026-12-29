@@ -105,7 +105,11 @@ object PoseMath {
 data class FramingResult(val ok: Boolean, val message: String)
 
 /** Movements the camera mode can judge. */
-enum class PoseExercise { PUSH_UP, PULL_UP, DIP, SQUAT, PLANK, L_SIT, HORIZONTAL_HOLD, HOLLOW }
+enum class PoseExercise {
+    PUSH_UP, PULL_UP, DIP, SQUAT, PLANK, L_SIT, HORIZONTAL_HOLD, HOLLOW,
+    /** No rules for it: only counted, by [PoseRhythmCounter]. */
+    ANY,
+}
 
 /**
  * Per-exercise rep state machine on smoothed landmarks: TOP → DESCENDING → BOTTOM → ASCENDING → TOP (rep).

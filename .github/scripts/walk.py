@@ -51,9 +51,9 @@ def expect(*starts):
 
 
 def reach(words):
-    """Scrolls down until a text with these words is on the screen."""
+    """Scrolls down until a text with these words is on the screen. Capitals don't matter: headings are shown in capitals."""
     for _ in range(18):
-        if any(words in t for t in texts()):
+        if any(words.lower() in t.lower() for t in texts()):
             return
         swipe(0.71, 0.4, 1200)
         time.sleep(1.2)

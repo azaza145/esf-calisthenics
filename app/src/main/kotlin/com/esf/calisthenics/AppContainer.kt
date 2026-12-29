@@ -55,6 +55,7 @@ class AppContainer(context: Context) {
 
     val voice = WelcomeVoice(context)
     val photos = PhotoStore(context)
+    val backups = BackupFiles(context, this)
 
     val observeAthlete = ObserveAthleteUseCase(athletes)
     val submitAssessment = SubmitAssessmentUseCase(athletes, clock)

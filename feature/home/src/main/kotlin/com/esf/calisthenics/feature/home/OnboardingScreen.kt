@@ -176,6 +176,8 @@ fun OnboardingScreen(
     /** Called on every change, to keep it on the phone. */
     onChange: suspend (AvatarPrefs, String, BodyProfile?) -> Unit,
     onStart: (AvatarPrefs, String, BodyProfile?) -> Unit,
+    /** They already have an athlete, in a backup from another phone. */
+    onBackup: () -> Unit,
 ) {
     val pager = rememberPagerState { 4 }
     val backScope = rememberCoroutineScope()
@@ -223,7 +225,7 @@ fun OnboardingScreen(
                         // Left behind, the text box takes no focus: Android 8 gives it back, and the pages would return to it.
                         0 -> NamePage(name, onName = { name = it.take(24) }, Modifier.focusProperties { canFocus = pager.targetPage == 0 }, onDone = {
                             if (hasName) scope.launch { pager.animateScrollToPage(1) }
-                        })
+                        }, onBackup = { closeKeyboard(); onBackup() })
                         1 -> HeroPage(prefs, name.trim(), seen, atRest) { seen = true }
                         2 -> CreatePage(prefs, { prefs = it }, body, { body = it }, atRest) { seen = true }
                         else -> ProvePage(pager.currentPage == last)
@@ -314,7 +316,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier) {
 
 /** Step 0: the athlete's name, asked before anything else. */
 @Composable
-private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, onDone: () -> Unit) {
+private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, onDone: () -> Unit, onBackup: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -349,6 +351,7 @@ private fun NamePage(name: String, onName: (String) -> Unit, field: Modifier, on
             "Not medical advice. Warm up first, and stop if you feel pain.",
             color = EsfColors.TextMuted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 20.dp),
         )
+        TextButton(onClick = onBackup, modifier = Modifier.padding(top = 4.dp)) { Text("I have a backup", color = EsfColors.Cyan) }
     }
 }
 

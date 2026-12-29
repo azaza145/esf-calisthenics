@@ -6,6 +6,7 @@ media3 = "1.11.2"
 okio = "3.18.2"
 mediapipe = "0.10.29"
 camerax = "1.4.2"
+zxing = "3.5.3"
 agp = "8.13.2"
 kotlin = "2.3.21"
 coroutines = "1.10.2"
@@ -21,6 +22,7 @@ splashscreen = "1.0.1"
 maplibre = "13.7.1"
 
 [libraries]
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playAds" }
 ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }

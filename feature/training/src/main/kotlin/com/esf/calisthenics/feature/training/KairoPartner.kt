@@ -30,7 +30,7 @@ import com.esf.calisthenics.core.model.CircuitItem
 
 /** One short line of his, next to his face. */
 @Composable
-internal fun KairoSays(text: String, modifier: Modifier = Modifier) {
+fun KairoSays(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EsfColors.SurfaceHigh).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Portrait(Modifier.size(40.dp))
         Spacer(Modifier.width(12.dp))

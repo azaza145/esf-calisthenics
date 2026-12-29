@@ -103,7 +103,7 @@ internal fun profilePhoto(c: AppContainer, athlete: Athlete): (@Composable (Modi
 
 /** Choose a photo, and see and move how it sits in the passport and in the profile. */
 @Composable
-fun PhotoScreen(c: AppContainer, onBack: () -> Unit) {
+fun PhotoScreen(c: AppContainer, onBack: () -> Unit, onAthlete: () -> Unit = {}) {
     val athlete = athleteOf(c) ?: return
     val scope = rememberCoroutineScope()
     var frame by rememberSaveable { mutableStateOf(PhotoFrame.PASSPORT) }
@@ -177,6 +177,7 @@ fun PhotoScreen(c: AppContainer, onBack: () -> Unit) {
             "The photo stays on this phone, without its place and date. The app can only see the photo you choose. If it is on your passport, people you share the passport with see it.",
             color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
         )
+        if (p != null && b != null && p.face != null) PhotoAthlete(athlete, p, b, onSave = { look -> c.athleteRepo.current()?.let { c.athleteRepo.save(it.copy(prefs = look)) } }, onSee = onAthlete)
     }
 }
 

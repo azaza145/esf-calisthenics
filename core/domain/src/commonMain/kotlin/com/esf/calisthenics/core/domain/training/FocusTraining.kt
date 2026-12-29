@@ -29,6 +29,14 @@ enum class Focus(val title: String, val why: String, val how: String, val restDa
         "Freestyle 360", "From a clean swing to a full turn in the air, one quarter turn at a time.",
         "Low bar, soft floor or mats, and someone watching. Stop when your grip gets tired.", 2,
     ),
+    FLEXIBILITY(
+        "Flexibility", "Longer holds let you fold deeper and lift your legs higher, for pikes, straddles and bridges.",
+        "Hold where it pulls, never where it hurts, and breathe slowly. Do it after training or on its own day, not right before hard sets. Both sides count.", 0,
+    ),
+    MOBILITY(
+        "Mobility", "Wrists, shoulders, hips and ankles that move freely make every skill easier to learn.",
+        "Slow and smooth, a little further each time. Good as a warm-up or on a rest day.", 0,
+    ),
 }
 
 /**
@@ -38,16 +46,32 @@ enum class Focus(val title: String, val why: String, val how: String, val restDa
 data class FocusPlan(val focus: Focus, val workout: Circuit, val restDaysLeft: Int, val path: SkillPath? = null)
 
 /**
- * Four special sessions beside the rated circuits, with other exercises every week (freestyle climbs its ladder instead). Like any self-chosen circuit they earn XP and never move Elo.
+ * Special sessions beside the rated circuits, with other exercises every week (freestyle climbs its ladder instead). Like any self-chosen circuit they earn XP and never move Elo.
  * They only ask for what the athlete has (see [GearFit]) and spare a sore joint (see [JointCare]); hangs get added weight for those who want it and are ready.
  * Tendon sessions are hard holds: reviews find that the load on the tendon drives its adaptation, not the
  * type of contraction (for example PMC9474511, on leg tendons). The holds, times and rest days are our own choice.
+ * Flexibility: three holds of a stretch, repeated through the week. Researchers agreed in 2025 on more, three times two minutes; these
+ * sessions are shorter so that they get done (docs/MUSCLES.md). The app promises no better posture, recovery or protection from injury.
  */
 object FocusTraining {
     private const val DAY_MS = 86_400_000L
 
     /** [weeks]: the exercises with their usual target, one list a week, then from the start again. */
     private class Session(val name: String, val sets: Int, val rest: Int, val weeks: Map<Tier, List<List<Pair<String, Int>>>>)
+
+    private fun stretches(s: Int, deep: Pair<String, Int>? = null) = listOf(
+        listOf("hip_flexor_stretch" to s, "forward_fold" to s, "wall_shoulder_stretch" to s, deep ?: ("cobra_stretch" to s)),
+        listOf("couch_stretch" to s, "downward_dog" to s, "seated_shoulder_stretch" to s, "child_pose" to s),
+        listOf("calf_stretch" to s, "forward_fold" to s, "deep_squat_hold" to s, deep ?: ("cobra_stretch" to s)),
+        listOf("hip_flexor_stretch" to s, "downward_dog" to s, "knee_hug" to s, "wall_shoulder_stretch" to s),
+    )
+
+    private fun joints(n: Int, own: Pair<String, Int>) = listOf(
+        listOf("wrist_rock" to n, "arm_sweep" to n, "squat_to_stand" to n, "leg_swing" to n, "rock_back" to n, own),
+        listOf("dog_to_plank" to n, "hip_hinge" to n, "arm_sweep" to n, "deep_squat_hold" to n * 3, "wrist_rock" to n, own),
+        listOf("leg_swing" to n, "rock_back" to n, "scapula_pullup" to n / 2, "squat_to_stand" to n, "arm_sweep" to n, own),
+        listOf("wrist_rock" to n, "dog_to_plank" to n, "leg_swing" to n, "hip_hinge" to n, "deep_squat_hold" to n * 3, own),
+    )
 
     private val sessions = mapOf(
         Focus.TENDONS to Session("Hard holds", 4, 90, mapOf(
@@ -128,6 +152,19 @@ object FocusTraining {
                 listOf("pistol_squat" to 10, "handstand" to 30, "crab_toe_touch" to 24, "jump_360" to 8),
             ),
         )),
+        // The same areas for everyone, longer with the level. The deep ones need shoulders and a back that are used to it.
+        Focus.FLEXIBILITY to Session("Long holds", 3, 15, mapOf(
+            Tier.BEGINNER to stretches(30),
+            Tier.INTERMEDIATE to stretches(40),
+            Tier.ADVANCED to stretches(50, "bridge" to 15),
+            Tier.LEGEND to stretches(60, "bridge" to 30),
+        )),
+        Focus.MOBILITY to Session("Open the joints", 2, 15, mapOf(
+            Tier.BEGINNER to joints(8, "scapula_pushup" to 8),
+            Tier.INTERMEDIATE to joints(10, "cossack_squat" to 6),
+            Tier.ADVANCED to joints(12, "cossack_squat" to 10),
+            Tier.LEGEND to joints(12, "skin_the_cat" to 3),
+        )),
     )
 
     /** The exercises of the week of [nowMillis]. They change on Monday, without internet. */
@@ -155,6 +192,7 @@ object FocusTraining {
         val fast = focus == Focus.EXPLOSIVE
         val taken = (listed.map { it.first } + if (fast) listOf("table_row", "wall_hspu") else emptyList()).toMutableSet()
         val care = JointCare.of(a)
+        if (focus == Focus.FLEXIBILITY || focus == Focus.MOBILITY) return opening(listed, care, gear, a, taken)
         return listed.mapNotNull { (id, usual) ->
             val first = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
             val possible = gear.swap(first, a.tier, taken)
@@ -166,6 +204,20 @@ object FocusTraining {
             val amount = GearFit.amount(GearFit.amount(usual, first, possible), calm, spared)
             x to target(amount, ExerciseProgress.stats(a, x.id).overallBest, x.unit)
         }.distinctBy { it.first.id }
+    }
+
+    /**
+     * Stretches keep their time: more is not the aim, so the best round of the log doesn't count. What a sore joint or missing equipment
+     * rules out becomes another stretch, never a strength exercise.
+     */
+    private fun opening(listed: List<Pair<String, Int>>, care: JointCare, gear: GearFit, a: Athlete, taken: MutableSet<String>): List<Pair<Exercise, Int>> {
+        val usual = listed.first { Mobility.has(it.first) }.second
+        return listed.mapNotNull { (id, n) ->
+            val x = requireNotNull(ExerciseCatalog.find(id)) { "Unknown exercise $id" }
+            if (gear.can(x) && care.easy(x)) x to n
+            else Mobility.ids.map { ExerciseCatalog.find(it)!! }.firstOrNull { it.unit == x.unit && it.id !in taken && gear.can(it) && care.easy(it) }
+                ?.let { taken += it.id; it to if (Mobility.has(id)) n else usual }
+        }
     }
 
     fun all(a: Athlete, nowMillis: Long): List<FocusPlan> = Focus.entries.map { plan(a, it, nowMillis) }

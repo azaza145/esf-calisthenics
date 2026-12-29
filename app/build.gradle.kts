@@ -10,6 +10,10 @@ val secrets = Properties().apply {
 // The first public version is free: no ESF Pro, no paid packs. Set selling=true once the Play account can sell.
 // -PfreeEdition shows a debug build the way that release looks.
 val sellInRelease = secrets.getProperty("selling") == "true"
+// Unlock codes for plans sold outside Google Play: the public half of the seller's key, made by tools/unlock. Empty: no codes.
+// store=code: nothing is sold inside the app at all, plans come only from codes (Google Play doesn't pay sellers in Morocco).
+val unlockKey: String = secrets.getProperty("unlockKey").orEmpty()
+val codeOnly = secrets.getProperty("store") == "code"
 val adsInRelease = secrets.getProperty("admobAppId") != null && secrets.getProperty("admobRewardedId") != null
 val freeDebug = providers.gradleProperty("freeEdition").isPresent
 // Google's public test ids (safe to commit; they only ever show test ads).
@@ -52,6 +56,9 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "FAKE_STORE", "true")
+            // A key for the tests only: its codes open nothing in a release.
+            buildConfigField("String", "UNLOCK_KEY", "\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGsAGrjLfTVYEpmoO05XjwCQKdniy6LBEuLcQwQeAIpWSF9jtErgVInsjg1lMEZJl1INC660ji5PKZzTaTZbYlg\"")
+            buildConfigField("boolean", "CODE_ONLY", "false")
             buildConfigField("boolean", "SELLING", (!freeDebug).toString())
             buildConfigField("boolean", "ADS_ENABLED", (!freeDebug).toString())
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"$testRewarded\"")
@@ -67,6 +74,8 @@ android {
             buildConfigField("boolean", "FAKE_STORE", "false")
             // Ads only once real ids are configured; otherwise the "watch a video" option is hidden.
             buildConfigField("boolean", "SELLING", sellInRelease.toString())
+            buildConfigField("String", "UNLOCK_KEY", "\"$unlockKey\"")
+            buildConfigField("boolean", "CODE_ONLY", codeOnly.toString())
             buildConfigField("boolean", "ADS_ENABLED", adsInRelease.toString())
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"${rewarded ?: testRewarded}\"")
             manifestPlaceholders["admobAppId"] = app ?: testAdMobApp
@@ -123,6 +132,7 @@ dependencies {
     implementation(libs.maplibre.android)
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.zxing.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,11 +20,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Tab
@@ -268,28 +264,3 @@ private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bod
 @Composable
 private fun Label(text: String) =
     Text(text, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
-
-/** Wraps instead of scrolling sideways, so that no choice is hidden. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Chips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { o -> FilterChip(o == selected, { onSelect(o) }, label = { Text(label(o)) }) }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Swatches(colors: List<Color>, selected: Int, name: (Int) -> String, onSelect: (Int) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        colors.forEachIndexed { i, c ->
-            Box(
-                Modifier.size(48.dp).clip(CircleShape)
-                    .selectable(i == selected, role = Role.RadioButton) { onSelect(i) }
-                    .semantics { contentDescription = name(i) }
-                    .border(if (i == selected) 3.dp else 0.dp, if (i == selected) EsfColors.OnBackground else Color.Transparent, CircleShape)
-                    .padding(6.dp).clip(CircleShape).background(c),
-            )
-        }
-    }
-}

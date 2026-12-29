@@ -20,6 +20,8 @@ data class GrowthState(
     val equippedAura: String? = null,
     val equippedFrame: String? = null,
     val pro: ProEntitlement? = null,
+    /** Event Organizer Pass, next to any plan. */
+    val pass: ProEntitlement? = null,
     /** Season rewards claimed: "season:track:level", e.g. "2026-12:free:3". */
     val claimed: List<String> = emptyList(),
     /** Weekly challenge bests: week index → score. */
@@ -50,6 +52,14 @@ data class GrowthState(
     val kairo: KairoState = KairoState(),
     /** The file for a sponsor (see AthleteProjects). Null: never opened. */
     val project: AthleteProject? = null,
+    /** Matches made or judged on this phone, newest first (see Arena). */
+    val matches: List<Match> = emptyList(),
+    /** The athlete's own results, handed over by judges. */
+    val matchResults: List<MatchResult> = emptyList(),
+    /** Passports seen before: number to key. The same number with another key is somebody else. */
+    val knownKeys: Map<String, String> = emptyMap(),
+    /** Sets the phone counted and what the athlete made of them, newest first (see CountBook). */
+    val counts: List<CountCheck> = emptyList(),
 )
 
 @Serializable
@@ -57,9 +67,11 @@ data class ProEntitlement(
     val productId: String,
     val expiresAtMillis: Long?,
     val trial: Boolean = false,
-    /** "play" for Google Play, "debug" for the fake store in debug builds. */
+    /** "play" for Google Play, "code" for an unlock code, "debug" for the fake store in debug builds. */
     val source: String = "play",
     val orderId: String? = null,
+    /** The unlock code itself, checked again at every start. */
+    val code: String? = null,
 )
 
 @Serializable

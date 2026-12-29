@@ -9,6 +9,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,8 @@ import com.esf.calisthenics.core.domain.challenge.FlowReplay
 import com.esf.calisthenics.core.domain.challenge.FlowSet
 import com.esf.calisthenics.core.domain.challenge.FlowWorkout
 import com.esf.calisthenics.core.domain.challenge.PoseMath
+import com.esf.calisthenics.core.domain.companion.KairoCoach
+import com.esf.calisthenics.core.domain.growth.ProFeature
 import com.esf.calisthenics.core.domain.usecase.WorkoutOutcome
 import com.esf.calisthenics.core.model.FlowDraft
 import com.esf.calisthenics.core.model.FlowEntry
@@ -45,6 +48,7 @@ import com.esf.calisthenics.feature.assessment.CameraAccess
 import com.esf.calisthenics.feature.assessment.CameraPrivacyNote
 import com.esf.calisthenics.feature.assessment.PoseFeed
 import com.esf.calisthenics.feature.assessment.PoseModel
+import com.esf.calisthenics.feature.training.KairoSays
 import kotlinx.coroutines.launch
 
 private enum class FlowStep { INTRO, LIVE, REVIEW }
@@ -125,6 +129,13 @@ private fun Live(c: AppContainer, from: FlowDraft?, simulated: Boolean, keep: (F
     // Upright until the camera says otherwise.
     var shape by remember { mutableFloatStateOf(if (simulated) 1f else 3f / 4f) }
 
+    // Kairo looks at every set that is over: one thing to do better, in his words.
+    val g = growthOf(c)
+    val coached = unlocked(c, g, ProFeature.COMPANION) && g.kairo.partner
+    val advice = remember(done, coached) { if (coached && done.size > before.size) KairoCoach.watched(done.last(), done.size, unlocked(c, g, ProFeature.BIOMECHANICS)) else null }
+    LaunchedEffect(advice) { if (advice != null && g.kairo.voice) c.voice.say(advice) }
+    DisposableEffect(Unit) { onDispose { c.voice.stop() } }
+
     fun show() {
         val sets = before + counter.sets.map(FlowWorkout::entry)
         maybe = counter.maybe
@@ -141,6 +152,7 @@ private fun Live(c: AppContainer, from: FlowDraft?, simulated: Boolean, keep: (F
             show()
         }, onError = { error = it })
     }
+    advice?.let { KairoSays(it, Modifier.padding(top = 12.dp)) }
     error?.let { Text(it, color = EsfColors.Loss) }
 }
 

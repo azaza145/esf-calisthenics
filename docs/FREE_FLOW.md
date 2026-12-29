@@ -52,6 +52,22 @@ Every set goes to `draft.json` as it is counted and can be taken up again for 6 
 
 On the recordings of real people (304 sets of 6 reps or more): middle-half spread of the depth inside a set 2 to 4% for squats, 6 to 11% for push-ups, 7 to 13% for lunges; hips in push-ups between -2% and +8% in nine sets out of ten. The limits stand outside of that. Nobody judged the form of those people, so it is not known how often a warning is right. Never tried with a phone's camera.
 
+## Joints, left and right (`JointRead`)
+What one camera can honestly say, and nothing more.
+
+| It says | When |
+|---|---|
+| Knee, elbow or hip: from about 170° to about 80° | seen from the side (shoulders under 9% of the body wide, about 20° off at most); pull-ups: from the front. Rounded to 10° |
+| Nothing, and where to put the phone | any other view, or the joint was hidden |
+| One shoulder went further | from the front, squats, pull-ups and dips: more than 4% of the body, the same side in 80% of at least 6 reps |
+| One leg less deep | lunges and pistol squats, from the side: 15° or more between the legs, 3 reps each at least |
+| More reps on one leg | lunges and pistol squats: a difference of 4 or more. One leg a set is a choice and says nothing |
+| Arms stayed bent | push-ups, dips, pull-ups: under 135° at the straightest |
+
+**How far off.** Next to laboratory cameras, single cameras are 15 to 30° off: lunges with OpenPose, knee 16 to 29° and hip 15 to 25° RMSE ([Sensors 2025, 25, 799](https://www.mdpi.com/1424-8220/25/3/799)); MediaPipe 2D in simple movements of one person, knee 32 to 37° and hip 15 to 35° of bias, elbow 2 to 4° ([Frontiers 2025](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2025.1712332/full)). BlazePose with squats works best from the side ([arXiv 2608.24384](https://arxiv.org/pdf/2608.24384)). So the page says "about" and how far off it can be, and only a large fault is called one. The usual limit of 10 to 15% between two sides is not well supported either ([review](https://irep.ntu.ac.uk/id/eprint/44007)): our limits come from the noise of the camera, not from health.
+
+**On the recordings of real people** (304 sets): in a slanted view the left and the right knee of the same squat differ by up to 80°, which is why no angle is given there. From the side, the reps of one set stay within 2 to 5° of each other. Shoulders of the 27 squat sets seen from the front: 95% within 2%. No squat set got a warning about its shoulders, 3 of 60 lunge sets got one about the number of reps on each leg. Nobody had judged the form of these people. Never tried with a phone's camera.
+
 Two trainings are never compared by depth, because the phone stands somewhere else each time. No score out of 100: it would be made up.
 
 ## Money, as ANWAR approved it on 26 December 2026

@@ -6,6 +6,7 @@ import com.esf.calisthenics.core.model.ChallengeInvite
 import com.esf.calisthenics.core.model.Crew
 import com.esf.calisthenics.core.model.CrewMember
 import com.esf.calisthenics.core.model.GrowthState
+import com.esf.calisthenics.core.model.ProEntitlement
 import com.esf.calisthenics.core.model.Tier
 
 /** Pure Kotlin (no java.*), so it can move to Kotlin Multiplatform and run on iOS unchanged. */
@@ -20,22 +21,44 @@ internal object Hash {
 
 const val DAY_MS = 86_400_000L
 
-/** What ESF Pro unlocks. Everything that affects ranking stays fair: Pro never changes scores or Elo. */
-enum class ProFeature(val title: String, val detail: String) {
+/** What somebody has. Each one holds everything of the ones before it. */
+enum class Plan(val title: String, val productId: String?, val promise: String) {
+    FREE("Free", null, "Train, count and compete. No limit in time."),
+    PRO("Pro", "esf_pro", "For the athlete: understand your training and never train alone."),
+    ULTRA("Ultra", "esf_ultra", "For coaches, organizers and the serious: everything of Pro, reports to hand over and tools to judge others."),
+}
+
+/** What the paid plans unlock, and in which one. Everything that affects ranking stays fair: no plan changes a score, a point or Elo. Only what exists is named here. */
+enum class ProFeature(val title: String, val detail: String, val plan: Plan = Plan.PRO) {
     NEXT_MOVE("Next Move", "Your training read like chess: your best next moves, your last workouts marked, and all 102 muscles in 3D with how to feel, stretch and train them"),
     COMPANION("Train with Doc Kairo", "A companion who lives in the app: he shows every move at your level, does his set in your break, plans with you and answers from your own log"),
     UNLIMITED_VERIFY("Unlimited camera-verified tests", "Free: one verified test a week"),
-    AI_COACH("AI coach plans", "Adaptive weekly plans built from your tests"),
     ANALYTICS("History and form", "Free Flow: every exercise over time, how far each rep went, your pace"),
     PRO_SEASON("Pro season track", "Exclusive anime auras and card frames"),
-    RECORD_ATTEMPT("Official Record Attempt", "Evidence pack: uncut video, witnesses, timekeeper, PDF"),
     NO_ADS("No ads", "Rewards without watching videos"),
+    BIOMECHANICS("Joints, left and right", "Free Flow: how far your knees, hips and elbows bend, and whether both sides do the same work, as far as one camera can see", Plan.ULTRA),
+    REPORT("Athlete report", "Your tests, balances, form, best sets and judged matches in one PDF for a coach, a club or a sponsor", Plan.ULTRA),
+    ORGANIZER("Organizer tools", "Your phone judges a whole event, you give other judges their key, and you send full match reports", Plan.ULTRA),
+    RECORD_ATTEMPT("Official Record Attempt", "Evidence pack: uncut video, witnesses, timekeeper, PDF", Plan.ULTRA),
 }
 
 object Entitlements {
-    fun isPro(g: GrowthState, now: Long): Boolean = g.pro?.expiresAtMillis.let { it == null || it > now } && g.pro != null
+    /** The organizer tools alone, for those who don't train with the app. */
+    const val PASS = "esf_organizer_pass"
+    /** [ProEntitlement.source] of the first, free version: nothing is sold, everything is open. */
+    const val INCLUDED = "included"
 
-    fun has(g: GrowthState, f: ProFeature, now: Long): Boolean = isPro(g, now)
+    private fun valid(p: ProEntitlement?, now: Long) = p != null && (p.expiresAtMillis.let { it == null || it > now })
+
+    fun plan(g: GrowthState, now: Long): Plan {
+        val p = g.pro?.takeIf { valid(it, now) } ?: return Plan.FREE
+        return if (p.productId == Plan.ULTRA.productId || p.source == INCLUDED) Plan.ULTRA else Plan.PRO
+    }
+
+    /** Pro or more. */
+    fun isPro(g: GrowthState, now: Long): Boolean = plan(g, now) >= Plan.PRO
+
+    fun has(g: GrowthState, f: ProFeature, now: Long): Boolean = plan(g, now) >= f.plan || f == ProFeature.ORGANIZER && valid(g.pass, now)
 
     const val FREE_VERIFIES_PER_WEEK = 1
 

@@ -176,6 +176,7 @@ internal object MoreMoveGuides {
         floorAndLegs()
         olderMoves()
         weighted()
+        stretches()
     }
 
     private fun parallelBars() {
@@ -552,6 +553,108 @@ internal object MoreMoveGuides {
         reps("tibialis_raise", 600, 900, toes(0), toes(6), "Lean your back on a wall, feet a step in front of you.", "Lift your toes as high as you can, heels down.", "Lower slowly. Good for shins and knees.")
         loop("broad_jump", listOf(man(p(30, 44), p(14, 67), e(12, 58, 1), e(22, 90), ground), man(p(52, 18), p(38, 42), e(75, 12, -1), e(12, 63), ground), man(p(66, 38), p(52, 62), e(88, 38, -1), e(78, 76), ground), man(p(84, 48), p(66, 69), e(107, 55, -1), e(78, 90), ground)), listOf(350, 350, 350, 1000),
             "Bend your knees and swing your arms back.", "Jump forward as far as you can, body long.", "Land softly on both feet and stay still.")
+    }
+
+    /** Stretches and mobility ([Mobility]). */
+    private fun stretches() {
+        val knee = p(38, 88)
+        fun straight(hip: PictoPoint, deg: Number) = listOf(hip.to(deg, THIGH), hip.to(deg, 34))
+        fun arm(neck: PictoPoint, end: End) = limb(neck, end, UPPER_ARM, FOREARM)
+        fun leg(hip: PictoPoint, end: End) = limb(hip, end, THIGH, SHIN)
+
+        run {
+            val hip = p(46, 73.5f); val neck = hip.to(93, TORSO)
+            hold("hip_flexor_stretch", body(neck, hip, listOf(arm(neck, e(58, 66, -1))), listOf(listOf(p(37.3f, 88), p(20.4f, 89.5f)), leg(hip, e(65, 90, 1))), ground),
+                "Kneel on one knee, the other foot in front of you.", "Tighten the glute of the back leg and tuck your hips under.", "Move your hips forward a little without arching your back. Then change sides.")
+        }
+        run {
+            val hip = p(35, 73); val neck = hip.to(86, TORSO)
+            hold("couch_stretch", body(neck, hip, listOf(arm(neck, e(49, 66, -1))), listOf(listOf(p(27, 88), p(25, 71)), leg(hip, e(54, 90, 1))), listOf(floor(), line(21, 4, 21, 92, 3.2f))),
+                "Kneel in front of a wall, one shin up against it, a mat under the knee.", "Put the other foot in front of you and lift your chest.", "Tighten your glute. Move away from the wall if your knee hurts. Then change sides.")
+        }
+        run {
+            val hip = p(28, 85); val neck = hip.to(35, TORSO)
+            hold("forward_fold", body(neck, hip, listOf(arm(neck, e(61, 84, -1))), listOf(straight(hip, 357)), ground),
+                "Sit with your legs straight, toes up.", "Tip your hips forward first and keep your back long.", "Reach to your shins or feet and breathe out slowly. Bent knees are fine.")
+        }
+        run {
+            val foot = p(12, 90); val hand = p(70, 90); val hip = p(30, 61.2f)
+            hold("downward_dog", man(meet(hip, TORSO, hand, ARM), hip, listOf(End(hand, -1)), listOf(End(foot, 1)), ground),
+                "From hands and knees, lift your hips high.", "Push the floor away until arms and back are one line.", "Let your heels sink. Bend your knees if your back gets round.")
+        }
+        run {
+            val hip = p(42, 85.5f); val neck = hip.to(45, TORSO)
+            hold("cobra_stretch", body(neck, hip, listOf(arm(neck, e(64, 90, -1))), listOf(straight(hip, 184)), ground, head = neck.to(78, 11)),
+                "Lie face down, hands beside your chest.", "Push up until your belly opens, hips stay on the floor.", "Shoulders down, look ahead. Go lower if your lower back pinches.")
+        }
+        run {
+            val hip = p(36, 83); val neck = hip.to(60, TORSO)
+            hold("deep_squat_hold", man(neck, hip, listOf(e(63, 68, -1)), listOf(e(49, 90, 1)), ground),
+                "Feet as wide as your shoulders, toes a little out.", "Sit as deep as you can with your heels down.", "Push your knees out with your elbows and lift your chest. Hold a pole if you fall back.")
+        }
+        run {
+            val hip = p(22, 90).to(62, 34); val neck = hip.to(62, TORSO)
+            hold("calf_stretch", man(neck, hip, listOf(e(75, 38, -1)), listOf(e(22, 90, 1), e(46, 90, 1)), listOf(floor(), line(78, 4, 78, 92, 3.2f))),
+                "Hands on a wall, one foot far behind the other.", "Back leg straight, heel on the floor, toes forward.", "Lean in until the calf pulls. Bend the back knee for the deep calf. Then change sides.")
+        }
+        run {
+            val hip = p(37, 79.5f); val neck = hip.to(350, TORSO)
+            hold("child_pose", body(neck, hip, listOf(arm(neck, e(87, 89, -1))), listOf(listOf(p(52, 87.5f), p(36, 89.5f))), ground, head = p(75, 85)),
+                "Kneel and sit back on your heels.", "Fold forward and reach as far as you can.", "Let your chest sink and breathe into your back.")
+        }
+        run {
+            val hip = p(54, 85); val neck = hip.to(142, TORSO)
+            hold("seated_shoulder_stretch", man(neck, hip, listOf(End(p(20, 89), 1)), listOf(e(80, 90, 1)), ground),
+                "Sit with bent knees, hands on the floor behind you, fingers back.", "Straighten your arms and open your chest.", "Slide your hips forward until the front of your shoulders pulls. Never into pain.")
+        }
+        run {
+            val hip = p(33, 56); val neck = hip.to(355, TORSO)
+            hold("wall_shoulder_stretch", man(neck, hip, listOf(e(84, 50, -1)), listOf(e(36, 90, 1)), listOf(floor(), line(87, 4, 87, 92, 3.2f))),
+                "Hands on a wall at hip height, then walk back.", "Hips over your feet, arms straight, head between them.", "Let your chest sink toward the floor. Bend your knees a little.")
+        }
+        run {
+            val neck = p(24, 86); val hip = p(51, 86)
+            hold("knee_hug", body(neck, hip, listOf(arm(neck, e(43, 71, -1))), listOf(listOf(hip.to(112, THIGH), hip.to(112, THIGH).to(20, SHIN))), ground),
+                "Lie on your back.", "Pull both knees to your chest with your hands.", "Shoulders stay on the floor. Breathe out and pull a little closer.")
+        }
+        // On hands and knees: the hands stay, the hips move over the knees.
+        fun fours(hand: PictoPoint, thigh: Number, trunk: Number): Pictogram {
+            val hip = knee.to(thigh, THIGH); val neck = hip.to(trunk, TORSO)
+            return body(neck, hip, listOf(arm(neck, End(hand, -1))), listOf(listOf(knee, p(21, 89.5f))), ground)
+        }
+        reps("wrist_rock", 1200, 1200, fours(p(66.5f, 90), 102, 10), fours(p(66.5f, 90), 68, 12),
+            "Hands and knees on the floor, fingers forward.", "Move your shoulders slowly past your fingers, palms down.", "Go back and repeat. Turn your fingers out or back for another side of the wrist.")
+        reps("rock_back", 1400, 1200, fours(p(75, 89.5f), 90, 10), fours(p(75, 89.5f), 132, 356),
+            "Hands and knees on the floor, hands a little in front of your shoulders.", "Push your hips back toward your heels, back long.", "Stop before your lower back gets round, then come forward again.")
+        run {
+            val foot = p(12, 88); val hand = p(70, 90); val hip = p(30, 59.1f)
+            reps("dog_to_plank", 1200, 1200, man(meet(hip, TORSO, hand, ARM), hip, listOf(End(hand, -1)), listOf(End(foot, 1)), ground), plank(foot, 65, End(hand, -1), ground),
+                "Start in downward dog: hips high, arms and back in one line.", "Roll forward to a strong plank, shoulders over your hands.", "Push the floor away and lift your hips back up, heels toward the floor.")
+        }
+        run {
+            val low = p(35, 81); val high = p(47, 56.5f)
+            reps("squat_to_stand", 1500, 1500, man(low.to(32, TORSO), low, listOf(e(56, 88, -1)), listOf(e(48, 90, 1)), ground), man(high.to(302, TORSO), high, listOf(e(56, 88, -1)), listOf(e(48, 90, 1)), ground),
+                "Bend down and hold your toes.", "Sit into a deep squat, chest up, heels down.", "Keep your toes in your hands and straighten your legs until they pull.")
+        }
+        run {
+            val post = listOf(floor(), line(70, 4, 70, 92, 3.2f))
+            fun swing(deg: Int) = man(p(49, 28), p(48, 56), listOf(e(69, 42, -1)), listOf(e(48, 90, 1), End(p(48, 56).to(deg, 33.5f), 1)), post)
+            loop("leg_swing", listOf(swing(238), swing(268), swing(322), swing(268)), listOf(420, 420, 420, 420),
+                "Stand tall and hold a wall or a pole.", "Swing one straight leg forward and back, loose from the hip.", "Your back stays quiet. Go higher little by little, then change legs.")
+        }
+        run {
+            val up = p(48, 56); val back = p(38, 59)
+            fun hands(neck: PictoPoint, trunk: Int) = arm(neck, End(neck.to(trunk + 200, 14), 1))
+            fun at(hip: PictoPoint, trunk: Int) = hip.to(trunk, TORSO).let { neck -> body(neck, hip, listOf(hands(neck, trunk)), listOf(leg(hip, e(48, 90, 1))), ground) }
+            reps("hip_hinge", 1300, 1000, at(up, 90), at(back, 12),
+                "Stand with your feet under your hips, knees soft, arms crossed on your chest.", "Push your hips back as if to close a door, back flat.", "Stop when the back of your thighs pulls, then stand tall.")
+        }
+        run {
+            val neck = p(50, 28); val hip = p(50, 56)
+            fun at(deg: Int) = man(neck, hip, listOf(End(neck.to(deg, 24.8f), -1)), listOf(e(50, 90, 1)), ground)
+            thereAndBack("arm_sweep", listOf(at(245), at(290), at(335), at(20), at(65), at(95)), 260, 260,
+                "Stand tall, arms straight, thumbs forward.", "Swing both arms from behind you to overhead.", "Ribs down: your arms move, your lower back doesn't.")
+        }
     }
 
     /** Moves of the first library that had only a written cue. */

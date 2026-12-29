@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -59,7 +57,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -126,11 +123,17 @@ object HubRoutes {
     const val PHOTO = "hub_photo"
     const val FLOW = "hub_flow"
     const val FLOW_HISTORY = "hub_flow_history"
+    const val BACKUP = "hub_backup"
     const val NEXT_MOVE = "hub_next_move"
     const val MUSCLES = "hub_muscles"
     const val KAIRO = "hub_kairo"
     const val PROJECT = "hub_project"
-    val all = setOf(PROJECT, ACHIEVEMENTS, KAIRO, PRO, SHOP, SEASON, CREW, FRIENDS, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    const val ARENA = "hub_arena"
+    const val REPORT = "hub_report"
+    const val ACCURACY = "hub_accuracy"
+    /** The plans, opened at Ultra. */
+    const val ULTRA = "hub_ultra"
+    val all = setOf(PROJECT, ACHIEVEMENTS, FRIENDS, BACKUP, ACCURACY, REPORT, ULTRA, ARENA, KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable
@@ -173,11 +176,11 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
     var toast by remember { mutableStateOf<String?>(null) }
     val incoming by c.incomingChallenge.collectAsState()
 
-    Screen("Arena hub", if (pro && c.money.selling) "ESF Pro" else "Your athlete", null) {
+    Screen("Arena hub", if (pro && c.money.selling) "ESF ${Entitlements.plan(g, now).title}" else "Your athlete", null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Pill("💎 ${g.gems}", EsfColors.Cyan)
             Pill("❄ ${g.streakFreezes} freeze${if (g.streakFreezes == 1) "" else "s"}", EsfColors.Sakura)
-            if (c.money.selling) { if (pro) Pill("★ PRO", EsfColors.Gold) else Pill("Free", EsfColors.TextMuted) }
+            if (c.money.selling) Entitlements.plan(g, now).let { Pill(if (pro) "★ ${it.title.uppercase()}" else it.title, if (pro) EsfColors.Gold else EsfColors.TextMuted) }
         }
         incoming?.let { p ->
             Spacer(Modifier.height(12.dp))
@@ -259,6 +262,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("🤝 Friends", if (g.friends.isEmpty()) "Follow each other's training, without an account" else "You follow ${g.friends.size} · see what they did", EsfColors.Sakura) { go(HubRoutes.FRIENDS) }
         val club = g.crew?.let { Clubs.fresh(it, athlete, g, now) }
         HubTile("👥 ${club?.name ?: "Club"}", club?.let { val w = Clubs.week(it, now); "${it.members.size} member${if (it.members.size == 1) "" else "s"} · ${w.trainings} of ${w.goal} trainings together this week" } ?: "One board for your gym, park or friends", EsfColors.Win) { go(HubRoutes.CREW) }
+        HubTile("⚔ Matches", g.matches.firstOrNull { it.closedAtMillis == null }?.let { "${it.name} · open" } ?: "A judge, passports, open points: everyone the same moves, or each their own", EsfColors.Sakura) { go(HubRoutes.ARENA) }
         HubTile("🏟 Your events", g.ownEvents.firstOrNull()?.let { "${it.name} · ${timeLeft(it, now)}" } ?: "Create an event, invite friends, and keep your own ranking", EsfColors.Cyan) { go(HubRoutes.EVENTS) }
         HubTile("📍 Near you", if (g.spots.isEmpty()) "Find workout parks, groups and competitions" else "${g.spots.size} saved spot${if (g.spots.size == 1) "" else "s"} · parks, groups, competitions", EsfColors.Win) { go(HubRoutes.NEAR) }
         if (g.inbox.isNotEmpty()) {
@@ -283,9 +287,11 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
             }
         }
         SectionHeader("Go further")
-        if (!pro && c.money.selling) HubTile("★ ESF Pro: 7 days free", "Next Move analysis, all muscles in 3D, history and form, unlimited verified tests", EsfColors.Gold) { go(HubRoutes.PRO) }
+        if (c.money.selling) HubTile("★ Plans", if (pro) "You have ESF ${Entitlements.plan(g, now).title}" else "What Free, Pro and Ultra hold", EsfColors.Gold) { go(HubRoutes.PRO) }
+        fun locked(f: ProFeature) = if (unlocked(c, g, f)) "" else " (${f.plan.title})"
+        HubTile("📄 Athlete report", "Your tests, balances, form and matches as a PDF for a coach" + locked(ProFeature.REPORT), EsfColors.Cyan) { go(HubRoutes.REPORT) }
         HubTile("🤝 Your athlete file", g.project?.let(com.esf.calisthenics.core.domain.growth.AthleteProjects::goal)?.let { "${it.name}: goal, costs and open accounts" } ?: "For a sponsor: your goal, your steps, what it costs", EsfColors.Win) { go(HubRoutes.PROJECT) }
-        HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(if (pro || !c.money.selling) HubRoutes.RECORD else HubRoutes.PRO) }
+        HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + locked(ProFeature.RECORD_ATTEMPT), EsfColors.Accent) { go(if (unlocked(c, g, ProFeature.RECORD_ATTEMPT)) HubRoutes.RECORD else HubRoutes.ULTRA) }
         HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }
 }
@@ -305,70 +311,6 @@ internal fun HubTile(title: String, sub: String, accent: Color, onClick: () -> U
             Text(sub, color = EsfColors.TextMuted, fontSize = 13.sp)
         }
         Text("›", fontSize = 22.sp, lineHeight = 26.sp, color = accent, modifier = Modifier.padding(start = 10.dp))
-    }
-}
-
-/** Honest paywall: clear price, trial terms, restore, and what stays free. */
-@Composable
-fun ProScreen(c: AppContainer, onBack: () -> Unit) {
-    val g = growthOf(c)
-    val offers by c.money.store.offers.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var msg by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { c.money.store.connect() }
-    val now = c.clock.nowMillis()
-    val pro = Entitlements.isPro(g, now)
-    val subs = offers.filter { it.productId == Products.PRO }
-    var pick by remember(subs) { mutableStateOf(subs.firstOrNull { it.plan == Products.PLAN_YEARLY } ?: subs.firstOrNull()) }
-
-    Screen("ESF Pro", "Train like a legend", onBack) {
-        if (pro) {
-            EsfCard(brush = Brush.linearGradient(listOf(EsfColors.Gold.copy(alpha = 0.3f), EsfColors.Surface))) {
-                Text("You're Pro ★", fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 26.sp)
-                Text(g.pro?.let { p -> (if (p.trial) "Free trial" else "Active") + (p.expiresAtMillis?.let { " · renews or ends ${java.text.DateFormat.getDateInstance().format(java.util.Date(it))}" } ?: "") } ?: "", color = EsfColors.TextMuted)
-            }
-        }
-        ProFeature.entries.forEach { f ->
-            Row(Modifier.padding(vertical = 6.dp)) {
-                Text("✓", color = EsfColors.Accent, fontWeight = FontWeight.Black, modifier = Modifier.width(24.dp))
-                Column { Text(f.title, fontWeight = FontWeight.Bold); Text(f.detail, color = EsfColors.TextMuted, fontSize = 13.sp) }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text("Always free: training, the 7-test assessment, Elo ranking, events, skills, weekly challenge, clubs and the free season track. Pro never changes your scores.", color = EsfColors.TextMuted, fontSize = 13.sp)
-        if (!pro) {
-            SectionHeader("Choose a plan")
-            subs.forEach { o ->
-                val sel = o == pick
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
-                        .border(if (sel) 2.dp else 1.dp, if (sel) EsfColors.Accent else EsfColors.OnBackground.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                        .clickable { pick = o }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (o.plan == Products.PLAN_YEARLY) "Yearly" else "Monthly", fontWeight = FontWeight.Bold)
-                        Text(if (o.trialDays > 0) "${o.trialDays} days free, then ${o.price}" else o.price, color = EsfColors.TextMuted, fontSize = 13.sp)
-                    }
-                    if (o.plan == Products.PLAN_YEARLY) Pill("Save 50%", EsfColors.Gold)
-                }
-            }
-            if (subs.isEmpty()) Text("Plans are loading from ${c.money.store.name}…", color = EsfColors.TextMuted)
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = { val act = context.findActivity() ?: return@Button; val o = pick ?: return@Button; scope.launch { msg = c.money.buy(act, o) } },
-                enabled = pick != null, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            ) { Text(pick?.let { if (it.trialDays > 0) "Start ${it.trialDays}-day free trial" else "Subscribe" } ?: "Subscribe", fontWeight = FontWeight.Bold) }
-            Text(
-                "Cancel anytime in Google Play → Subscriptions. If you cancel during the trial you won't be charged. " +
-                    "Subscriptions renew automatically at the price shown until cancelled.",
-                fontSize = 12.sp, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-        TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
-        msg?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold) }
-        Text("Store: ${c.money.store.name}", fontSize = 11.sp, color = EsfColors.TextMuted)
     }
 }
 
@@ -548,7 +490,7 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDays: () -> Unit, onDeleted: () -> Unit) {
+fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPause: () -> Unit, onDays: () -> Unit, onAccuracy: () -> Unit, onBackup: () -> Unit, onDeleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -582,12 +524,18 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         }
         SectionHeader("Lock screen and widget")
         com.esf.calisthenics.live.OutsideSettings(c)
+        SectionHeader("Counting")
+        Text("How often the phone is right, on recordings of real people and with you.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onAccuracy, modifier = Modifier.padding(top = 6.dp)) { Text("How well the phone counts") }
         SectionHeader("Your week")
         Text("The days you train on. Rest days never break your streak.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onDays, modifier = Modifier.padding(top = 6.dp)) { Text("Training days") }
         SectionHeader("Your body")
         Text("Age, height and weight shape your 3D athlete and fit your workouts to you.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onBody, modifier = Modifier.padding(top = 6.dp)) { Text("Age, height and weight") }
+        SectionHeader("Your progress")
+        Text("Save it in a file that only your password opens, or bring it back on a new phone.", color = EsfColors.TextMuted, fontSize = 13.sp)
+        OutlinedButton(onClick = onBackup, modifier = Modifier.padding(top = 6.dp)) { Text("Backup") }
         if (c.money.selling) SectionHeader("Purchases")
         if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
         if (c.money.selling) TextButton(onClick = {
@@ -613,7 +561,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         }, modifier = Modifier.padding(top = 6.dp)) { Text("Change the camera permission") }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and club from this phone." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and club from this phone. Backup files you saved yourself stay where you put them." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -626,6 +574,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
                     c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear(); c.sessions.clear()
                     c.drafts.update { com.esf.calisthenics.core.model.Draft() }
                     c.photos.keepOnly(null)
+                    c.backups.clear()
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
                     com.esf.calisthenics.core.avatar3d.Avatar3D.forget(context)

@@ -3,7 +3,9 @@ package com.esf.calisthenics.feature.training
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
+import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.domain.challenge.ChallengeRules
+import com.esf.calisthenics.core.domain.challenge.CountBook
 import com.esf.calisthenics.core.domain.challenge.CountBy
 import com.esf.calisthenics.core.domain.challenge.CountTrust
 import com.esf.calisthenics.core.domain.challenge.SetPace
@@ -16,6 +18,7 @@ import com.esf.calisthenics.core.domain.training.EnergyUsed
 import com.esf.calisthenics.core.domain.training.BlockResult
 import com.esf.calisthenics.core.domain.training.FocusPlan
 import com.esf.calisthenics.core.domain.training.FocusTraining
+import com.esf.calisthenics.core.domain.training.RealRest
 import com.esf.calisthenics.core.domain.training.SessionScore
 import com.esf.calisthenics.core.domain.training.SessionScoring
 import com.esf.calisthenics.core.domain.training.SessionSteps
@@ -27,7 +30,9 @@ import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.Circuit
 import com.esf.calisthenics.core.model.CircuitItem
 import com.esf.calisthenics.core.model.CircuitMode
+import com.esf.calisthenics.core.model.CountCheck
 import com.esf.calisthenics.core.model.OpenSession
+import com.esf.calisthenics.core.model.PhoneCount
 import com.esf.calisthenics.core.model.SessionRun
 import com.esf.calisthenics.core.model.Tier
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +60,7 @@ data class TrainingUiState(
     val outcome: WorkoutOutcome? = null,
     /** With [outcome], for athletes who gave their weight. */
     val energy: EnergyUsed? = null,
+    val rest: RealRest? = null,
     /** Tendons, explosive power, coordination and freestyle, for today. */
     val focus: List<FocusPlan> = emptyList(),
     /** The exercise being counted live, in place of the round. */
@@ -76,6 +82,9 @@ class TrainingViewModel(
     private val clock: Clock,
     private val sessions: SessionStore,
     private val drafts: DraftStore,
+    /** The sets counted so far, and where the new ones go. */
+    private val book: suspend () -> List<CountCheck> = { emptyList() },
+    private val onCounted: suspend (List<CountCheck>) -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainingUiState())
     val state: StateFlow<TrainingUiState> = _state
@@ -208,7 +217,7 @@ class TrainingViewModel(
 
     fun openLive(item: Int, cameraReady: Boolean) {
         val x = currentItem(item)?.exercise ?: return
-        _state.update { it.copy(live = LiveSet(item, WorkoutCounting.modeFor(x, it.countBy, cameraReady) ?: WorkoutCounting.startMode(WorkoutCounting.plan(x), lastMode, cameraReady)), liveNote = null) }
+        _state.update { it.copy(live = LiveSet(item, WorkoutCounting.modeFor(x, it.countBy, cameraReady) ?: WorkoutCounting.startMode(WorkoutCounting.plan(x), lastMode, cameraReady), openedAt = now()), liveNote = null) }
     }
 
     fun setLiveMode(mode: SensorMode) {
@@ -219,6 +228,11 @@ class TrainingViewModel(
     fun closeLive() = _state.update { it.copy(live = null) }
 
     fun liveDone(r: LiveResult) {
+        val now = sensorNow()
+        viewModelScope.launch { counted(r, now, book()) }
+    }
+
+    private fun counted(r: LiveResult, at: Long, book: List<CountCheck>) {
         val live = _state.value.live ?: return
         val item = currentItem(live.item) ?: return closeLive()
         val first = live.firstSide
@@ -230,23 +244,31 @@ class TrainingViewModel(
         val weaker = if (first != null && first.value < r.value) first else r
         val value = weaker.value.toInt()
         // A sensor or a camera that counted nothing has not measured a 0.
-        val byPhone = value > 0 && r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true &&
+        val times = weaker.events.filter { it.counted }.map { it.atMs }.sorted()
+        val repMs = times.zipWithNext { a, b -> b - a }.filter { it > 0 }.takeIf { it.size >= 3 }?.sorted()?.let { it[it.size / 2] }
+        val doubt = if (r.mode.trusted && value > 0 && !r.simulated) CountBook.doubt(book, item.exercise.id, r.mode, repMs) else null
+        val byPhone = doubt == null && value > 0 && r.mode.trusted && first?.mode?.trusted != false && !r.simulated && first?.simulated != true &&
             weaker.trust != CountTrust.CHECK
         val noReps = (first?.events.orEmpty() + r.events).count { !it.counted }
         val note = buildString {
             append("${item.exercise.name}: $value ${item.exercise.unit.short} · ${r.mode.title}")
             if (r.simulated) append(" (simulated)")
             if (noReps > 0) append(" · $noReps not counted")
-            weaker.trust.note?.takeIf { value > 0 }?.let { append(" · $it") }
+            (doubt ?: weaker.trust.note)?.takeIf { value > 0 }?.let { append(" · $it") }
             if (weaker.mode.trusted) SetPace.of(weaker.events)?.let { append(". ${it.text}") }
             if (r.stoppedForPain) append(". ${ChallengeRules.SAFETY}")
         }
+        // The events have the time of the sensors, the workout has the time of the app.
+        val all = (first?.events.orEmpty() + r.events).map { it.atMs }
+        val from = if (all.isEmpty()) live.openedAt else now() - (at - all.min()) - (repMs ?: 0)
+        val to = if (all.isEmpty()) now() else now() - (at - all.max())
+        val count = PhoneCount(r.mode.name, value, from, to, repMs).takeIf { value > 0 && !r.simulated && first?.simulated != true }
         _state.update { s ->
             s.copy(
                 live = null, liveNote = note,
                 run = s.run?.let { run ->
                     run.withDraft(live.item, value)
-                        .copy(measured = if (byPhone) run.measured + (live.item to r.mode.title) else run.measured - live.item)
+                        .copy(counted = if (count != null) run.counted + (live.item to count) else run.counted - live.item, measured = if (byPhone) run.measured + (live.item to r.mode.title) else run.measured - live.item)
                 },
             )
         }
@@ -321,14 +343,16 @@ class TrainingViewModel(
         if (s.submitting) return
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
-            val outcome = complete(c, blockResults(c, r), elapsedSeconds(r), s.rpe)
+            val rest = RealRest.of(c, r)
+            onCounted(CountBook.checks(c, r, now()))
+            val outcome = complete(c, blockResults(c, r), elapsedSeconds(r), s.rpe, rest)
             _state.update { it.copy(phase = Phase.PLAN, run = null, submitting = false, rpe = null) }
             regenerate()
-            _state.update { it.copy(outcome = outcome, energy = EnergyUsed.of(s.athlete?.body?.weightKg, elapsedSeconds(r), s.rpe)) }
+            _state.update { it.copy(outcome = outcome, rest = rest, energy = EnergyUsed.of(s.athlete?.body?.weightKg, elapsedSeconds(r), s.rpe)) }
         }
     }
 
-    fun dismissOutcome() = _state.update { it.copy(outcome = null, energy = null) }
+    fun dismissOutcome() = _state.update { it.copy(outcome = null, energy = null, rest = null) }
 
     fun setRpe(v: Int) = _state.update { it.copy(rpe = v) }
 

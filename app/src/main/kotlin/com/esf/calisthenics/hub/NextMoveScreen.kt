@@ -196,7 +196,7 @@ internal fun NextMoveContent(
     val look = remember(a) { AvatarEngine.forAthlete(a) }
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
     an.moves.forEachIndexed { i, m ->
-        MoveCard(i + 1, m, shown == m.exercise.id, { shown = if (shown == m.exercise.id) null else m.exercise.id }, onBody) {
+        MoveCard(i + 1, m, remember(a, m.exercise.id) { NextMove.follow(a, m.exercise).words }, shown == m.exercise.id, { shown = if (shown == m.exercise.id) null else m.exercise.id }, onBody) {
             if (MoveGuides.of(m.exercise.id) != null) MoveDemo(look, m.exercise, Modifier.fillMaxWidth().height(shareOfHeight(0.29f, 130.dp, 380.dp)).padding(top = 10.dp))
             MoveGuides.of(m.exercise.id)?.steps?.forEachIndexed { n, s -> Text("${n + 1}  $s", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
         }
@@ -300,7 +300,7 @@ internal fun ColumnScope.ProTeaser(title: String, lines: List<String>, onPro: ()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MoveCard(n: Int, m: BestMove, open: Boolean, onToggle: () -> Unit, onBody: (String?) -> Unit, how: @Composable () -> Unit) {
+private fun MoveCard(n: Int, m: BestMove, follows: String, open: Boolean, onToggle: () -> Unit, onBody: (String?) -> Unit, how: @Composable () -> Unit) {
     EsfCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide how it is done" else "See how it is done", onClick = onToggle)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -315,6 +315,7 @@ private fun MoveCard(n: Int, m: BestMove, open: Boolean, onToggle: () -> Unit, o
                 if (m.gain > 0) Text("+${m.gain}", fontWeight = FontWeight.Black, color = EsfColors.Win, modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "Your position wins ${m.gain} points" })
             }
             Text(m.why, modifier = Modifier.padding(top = 6.dp))
+            Text(follows, color = EsfColors.TextMuted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             m.main.distinct().take(2).forEach { id -> FilterChip(false, { onBody(id) }, label = { Text(Anatomy.of(id).name, fontSize = 13.sp) }) }

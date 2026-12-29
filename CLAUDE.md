@@ -179,7 +179,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] Données : copie de secours de chaque fichier et sauvegarde chiffrée à emporter (Réglages, « Backup » ; page d'accueil, « I have a backup »)
 - [ ] **(Claude + ANWAR)** Sur le Redmi : enregistrer une sauvegarde **avant** de passer à la version Google Play, puis la rouvrir dedans
 - [ ] **(Claude)** Liens d'événement et de défi : leur signature est un simple calcul public (`Hash.fnv`), n'importe qui peut fabriquer un lien « de l'organisateur ». Il faut une vraie clé par téléphone (avec la clé de juge du fil « ESF Pro »)
-- [ ] **(Claude)** Partie 1 : ambiance sombre et dramatique, originale, du matin au soir
+- [x] **(Claude)** Partie 1 : ambiance sombre et dramatique, originale, du matin au soir (grande salle, `Hall.kt`, PR 58)
 - [ ] **(Claude)** Partie 7 : fil d'activité, amis suivis et clubs, sans serveur
 - [ ] **(ANWAR)** Partie 9 : sponsors et dons, rouverts par sa demande du 28/12 ; il faut d'abord un compte de paiement
 
@@ -303,6 +303,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 28/12 | Souplesse et mobilité, muscles qui aident et s'opposent, suite de chaque exercice | 58 |
 | 29/12 | Couleurs de la photo pour l'athlète 3D ; angles des articulations, gauche et droite ; vrai repos, rythme appris, page sur la précision du comptage | 58 |
 | 29/12 | Progression protégée : copie de secours de chaque fichier, sauvegarde chiffrée à emporter sur un autre téléphone | 58 |
+| 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -508,6 +509,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Logo sans fin sur GitHub** (3 essais ratés, 24 et 25/12) : ce n'était pas l'application. `pm clear` retire la tâche avec un peu de retard et tuait le processus relancé aussitôt. `release-camera.py` attend maintenant 5 s.
 - **Blocage au lancement** (« l'application ne répond pas », vu 1 fois sur 4 sur l'émulateur du PC, sur batterie, le 25/12) : SceneView attend sans limite le fil de Filament quand la surface 3D reçoit une taille ou disparaît. Ce fil était lent, pas bloqué. La surface n'est donc créée qu'une fois l'athlète chargé, et `QuickResize` limite l'attente suivante (PR 39). Jamais d'attente sans limite sur le fil principal.
 - **File de Filament pleine** : SceneView renvoie tout le squelette à chaque image. Pendant qu'un shader se compile, la file est pleine en une seconde environ et l'application s'arrête jusqu'à la fin du shader (4 s vues sur GitHub). L'athlète reste donc immobile tant qu'on ne le voit pas (`HumanAthlete.still`). Ne rien envoyer à chaque image avant ce moment.
+- **Tests GitHub et jour de la semaine** : « Training days » ne vérifie la semaine que du mardi au dimanche. Une carte ajoutée sur Home un lundi ne casse donc le test que le lendemain, pour toutes les branches.
 - **Rien ne bouge pendant que le 3D charge** : chaque nouvelle image de la page prend du temps au calcul des shaders. L'athlète dessiné qui respirait en attendant retardait le 3D de 13 à 100 s sur GitHub, puis à 350 s une fois la file de Filament libérée. `AvatarView(like3D = true)` est donc immobile, et sur la page d'accueil les lumières et les poses attendent que l'athlète soit visible (`seen`). Pas d'animation sans fin à côté d'un athlète 3D qui charge.
 - **Images sautées** : SceneView ne dessine pas une image quand la carte graphique est en retard, sans le dire. `WatchedRenderer` compte les vraies images ; ne jamais compter les appels de `onFrame`.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.

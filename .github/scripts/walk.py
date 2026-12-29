@@ -168,8 +168,10 @@ def features():
         back()  # the keyboard
         shot("walk_club_start")
         tap("Create the club")
-        expect("Bar Wolves")
-        code = next(t.split("code ")[1][:6] for t in texts() if "code " in t)
+        expect("Invite or send the board")
+        code = next((t.split("CODE ")[1][:6] for t in texts() if "CODE " in t), None)  # the line above the title is in capitals
+        if not code:
+            raise Missing(f"no club code: {texts()[:14]}")
         # A member's message for the same club: no question, the board grows.
         open_link(board(code, "Bar%20Wolves", "Mina", 42))
         expect("The board is up to date")
@@ -198,7 +200,7 @@ def features():
         expect("You follow Youssef now")
         open_link(news("Youssef", "Night%20pull", now - 600))
         expect("Youssef's news is up to date")
-        expect("trained Night pull")
+        expect("Youssef trained Night pull")
         shot("walk_friends")
         tap("Send my news")
         shot("walk_friends_send")

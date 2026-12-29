@@ -19,7 +19,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur la PR 60 (29/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
-| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
+| Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 29/12 vers 14 h avec toutes les PR jusqu'à la 61. Pas de plantage au lancement ; athlète visible 7,0 s après la première ouverture, 2,4 s après la deuxième (une seule mesure). Les nouveautés depuis la PR 49 : pas encore essayées dessus. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
@@ -170,7 +170,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] 5. Trois niveaux, Free, Pro et Ultra (PR 58, demande du 28/12), code de déblocage signé, rapport d'athlète en PDF. Caché tant que rien n'est vendu
 - [ ] **(ANWAR)** Valider les prix proposés : Ultra 9,99 $/mois ou 59,99 $/an, Event Organizer Pass 4,99 $/mois
 - [ ] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
-- [ ] **(Claude + ANWAR)** Installer les PR 49 à 61 sur le Redmi
+- [x] **(Claude + ANWAR)** Installer les PR 49 à 61 sur le Redmi (29/12, lancement sans plantage, le reste à essayer)
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
@@ -382,7 +382,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
-- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
+- Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le 29/12 avec la PR 61, juste après l'installation, une seule mesure : 7,0 s puis 2,4 s, ESF Open 4,0 s. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)

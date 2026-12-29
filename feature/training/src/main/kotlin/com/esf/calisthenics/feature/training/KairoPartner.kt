@@ -43,7 +43,7 @@ fun KairoSays(text: String, modifier: Modifier = Modifier) {
  * [logged]: their numbers of the round, exercise by exercise. [seconds]: how long the break still is.
  */
 @Composable
-internal fun KairoTurn(items: List<CircuitItem>, logged: List<Int>, round: Int, seconds: Int) {
+internal fun KairoTurn(items: List<CircuitItem>, logged: List<Int>, round: Int, seconds: Int, /** What he has to say about a set the camera filmed. */ saw: String? = null) {
     // The exercise he does stays the same for the whole break. In a circuit he takes another one after each round.
     val at = remember(round) { (round - 1).mod(items.size) }
     val item = items[at]
@@ -52,7 +52,7 @@ internal fun KairoTurn(items: List<CircuitItem>, logged: List<Int>, round: Int, 
         MoveGuides.of(item.exercise.id)?.let { KairoCoach.hisSet(item.exercise, item.target, did, it.loopMillis, seconds) }
     }
     EsfCard(Modifier.fillMaxWidth()) {
-        KairoSays(KairoCoach.after(round, item.exercise, item.target, did ?: 0))
+        KairoSays(saw ?: KairoCoach.after(round, item.exercise, item.target, did ?: 0))
         if (set != null) {
             Text(
                 "HIS SET · ${set.amount} ${item.exercise.unit.short} · ${item.exercise.name}", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent,

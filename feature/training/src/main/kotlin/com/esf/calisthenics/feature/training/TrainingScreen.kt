@@ -116,6 +116,8 @@ fun TrainingScreen(
     onAnalyse: () -> Unit = {},
     /** Kairo trains along in this circuit: he shows the exercises and does his own set in the breaks. */
     kairo: (Circuit) -> Boolean = { false },
+    /** His corrections also use the angles and the two sides (ESF Ultra). */
+    joints: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lib by library.state.collectAsStateWithLifecycle()
@@ -152,12 +154,12 @@ fun TrainingScreen(
                 FocusCard(state.focus) { viewModel.useCircuit(it) }
                 MyCircuitsCard(lib, library) { viewModel.useCircuit(it) }
             }
-            state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera, kairo(circuit))
+            state.phase == Phase.ACTIVE -> ActiveContent(state, circuit, run, viewModel, camera, kairo(circuit), joints)
             else -> ReviewContent(state, circuit, run, viewModel)
         }
     }
 
-    state.outcome?.let { OutcomeDialog(it, listOfNotNull(state.rest?.text, state.energy?.text), kairo(circuit), { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
+    state.outcome?.let { OutcomeDialog(it, listOfNotNull(state.rest?.text, state.energy?.text), kairo(circuit), KairoCoach.watched(state.filmed, 0, joints), { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
     if (state.leaving) AlertDialog(
         onDismissRequest = { viewModel.askToLeave(false) },
         title = { Text("Abandon this workout?") },
@@ -334,7 +336,7 @@ private fun CircuitSummary(c: Circuit) {
 // --- active session ---------------------------------------------------------------------------
 
 @Composable
-private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel, camera: CameraCounter, kairo: Boolean) {
+private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, vm: TrainingViewModel, camera: CameraCounter, kairo: Boolean, joints: Boolean) {
     val block = c.blocks[run.block]
     val live = state.live
     val liveItem = live?.let { block.items.getOrNull(it.item) }
@@ -409,7 +411,7 @@ private fun ActiveContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
         }
         Spacer(Modifier.height(12.dp))
         val round = run.logs[run.block].orEmpty().lastOrNull()
-        if (kairo && round != null) KairoTurn(block.items, round, logged, left.toInt()) else MovesPreview("COMING NEXT", moves, athlete)
+        if (kairo && round != null) KairoTurn(block.items, round, logged, left.toInt(), remember(state.filmed, joints) { KairoCoach.watched(state.filmed, logged, joints) }) else MovesPreview("COMING NEXT", moves, athlete)
         SessionFooter(vm)
         return
     }
@@ -609,7 +611,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 }
 
 @Composable
-private fun OutcomeDialog(o: WorkoutOutcome, measured: List<String>, kairo: Boolean, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
+private fun OutcomeDialog(o: WorkoutOutcome, measured: List<String>, kairo: Boolean, /** What he saw in the last filmed round. */ saw: String?, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
     val delta = o.ratingAfter - o.ratingBefore
     val s = o.score
     AlertDialog(
@@ -621,6 +623,7 @@ private fun OutcomeDialog(o: WorkoutOutcome, measured: List<String>, kairo: Bool
             Box {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (kairo) KairoSays(KairoCoach.end(s.completion, if (o.personalRecord) 1 else 0), Modifier.padding(bottom = 10.dp))
+                if (kairo && saw != null) KairoSays(saw, Modifier.padding(bottom = 10.dp))
                 Text(o.message.fact, color = EsfColors.Cyan, fontWeight = FontWeight.Bold)
                 Text(
                     "“${o.message.quote}”", style = MaterialTheme.typography.titleMedium,

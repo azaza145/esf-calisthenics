@@ -51,6 +51,15 @@ object KairoCoach {
         return pick(turn, "One thing for the next set. ", "I saw something. ", "Good work. Next time: ") + fix.text
     }
 
+    /** After a round of a workout with one or more filmed sets: the first thing to correct, and which exercise it is about. */
+    fun watched(round: List<FlowEntry>, turn: Int, joints: Boolean): String? {
+        val seen = round.filter { watched(it, turn, joints) != null }
+        fun fault(e: FlowEntry) = FlowWorkout.move(e.move)?.let { m -> e.form?.let { FlowForm.first(m, it, joints) } }
+        val e = seen.firstOrNull { fault(it) != null } ?: seen.firstOrNull() ?: return null
+        val said = watched(e, turn, joints) ?: return null
+        return if (round.size > 1) "${FlowWorkout.move(e.move)?.title}: $said" else said
+    }
+
     /** At the end, on the page with the result. [completion] 0..1. */
     fun end(completion: Double, records: Int): String = when {
         records > 0 -> "A new best, and I was there. That goes on the wall."

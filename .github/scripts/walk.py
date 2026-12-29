@@ -186,7 +186,7 @@ def features():
         expect("You follow Youssef now")
         open_link(news("Youssef", "Night%20pull", now - 600))
         expect("Youssef's news is up to date")
-        expect("trained Night pull")
+        expect("Youssef trained Night pull")
         shot("walk_friends")
         tap("Send my news")
         shot("walk_friends_send")

@@ -92,7 +92,10 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
         c.askedFriend.value = null
     }
     // Someone new is only followed after a yes: any web page can open a link.
-    suspend fun got(f: Friend) { if (f.id == Friends.idOf(me) || g.friends.any { it.id == f.id }) keep(f) else { said = null; c.askedFriend.value = f } }
+    suspend fun got(f: Friend) {
+        // Read from the file, not from the page: when a link starts the app, the page is there before the friends are.
+        if (f.id == Friends.idOf(me) || c.growth.current().friends.any { it.id == f.id }) keep(f) else { said = null; c.askedFriend.value = f }
+    }
     // The link is only put away once it is dealt with.
     LaunchedEffect(incoming) { incoming?.let { got(it); c.incomingFriend.value = null } }
 

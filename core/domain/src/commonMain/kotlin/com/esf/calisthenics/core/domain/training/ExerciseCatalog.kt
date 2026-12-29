@@ -188,9 +188,9 @@ object ExerciseCatalog {
         // Freestyle on the bar
         e("bar_swing", "Bar swing", Domain.PULL, Tier.BEGINNER, Equipment.BAR, listOf(M.BACK, M.FOREARMS), "Swing from the shoulders, body long"),
         e("swing_lift", "Swing and lift", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.ABS), "At the top of the swing, lift your knees and float"),
-        e("swing_90", "Swing 90", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Float, then turn a quarter from the hips"),
+        e("swing_90", "Swing 90", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Let go at the back, turn a quarter and land on both feet"),
         e("swing_180", "Swing 180", Domain.PULL, Tier.INTERMEDIATE, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Half a turn, catch the bar facing the other way", skill = true),
-        e("swing_270", "Swing 270", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Three quarters, hands close to your chest", skill = true),
+        e("swing_270", "Swing 270", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Three quarters of a turn, then land on both feet", skill = true),
         e("swing_360", "Swing 360", Domain.PULL, Tier.ADVANCED, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Let go, turn fully, catch the bar", skill = true),
         e("pullup_360", "360 pull-up", Domain.PULL, Tier.LEGEND, Equipment.BAR, listOf(M.BACK, M.OBLIQUES), "Explode from a still hang, turn fully, catch", skill = true),
     ) + MoreExercises.list

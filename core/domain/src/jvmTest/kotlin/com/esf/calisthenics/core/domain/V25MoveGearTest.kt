@@ -30,8 +30,8 @@ class V25MoveGearTest {
         return (p - (t.a + d * s)).length()
     }
 
-    @Test fun onlyMovesThatLetGoOfTheBarAndTheShoulderFlagStayDrawings() {
-        assertEquals(setOf("alley_oop", "gienger", "shrimp_flip", "shoulder_flag", "swing_90", "swing_270"), MoveGuides.ids.filterNot(MoveMotion::canShow).toSet())
+    @Test fun noMoveStaysADrawing() {
+        assertEquals(emptySet<String>(), MoveGuides.ids.filterNot(MoveMotion::canShow).toSet())
     }
 
     /** The 3D view makes each piece once and then only moves it. */

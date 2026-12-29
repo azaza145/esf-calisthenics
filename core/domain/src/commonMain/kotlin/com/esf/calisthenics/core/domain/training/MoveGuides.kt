@@ -26,8 +26,6 @@ data class MoveGuide(
     /** Milliseconds from each frame to the next (the last one leads back to the first). */
     val times: List<Int>,
     val view: String = "Seen from the side",
-    /** Shown as a drawing: the 3D athlete does not perform it well enough yet. */
-    val drawnOnly: Boolean = false,
 ) {
     val loopMillis: Int get() = times.sum()
 
@@ -666,11 +664,37 @@ object MoveGuides {
                 listOf(420, 380, 300, 450, 420),
             ))
             val floating = man(p(63, 23), p(67, 50), e(69, 33, -1), e(80, 66), bar)
+            // A quarter and three quarters end on the floor behind the bar, legs together. Then the athlete jumps back up.
+            run {
+                val scene = listOf(floor(), rod(58, -8))
+                fun arc(arms: Int, body: Int, legs: Int): Pictogram {
+                    fun go(from: PictoPoint, deg: Int, len: Float) = p(from.x + len * sin(deg * PI / 180).toFloat(), from.y + len * cos(deg * PI / 180).toFloat())
+                    val neck = go(p(58, -8), arms, 24.5f)
+                    val hip = go(neck, body, TORSO)
+                    return man(neck, hip, e(58, -8, -1), End(go(hip, legs, 33f), 1), scene)
+                }
+                val under = arc(0, 2, -6)
+                fun landing(turn: String, end: String) = MoveGuide(
+                    listOf(
+                        arc(24, 28, 36), under, arc(-28, -22, -36),
+                        man(p(42, 9), p(34, 36), e(58, -8, -1), e(49, 46), scene),
+                        man(p(36, 18), p(31, 45.5f), e(45, 27, -1), e(40, 68), scene),
+                        man(p(37, 47), p(24, 72), e(50, 58, -1), e(30, 90), scene),
+                        man(p(31, 28), p(30, 56), e(35, 52, -1), e(30, 90), scene),
+                        under,
+                    ).map { it.shrink(0.8f) },
+                    listOf("Swing. As you reach the back, bring your knees to your chest.", turn, end), listOf(420, 400, 260, 260, 340, 600, 700, 450),
+                )
+                put("swing_90", landing("Let go and turn a quarter, to the side that feels natural.", "Land behind the bar on both feet, legs together."))
+                put("swing_270", landing("Start the turn just before you let go, then turn three quarters, hands at your chest.", "Land on both feet, legs together, close to the bar."))
+            }
+            // The full turns happen at the back of the swing, with the bar in front of the athlete.
+            val drawn = man(p(37, 25), p(30, 52), e(50, 10, -1), e(46, 62), bar)
+            val free = man(p(36, 23), p(32, 50.5f), e(45, 32, -1), e(43, 72), bar)
             fun swingTurn(turn: String, catch: String) = MoveGuide(
-                listOf(back, bottom, front, lifted, floating, lifted, bottom),
-                listOf("Swing, then lift your knees until you float.", turn, catch), listOf(420, 380, 280, 260, 260, 300, 420),
+                listOf(front, bottom, back, drawn, free, drawn, bottom),
+                listOf("Swing. As you reach the back, bring your knees to your chest.", turn, catch), listOf(420, 380, 280, 260, 260, 300, 420),
             )
-            put("swing_90", swingTurn("Turn your hips a quarter and let one hand go.", "Take the bar again at once, with both hands."))
             // Half a turn later the bar is in front of the athlete, who swings on from the back.
             val caught = man(p(37, 24), p(32, 51), e(50, 10, -1), e(24, 83), bar)
             put("swing_180", MoveGuide(
@@ -678,8 +702,7 @@ object MoveGuides {
                 listOf("Swing, then lift your knees until you float.", "Let go and turn half around from your hips, hands close to the bar.", "Catch the bar with both hands, facing the other way."),
                 listOf(420, 380, 280, 260, 260, 420),
             ))
-            put("swing_270", swingTurn("Let go, hands to your chest, and turn three quarters.", "Look for the bar early. Catch it with soft shoulders."))
-            put("swing_360", swingTurn("Let go, hands to your chest, and turn all the way around.", "Find the bar with your eyes, catch with both hands and swing on."))
+            put("swing_360", swingTurn("Start the turn just before you let go, then turn all the way around, hands at your chest.", "Find the bar with your eyes, catch with both hands and swing on."))
             put("pullup_360", MoveGuide(
                 listOf(
                     man(p(51, 38), p(51, 66), e(52, 14, -1), e(55, 99), listOf(rod(52, 14))),

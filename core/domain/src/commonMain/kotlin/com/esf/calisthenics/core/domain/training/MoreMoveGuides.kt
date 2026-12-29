@@ -40,14 +40,6 @@ internal object MoreMoveGuides {
     /** Arms that open toward the viewer look shorter. */
     private const val SIDE_OPEN = "Seen from the side, arms opening"
 
-    /** These stay drawings: the 3D athlete can't show them truthfully yet. */
-    private val drawnOnly = setOf(
-        // Letting go of the bar and catching it again after a flip.
-        "alley_oop", "gienger", "shrimp_flip",
-        // The pole lies against the neck and shoulder, which carry the body.
-        "shoulder_flag",
-    )
-
     private fun PictoPoint.to(deg: Number, len: Number): PictoPoint {
         val a = deg.toDouble() * PI / 180
         return PictoPoint(x + len.toFloat() * cos(a).toFloat(), y - len.toFloat() * sin(a).toFloat())
@@ -424,19 +416,31 @@ internal object MoreMoveGuides {
         loop("bar_kip", listOf(back, front, toes, pose(m, 236, 312, Leg(300), b, reach = 20), top), listOf(500, 500, 400, 500, 1200), "Swing forward and stretch your body.", "Bring your toes to the bar at the end of the swing.", "Kick up and out, pull the bar down your thighs and finish in support.")
         loop("giant_swing", (0..7).map { i -> (90 + i * 45).let { t -> pose(m, t, t, Leg(t + if (i in 1..3) 8 else -6), b) } }, listOf(500, 300, 230, 200, 200, 230, 300, 500),
             "Only with a coach, straps or a pit at first.", "Fall from a handstand with straight arms and a long body.", "Push your hips through at the bottom and rise back to the handstand.")
-        val fly = { x: Number, y: Number, trunk: Number, leg: Leg -> pose(p(x, y), 200, trunk, leg, b, reach = 15) }
-        loop("alley_oop", listOf(front, back, fly(20, 20, 235, Leg(225)), fly(40, -10, 262, Leg(330, 260)), fly(76, 8, 250, Leg(300, 250)), pose(m, 292, 262, Leg(262), b)), listOf(450, 450, 350, 350, 350, 600),
-            "Swing big, body long.", "At the back of the swing pull, let go and pass over the bar with your knees up.", "Catch the bar on the other side. Learn it low, over mats, with a spotter.")
-        loop("gienger", listOf(back, front, pose(m, 235, 20, Leg(40), b), fly(70, 0, 80, Leg(95)), fly(72, 10, 170, Leg(200)), pose(m, 300, 235, Leg(230), b)), listOf(480, 380, 300, 330, 330, 700),
-            "Swing high in front, body stretched.", "Let go, flip backward and turn half around.", "Look for the bar and catch it with both hands. Only with mats and a coach.")
-        val ball = Leg(130, 330)
-        loop("shrimp_flip", listOf(back, front, pose(m, 240, 10, ball, b), fly(66, 14, 100, Leg(200, 60)), fly(68, 22, 190, Leg(300, 150)), pose(m, 292, 262, Leg(262), b)), listOf(480, 380, 300, 300, 300, 700),
-            "Swing and pull your knees in at the front.", "Lean back, let go and flip in a tight ball.", "Open early, see the bar and catch it. Only with mats and a coach.")
-        val lifted = man(p(64, 25), p(71, 52), e(50, 10, -1), e(88, 60), bar(p(50, 10)))
-        val floating = man(p(63, 23), p(67, 50), e(69, 33, -1), e(80, 66), bar(p(50, 10)))
+        // Big swings, and letting go. In the air the hands are at the chest.
+        fun air(x: Number, y: Number, trunk: Int, leg: Leg, hands: Int = 45) = p(x, y).let { n ->
+            pose(n.to(trunk + hands, 17), trunk + hands + 180, trunk, leg, b, reach = 17)
+        }
+        fun tuck(trunk: Int) = Leg(trunk + 115, trunk - 50)
+        val far = pose(m, 242, 250, Leg(244), b); val low = pose(m, 270, 271, Leg(264), b); val high = pose(m, 305, 318, Leg(330), b)
+        loop("alley_oop", listOf(far, low, high, pose(m, 352, 290, Leg(20, 5), b, reach = 19), air(74, -4, 282, Leg(25, 15)), air(52, -10, 274, Leg(12, 5)), air(23, 12, 268, Leg(330, 240)), pose(m, 208, 264, Leg(285, 250), b)), listOf(450, 380, 300, 280, 260, 280, 260, 650),
+            "Swing big. At the front, pull and lift your legs as if you sat down.", "Let go and throw yourself backward over the bar, sitting sideways.", "Catch the bar in front of you on the other side. Learn it low, over mats, with a spotter.")
+        fun flipped(f: Pictogram) = Pictogram(
+            p(100 - f.head.x, f.head.y), f.headRadius, f.limbs.map { it.copy(a = p(100 - it.a.x, it.a.y), b = p(100 - it.b.x, it.b.y)) },
+            f.props.map { it.copy(a = p(100 - it.a.x, it.a.y), b = p(100 - it.b.x, it.b.y)) },
+        )
+        val turnedOver = air(97, 42, 200, tuck(200)); val caught = pose(m, 214, 258, Leg(300, 250), b)
+        val before = listOf(far, low, high, pose(m, 322, 12, Leg(50, 30), b), air(92, 42, 98, tuck(98)), turnedOver)
+        loop("gienger", before + listOf(turnedOver, flipped(caught)), listOf(450, 380, 280, 260, 260, 1, 300, 700),
+            "Swing high in front, body stretched.", "Let go at the end of the swing, one hand a moment later than the other: flip backward and turn half around.", "Look for the bar and catch it with both hands. Only with mats and a coach.")
+        // After the half turn the 3D athlete is posed from the other side of the bar.
+        stage["gienger"] = before + listOf(flipped(turnedOver), caught)
+        loop("shrimp_flip", listOf(high, low, pose(m, 262, 335, Leg(75, 255), b), air(45, 84, 8, Leg(168, 34), 80), air(47, 91, 85, Leg(195, 190), 5), air(45, 84, 150, Leg(215, 200), -55), air(38, 66, 215, Leg(290, 200), -20), pose(m, 232, 262, Leg(276, 250), b)), listOf(420, 280, 330, 260, 260, 260, 260, 650),
+            "Swing, and on the way back bring your legs up between your arms.", "Let go as your legs pass and pull your body through under the bar.", "Finish the flip and catch the bar again in front of you. Only with mats and a coach.")
         val s = p(50, 10)
-        val sb = pose(s, 296, 250, Leg(236), bar(s)); val sm = pose(s, 270, 272, Leg(264), bar(s)); val sf = pose(s, 246, 298, Leg(306), bar(s))
-        fun turns(id: String, how: String) = loop(id, listOf(sb, sm, sf, lifted, floating, lifted, sm), listOf(420, 380, 280, 300, 300, 300, 420), "Needs a clean, high 360 first.", how, "Look for the bar early and catch with soft shoulders. Use a mat.")
+        val lifted = man(p(37, 25), p(30, 52), e(50, 10, -1), e(46, 62), bar(s))
+        val floating = man(p(36, 23), p(32, 50.5f), e(45, 32, -1), e(43, 72), bar(s))
+        val sb = pose(s, 244, 250, Leg(236), bar(s)); val sm = pose(s, 270, 272, Leg(264), bar(s)); val sf = pose(s, 294, 298, Leg(306), bar(s))
+        fun turns(id: String, how: String) = loop(id, listOf(sf, sm, sb, lifted, floating, lifted, sm), listOf(420, 380, 280, 300, 300, 300, 420), "Needs a clean, high 360 first.", how, "Look for the bar early and catch with soft shoulders. Use a mat.")
         turns("swing_540", "Float, hands to your chest, and turn one and a half times.")
         turns("swing_720", "Go higher, stay thin and turn two full times.")
     }
@@ -453,7 +457,9 @@ internal object MoreMoveGuides {
         hold("straddle_flag", flag(listOf(Leg(16), Leg(344))), "From a tuck flag, open straight legs wide.", "Bottom arm locked, top arm long.", "Body level. Bring your legs together over the weeks.")
         hold("vertical_flag", flag(listOf(Leg(84)), 84), "Hold the pole low with one hand and high with the other.", "Kick up until your body is almost upright beside the pole.", "Bottom arm locked. Lower slowly toward level as you get stronger.")
         val n = p(33, 50)
-        hold("shoulder_flag", body(n, n.to(3, TORSO), listOf(limb(n, e(26, 32, 1), UPPER_ARM, FOREARM)), listOf(listOf(n.to(3, 45), n.to(3, 62))), pole(26), head = p(20, 53)), "Put the pole on your shoulder and hold it behind your head.", "Squeeze your elbows in and lift your legs.", "Body straight and level. Bend your knees to make it easier.")
+        fun onShoulder(top: Number, low: Number, post: Number) = body(n, n.to(0, TORSO), listOf(limb(n, e(post, top, 1), UPPER_ARM, FOREARM), limb(n, e(post, low, -1), UPPER_ARM, FOREARM)), listOf(listOf(n.to(0, 45), n.to(0, 62))), pole(post), head = p(20, 51))
+        hold("shoulder_flag", onShoulder(34, 61, 28), "Put the pole on your shoulder, right beside your neck.", "One hand near that shoulder, the other above it. Pull the pole tight and lift your legs.", "Body straight and level. Bend your knees to make it easier.")
+        stage["shoulder_flag"] = listOf(onShoulder(42, 55, 28))
         val rope = listOf(line(50, 2, 50, 96, 2.8f))
         fun climb(a: Number, b: Number, neckY: Number, leg: Leg, foot: Leg) = p(47, neckY).let { k -> body(k, k.to(270, TORSO), listOf(limb(k, e(50, a, -1), UPPER_ARM, FOREARM), limb(k, e(50, b, -1), UPPER_ARM, FOREARM)), listOf(leg, foot).map { val hip = k.to(270, TORSO); listOf(hip.to(it.thigh, THIGH), hip.to(it.thigh, THIGH).to(it.shin, SHIN)) }, rope) }
         val clamp = Leg(275, 268)
@@ -782,7 +788,7 @@ internal object MoreMoveGuides {
         reps("weighted_leg_raise", 1000, 1500, feet(hang), feet(pose(h, 268, 270, level, bar(h))), "Light ankle weights, or a small ball between your feet.", "Raise straight legs until they are level.", "Lower slowly. No swing.")
     }
 
-    val byId: Map<String, MoveGuide> = made.mapValues { (id, g) -> if (id in drawnOnly) g.copy(drawnOnly = true) else g }
+    val byId: Map<String, MoveGuide> = made
 
     val staged: Map<String, MoveGuide> = stage.mapValues { (id, frames) -> made.getValue(id).copy(frames = fit(frames), view = if (id == "side_plank") FRONT else SIDE) }
 }

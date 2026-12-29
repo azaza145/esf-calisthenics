@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 29 décembre 2026** · `main` = PR 60 · version 0.9.0 (code 9) · liens signés par chaque téléphone (PR 60)
+**Dernière mise à jour : 29 décembre 2026** · `main` = PR 61 · version 0.9.0 (code 9) · tous les mouvements dessinés sont en 3D (PR 61)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -94,7 +94,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Regarder les dessins et la 3D des nouveaux mouvements, dire lesquels sont faux
 - [ ] **(ANWAR)** Dire si le lest doit changer l'Elo (aujourd'hui non)
 - [x] **(Claude)** Compter les mouvements lestés comme les mêmes mouvements sans lest (caméra, poche, maintien)
-- [x] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, cordes, élastiques, roue, anneaux qui s'écartent (52 mouvements de plus, 279 sur 285)
+- [x] **(Claude)** 3D pour ce qui bouge avec l'athlète : lest, cordes, élastiques, roue, anneaux qui s'écartent (52 mouvements de plus, 279 sur 285) ; les 6 derniers le 29/12 (PR 61)
 - [ ] **(Claude + ANWAR)** Voir ces 52 mouvements sur l'émulateur du PC puis sur le Redmi
 
 ### A sexies. Demande d'ANWAR du 25/12
@@ -163,14 +163,14 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Avec un deuxième téléphone : Hub, « Matches », créer un match, scanner le passeport de l'autre, juger, puis lui donner son résultat. Dire si les points paraissent justes.
 - [x] Souplesse et mobilité : 2 entraînements spéciaux de plus, 18 étirements en 3D ; muscles qui aident et qui s'opposent ; ce qui suit chaque « meilleur coup » (PR 58)
 - [ ] **(ANWAR)** Sur le Redmi : Train, « Flexibility », charger la séance. Dire si les positions sont justes.
-- [x] Angles des articulations, gauche et droite (`JointRead.kt`, dans Ultra), et Doc Kairo qui corrige après chaque série de Free Flow (PR 58)
+- [x] Angles des articulations, gauche et droite (`JointRead.kt`, dans Ultra), et Doc Kairo qui corrige après chaque série de Free Flow (PR 58), puis après une série filmée dans un entraînement (`SetWatch.kt`, PR 61)
 - [ ] **(ANWAR)** Sur le Redmi : Doc Kairo, activer « Trains with you », puis Free Flow, téléphone bien de côté : 6 squats, « Next ». Dire si sa remarque et l'angle du genou paraissent justes.
 - [x] Vrai repos entre les séries (`RealRest.kt`), le téléphone apprend le rythme de l'athlète (`CountBook.kt`), page « How well the phone counts » dans les réglages (PR 58)
 - [ ] **(ANWAR)** Sur le Redmi : un entraînement compté par le téléphone, corriger les nombres faux avant « Submit ». Dire si le repos annoncé à la fin est juste.
 - [x] 5. Trois niveaux, Free, Pro et Ultra (PR 58, demande du 28/12), code de déblocage signé, rapport d'athlète en PDF. Caché tant que rien n'est vendu
 - [ ] **(ANWAR)** Valider les prix proposés : Ultra 9,99 $/mois ou 59,99 $/an, Event Organizer Pass 4,99 $/mois
 - [ ] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
-- [ ] **(Claude + ANWAR)** Installer les PR 49 à 60 sur le Redmi
+- [ ] **(Claude + ANWAR)** Installer les PR 49 à 61 sur le Redmi
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
@@ -312,6 +312,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 28/12 | Amis et clubs sans serveur, par un lien ; sponsors et comptes ouverts d'un événement, lien vidéo en direct ; accord de chaque athlète avant la caméra | 59 |
 | 28/12 | Exploits à partager en carte, dossier d'athlète pour un sponsor (PDF ou texte) | 59 |
 | 29/12 | Liens d'ami, de club, d'événement et de défi signés par chaque téléphone, avec un message clair pour un lien changé ou un autre téléphone | 60 |
+| 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
 Détail par version : `CHANGELOG.md`.
@@ -374,13 +375,13 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Ménager une articulation (PR 46) : règles testées (`V30JointCareTest`), pages dessinées hors de l'application en 8 formats, écrans utilisés seulement sur l'émulateur GitHub. Le choix des mouvements doux vient de pages du NHS et de quelques études, relues par Claude : aucun kinésithérapeute ni entraîneur ne l'a vérifié.
 - Pause : règles testées (`V26PauseTest`), écrans utilisés seulement sur l'émulateur GitHub
 - Nouveaux mouvements (PR 31) : 5 vus dans l'application sur l'émulateur du PC (muscle-up aux anneaux, hefesto, L-sit, croix de fer, pull-over : justes), les autres seulement en images de test, aucun par un entraîneur
+- Lâchers de barre et shoulder flag (PR 61) : redessinés d'après des descriptions écrites (`docs/MOVES_RESEARCH.md`), positions vues en bâtons et règles testées (`V48ReleaseMovesTest`) ; jamais vus par un athlète ni sur un téléphone
+- Kairo après une série filmée dans un entraînement (PR 61) : règles testées (`V47SetWatchTest`), jamais avec une vraie personne
 - Fluidité pendant un entraînement sur le Redmi : pas encore mesurée depuis la PR 27
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 **Défauts connus**
-- 6 mouvements gardent la figure dessinée : `swing_90`, `swing_270`, alley-oop, gienger et shrimp flip (lâchers de barre) et shoulder flag : liste `drawnOnly` dans `MoreMoveGuides.kt`
-- `swing_90` et `swing_270` gardent la figure dessinée : leur rotation n'est pas encore juste en 3D
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
 - Le premier passage au style Anime prend environ 5 s, et la couronne flotte au-dessus de la tête
@@ -521,6 +522,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).
 - **Nouvel exercice et articulations** : `JointCare` donne la liste des mouvements doux pour le poignet, le coude et l'épaule. Un mouvement absent de ces listes est remplacé quand l'articulation est sensible : l'ajouter s'il est vraiment doux.
+- **Lâcher la barre** : `spin` dit de combien le corps a tourné à chaque position, `swapFrom` à partir de quand il est de l'autre côté. Un genou ne se plie que dans un sens : dans `Leg`, le tibia a toujours un angle plus petit que la cuisse, sinon la jambe fait le tour. Après un changement, `V48ReleaseMovesTest`.
 - **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.

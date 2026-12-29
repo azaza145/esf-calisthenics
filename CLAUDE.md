@@ -174,7 +174,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
-### A sexdecies. Juger chaque répétition (demande d'ANWAR du 29/12, d'après une vidéo Instagram)
+### A quindecies. Juger chaque répétition (demande d'ANWAR du 29/12, d'après une vidéo Instagram)
 - [x] Note sur 10 pour chaque répétition avec ses raisons, angles et trajectoire en direct, « empreinte de mouvement » unique à partager (`RepJudge.kt`, `LiveTrace.kt`, `MovementPrint.kt`)
 - [ ] **(ANWAR)** Sur le Redmi, Free Flow, téléphone bien de côté : 5 pompes propres, puis 3 exprès trop courtes. Dire si les notes baissent au bon moment et si l'empreinte plaît.
 

@@ -13,7 +13,7 @@ ESF earns money in three honest ways. None of them changes a score, a rep count,
 | Offer | 7-day free trial on Pro and Ultra (new subscribers) |
 | Pro adds | Doc Kairo (his room, his plans and answers, training together), Next Move and the pages of all 102 muscles (free: the 3D body, the names and the position of the week), history and form of Free Flow, unlimited camera-verified tests (free: 1 a week), Pro season track, no ads |
 | Ultra adds | everything of Pro, the athlete report as a PDF, the organizer tools (one phone judges an event, a key for another judge, full match reports), Official Record Attempt |
-| Always free | training, counting reps in every way, Free Flow, 7-test assessment, Elo ranking, matches with a judge on one phone, passport, events, skills, weekly challenge, crews, free season track |
+| Always free | training, counting reps in every way, Free Flow, 7-test assessment, Elo ranking, matches with a judge on one phone, passport, events, skills, weekly challenge, clubs, free season track |
 
 What a plan holds is in one place, `ProFeature.plan`. Nothing is on the list that the app cannot do.
 

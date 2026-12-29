@@ -57,7 +57,7 @@ private val ALWAYS_FREE = listOf(
     "Counting reps with the camera, the pocket or taps, and Free Flow",
     "The muscles in 3D with their names, and your week",
     "Elo, duels, tournaments, matches with a judge and your passport",
-    "Skills, gates, quests, crews and the free season track",
+    "Skills, gates, quests, clubs and the free season track",
 )
 
 /** Free, Pro and Ultra side by side: what each has, the price, what happens after the trial, and how to leave. */

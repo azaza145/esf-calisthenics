@@ -62,6 +62,7 @@ data class WorkoutOutcome(
     val readyForReassessment: Boolean,
     /** Null when the session was not a gate. */
     val gateCleared: Boolean? = null,
+    val boss: com.esf.calisthenics.core.domain.story.Boss? = null,
     /** The words of the day, written from this session's results. */
     val message: com.esf.calisthenics.core.domain.story.WorkoutMessage,
 ) {
@@ -187,6 +188,7 @@ class CompleteWorkoutUseCase(
             advice = SessionEvaluator.advice(updated.workouts),
             readyForReassessment = athlete.verified && nextTier != null && newRating >= nextTier.circuitRating - 100,
             gateCleared = record.gateId?.let { com.esf.calisthenics.core.domain.story.Gates.cleared(record) },
+            boss = record.gateId?.let { com.esf.calisthenics.core.domain.story.Gates.boss(it) },
             message = com.esf.calisthenics.core.domain.story.WorkoutWords.after(athlete, record, streak),
         )
     }

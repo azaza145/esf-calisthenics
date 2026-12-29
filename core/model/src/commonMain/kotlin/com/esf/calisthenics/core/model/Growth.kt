@@ -46,8 +46,12 @@ data class GrowthState(
     val flow: List<FlowLog> = emptyList(),
     /** What they want from their muscles (see NextMove). */
     val focus: MuscleFocus = MuscleFocus(),
+    /** Who they follow, as their last links said (see Friends). */
+    val friends: List<Friend> = emptyList(),
     /** What the companion remembers (see Kairo). */
     val kairo: KairoState = KairoState(),
+    /** The file for a sponsor (see AthleteProjects). Null: never opened. */
+    val project: AthleteProject? = null,
     /** Matches made or judged on this phone, newest first (see Arena). */
     val matches: List<Match> = emptyList(),
     /** The athlete's own results, handed over by judges. */
@@ -71,10 +75,29 @@ data class ProEntitlement(
 )
 
 @Serializable
-data class Crew(val name: String, val code: String, val members: List<CrewMember> = emptyList(), val createdAtMillis: Long = 0)
+data class Crew(
+    val name: String,
+    val code: String,
+    val members: List<CrewMember> = emptyList(),
+    val createdAtMillis: Long = 0,
+    /** Taken off the board on this phone, as [CrewMember.id]. */
+    val removed: List<String> = emptyList(),
+)
 
 @Serializable
-data class CrewMember(val name: String, val elo: Int, val tier: Tier, val weeklyScore: Int = 0)
+data class CrewMember(
+    val name: String,
+    val elo: Int,
+    val tier: Tier,
+    /** Their best in the weekly challenge of [week]. */
+    val weeklyScore: Int = 0,
+    /** The same as [Friend.id]. Empty: written down by name in an older version. */
+    val id: String = "",
+    val week: Long = 0,
+    /** Trainings done in [week]. */
+    val trainings: Int = 0,
+    val sentAtMillis: Long = 0,
+)
 
 /** A challenge received through a link from a friend. */
 @Serializable

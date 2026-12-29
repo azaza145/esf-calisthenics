@@ -36,9 +36,10 @@ class V19WorkoutCountingTest {
     }
 
     @Test fun `modes that would miscount are not offered`() {
-        assertEquals(listOf(SensorMode.TAP), plan("burpee").modes)
+        assertEquals("a count that can be one off comes after the taps", listOf(SensorMode.TAP, SensorMode.CAMERA), plan("burpee").modes)
+        assertEquals(listOf(SensorMode.TAP), plan("calf_raise").modes)
         assertEquals("no face over the phone", listOf(SensorMode.POCKET, SensorMode.CAMERA, SensorMode.TAP), plan("air_squat").modes)
-        assertEquals("swinging is what it is", listOf(SensorMode.TAP), plan("swing_360").modes)
+        assertFalse("the phone would fly out of the pocket", SensorMode.POCKET in plan("swing_360").modes)
         assertEquals(listOf(SensorMode.TAP), plan("bear_crawl").modes)
     }
 
@@ -66,16 +67,16 @@ class V19WorkoutCountingTest {
     @Test fun `opens with the mode used last when it fits`() {
         assertEquals(SensorMode.CAMERA, WorkoutCounting.startMode(plan("pullup"), SensorMode.CAMERA, cameraReady = true))
         assertEquals(SensorMode.POCKET, WorkoutCounting.startMode(plan("pullup"), SensorMode.CAMERA, cameraReady = false))
-        assertEquals(SensorMode.TAP, WorkoutCounting.startMode(plan("burpee"), SensorMode.CAMERA, cameraReady = true))
+        assertEquals(SensorMode.TAP, WorkoutCounting.startMode(plan("calf_raise"), SensorMode.CAMERA, cameraReady = true))
         assertEquals(SensorMode.TOUCH_TO_SCORE, WorkoutCounting.startMode(plan("pushup"), null, cameraReady = true))
     }
 
     @Test fun `one choice counts the whole workout`() {
-        val all = listOf("pullup", "pushup", "burpee", "plank").map { ExerciseCatalog.find(it)!! }
+        val all = listOf("pullup", "pushup", "calf_raise", "plank").map { ExerciseCatalog.find(it)!! }
         fun modes(by: CountBy, camera: Boolean = true) = all.map { WorkoutCounting.modeFor(it, by, camera) }
         assertEquals(listOf(SensorMode.CAMERA, SensorMode.CAMERA, SensorMode.TAP, SensorMode.CAMERA), modes(CountBy.CAMERA))
         assertEquals("no camera on this phone", modes(CountBy.AUTO), modes(CountBy.CAMERA, camera = false))
-        assertEquals(listOf(SensorMode.POCKET, SensorMode.TOUCH_TO_SCORE, SensorMode.TAP, SensorMode.HOLD_TILT), modes(CountBy.POCKET))
+        assertEquals(listOf(SensorMode.POCKET, SensorMode.POCKET, SensorMode.TAP, SensorMode.HOLD_TILT), modes(CountBy.POCKET))
         assertEquals(List(4) { SensorMode.TAP }, modes(CountBy.TAP))
         assertEquals(List(4) { null }, modes(CountBy.HAND))
         assertEquals(CountOutlook(3, 4, listOf(SensorMode.TAP)), WorkoutCounting.outlook(all + all, CountBy.CAMERA, true))

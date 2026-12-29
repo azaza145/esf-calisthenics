@@ -62,6 +62,8 @@ import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.formatClock
 import com.esf.calisthenics.core.domain.challenge.BeatGrade
 import com.esf.calisthenics.core.domain.challenge.ChallengeRule
+import com.esf.calisthenics.core.domain.challenge.CountTrust
+import com.esf.calisthenics.core.domain.challenge.PocketMove
 import com.esf.calisthenics.core.domain.challenge.ChallengeType
 import com.esf.calisthenics.core.domain.challenge.HoldTiltMonitor
 import com.esf.calisthenics.core.domain.challenge.ProximityBeatCounter
@@ -85,6 +87,8 @@ data class LiveResult(
     val score: Int = 0,
     /** Produced by the debug simulator: shown as simulated and never verified. */
     val simulated: Boolean = false,
+    /** How far [value] can be believed. */
+    val trust: CountTrust = CountTrust.JUDGED,
 )
 
 /** Sensor time base: real elapsed time, never the (debug-scalable) app clock. */
@@ -191,6 +195,8 @@ fun LiveChallengePanel(
     idleEndSeconds: Int = 10,
     onCancel: (() -> Unit)? = null,
     onMode: ((SensorMode) -> Unit)? = null,
+    /** Reps in one movement that comes back, for what is counted by its rhythm. */
+    perCycle: Int = 1,
 ) {
     var phase by remember(key, mode) { mutableStateOf(LivePhase.READY) }
     var startedAt by remember(key, mode) { mutableLongStateOf(0L) }
@@ -250,7 +256,7 @@ fun LiveChallengePanel(
               when (mode) {
                 SensorMode.TOUCH_TO_SCORE -> TouchToScore(key, rule, tempo, cap, phase, metronome, logger, idleEndSeconds,
                     onCalibrated = { startedAt = sensorNow(); phase = LivePhase.RUNNING }, onDone = done)
-                SensorMode.POCKET -> PocketPanel(key, cap, countdownSeconds, rule, logger, idleEndSeconds, onDone = done)
+                SensorMode.POCKET -> PocketPanel(key, cap, countdownSeconds, rule, perCycle, logger, idleEndSeconds, onDone = done)
                 SensorMode.HOLD_TILT -> HoldTiltPanel(key, cap, phase, logger,
                     onCalibrated = { startedAt = sensorNow(); phase = LivePhase.RUNNING }, onDone = done)
                 else -> TapPanel(key, rule, isHold, unitShort, cap, countdownSeconds, metronome, tempo, startedAt, idleEndSeconds, onDone = done)
@@ -279,7 +285,7 @@ private fun NothingCounted(
     Spacer(Modifier.height(8.dp))
     Text(
         when (mode) {
-            SensorMode.POCKET -> "${rule.pocketPlace} ${rule.pocket.start} until it buzzes, then go. It beeps on every rep it feels."
+            SensorMode.POCKET -> "${rule.pocketPlace} ${rule.pocket.start} until it buzzes, then go. ${if (rule.pocket == PocketMove.RHYTHM) "Do at least 3 reps without a long stop between them." else "It beeps on every rep it feels."}"
             else -> mode.howTo
         },
         textAlign = TextAlign.Center,

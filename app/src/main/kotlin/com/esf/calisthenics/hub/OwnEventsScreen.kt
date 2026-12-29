@@ -145,14 +145,15 @@ private fun ColumnScope.EventList(c: AppContainer, me: Athlete, events: List<Own
 /** One athlete in a ranking. The result goes under the name when there is no room beside it. */
 @Composable
 internal fun RankingLine(rank: String, name: String, score: String, big: Boolean = false, action: @Composable () -> Unit = {}) {
-    val narrow = isNarrow()
+    // Beside a long text, the name would be one letter wide and the button outside the screen.
+    val below = isNarrow() || score.length > 20 || name.length + score.length > 30
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text(rank, Modifier.widthIn(min = 32.dp).padding(end = 8.dp), fontWeight = FontWeight.Black, color = EsfColors.Accent, fontSize = if (big) 20.sp else 16.sp)
         Column(Modifier.weight(1f)) {
             Text(name, fontWeight = FontWeight.Bold)
-            if (narrow) Text(score, color = EsfColors.TextMuted)
+            if (below) Text(score, color = EsfColors.TextMuted)
         }
-        if (!narrow) Text(score, color = EsfColors.TextMuted)
+        if (!below) Text(score, color = EsfColors.TextMuted)
         action()
     }
 }

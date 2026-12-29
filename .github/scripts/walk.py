@@ -1347,7 +1347,16 @@ def features():
             shot("walk_missed_day")
             if weekday > 0:  # on a Monday, yesterday is in the week before
                 names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-                expect(f"{names[weekday - 1]}: not trained")  # also when a freeze covered it
+                missed = f"{names[weekday - 1]}: not trained"  # also when a freeze covered it
+                down = 0
+                while down < 6 and not any(t.startswith(missed) for t in texts()):  # the week is under the cards of today
+                    swipe(0.71, 0.4, 1200)
+                    time.sleep(1.2)
+                    down += 1
+                expect(missed)
+                for _ in range(down):
+                    swipe(0.4, 0.71, 1200)
+                    time.sleep(1.2)
             tap("You missed yesterday. Move it to tomorrow")
             shot("walk_moved_day")
             if saved("movedDays") != [{"from": today - 1, "to": today + 1}]:

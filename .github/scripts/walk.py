@@ -876,7 +876,9 @@ def features(second=False):
             tap("Skin tone 3", tries=20)
             shot("walk_photo_colours")
             tap("This is me", tries=20)
-            expect("Your athlete wears it everywhere in the app")
+            swipe(0.71, 0.375)  # the answer stands low on the page
+            time.sleep(1.5)
+            expect("Done. Your athlete wears it everywhere in the app")
             shot("walk_photo_colours_done")
             time.sleep(1)
             look = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["prefs"]["look"]

@@ -126,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [features, looks, phones]   # features: duels, events, crews, videos, circuits. looks: Day theme, large text, labels. phones: every size.
+        part: [features, features2, looks, phones]   # features, in two halves: duels, events, crews, videos, circuits. looks: Day theme, large text, labels. phones: every size.
         api: [34]
         include:   # the oldest Android the app accepts, and the newest
           - { part: versions, api: 26, name: Android 8 }

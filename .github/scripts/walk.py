@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Uses the debug build like a person would, one feature after the other, and reports every one that doesn't work.
 
-  walk.py features   duels, events, world records, crews, weekly challenge, videos, library, own circuits
+  walk.py features   registration, body, look, days, going on after Android closed the app, duels, events, matches, plans
+  walk.py features2  map, crews, weekly challenge, videos, library, own circuits, counting, Free Flow, Next Move, Kairo, passport
   walk.py looks      the main screens in the Day theme and with large text, what a screen reader would say, and on tablets
   walk.py phones     the main screens, registration and a workout on phones of every size, a folding phone and a tablet
   walk.py versions   the same way through the app, for the oldest and the newest Android
@@ -104,7 +105,8 @@ def event_link():
     return f"esf://event?{query}&k={base36(h >> 8)}"
 
 
-def features():
+def features(second=False):
+    """Two halves, on two emulators: together they take longer than GitHub gives one job."""
     def duel():
         open_route("compete")
         shot("walk_ranking")
@@ -278,7 +280,7 @@ def features():
         shot("walk_match_ranking")
         tap("Close the match", tries=20)
         expect("🏁 This match is closed.")
-        tap("Every decision", tries=20)
+        tap("Every decision (5)", tries=20)
         shot("walk_match_log")
         expect("✓ The log is complete.")
         back()
@@ -304,12 +306,14 @@ def features():
             tap("See the plans")
             shot("walk_plans_ultra")
             expect("Athlete report")
-            tap("Free")
+            tap("Free ✓")
             shot("walk_plans_free")
             tap("Unlock code", tries=20)
             type_text(code.replace("TEST", "FAKE"))
             back()  # the keyboard
             tap("Use the code", tries=20)
+            swipe(0.71, 0.375)  # the answer stands under the button
+            time.sleep(1.5)
             expect("This code is damaged or not from ESF.")
             shot("walk_plans_refused")
             open_route("hub_pro")
@@ -317,6 +321,8 @@ def features():
             type_text(code)
             back()
             tap("Use the code", tries=20)
+            swipe(0.71, 0.375)
+            time.sleep(1.5)
             shot("walk_plans_open")
             expect("Unlocked until")
             open_route("hub_report")  # after a new start
@@ -1472,30 +1478,32 @@ def features():
         time.sleep(1)
         shot("walk_fitted_plan_2")
 
-    check("Registration with age and weight, when Android closes the app", register)
-    check("Age, height and weight", body)
-    check("Look and clothes", wardrobe)
-    check("Animations between the pages", moving)
-    check("Workout fitted to the body", fitted_workout)
-    check("Pause for an illness", pause)
-    check("Going easy on a sore shoulder", sore_joint)
-    check("Training days and a missed day", training_days)
-    check("Home tab after a page opened from Home", home_tab)
-    check("First workout before the level test", train_first)
-    check("Back button during a workout", back_in_workout)
-    check("Verification when Android closes the app", killed_in_verification)
-    check("Workout when Android closes the app", killed_in_workout)
-    check("Workout from the pill and the lock screen", outside_the_app)
-    check("Home screen widget", widget)
-    check("Backup and coming back on a new phone", backup)
-    check("Duel", duel)
-    check("Event match", event)
-    check("Back button in an event", event_back)
-    check("World records and the back button", world)
-    check("Own events", own_events)
-    check("Judge of an event", event_judge)
-    check("Match with a judge", match)
-    check("Free, Pro, Ultra and an unlock code", plans)
+    if not second:
+        check("Registration with age and weight, when Android closes the app", register)
+        check("Age, height and weight", body)
+        check("Look and clothes", wardrobe)
+        check("Animations between the pages", moving)
+        check("Workout fitted to the body", fitted_workout)
+        check("Pause for an illness", pause)
+        check("Going easy on a sore shoulder", sore_joint)
+        check("Training days and a missed day", training_days)
+        check("Home tab after a page opened from Home", home_tab)
+        check("First workout before the level test", train_first)
+        check("Back button during a workout", back_in_workout)
+        check("Verification when Android closes the app", killed_in_verification)
+        check("Workout when Android closes the app", killed_in_workout)
+        check("Workout from the pill and the lock screen", outside_the_app)
+        check("Home screen widget", widget)
+        check("Backup and coming back on a new phone", backup)
+        check("Duel", duel)
+        check("Event match", event)
+        check("Back button in an event", event_back)
+        check("World records and the back button", world)
+        check("Own events", own_events)
+        check("Judge of an event", event_judge)
+        check("Match with a judge", match)
+        check("Free, Pro, Ultra and an unlock code", plans)
+        return
     check("Near you", near_you)
     check("World map", world_map)
     check("Crew", crew)
@@ -1712,6 +1720,6 @@ athlete = open(".github/fixtures/athlete.json").read() if part != "looks" else s
 seed("athlete.json", athlete)
 seed("growth.json", json.dumps({"gems": 200}))
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")  # the checks close the keyboard with Back
-{"features": features, "looks": looks, "phones": phones, "versions": versions}[part]()
+{"features": features, "features2": lambda: features(second=True), "looks": looks, "phones": phones, "versions": versions}[part]()
 print(f"\n{len(problems)} problems" + "".join(f"\n- {p}" for p in problems))
 sys.exit(1 if problems else 0)

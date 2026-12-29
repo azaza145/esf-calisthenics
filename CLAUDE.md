@@ -480,7 +480,7 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 ### Tests GitHub (`.github/workflows/android.yml`, environ 30 min)
 1. Tests unitaires et construction
 2. `smoke-test.sh` : lancement, captures, puis version finale jusqu'à la caméra
-3. `walk.py features` et `walk.py looks` : chaque fonction utilisée comme une personne, puis les écrans sur tablette
+3. `walk.py features`, `walk.py features2` (la suite, car GitHub arrête un test après 60 min) et `walk.py looks` : chaque fonction utilisée comme une personne, puis les écrans sur tablette
 4. `walk.py phones` (7 tailles d'écran) et `walk.py versions` (Android 8 et 16)
 5. `athlete3d.py` : l'athlète 3D dessiné par la version finale, sans carte graphique. Dix ouvertures, changement de coupe, page quittée à tout moment, premier athlète d'un nouvel utilisateur. Temps à la fin du journal, images `athlete3d_*.png`. Sans les autres tests : « Run workflow » avec `only_3d`.
 

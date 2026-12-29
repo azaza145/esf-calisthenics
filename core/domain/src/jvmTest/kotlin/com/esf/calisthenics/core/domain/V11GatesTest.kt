@@ -3,6 +3,8 @@ package com.esf.calisthenics.core.domain
 import com.esf.calisthenics.core.domain.assessment.AssessmentEngine
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.repository.AthleteRepository
+import com.esf.calisthenics.core.domain.story.Boss
+import com.esf.calisthenics.core.domain.story.BossRecord
 import com.esf.calisthenics.core.domain.story.Gates
 import com.esf.calisthenics.core.domain.story.PersonalCase
 import com.esf.calisthenics.core.domain.story.PersonalCases
@@ -92,6 +94,26 @@ class V11GatesTest {
         assertTrue(Gates.cleared(w))
         val uneven = w.copy(completion = 1.1, items = listOf(w.items[0].copy(total = 60), w.items[0].copy(total = 29)))
         assertFalse(Gates.cleared(uneven))
+    }
+
+    @Test fun each_opponent_keeps_its_own_record_and_the_one_of_this_week_comes_first() {
+        fun won(week: Long, tier: Tier, seconds: Int, id: String) = session(0, 10, id = id).copy(gateId = Gates.id(week, tier), elapsedSeconds = seconds)
+        val a = athlete.copy(workouts = listOf(
+            won(4, Tier.BEGINNER, 1100, "a"), won(8, Tier.INTERMEDIATE, 1300, "b"), won(6, Tier.BEGINNER, 900, "c"),
+            won(4, Tier.LEGEND, 800, "late").copy(elapsedSeconds = 31 * 60), won(4, Tier.LEGEND, 800, "cheat").copy(suspicious = true),
+        ))
+        val r = Gates.records(a, 9)
+        assertEquals(listOf(0, 1, 2, 3), r.map { it.weeksAway })
+        assertEquals(Gates.gate(a, Tier.BEGINNER, 9).boss, r.first().boss.title)
+        assertEquals(Boss.entries.toSet(), r.map { it.boss }.toSet())
+        assertEquals(BossRecord(Gates.boss(4L), 2, "C", 1100, 3), r.last())
+        assertEquals(1, r.single { it.boss == Gates.boss(6L) }.wins)
+        assertEquals(BossRecord(Gates.boss(9L), 0, null, null, 0), r.first())
+    }
+
+    @Test fun the_opponent_is_read_from_the_id_of_a_gate() {
+        Tier.entries.forEach { t -> (0L until 5L).forEach { assertEquals(Gates.boss(it), Gates.boss(Gates.id(it, t))) } }
+        listOf("strength-1", "gate-", "gate-x-BEGINNER", "gate-7").forEach { assertNull(it, Gates.boss(it)) }
     }
 
     // --- squad and own case -------------------------------------------------------------------

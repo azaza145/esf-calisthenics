@@ -594,6 +594,43 @@ def features():
         back()
         expect("Start Free Flow")
 
+    def gates():
+        """The opponent of the week, the gems of a gate that was cleared, and the record against all four."""
+        before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        now = int(time.time() * 1000)
+        week = (now // 86_400_000 + 3) // 7
+        bosses = ["The Stone Warden", "The Tide Colossus", "The Ash Runner", "The Chain Keeper"]
+
+        def cleared(w, tier, seconds):
+            return {"id": f"g{w}", "circuitName": "Gate", "tier": tier, "mode": "HYBRID", "completion": 1.0, "xpGained": 50, "ratingBefore": 1200, "ratingAfter": 1200,
+                    "atMillis": now - (week - w) * 7 * 86_400_000, "elapsedSeconds": seconds, "gateId": f"gate-{w}-{tier}",
+                    "items": [{"exerciseId": "pushup", "name": "Push-up", "unit": "REPS", "target": 40, "total": 40, "bestRound": 20}]}
+
+        def down_to(words):
+            for _ in range(18):
+                if any(words in t for t in texts()):
+                    return
+                swipe(0.71, 0.4, 1200)
+                time.sleep(1.2)
+            raise Missing(f"no {words} on the page: {texts()[:14]}")
+
+        try:
+            stop()
+            seed("athlete.json", json.dumps({**json.loads(before), "workouts": [cleared(week, "BEGINNER", 1210), cleared(week - 1, "INTERMEDIATE", 1325)]}))
+            open_route("hub_gates")
+            shot("walk_gates")
+            expect(bosses[week % 4])
+            down_to("Collect 20 gems")
+            tap("Collect 20 gems")
+            expect("Try for a faster time")
+            down_to("Beaten 1× · best E-rank · fastest 20:10")
+            down_to("Beaten 1× · best C-rank · fastest 22:05")
+            down_to("Not beaten yet")
+            shot("walk_gates_opponents")
+        finally:
+            stop()
+            seed("athlete.json", before)
+
     def next_move():
         """The analysis of the workouts: a muscle chosen by name, its drill, its place in the best moves, and those moves as a workout."""
         before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
@@ -1338,6 +1375,7 @@ def features():
     check("Own circuit", own_circuit)
     check("Counting with the phone in the pocket", pocket_count)
     check("Free Flow", free_flow)
+    check("Gates and their opponents", gates)
     check("Next Move", next_move)
     check("Doc Kairo", kairo)
     check("One exercise at a time", one_at_a_time)

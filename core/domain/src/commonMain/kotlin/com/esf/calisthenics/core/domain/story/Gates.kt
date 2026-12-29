@@ -18,6 +18,17 @@ import com.esf.calisthenics.core.model.WorkoutRecord
 /** One gate: the same place and boss for everyone in a week, at one of four ranks. */
 data class Gate(val id: String, val tier: Tier, val rank: String, val place: String, val boss: String, val circuit: Circuit)
 
+/** The four opponents: each guards a place, and each has a picture. */
+enum class Boss(val place: String, val title: String, val line: String, internal val domain: Domain) {
+    WARDEN("The Iron Vault", "The Stone Warden", "It holds the last door open with its own arms, and has never let anyone through.", Domain.PUSH),
+    COLOSSUS("The Drowned Stairs", "The Tide Colossus", "The water rose and it did not move. It waits below the stairs for legs that can climb them.", Domain.LEGS),
+    RUNNER("The Ember Hall", "The Ash Runner", "It has run since the first fire. Every step costs it a piece, and still it runs.", Domain.ENDURANCE),
+    KEEPER("The Hollow Tower", "The Chain Keeper", "Every chain of the tower ends in its hands. Pull harder than it does.", Domain.PULL),
+}
+
+/** What the athlete has done against one opponent. [weeksAway] 0: it is there this week. */
+data class BossRecord(val boss: Boss, val wins: Int, val bestRank: String?, val fastestSeconds: Int?, val weeksAway: Int)
+
 /**
  * Dungeon workouts: two stages, then a boss fought over [BOSS_ROUNDS] short rounds of one move.
  *
@@ -31,14 +42,24 @@ object Gates {
     const val BOSS_ROUNDS = 5
     private const val PREFIX = "gate-"
 
-    private data class Theme(val place: String, val boss: String, val bossDomain: Domain)
+    fun boss(week: Long): Boss = Boss.entries[week.mod(Boss.entries.size)]
 
-    private val themes = listOf(
-        Theme("The Iron Vault", "The Stone Warden", Domain.PUSH),
-        Theme("The Drowned Stairs", "The Tide Colossus", Domain.LEGS),
-        Theme("The Ember Hall", "The Ash Runner", Domain.ENDURANCE),
-        Theme("The Hollow Tower", "The Chain Keeper", Domain.PULL),
-    )
+    /** The opponent of a gate, from its id. Null when the id is not one of a gate. */
+    fun boss(gateId: String): Boss? {
+        if (!isGate(gateId)) return null
+        return boss(gateId.removePrefix(PREFIX).substringBeforeLast('-', "").toLongOrNull() ?: return null)
+    }
+
+    /** The four opponents, the one of this week first, with the gates cleared against each. */
+    fun records(a: Athlete, week: Long): List<BossRecord> {
+        val wins = a.workouts.filter { cleared(it) }.groupBy { boss(it.gateId!!) }
+        return Boss.entries.indices.map { away ->
+            val boss = boss(week + away)
+            val won = wins[boss].orEmpty()
+            val best = won.mapNotNull { w -> Tier.entries.find { it.name == w.gateId!!.substringAfterLast('-') } }.maxOrNull()
+            BossRecord(boss, won.size, best?.let(::rank), won.minOfOrNull { it.elapsedSeconds }, away)
+        }
+    }
 
     fun rank(tier: Tier): String = when (tier) { Tier.BEGINNER -> "E"; Tier.INTERMEDIATE -> "C"; Tier.ADVANCED -> "A"; Tier.LEGEND -> "S" }
 
@@ -49,7 +70,7 @@ object Gates {
     fun isGate(circuitId: String) = circuitId.startsWith(PREFIX)
 
     fun gate(a: Athlete, tier: Tier, week: Long): Gate {
-        val theme = themes[week.mod(themes.size.toLong()).toInt()]
+        val boss = boss(week)
         val items = CircuitGenerator.generate(
             tier, CircuitMode.ENDURANCE, a.assessment, athleteTier = a.tier, adjust = ConservativeStart.factor(a),
             fit = BodyFit.of(a).copy(balance = false), gear = com.esf.calisthenics.core.domain.training.GearFit(a.gear),
@@ -60,15 +81,15 @@ object Gates {
         val blocks = listOf(
             CircuitBlock("Stage 1: The entrance", BlockFormat.CIRCUIT, 2, 30, of(Domain.ENDURANCE) + of(Domain.PUSH) + of(Domain.CORE).take(1)),
             CircuitBlock("Stage 2: The descent", BlockFormat.CIRCUIT, 3, 45, of(Domain.PULL) + of(Domain.LEGS) + of(Domain.CORE).drop(1)),
-            CircuitBlock("Boss: ${theme.boss}", BlockFormat.CIRCUIT, BOSS_ROUNDS, 20, of(theme.bossDomain).ifEmpty { of(Domain.LEGS) }.take(1)),
+            CircuitBlock("Boss: ${boss.title}", BlockFormat.CIRCUIT, BOSS_ROUNDS, 20, of(boss.domain).ifEmpty { of(Domain.LEGS) }.take(1)),
         )
         val circuit = Circuit(
-            id = id, name = "${rank(tier)}-rank gate: ${theme.place}", tier = tier, mode = CircuitMode.HYBRID, blocks = blocks,
+            id = id, name = "${rank(tier)}-rank gate: ${boss.place}", tier = tier, mode = CircuitMode.HYBRID, blocks = blocks,
             baseXp = tier.baseXp, rating = tier.circuitRating,
             estimatedMinutes = com.esf.calisthenics.core.domain.training.SessionScoring.let { s -> blocks.sumOf { s.estimatedSeconds(it) } / 60 },
             custom = true,
         )
-        return Gate(id, tier, rank(tier), theme.place, theme.boss, circuit)
+        return Gate(id, tier, rank(tier), boss.place, boss.title, circuit)
     }
 
     fun cleared(w: WorkoutRecord): Boolean =

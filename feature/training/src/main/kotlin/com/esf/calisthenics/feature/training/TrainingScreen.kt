@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -625,6 +627,13 @@ private fun OutcomeDialog(o: WorkoutOutcome, kairo: Boolean, onAnalyse: () -> Un
                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
                 o.gateCleared?.let {
+                    // Beaten: its picture is the trophy. Not beaten: the words are enough.
+                    if (it) o.boss?.let { boss ->
+                        com.esf.calisthenics.core.designsystem.BossPicture(
+                            boss, Modifier.fillMaxWidth().height(com.esf.calisthenics.core.designsystem.shareOfHeight(0.24f, 110.dp, 240.dp)).clip(RoundedCornerShape(16.dp)),
+                        )
+                        Text("${boss.title} is beaten", fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                    }
                     Text(
                         if (it) "Gate cleared! Collect your gems on the Gates page."
                         else "The gate stays closed. Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes and try again.",

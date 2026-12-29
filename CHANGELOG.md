@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The opponents of the Gates have a face** (`Boss`, `BossPicture`, `tools/gates/bosses.py`). Four original pictures: the Stone Warden, the Tide Colossus, the Ash Runner and the Chain Keeper, each in its own hall.
+  - The Gates page opens on the opponent of the week. Below the gates, the four of them with the athlete's own record: times beaten, best rank, fastest clear, and in how many weeks each comes back. One that has not been met stays in the dark.
+  - A cleared gate shows the beaten opponent on the result.
+  - Read in the background and only as large as shown. A phone that can't read one keeps the words. Each picture has a description for a screen reader.
 - The test scripts refuse to run on a real phone: they uninstall the app or clear its data on whatever device adb finds.
 - **The hall behind the pages, and Mystery colours** (`Hall`, `HallTest`).
   - Every page stands in a great hall: pointed arches, lamps, a floor of light, and a round window that is a clock showing the real time. Original, drawn by formulas, no picture file.

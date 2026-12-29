@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -27,20 +28,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.AppContainer
+import com.esf.calisthenics.core.designsystem.BossPicture
 import com.esf.calisthenics.core.designsystem.EsfCard
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.ProgressBar
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.avatar.driveColor
 import com.esf.calisthenics.core.designsystem.formatClock
+import com.esf.calisthenics.core.designsystem.shareOfHeight
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Pauses
 import com.esf.calisthenics.core.domain.growth.TrainingDays
 import com.esf.calisthenics.core.domain.growth.Weekly
+import com.esf.calisthenics.core.domain.story.BossRecord
 import com.esf.calisthenics.core.domain.story.CaseFiles
 import com.esf.calisthenics.core.domain.story.DailyQuest
 import com.esf.calisthenics.core.domain.story.Gates
@@ -341,7 +347,11 @@ fun MyCaseScreen(c: AppContainer, onBack: () -> Unit) {
 internal fun GatesContent(a: Athlete, g: GrowthState, tiers: List<Tier>, today: Long, onBack: () -> Unit, onEnter: (Circuit) -> Unit, onClaim: (String) -> Unit) {
     val week = Weekly.weekIndex(today)
     val gates = remember(a, week, tiers) { tiers.map { Gates.gate(a, it, week) } }
+    val records = remember(a, week) { Gates.records(a, week) }
     Screen(gates.first().place, "Gates · close in ${Weekly.endsInDays(today * DAY_MS)} d", onBack) {
+        BossPicture(records.first().boss, Modifier.fillMaxWidth().height(shareOfHeight(0.42f, 180.dp, 420.dp)).clip(RoundedCornerShape(20.dp)))
+        Text(records.first().boss.title, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
+        Text(records.first().boss.line, fontStyle = FontStyle.Italic, color = EsfColors.TextMuted, modifier = Modifier.padding(bottom = 10.dp))
         Text("Fight through two stages, then beat ${gates.first().boss}. Hit every target within ${Gates.TIME_LIMIT_SECONDS / 60} minutes to clear the gate.", color = EsfColors.TextMuted)
         Spacer(Modifier.height(12.dp))
         gates.forEach { gate ->
@@ -370,6 +380,25 @@ internal fun GatesContent(a: Athlete, g: GrowthState, tiers: List<Tier>, today: 
             }
         }
         Text("Gems are paid once per gate each week. Gates give XP but never change your Elo.", fontSize = 12.sp, color = EsfColors.TextMuted)
+        SectionHeader("The four opponents")
+        records.forEach { OpponentRow(it) }
+    }
+}
+
+/** One opponent and what the athlete did against it. In the dark until its first gate is cleared or its week has come. */
+@Composable
+private fun OpponentRow(r: BossRecord) {
+    val here = r.weeksAway == 0
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        BossPicture(r.boss, Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)), met = here || r.wins > 0)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(r.boss.title, fontWeight = FontWeight.Bold)
+            Text(if (here) "Here this week" else "${r.boss.place} opens in ${r.weeksAway} week${if (r.weeksAway == 1) "" else "s"}", color = EsfColors.TextMuted, fontSize = 13.sp)
+            Text(
+                if (r.wins == 0) "Not beaten yet" else "Beaten ${r.wins}× · best ${r.bestRank}-rank · fastest ${formatClock((r.fastestSeconds ?: 0).toLong())}",
+                color = if (r.wins == 0) EsfColors.TextMuted else EsfColors.Win, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+            )
+        }
     }
 }
 

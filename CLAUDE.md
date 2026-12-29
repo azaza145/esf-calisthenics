@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 28 décembre 2026** · `main` = PR 51 · version 0.9.0 (code 9) · « Doc Kairo », le compagnon qui vit dans l'application (PR 51)
+**Dernière mise à jour : 29 décembre 2026** · `main` = PR 51 · version 0.9.0 (code 9) · « Doc Kairo », le compagnon qui vit dans l'application (PR 51)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -278,6 +278,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 26/12 | Historique et forme des séries Free Flow : meilleure série, distance de chaque répétition, rythme, conseils | 48 |
 | 26/12 | Next Move : analyse de l'entraînement comme aux échecs, 3 meilleurs coups, objectif, secrets ; 102 muscles en 3D avec leur page et un exercice pour les sentir | 49 |
 | 28/12 | Doc Kairo : compagnon avec sa chambre 3D, ses plans, ses réponses, son histoire, et ses séries pendant le repos | 51 |
+| 28/12 | Les 4 adversaires des Gates en images originales, avec le bilan de l'athlète contre chacun | à venir |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -306,7 +307,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
-- Une Gate jouée du début à la fin
+- Une Gate jouée du début à la fin. Images des adversaires : jamais vues sur un vrai téléphone
 - Événements personnels échangés entre deux vrais téléphones, ouverture de la carte et du groupe
 - Reprise de l'inscription et de la vérification sur le Redmi
 - Carte du monde : version finale vue sur l'émulateur du PC (25/12 : rues, position, parcs, 208 à 259 Mo) ; jamais vue sur un vrai téléphone. Groupes de parcs : vus seulement sur l'émulateur GitHub, qui ne dessine pas leur nombre
@@ -455,6 +456,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.
 - **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.
+- **Images des Gates** : faites par `tools/gates/bosses.py` avec les outils du film (dossier `film` du PC, hors du dépôt). Un adversaire de plus = une valeur de `Boss`, une image 1080 × 1080 dans `drawable-nodpi`, sa couleur et sa description dans `BossPicture.kt`. L'ordre des valeurs décide de la semaine : toujours ajouter à la fin.
 - **Texte dans une petite boîte** : `LineText` rétrécit aussi quand la hauteur manque ; dans un rond de 30 dp, donner plutôt `cappedSp` et `lineHeight`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
 - **Mouvements 3D** : `MoveMotion` part des dessins de `MoveGuides`. Après un changement, lancer `V21MoveMotionTest` : il vérifie les 4 squelettes. Un pli proche de 180° doit tourner autour de l'axe du genou ou du coude (`fold`), jamais par le chemin le plus court : la jambe se retourne. Il mesure aussi les pieds et mains qui glissent au sol (idée du guide Motion Studio envoyé par ANWAR le 24/12).

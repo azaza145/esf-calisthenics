@@ -58,10 +58,12 @@ fun FlowHistoryScreen(c: AppContainer, onPro: () -> Unit, onBack: () -> Unit) {
         FlowProgress(move, days, FlowHistory.months(g, move, now))
         SectionHeader("Form in the last training")
         val joints = unlocked(c, g, ProFeature.BIOMECHANICS)
-        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s, joints) }
+        val height = athleteOf(c)?.body?.heightCm
+        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s, joints, height) }
+        athleteOf(c)?.let { PrintGallery(it, move, FlowHistory.prints(g, move)) }
         if (!joints) TextButton(onClick = onPro) { Text("★ ESF Ultra also reads your joints, left and right", color = EsfColors.Cyan) }
         Text(
-            "Every rep is compared with the others of its set. Two trainings can't be compared this way, because the phone never stands in the same place. The camera can be wrong: it sees points of your body, not muscles.",
+            "Every rep starts at 10 and only loses points for something the camera saw: too short, bent arms, hips out of line, swinging, dropping, one side ahead. What it can't see costs nothing. It is a help for training, not an official judge. Every rep is compared with the others of its set. Two trainings can't be compared this way, because the phone never stands in the same place. The camera can be wrong: it sees points of your body, not muscles.",
             style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 8.dp),
         )
     }

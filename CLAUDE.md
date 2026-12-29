@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 29 décembre 2026** · `main` = PR 61 · version 0.9.0 (code 9) · tous les mouvements dessinés sont en 3D (PR 61)
+**Dernière mise à jour : 29 décembre 2026** · `main` = PR 62 · version 0.9.0 (code 9) · tous les mouvements dessinés sont en 3D (PR 61) ; en cours : une note sur 10 pour chaque répétition et l'empreinte de mouvement (PR 63)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -174,6 +174,10 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
+### A quindecies. Juger chaque répétition (demande d'ANWAR du 29/12, d'après une vidéo Instagram)
+- [x] Note sur 10 pour chaque répétition avec ses raisons, angles et trajectoire en direct, « empreinte de mouvement » unique à partager ; toucher une note montre tout le calcul (`RepJudge.kt`, `RepWhy.kt`, `LiveTrace.kt`, `MovementPrint.kt`)
+- [ ] **(ANWAR)** Sur le Redmi, Free Flow, téléphone bien de côté : 5 pompes propres, puis 3 exprès trop courtes. Dire si les notes baissent au bon moment et si l'empreinte plaît.
+
 ### A quaterdecies. Grande mise à niveau (demande d'ANWAR du 28/12, 10 parties)
 Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49 et suivantes). Parties 1, 7, 9 et 10 : fil du film.
 - [x] Données : copie de secours de chaque fichier et sauvegarde chiffrée à emporter (Réglages, « Backup » ; page d'accueil, « I have a backup »)
@@ -314,6 +318,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 28/12 | Exploits à partager en carte, dossier d'athlète pour un sponsor (PDF ou texte) | 59 |
 | 29/12 | Liens d'ami, de club, d'événement et de défi signés par chaque téléphone, avec un message clair pour un lien changé ou un autre téléphone | 60 |
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
+| 29/12 | Note sur 10 pour chaque répétition, angles et trajectoire en direct, empreinte de mouvement à garder et partager | 63 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
@@ -335,6 +340,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Free Flow (PR 48) : jamais essayé avec une vraie caméra. Pompes, squats, fentes, sit-ups et jumping jacks vérifiés sur les points du corps de vraies personnes filmées (base publique : 305 séries sur 311 bien nommées, 294 justes à une répétition près, et les règles ont été réglées sur ces mêmes enregistrements). Barre, dips, équilibre et maintiens : seulement avec les dessins de l'application. Deux personnes dans l'image : jamais essayé.
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
+- Notes des répétitions et empreintes (PR 63) : règles testées (`V49RepJudgeTest`) et pages dessinées hors de l'application en 5 formats, avec des mouvements simulés seulement. Jamais avec une vraie personne filmée ; aucun entraîneur n'a comparé les notes aux siennes. Vitesse du dessin sur le Redmi inconnue.
 - Angles et gauche/droite : limites réglées sur 304 séries de vraies personnes filmées (points du corps, pas de téléphone) ; aucun angle comparé à une vraie mesure. Une seule caméra se trompe souvent de 15 à 30° (`docs/FREE_FLOW.md`).
 - Vrai repos et apprentissage du rythme : règles testées (`V45CountBookTest`), page dessinée hors de l'application en 3 formats ; jamais essayés pendant un vrai entraînement.
 - Couleurs lues sur une photo : essayées sur 24 images de nos athlètes 3D et des visages peints (`V43PhotoColorsTest`), jamais sur une vraie photo.
@@ -419,6 +425,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12, 16 h 32 : **les 5 onglets restent** (Home, Train, Compete, Skills, Hub), avec toutes leurs pages. ANWAR a vu la version simplifiée à 4 onglets et la trouve ennuyeuse : ne pas la reproposer.
 - 26/12 : un mode d'entraînement libre où la caméra reconnaît et compte le mouvement, « Next » pour le suivant ; nom laissé à Claude : « Free Flow ». Ce qu'il rapportera, dans cet ordre : le téléphone juge des événements dans l'« Event Organizer Pass », puis l'historique et l'analyse de la forme dans ESF Pro. Compter reste gratuit.
 - 26/12, 15 h 45 : la version payante doit donner envie. En Pro : analyse des muscles comme aux échecs, un compagnon qui vit dans l'application. Compter dans la poche pour tous les exercices. Matchs avec passeport scanné, juge avec une clé, points selon la difficulté, l'enchaînement et le repos. Ce qui doit être payant l'est.
+- 29/12, 16 h 32 (UTC) : chaque note doit être expliquée avec le plus de détails possible (`RepWhy.kt`).
+- 29/12 : chaque répétition reçoit une note, avec sa trajectoire et tous les angles, comme une empreinte du mouvement ; tout doit être unique à l'athlète.
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
@@ -438,7 +446,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement : le téléphone compte, l'organisateur décide (« It counts », « Do it again », « No result ») ; le meilleur essai reste ; les athlètes n'ont pas besoin de l'application ; seul le téléphone de l'organisateur peut écrire « judged » ; aucun Elo
 - Compter par le rythme : proposé après le comptage par touches, car il peut se tromper d'une répétition ; il compte sans juger ; « not sure » n'est jamais « Measured »
 - Énergie : une fourchette, seulement si le poids est donné, jamais un objectif
-- Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
+- Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit 
+- Note d'une répétition : part de 10 et ne perd des points que pour une faute vue ; ce que la caméra ne voit pas ne coûte rien et est nommé ; ni Elo, ni points de match, et le compte ne change jamais. Gratuite en direct ; toutes les notes et empreintes gardées sont dans l'historique (Pro). Barème : `docs/FREE_FLOW.md`
 - Next Move : ce nom ; un muscle principal compte 1 série, un muscle qui aide 0,5 ; jamais de coup proposé pour un muscle encore fatigué ; 3 muscles choisis au plus ; « Play this line » donne de l'XP, jamais d'Elo. Gratuit : le corps 3D, les noms et la position de la semaine ; Pro : tout le reste (ouvert à tous tant que Pro n'est pas vendu)
 - Liens signés : un ami ou un membre vu depuis un autre téléphone attend un « oui » de l'athlète ; un message non signé est accepté pour quelqu'un de nouveau, avec un avertissement, jamais pour quelqu'un déjà connu par sa clé ; un participant n'apporte que son propre résultat
 - Matches : une approbation simple n'a pas besoin de raison, tout le reste oui ; jamais d'Elo ; juger sur son propre téléphone ne donne pas de tampon ; ce qui est payé ne change jamais un point. Règles : `docs/MATCHES.md`

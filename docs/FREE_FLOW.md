@@ -68,7 +68,35 @@ What one camera can honestly say, and nothing more.
 
 **On the recordings of real people** (304 sets): in a slanted view the left and the right knee of the same squat differ by up to 80°, which is why no angle is given there. From the side, the reps of one set stay within 2 to 5° of each other. Shoulders of the 27 squat sets seen from the front: 95% within 2%. No squat set got a warning about its shoulders, 3 of 60 lunge sets got one about the number of reps on each leg. Nobody had judged the form of these people. Never tried with a phone's camera.
 
-Two trainings are never compared by depth, because the phone stands somewhere else each time. No score out of 100: it would be made up.
+Two trainings are never compared by depth, because the phone stands somewhere else each time. The marks out of 10 (below) don't compare them by depth either.
+
+## A mark for every rep (`RepJudge`), asked by ANWAR on 29 December 2026
+Every rep starts at 10 and loses points only for something that was seen. It is marked once, when it is done, and keeps its mark. Points that were taken off, at most:
+
+| Fault | Costs from | Most, at |
+|---|---|---|
+| Shorter than the longest reps before it (second longest from the fourth rep on) | 0 to 12%: up to 0.4 | 4.4 at 45% |
+| Arms stayed bent (moves that lock the elbow) | straightest under 155° | 2.5 at 115° |
+| Not deep enough (squats, pistols, lunges) | knee over 110° | 2.0 at 140° |
+| Hips hung down / too high (push-ups) | 8% of the body off the line | 2.5 / 2.0 at 18% |
+| Body swung | hips to and fro under the hands by more than 0.2 of the body (pull-ups, dips) | 2.0 at 0.45 |
+| Legs helped | legs moved by more than 40° (pull-ups, dips) | 2.0 at 90° |
+| Dropped instead of lowered | under 0.45 s down | 1.5 at 0.25 s |
+| One side went further (from the front) | 4% of the body | 1.5 at 10% |
+
+- **Every mark explains itself** (`RepWhy`). Tap one, live, before saving or in the history: the sum (10 − 1.5 − 1.4 = 7.1), and for everything that was looked at what the camera measured, the rule, the points, and what to do next time. What was fine and what nobody could see is listed too. The weakest rep is open at once in the history. Kept as a short text a rep, such as `S21:15 A180:0 L14:14 F770:0`.
+- What the camera can't see from where it stands costs nothing, and the page names it: "Not judged, because the camera could not see it from there".
+- **The points are a choice of Claude.** Only the 12% for depth and the 8% for hips come from the spread of real people above. The others stand well away from what one camera can mistake. No coach has compared the marks with their own. It is a help for training, not an official judge: no Elo, no points in a match, and the count never changes.
+- Holds, and moves whose way isn't measured, get no mark.
+- Speed in m/s needs the athlete's height: one body length (shoulder, hip, knee, ankle) is taken as 78% of it. Without a height the page shows no m/s. Slower on the way up at the end of a set is a sign of a hard set: in pull-ups, the loss of speed follows the share of the possible reps already done (R² 0.88, [study](https://rio.upo.es/entities/publication/aa878d47-664f-4a4d-9e4f-0f1bc4d8ecc1/full)).
+- In a normal workout filmed by the camera, the marks show for the exercises `SetWatch` can read.
+
+## The movement print (`MovementPrint`, `LiveTrace`)
+- Live: the angle of every joint in steps of 5° (faded when the joint is hard to see) and the way of the shoulders over the last 3.5 s. These angles are what the picture shows, not a measurement: see "How far off" above.
+- After a set: each rep is one line that starts at the top and goes around once, in four rings (knee, hip, shoulder, elbow), 16 points a rep, 24 reps at most. In the middle, the best rep as a figure. The colours come from the athlete's own style and eyes. It is drawn once and moves only when tapped.
+- Kept as text with the set, 1.4 to 1.7 kB: the 24 newest and the best of each move. It holds angles and a stick figure, never a picture.
+
+Ideas looked at, none copied: the marks beside a pull-up video ([post](https://www.instagram.com/p/Dhf1X28KxkP/)), the motion sculptures of [MoSculp](https://hcie.csail.mit.edu/research/mosculp/mosculp.html).
 
 ## Money, as ANWAR approved it on 26 December 2026
 1. Counting stays free.

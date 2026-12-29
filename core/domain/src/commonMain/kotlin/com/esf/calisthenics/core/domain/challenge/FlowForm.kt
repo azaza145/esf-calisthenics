@@ -26,10 +26,14 @@ object FlowForm {
     fun of(s: FlowSet): SetForm? {
         if (s.reps.isEmpty() || s.reps.any { it.depth <= 0 }) return null
         fun mille(x: Double) = (x * 1000).roundToInt()
+        val marks = RepJudge.marks(s)
         return SetForm(
             ms = s.reps.map { (it.endMs - it.startMs).toInt() }, depth = s.reps.map { mille(it.depth) }, halves = s.halves,
             sag = if (s.move == FlowMove.PUSH_UP) s.reps.mapNotNull { it.sag }.takeIf { it.size > s.reps.size / 2 }?.let { mille(it.middle()) } else null,
             joints = JointRead.of(s),
+            notes = marks.map { it.note }, lost = RepJudge.lost(marks).mapKeys { it.key.name }, why = marks.map { RepWhy.write(it.checks) }, unseen = RepJudge.unseen(s).map { it.name },
+            lift = s.reps.map { r -> r.tempo?.let { mille(r.depth / it.upMs * 1000) } ?: 0 }.takeIf { l -> l.all { it > 0 } }.orEmpty(),
+            print = MovementPrint.of(s, marks),
         )
     }
 
@@ -76,6 +80,8 @@ object FlowHistory {
     /** Sets kept, and how many of the newest keep the measures of every rep. */
     const val MAX = 600
     const val MAX_FORMS = 120
+    /** Prints take the most room: the newest ones stay, and the best one of every movement. */
+    const val MAX_PRINTS = 24
     private const val MONTH_MS = 30 * 86_400_000L
 
     /** One movement in one training. */
@@ -89,8 +95,22 @@ object FlowHistory {
         if (g.flow.any { it.atMillis == d.savedAt }) return g
         // The newest training first, its sets in the order they were done.
         val all = (new + g.flow).take(MAX)
-        return g.copy(flow = all.mapIndexed { i, l -> if (i < MAX_FORMS) l else l.copy(form = null) })
+        val best = all.filter { it.form?.print != null }.groupBy { it.move }.mapValues { (_, l) -> l.maxByOrNull { RepJudge.average(it.form!!) ?: 0 } }
+        var prints = 0
+        return g.copy(flow = all.mapIndexed { i, l ->
+            val f = l.form
+            when {
+                f == null -> l
+                l === best[l.move] -> l
+                i >= MAX_FORMS -> l.copy(form = null)
+                f.print != null && ++prints > MAX_PRINTS -> l.copy(form = f.copy(print = null))
+                else -> l
+            }
+        })
     }
+
+    /** The sets of [move] with a print, the newest first. */
+    fun prints(g: GrowthState, move: FlowMove): List<FlowLog> = g.flow.filter { it.move == move.name && it.form?.print != null }
 
     /** The movements done so far, the last one first. */
     fun moves(g: GrowthState): List<FlowMove> = g.flow.map { it.move }.distinct().mapNotNull(FlowWorkout::move)

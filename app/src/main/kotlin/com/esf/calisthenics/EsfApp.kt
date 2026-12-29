@@ -345,8 +345,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 }
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val camera = remember {
-                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, cap, onDone, onCancel ->
-                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel)
+                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, perCycle, cap, onDone, onCancel ->
+                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel, perCycle)
                     }
                 }
                 val growth by c.growth.growth.collectAsState(com.esf.calisthenics.core.model.GrowthState())
@@ -501,7 +501,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     val friend by c.incomingFriend.collectAsState()
     androidx.compose.runtime.LaunchedEffect(friend) {
-        if (friend != null && ready.athlete != null) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
+        // Already on the page: it takes the link itself. Opened again, it would start from nothing.
+        if (friend != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.FRIENDS) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
     }
     val club by c.incomingClub.collectAsState()
     androidx.compose.runtime.LaunchedEffect(club) {

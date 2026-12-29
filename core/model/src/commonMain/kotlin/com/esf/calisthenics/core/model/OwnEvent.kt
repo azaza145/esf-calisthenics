@@ -27,6 +27,8 @@ data class OwnEvent(
     val book: SponsorBook? = null,
     /** Where the event can be watched: a live video of the organizer on YouTube, Twitch, Instagram and so on. */
     val live: String? = null,
+    /** Who said yes to the organizer's camera, as [OwnEventResult.who]. Stays on this phone. */
+    val filmed: List<String> = emptyList(),
 )
 
 @Serializable

@@ -38,7 +38,8 @@ class V7SimulatorTest {
         assertEquals("$move ${clean.events}", 6, clean.reps)
         assertEquals("$move ends after the pause", PocketPhase.DONE, clean.phase)
         assertFalse(clean.formStopped)
-        if (move == PocketMove.BURPEE) return@forEach // on the floor or not: there is no half burpee to feel
+        // On the floor or not: there is no half burpee to feel. And a rhythm is counted, not judged.
+        if (move == PocketMove.BURPEE || move == PocketMove.RHYTHM) return@forEach
 
         val half = pocket(SimScript.POCKET_HALF, move)
         assertEquals("$move ${half.events}", 3, half.reps)

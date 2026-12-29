@@ -42,7 +42,7 @@ class KairoSet(val exercise: Exercise, val amount: Int, val loopMillis: Int) {
 
     companion object {
         /** Movements whose loop does the left and then the right side. */
-        private val BOTH_SIDES = setOf(
+        internal val BOTH_SIDES = setOf(
             "archer_pushup", "ring_archer_pushup", "ring_archer_pullup", "cossack_squat", "jump_lunge", "dead_bug", "bicycle_crunch", "russian_twist",
             "windshield_wiper", "high_knees", "butt_kicks", "mountain_climber", "march_in_place", "step_jack", "crab_toe_touch", "handstand_shoulder_tap",
         )

@@ -295,6 +295,9 @@ def features():
         tap("Call Sara", tries=20)
         tap("Not here yet? Call Youssef first", tries=20)
         expect("Youssef")
+        expect("Youssef, may the camera count you?")
+        shot("walk_judge_consent")
+        tap("Yes, use the camera", tries=20)
         if any(t.startswith("Allow camera") for t in texts()):
             shot("walk_judge_camera")
         tap("Replay: Clean reps", tries=20, wait=8)
@@ -311,7 +314,7 @@ def features():
         expect("5 reps · ✓ judged")
         # The next one by hand.
         tap("Call Lina", tries=20)
-        tap("I tap to count", tries=20)
+        tap("No, count by tapping", tries=20)
         count_reps()
         shot("walk_judge_taps")
 
@@ -465,7 +468,7 @@ def features():
         # One choice for the whole workout, made before it starts.
         tap("Pocket", tries=20)
         shot("walk_count_choice")
-        expect("How to count this workout", "The others: touch-to-score.")
+        expect("How to count this workout", "Used for every exercise")  # push-ups too, by their rhythm
         tap("Best for each", tries=20)
         expect("Used for every exercise")
         tap("Start session", tries=20)
@@ -552,6 +555,46 @@ def features():
             time.sleep(3)
         shot("walk_pocket_done")
         expect("Air squat: 6 reps · Pocket motion (simulated)")
+
+    def rhythm_count():
+        """An exercise without rules of its own is counted by its rhythm, in the pocket and by the camera, and the number says so."""
+        open_route("train_plan")
+        tap("Build circuit", tries=20)
+        tap("Circuit name")
+        type_text("Hips")
+        back()
+        tap("+ Exercise")
+        tap("Search a move or a muscle")
+        type_text("glute")
+        back()  # the keyboard covers the results
+        tap("Glute bridge", tries=20)
+        tap("Choose this exercise")
+        tap("Save & start", tries=20)
+        tap("Start session", tries=20)
+        start = next(((x, y) for t, x, y in nodes() if t.startswith("Start ")), None)
+        if not start:
+            raise Missing(f"no button to start the block: {texts()[:14]}")
+        adb("shell", "input", "tap", str(start[0]), str(start[1]))
+        time.sleep(2)
+        for mode, script, reps in (("Camera verified", "Replay: Clean reps", 5), ("Pocket motion", "Clean reps", 6)):
+            tap("Count live, Glute bridge")
+            tap(mode)
+            expect("Counted by its rhythm, give or take 1. It counts the reps, it doesn't judge them.")
+            tap(script, tries=20, wait=4)
+            if mode == "Pocket motion":
+                for _ in range(6):  # the button is higher up
+                    if find("Start, then pocket the phone"):
+                        break
+                    swipe(0.4, 0.7)
+                    time.sleep(1.5)
+                tap("Start, then pocket the phone", wait=15)
+            shot("walk_rhythm_" + mode.split()[0].lower())
+            for _ in range(16):
+                if find("SESSION IN PROGRESS"):
+                    break
+                time.sleep(3)
+            shot("walk_rhythm_done_" + mode.split()[0].lower())
+            expect(f"Glute bridge: {reps} reps · {mode} (simulated) · counted by rhythm, give or take 1")
 
     def free_flow():
         """The camera names and counts the movement: a replayed athlete does 5 push-ups, 6 squats and 4 pull-ups. Then a name is put right and all is saved."""
@@ -1374,6 +1417,7 @@ def features():
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
     check("Counting with the phone in the pocket", pocket_count)
+    check("Counting an exercise by its rhythm", rhythm_count)
     check("Free Flow", free_flow)
     check("Gates and their opponents", gates)
     check("Next Move", next_move)

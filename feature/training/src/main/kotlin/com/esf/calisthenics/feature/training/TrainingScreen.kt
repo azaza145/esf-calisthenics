@@ -157,7 +157,7 @@ fun TrainingScreen(
         }
     }
 
-    state.outcome?.let { OutcomeDialog(it, kairo(circuit), { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
+    state.outcome?.let { OutcomeDialog(it, state.energy?.text, kairo(circuit), { viewModel.dismissOutcome(); onAnalyse() }, viewModel::dismissOutcome) }
     if (state.leaving) AlertDialog(
         onDismissRequest = { viewModel.askToLeave(false) },
         title = { Text("Abandon this workout?") },
@@ -609,7 +609,7 @@ private fun ReviewContent(state: TrainingUiState, c: Circuit, run: SessionRun, v
 }
 
 @Composable
-private fun OutcomeDialog(o: WorkoutOutcome, kairo: Boolean, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
+private fun OutcomeDialog(o: WorkoutOutcome, energy: String?, kairo: Boolean, onAnalyse: () -> Unit, onDismiss: () -> Unit) {
     val delta = o.ratingAfter - o.ratingBefore
     val s = o.score
     AlertDialog(
@@ -642,6 +642,7 @@ private fun OutcomeDialog(o: WorkoutOutcome, kairo: Boolean, onAnalyse: () -> Un
                 }
                 Text("Completion ${pct(s.completion)} × time ${"%.2f".format(s.timeFactor)} = ${pct(s.effectiveCompletion)} effective")
                 Text("Time ${formatClock(s.elapsedSeconds.toLong())} (plan ${formatClock(s.estimatedSeconds.toLong())})", color = EsfColors.TextMuted)
+                energy?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) }
                 Text("Performance ${o.xp.performance} · Completion bonus ${o.xp.completionBonus}")
                 Text("Streak (${o.streakDays}d) ${o.xp.streakBonus}" + if (o.personalRecord) " · Personal record +${o.xp.personalRecordBonus}" else "")
                 if (s.suspicious) {

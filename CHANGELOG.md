@@ -37,6 +37,15 @@
   - What comes from the phone is never typed, and the file says so. Never the age, height or weight. An athlete under 18 needs the yes of a parent or guardian first.
   - No money passes through the app and it is not a public appeal for donations, which the page says.
 - **Live video of an event** (`OwnEvents.liveLink`). The organizer pastes a link from YouTube, Twitch, Instagram, TikTok, Facebook or Kick, and it travels with the invitation. Links to any other page are refused. The app itself streams and records nothing.
+- **The camera asks the athlete, not only the owner of the phone** (`JudgeScreen`, `OwnEvents.mayFilm`; `V38CameraConsentTest`).
+  - When the organizer's phone judges an event, each athlete answers before the camera looks at them. No means counting by tapping, and a yes can be taken back at any time. Answers stay on the phone and never travel in the event's link.
+  - Settings, "Camera": what the camera does, and a button to the phone's page where the permission is taken back.
+- **The phone counts almost every exercise** (`RhythmCounter`, `PoseRhythmCounter`; `docs/POCKET_COUNTING.md`). What has no rules of its own is counted by its rhythm: 45 more exercises in the pocket, push-ups and lunges among them, and about 150 more with the camera, also the ones an athlete made.
+  - Each number says how sure it is: "give or take 1", or "not sure, please check the number", and then it isn't marked as measured. It counts reps and doesn't judge them.
+  - Tried on public recordings of real people: push-ups in the pocket 77 of 84 sets right within one rep (before: at most 23), and by the camera 538 of 555 sets of 9 exercises (lunges: right within one pair). 181 of the 200 exercises with reps can now be counted without tapping.
+  - Taps stay the first choice where a count can be one off. "Pocket" and "Camera" for a whole workout now fit most of it.
+  - After a workout, for athletes who gave their weight: the energy used, as a range (values of the 2024 Compendium of Physical Activities).
+  - After a counted set: how long a rep took, and how much slower the last ones were.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

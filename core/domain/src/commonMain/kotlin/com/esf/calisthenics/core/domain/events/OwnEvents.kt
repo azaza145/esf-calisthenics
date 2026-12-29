@@ -110,6 +110,15 @@ object OwnEvents {
     /** The athlete whose turn it is goes to the end: not there yet, or wants to rest. */
     fun later(e: OwnEvent, name: String): OwnEvent = if (name in e.queue) e.copy(queue = e.queue - name + name) else e
 
+    /** The camera of the organizer's phone may only look at someone who said yes, in this event. */
+    fun mayFilm(e: OwnEvent, name: String): Boolean = guest(e, name) in e.filmed
+
+    /** What the athlete answered. A no takes an earlier yes back; they are then counted by tapping. */
+    fun camera(e: OwnEvent, name: String, yes: Boolean): OwnEvent {
+        val id = guest(e, name)
+        return e.copy(filmed = if (yes) (e.filmed - id + id).takeLast(MAX_KEPT) else e.filmed - id)
+    }
+
     /** The organizer's decision: this counts. The best try of each athlete stays. [measured]: the camera counted, not a finger. */
     fun judge(e: OwnEvent, name: String, value: Int, measured: Boolean, now: Long): OwnEvent {
         val n = athleteName(name)

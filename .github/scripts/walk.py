@@ -216,6 +216,24 @@ def features():
         expect("Your events")
         shot("walk_own_events")
 
+    def sponsors():
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Sponsor%sday")
+        back()  # the keyboard
+        tap("Create event")
+        tap("Add a sponsor", tries=20)
+        for field, words in (("Sponsor's name", "Example%sShop"), ("What for", "Prizes"), ("Amount, empty for goods", "1500")):
+            tap(field, tries=20)
+            type_text(words)
+            back()  # the keyboard
+        tap("Write it down", tries=20)
+        expect("Given: 1 500 MAD")
+        shot("walk_sponsors")
+        back()
+        expect("Sponsored by Example Shop")
+        shot("walk_sponsored_event")
+
     def event_judge():
         """The organizer's phone counts for athletes who don't have the app: a replayed athlete does 5 push-ups for each."""
         open_route("hub_events")
@@ -1252,6 +1270,7 @@ def features():
     check("Back button in an event", event_back)
     check("World records and the back button", world)
     check("Own events", own_events)
+    check("Sponsors and accounts of an event", sponsors)
     check("Judge of an event", event_judge)
     check("Near you", near_you)
     check("World map", world_map)

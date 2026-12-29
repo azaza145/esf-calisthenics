@@ -114,8 +114,8 @@ object OwnEvents {
         // What the event is was fixed by the invitation: a later link only brings results.
         val base = when {
             known == null -> incoming.copy(mine = false, results = emptyList())
-            // Bans and the chat are the organizer's, and come with the ranking they send.
-            !known.mine && incoming.mine -> known.copy(banned = incoming.banned, chat = incoming.chat)
+            // Bans, the chat and the accounts are the organizer's, and come with the ranking they send.
+            !known.mine && incoming.mine -> known.copy(banned = incoming.banned, chat = incoming.chat, book = incoming.book)
             else -> known
         }
         val out = base.banned.map { it.who }.toSet()
@@ -139,7 +139,8 @@ object OwnEvents {
         val query = "i=${e.id}&n=${ChallengeLink.enc(e.name)}&t=${e.test.name}&o=${ChallengeLink.enc(e.organizer)}" +
             "&s=${(e.startsAtMillis / 1000).toString(36)}&e=${(e.endsAtMillis / 1000).toString(36)}&r=$results" +
             (if (e.mine) "&m=1&b=${e.banned.joinToString(";") { it.who }}" else "") + e.chat?.let { "&c=${ChallengeLink.enc(it)}" }.orEmpty() +
-            (if (e.place.isEmpty()) "" else "&p=${ChallengeLink.enc(e.place)}")
+            (if (e.place.isEmpty()) "" else "&p=${ChallengeLink.enc(e.place)}") +
+            e.book?.takeIf { e.mine && it.lines.isNotEmpty() }?.let { "&h=${Sponsors.encode(it)}" }.orEmpty()
         return "${ChallengeLink.SCHEME}://$HOST?$query&k=${sign(query)}"
     }
 
@@ -163,6 +164,7 @@ object OwnEvents {
             banned = q["b"].orEmpty().split(';').filter { it.isNotEmpty() }.take(MAX_RESULTS).map { OwnEventResult(it.take(12), "", 0, 0) },
             chat = q["c"]?.let { chatLink(ChallengeLink.dec(it)) },
             place = clean(ChallengeLink.dec(q["p"].orEmpty()), MAX_PLACE),
+            book = q["h"]?.takeIf { q["m"] == "1" }?.let { Sponsors.decode(it) },
         )
         val days = (e.endsAtMillis - e.startsAtMillis) / DAY_MS
         e.takeIf { it.id.length in 1..12 && it.name.isNotEmpty() && days in 1..DAYS.max() && it.results.all { r -> r.value in 1..10_000 } }
@@ -174,7 +176,7 @@ object OwnEvents {
         val unit = e.test.unit.short
         val head = when {
             !isOpen(e, now) -> "Final ranking of \"${e.name}\" in ESF Calisthenics:\n" + ranking(e).take(10).mapIndexed { i, r -> "${i + 1}. ${r.name}: ${r.value} $unit" }.joinToString("\n")
-            e.mine -> "Join my ESF Calisthenics event \"${e.name}\": ${e.test.title}."
+            e.mine -> "Join my ESF Calisthenics event \"${e.name}\": ${e.test.title}." + Sponsors.label(e)?.let { " $it." }.orEmpty()
             mine != null -> "My result in \"${e.name}\": ${mine.value} $unit. Add it to the ranking."
             else -> "Join \"${e.name}\" in ESF Calisthenics: ${e.test.title}."
         }

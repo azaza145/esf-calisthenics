@@ -39,7 +39,7 @@ The workout parks are in the app itself, so finding them tells nobody anything. 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Camera, motion and proximity sensors
-- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
+- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone. When an organizer's phone judges an event, the app asks each athlete before it uses the camera; without a yes it counts by tapping.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
 
 ### What Google's camera library sends
@@ -58,7 +58,7 @@ The app is intended for people aged 13 and over and is not directed at children.
 The app records exercise performance and, if you enter them, your age, height and weight. It uses them on the phone to choose exercises, targets and rests. If you pause your training, it keeps the dates and whether you chose injury or illness, only to protect your streaks. If you tell it that a wrist, an elbow or a shoulder is sore, it keeps that and the day you said so, only to choose other exercises, until you turn it off. It is not a medical device and does not give medical advice. Stop exercising if you feel pain.
 
 ## Sharing you start yourself
-When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. "Send my news" contains your athlete name, tier, Elo, streak, result in this week's challenge, your last 8 trainings and skills with their times, and a random-looking code that tells your friends' phones it is you again. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. What happens then is covered by that app's policy.
+When you share an athlete card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. "Send my news" contains your athlete name, tier, Elo, streak, result in this week's challenge, your last 8 trainings and skills with their times, and a random-looking code that tells your friends' phones it is you again. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. If you wrote down sponsors, the organizer's invitation also contains their names, the amounts and what they were for. What happens then is covered by that app's policy.
 
 ## Changes and contact
 We'll update this page before the app starts collecting anything more, for example if a later version adds online accounts, purchases or ads. Questions: [CONTACT EMAIL].

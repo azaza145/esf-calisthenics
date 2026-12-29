@@ -12,6 +12,10 @@
   - One feed of everyone's trainings and skills, this week's challenge between friends, and "Cheer". All on the phone, also offline.
   - Someone new is only followed after a yes. Newer news replaces older, never the other way. Nobody checks what a friend's phone says, the page says so, and it never touches the athlete's Elo, XP or ranks.
   - A crew member who sends their news brings their score in the crew up to date.
+- **Sponsored events with open accounts** (`SponsorScreen`, `Sponsors`; `V37SponsorsTest`).
+  - The organizer of an event writes down what each sponsor gave, money or goods, and what it was spent on. Everyone in the event reads it, and it can be shared as text. The event says "Sponsored by ...".
+  - A line is never erased, only cancelled with a reason. The accounts travel whole with the organizer's invitation, or not at all; an athlete's message carries none.
+  - No money passes through the app and nothing checks the accounts, which the page says. A sponsor changes nothing in the ranking.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

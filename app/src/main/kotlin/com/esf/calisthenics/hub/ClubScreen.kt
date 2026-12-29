@@ -55,21 +55,19 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
     val now = c.clock.nowMillis()
     val club = g.crew?.let { Clubs.fresh(it, me, g, now) }
     var said by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<Crew?>(null) }
+    val asking by c.askedClub.collectAsState()
     var leaving by remember { mutableStateOf(false) }
     val incoming by c.incomingClub.collectAsState()
 
     // The club I am in is brought up to date. Any other one needs a yes first: any web page can open a link.
-    fun got(board: Crew) {
+    suspend fun got(board: Crew) {
         said = null
-        scope.launch {
-            var outcome = Clubs.Outcome.OTHER_CLUB
-            c.growth.update { cur -> Clubs.receive(cur, board, me, c.clock.nowMillis()).also { outcome = it.second }.first }
-            when (outcome) {
-                Clubs.Outcome.OTHER_CLUB -> asking = board
-                Clubs.Outcome.UPDATED -> said = "The board is up to date."
-                else -> said = "You already have everything on this board."
-            }
+        var outcome = Clubs.Outcome.OTHER_CLUB
+        c.growth.update { cur -> Clubs.receive(cur, board, me, c.clock.nowMillis()).also { outcome = it.second }.first }
+        when (outcome) {
+            Clubs.Outcome.OTHER_CLUB -> c.askedClub.value = board
+            Clubs.Outcome.UPDATED -> said = "The board is up to date."
+            else -> said = "You already have everything on this board."
         }
     }
     LaunchedEffect(incoming) { incoming?.let { got(it); c.incomingClub.value = null } }
@@ -82,14 +80,14 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
                 club?.let { Text("You leave ${it.name}, and its board goes from this phone.", modifier = Modifier.padding(top = 4.dp)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     Button(onClick = {
-                        asking = null
+                        c.askedClub.value = null
                         scope.launch {
                             var outcome = Clubs.Outcome.JOINED
                             c.growth.update { cur -> Clubs.join(cur, board, me, c.clock.nowMillis()).also { outcome = it.second }.first }
                             said = if (outcome == Clubs.Outcome.FULL) "This club is full: ${Clubs.MAX_MEMBERS} members." else "You are in. Send the board back to the group, so that they see you."
                         }
                     }) { Text("Join") }
-                    TextButton(onClick = { asking = null }) { Text("Not now") }
+                    TextButton(onClick = { c.askedClub.value = null }) { Text("Not now") }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -97,7 +95,7 @@ fun ClubScreen(c: AppContainer, onBack: () -> Unit) {
         said?.let { Text(it, color = EsfColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp)) }
         val paste: () -> Unit = {
             val board = Clubs.parse(copiedText(context), c.clock.nowMillis())
-            if (board == null) said = "No club found in what you copied. Copy the whole message first." else got(board)
+            if (board == null) said = "No club found in what you copied. Copy the whole message first." else scope.launch { got(board) }
         }
         if (club == null) Start(paste) { name -> scope.launch { c.growth.update { cur -> if (cur.crew == null) cur.copy(crew = Clubs.create(name, me, cur, c.clock.nowMillis())) else cur } } }
         else {

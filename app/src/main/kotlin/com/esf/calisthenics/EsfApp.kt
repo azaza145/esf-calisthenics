@@ -506,7 +506,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     val club by c.incomingClub.collectAsState()
     androidx.compose.runtime.LaunchedEffect(club) {
-        if (club != null && ready.athlete != null) nav.navigate(HubRoutes.CREW) { launchSingleTop = true }
+        if (club != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.CREW) nav.navigate(HubRoutes.CREW) { launchSingleTop = true }
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

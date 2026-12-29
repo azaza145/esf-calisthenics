@@ -72,7 +72,7 @@ class V21MoveMotionTest {
     /** While a hand or foot rests on the floor it stays there: it steps or jumps to another place, it never slides. */
     @Test fun nothingSlidesOverTheFloor() {
         // In the air, or, for the wheel, hands that are meant to roll.
-        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring|hip_circle|skin_the_cat|azarian|nakayama|ab_wheel).*")
+        val inTheAir = Regex(".*(pull|chin|bar|hang|swing|lever|dip|ring|hip_circle|skin_the_cat|azarian|nakayama|ab_wheel|alley_oop|gienger|shrimp_flip).*")
         listOf("real_male", "athlete_female").forEach { body ->
             val poser = skeleton(body)
             MoveGuides.ids.filter { MoveMotion.canShow(it) && !it.matches(inTheAir) }.forEach { id ->
@@ -276,9 +276,8 @@ class V21MoveMotionTest {
         assertTrue(motion("pushup").positions.all { it < motion("pushup").loopMillis })
     }
 
-    @Test fun whatCannotBeShownTruthfullyStaysADrawing() {
-        assertNull(MoveMotion.of("swing_270", male))
+    @Test fun anUnknownExerciseIsNotInvented() {
         assertNull(MoveMotion.of("no_such_exercise", male))
-        assertNotNull(MoveGuides.of("swing_270"))
+        assertNotNull(MoveMotion.of("swing_270", male))
     }
 }

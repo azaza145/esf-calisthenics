@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Every drawn move is shown by the 3D athlete** (`V48ReleaseMovesTest`). The last six: swing 90 and 270, alley-oop, gienger, shrimp flip and shoulder flag. The test looks at four bodies: hands on the bar at the start and the catch, both feet on the floor after a quarter and three quarters, and no part of the body through the bar on the way.
+  - Some drawings and steps were wrong and are redrawn from written descriptions (`docs/MOVES_RESEARCH.md`): swing 90 and 270 end on the floor, not back on the bar; the full turns happen at the back of the swing, not at the front; the alley-oop goes backward over the bar; the shrimp flip goes under the bar, between the arms.
+- **Kairo watches your workouts too** (`SetWatch`; `V47SetWatchTest`). When he trains along, he says one thing after a set that the camera counted in a normal workout, as he already did in Free Flow. Only for the exercises whose form the app can read, and only when it saw at least 4 reps and most of the set. Otherwise he says nothing about it.
 - **Links that can't be faked** (`LinkSeal`, `Links.kt`; `V46SignedLinksTest`). News of a friend, the board of a club, events and challenges are signed with the phone's own key, the one of the passport.
   - A link that was changed or cut brings nothing, and the app says so instead of staying silent.
   - The app remembers the phone of each friend, club member and athlete in an event. When another phone uses the name, it asks first: "Is this really ...?" A message whose signature was taken off is treated the same way.

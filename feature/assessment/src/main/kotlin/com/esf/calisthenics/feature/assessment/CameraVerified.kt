@@ -248,7 +248,7 @@ fun CameraAccess(content: @Composable () -> Unit) {
  * where [perCycle] reps make one movement that comes back.
  */
 @Composable
-fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit, perCycle: Int = 1) {
+fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdownSeconds: Int?, onDone: (LiveResult) -> Unit, onCancel: () -> Unit, perCycle: Int = 1, /** Also looks at the form of this exercise. */ watch: com.esf.calisthenics.core.model.Exercise? = null) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
@@ -275,6 +275,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
     var tick by remember { mutableIntStateOf(0) }
     var finished by remember(key) { mutableStateOf(false) }
     val counter = remember(key) { PoseRepCounter(exercise) }
+    val watcher = remember(key) { watch?.let { com.esf.calisthenics.core.domain.challenge.SetWatch.of(it) } }
     val timer = remember(key) { PoseHoldTimer(exercise) }
     val rhythm = remember(key) { if (exercise == PoseExercise.ANY) PoseRhythmCounter(perCycle) else null }
     var felt by remember(key) { mutableIntStateOf(0) }
@@ -285,14 +286,14 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
         finished = true
         rhythm?.let { it.take(it.whole()()) }
         val v = if (isHold) (timer.heldMs / 1000).toDouble() else (rhythm?.reps ?: counter.reps).toDouble()
-        onDone(LiveResult(v, SensorMode.CAMERA, pain, capHit, counter.stopped || timer.stopped, (rhythm?.events ?: counter.events).toList(), simulated = replay != null, trust = rhythm?.trust ?: CountTrust.JUDGED))
+        onDone(LiveResult(v, SensorMode.CAMERA, pain, capHit, counter.stopped || timer.stopped, (rhythm?.events ?: counter.events).toList(), simulated = replay != null, trust = rhythm?.trust ?: CountTrust.JUDGED, form = watcher?.seen(v.toInt())))
     }
 
     fun handle(lm: List<Landmark>?, t: Long, widthToHeight: Double = 1.0) {
         pose = lm
         framing = PoseMath.framing(lm)
         if (framing.ok) { if (framedSince == null) framedSince = t } else if (!running) framedSince = null
-        if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { if (isHold) timer.feed(it, t) else if (rhythm != null) rhythm.feed(it, t) else counter.feed(it, t) }
+        if (running && lm != null) PoseMath.inProportion(lm, widthToHeight).let { watcher?.feed(it, t); if (isHold) timer.feed(it, t) else if (rhythm != null) rhythm.feed(it, t) else counter.feed(it, t) }
         tick++
     }
 

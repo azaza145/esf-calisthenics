@@ -89,6 +89,8 @@ data class LiveResult(
     val simulated: Boolean = false,
     /** How far [value] can be believed. */
     val trust: CountTrust = CountTrust.JUDGED,
+    /** What the camera saw of the form, when it could (see SetWatch). */
+    val form: com.esf.calisthenics.core.model.FlowEntry? = null,
 )
 
 /** Sensor time base: real elapsed time, never the (debug-scalable) app clock. */

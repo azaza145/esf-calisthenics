@@ -97,6 +97,13 @@ class MoveMotion private constructor(
         val locked: Boolean = false,
         /** What stands around the athlete and isn't in the drawing. */
         val around: Around? = null,
+        /** How far the free body has turned about its own middle in each drawn position, in degrees: around the vertical, or [screw]: around its spine. */
+        val spin: List<Float> = emptyList(),
+        val screw: Boolean = false,
+        /** From this drawn position on, the athlete faces the other way: it is drawn as seen from the other side of the bar. The loop runs twice, once on each side. */
+        val swapFrom: Int = -1,
+        /** The pole lies behind the neck, on the shoulder, and both arms are bent. */
+        val poleAtNeck: Boolean = false,
     )
 
     private enum class Around { TABLE, BOX, WALL_BARS, WALL_BEHIND }
@@ -202,7 +209,7 @@ class MoveMotion private constructor(
     /** Bars and rings are lifted as needed so that a hanging body with real legs clears the floor. */
     private var lift = 0f
     /** Holds breathe a little; moves loop over the guide, twice when each repetition turns the other way. */
-    val loopMillis: Int = if (guide.frames.size == 1) 4000 else guide.loopMillis * (if (how.turn % 360 != 0 || how.rolls) 2 else 1)
+    val loopMillis: Int = if (guide.frames.size == 1) 4000 else guide.loopMillis * (if (how.turn % 360 != 0 || how.rolls || how.swapFrom >= 0) 2 else 1)
 
     init {
         val low = (0 until guide.frames.size).minOf { i ->
@@ -354,6 +361,7 @@ class MoveMotion private constructor(
                 flying = from + (to - from) * p + (if (from < bar) -room else room)
             }
         }
+        if (how.swapFrom >= 0) turned = 180f * ((if (i >= how.swapFrom) 1 else 0) + round)
         return solve(i, (i + 1) % guide.frames.size, t, turned, flying)
     }
 
@@ -849,7 +857,8 @@ class MoveMotion private constructor(
         }
 
         // On a pole both arms are straight: the lower one pushes, the upper one pulls.
-        if (how.pole) {
+        if (how.poleAtNeck) move += V3(x(guide.frames[0].props[0].a.x) + 0.02f - (shoulders + move).x, 0f, 0.09f - (shoulders + move).z)
+        else if (how.pole) {
             val reach = (upperArm + foreArm) * 0.995f
             move += V3(arms.map { r ->
                 val d = handAim(r) - (pos(r.start) + move)
@@ -1036,6 +1045,20 @@ class MoveMotion private constructor(
             val free = if (how.fists) 0.9f else RELAXED
             val closed = when (h) { Hold.NONE -> free; Hold.FLOOR -> if (how.grasp) 0.8f else 0.04f; Hold.ROPE -> 1f; else -> 1f }
             curl(s, free + (closed - free) * holding[k], ::turn, ::pos)
+        }
+
+        if (how.spin.isNotEmpty()) {
+            val from = how.spin[i]
+            // Coming back to the first position is the shortest way.
+            val to = how.spin[j].let { if (j == 0) from + (it - from + 540f).mod(360f) - 180f else it }
+            val now = (from + (to - from) * t) * PI.toFloat() / 180f
+            if (now != 0f) {
+                fun middle() = (pos(ix("upperarm_l")) + pos(ix("upperarm_r")) + pos(ix("thigh_l")) + pos(ix("thigh_r"))) * 0.25f + move
+                val before = middle()
+                val root = poser.parents.indexOfFirst { it < 0 }
+                turn(root, Mat4.mul(Mat4.axisAngle(if (how.screw) up else V3(0f, 1f), now), currentTurn(delta[root], root, world)))
+                move += before - middle()
+            }
         }
 
         // Turning in the air happens around the vertical through the bar, or through the feet that took off.
@@ -1319,9 +1342,6 @@ class MoveMotion private constructor(
         )
         private val THUMB = floatArrayOf(19f, 18f, 13f)
 
-        /** Moves whose turn can't be shown truthfully yet: they keep the drawn figure. */
-        private val flatOnly = setOf("swing_90", "swing_270")
-
         private val details: Map<String, How> = buildMap {
             put("pushup", How(hands = 1.2f))
             put("incline_pushup", How(hands = 1.2f, bench = 0.17f))
@@ -1356,6 +1376,8 @@ class MoveMotion private constructor(
             listOf("bar_swing", "swing_lift", "explosive_pullup", "bar_muscle_up", "muscle_up_burpee", "wall_hspu").forEach { put(it, How(balance = 0f)) }
             put("swing_180", How(turn = 180, turnFrom = 3f, turnTo = 5f, balance = 0f))
             put("swing_360", How(turn = 360, turnFrom = 3f, turnTo = 5f, balance = 0f))
+            put("swing_90", How(balance = 0f, spin = listOf(0f, 0f, 0f, 0f, 45f, 90f, 90f, 0f)))
+            put("swing_270", How(balance = 0f, spin = listOf(0f, 0f, 0f, 0f, 140f, 270f, 270f, 360f)))
             listOf("high_knees", "march_in_place").forEach { put(it, How(fists = true)) }
             listOf("air_squat", "squat_jump").forEach { put(it, How(feet = 1.7f)) }
             // Parallel bars and parallettes.
@@ -1376,6 +1398,10 @@ class MoveMotion private constructor(
             put("wall_bar_leg_raise", How(hands = 1.1f))
             put("swing_540", How(turn = 540, turnFrom = 3f, turnTo = 5f, balance = 0f))
             put("swing_720", How(turn = 720, turnFrom = 2.6f, turnTo = 5.6f, balance = 0f))
+            put("alley_oop", How(balance = 0f, spin = listOf(0f, 0f, 0f, 0f, 45f, 90f, 90f, 0f)))
+            put("shrimp_flip", How(balance = 0f))
+            put("gienger", How(balance = 0f, spin = listOf(0f, 0f, 0f, 0f, 70f, 180f, 0f, 0f), screw = true, swapFrom = 6))
+            put("shoulder_flag", How(pole = true, poleAtNeck = true))
             put("muscle_up_360", How(turn = 360, turnFrom = 3.2f, turnTo = 4.9f, balance = 0f))
             listOf("human_flag_tuck", "straddle_flag", "vertical_flag").forEach { put(it, How(pole = true)) }
             // Floor.
@@ -1440,7 +1466,7 @@ class MoveMotion private constructor(
         private const val WIDE = 4.2f
 
         /** Whether the 3D athlete can perform this exercise. */
-        fun canShow(exerciseId: String): Boolean = exerciseId !in flatOnly && MoveGuides.of(exerciseId)?.drawnOnly == false
+        fun canShow(exerciseId: String): Boolean = MoveGuides.of(exerciseId) != null
 
         /** Null when [canShow] is false. */
         fun of(exerciseId: String, poser: HumanPoser, scales: Map<String, Pair<Float, Float>> = emptyMap()): MoveMotion? {

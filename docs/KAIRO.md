@@ -35,6 +35,10 @@ These are studies of other apps. Nobody has measured yet whether Kairo makes peo
 - What he remembers is `KairoState` in `growth.json`. What the athlete types is never stored.
 - After a change run `V36KairoTest`.
 
+## What he says about form
+
+After a Free Flow set, and after a set that the camera counted in a workout, he says one thing (`KairoCoach.watched`). `SetWatch` reads the same picture as the counter. It gives nothing when it saw fewer than 4 reps or less than 70% of the set, and then he doesn't speak about form.
+
 ## Not proven
 
 His plans and answers were read by Claude only, not by a trainer or a physiotherapist.

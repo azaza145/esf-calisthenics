@@ -67,6 +67,9 @@ data class TrainingUiState(
     val live: LiveSet? = null,
     /** What the last live count gave, shown on the round. */
     val liveNote: String? = null,
+    /** The form of the sets filmed in this round, by exercise, and those of the round that was logged last. */
+    val filming: Map<Int, com.esf.calisthenics.core.model.FlowEntry> = emptyMap(),
+    val filmed: List<com.esf.calisthenics.core.model.FlowEntry> = emptyList(),
     /** "Abandon this workout?" is open. */
     val leaving: Boolean = false,
     /** How the workout is counted: chosen before it starts, for every exercise. */
@@ -266,6 +269,7 @@ class TrainingViewModel(
         _state.update { s ->
             s.copy(
                 live = null, liveNote = note,
+                filming = if (weaker.form != null) s.filming + (live.item to weaker.form!!) else s.filming - live.item,
                 run = s.run?.let { run ->
                     run.withDraft(live.item, value)
                         .copy(counted = if (count != null) run.counted + (live.item to count) else run.counted - live.item, measured = if (byPhone) run.measured + (live.item to r.mode.title) else run.measured - live.item)
@@ -283,7 +287,7 @@ class TrainingViewModel(
         val c = _state.value.circuit ?: return
         val r = _state.value.run ?: return
         val next = SessionSteps.logRound(c, r, now())
-        _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
+        _state.update { it.copy(run = next, live = null, liveNote = null, filmed = it.filming.toSortedMap().values.toList(), filming = emptyMap(), phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
 
     fun endRest() = updateRun { it.copy(restUntil = null) }
@@ -294,7 +298,7 @@ class TrainingViewModel(
         val c = _state.value.circuit ?: return
         val r = _state.value.run ?: return
         val next = SessionSteps.endAmrap(c, r, now())
-        _state.update { it.copy(run = next, live = null, liveNote = null, phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
+        _state.update { it.copy(run = next, live = null, liveNote = null, filmed = it.filming.toSortedMap().values.toList(), filming = emptyMap(), phase = if (next.endedAt != null) Phase.REVIEW else Phase.ACTIVE) }
     }
 
     /** Stop now and review what has been logged (unlogged rounds count as 0). */
@@ -304,7 +308,7 @@ class TrainingViewModel(
     }
 
     fun askToLeave(ask: Boolean) = _state.update { it.copy(leaving = ask) }
-    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null, live = null, liveNote = null, leaving = false) }
+    fun cancel() = _state.update { it.copy(phase = Phase.PLAN, run = null, live = null, liveNote = null, filming = emptyMap(), filmed = emptyList(), leaving = false) }
 
     // --- review ---------------------------------------------------------------------------
 

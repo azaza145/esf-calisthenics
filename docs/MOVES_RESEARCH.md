@@ -19,6 +19,21 @@ Checked on 24 December 2026. The app takes names, form and training rules from t
 - Which is harder at the very top: reverse planche and Victorian are often placed above the Maltese, which stays our only Ultra rare skill.
 - YouTube comments could not be read.
 
+## Letting go of the bar
+Checked on 29 December 2026. Written descriptions only, no video was watched and no athlete has checked our versions.
+
+| Move | What the page says | Page |
+|---|---|---|
+| Swing 90 | Knees to the chest at the back, let go, a quarter turn, drop with legs together | calisteniapp.com, EX235 |
+| Swing 270 | Let go at the back, turn almost all the way, land with legs together close to the bar | calisteniapp.com, EX237 |
+| Swing 360 | The same, but take the bar again. The turn starts just before letting go | calisteniapp.com, EX238 |
+| Alley-oop | Thrown backward from a swing over the whole bar, sitting sideways, caught on the inside | bodyweightsports.eu |
+| Gienger | At the end of a forward swing, a backward flip with a half screw, one hand later than the other | bodyweightsports.eu |
+| Shrimp flip | From a backward swing, legs and body between the arms, a whole flip, catch | bodyweightsports.eu |
+| Shoulder flag | Pole on the upper back muscle beside the neck, one hand near the shoulder, the other above it | caliverse.app |
+
+Our own reading, not said there: that the bar is in front of the athlete at each catch, and that the body lies on its side in the shoulder flag.
+
 ## Safety
 Flips, bar releases and giant swings say in their steps to use mats and a coach. They never appear in a generated circuit.
 

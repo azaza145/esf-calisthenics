@@ -35,7 +35,7 @@ import com.esf.calisthenics.core.model.MeasureUnit
 /** The camera counter, which lives with the level test. The app hands it over, so that features don't depend on each other. */
 class CameraCounter(
     val ready: Boolean,
-    val panel: @Composable (key: String, pose: PoseExercise, perCycle: Int, cap: Int, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) -> Unit,
+    val panel: @Composable (key: String, pose: PoseExercise, perCycle: Int, cap: Int, exercise: com.esf.calisthenics.core.model.Exercise, onDone: (LiveResult) -> Unit, onCancel: () -> Unit) -> Unit,
 )
 
 /** One exercise of the current round being counted by the phone. */
@@ -84,7 +84,7 @@ internal fun LiveSetContent(item: CircuitItem, live: LiveSet, countBy: CountBy, 
     val key = "$round-${live.item}-${x.id}-$side-${live.mode}"
     val pose = plan.pose
     Column(Modifier.fillMaxWidth()) {
-        if (live.mode == SensorMode.CAMERA && pose != null) camera.panel(key, pose, plan.perCycle, item.target, vm::liveDone, vm::closeLive)
+        if (live.mode == SensorMode.CAMERA && pose != null) camera.panel(key, pose, plan.perCycle, item.target, x, vm::liveDone, vm::closeLive)
         else LiveChallengePanel(
             key = key, rule = plan.rule, mode = live.mode, tempo = Tempo(), isHold = x.unit == MeasureUnit.SECONDS, unitShort = x.unit.short,
             cap = item.target, countdownSeconds = null, hint = null, logger = null, onDone = vm::liveDone,

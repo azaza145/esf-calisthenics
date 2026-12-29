@@ -706,6 +706,46 @@ def features(second=False):
         shot("walk_count_taps")
         expect("Push-up: 2 reps · Tap to count")
 
+    def kairo_form():
+        """Kairo trains along: after a round with a set the camera filmed, he says what he saw."""
+        growth = json.loads(adb("shell", "run-as", PKG, "cat", "files/growth.json").decode())
+        before = json.dumps(growth)
+        growth.setdefault("kairo", {})["partner"] = True
+        try:
+            stop()
+            seed("growth.json", json.dumps(growth))
+            open_route("train_plan")
+            tap("Build circuit", tries=20)
+            tap("Circuit name")
+            type_text("Watched")
+            back()
+            tap("+ Exercise")
+            tap("Push-up", tries=20)
+            tap("Choose this exercise")
+            tap("Save & start", tries=20)
+            tap("Start session", tries=20)
+            tap(*[t for t in texts() if t.startswith("Start ")] or ["Start "], tries=8)
+            tap("Count live, Push-up", tries=8)
+            tap("Camera verified")
+            tap("Replay: Clean reps", tries=20, wait=8)
+            for _ in range(12):
+                if find("SESSION IN PROGRESS"):
+                    break
+                time.sleep(3)
+            tap("Log round 1", tries=10)
+            for _ in range(6):
+                if any("found nothing" in t for t in texts()):
+                    break
+                swipe(0.7, 0.5)
+                time.sleep(1.2)
+            else:
+                raise Missing(f"Kairo said nothing about the filmed set: {texts()[:14]}")
+            shot("walk_kairo_form")
+        finally:
+            stop()
+            seed("growth.json", before)
+            open_route("hub")
+
     def pocket_count():
         """The phone in the pocket: a phone that feels nothing says so instead of measuring 0, and squats are counted one by one."""
         open_route("train_plan")
@@ -1751,6 +1791,7 @@ def features(second=False):
     check("Back button on the big timer", big_timer)
     check("Exercise library and the back button", library)
     check("Own circuit", own_circuit)
+    check("Kairo after a filmed set", kairo_form)
     check("Counting with the phone in the pocket", pocket_count)
     check("Counting an exercise by its rhythm", rhythm_count)
     check("Free Flow", free_flow)

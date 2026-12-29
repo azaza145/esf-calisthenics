@@ -350,14 +350,15 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 }
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val camera = remember {
-                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, perCycle, cap, onDone, onCancel ->
-                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel, perCycle)
+                    com.esf.calisthenics.feature.training.CameraCounter(com.esf.calisthenics.feature.assessment.PoseModel.installed(context)) { key, pose, perCycle, cap, exercise, onDone, onCancel ->
+                        com.esf.calisthenics.feature.assessment.CameraVerifiedPanel(key, pose, cap, null, onDone, onCancel, perCycle, watch = exercise)
                     }
                 }
                 val growth by c.growth.growth.collectAsState(com.esf.calisthenics.core.model.GrowthState())
                 val hisToo = com.esf.calisthenics.hub.unlocked(c, growth, com.esf.calisthenics.core.domain.growth.ProFeature.COMPANION)
                 TrainingScreen(vm, pendingMode, lib, pendingCircuit, onLoaded = { pendingCircuit = null; pendingMode = null; startNow = false }, camera = camera, startNow = startNow, onFreeFlow = { nav.navigate(HubRoutes.FLOW) }, onAnalyse = { nav.navigate(HubRoutes.NEXT_MOVE) },
-                    kairo = { hisToo && (growth.kairo.partner || com.esf.calisthenics.core.domain.companion.Kairo.planned(it)) })
+                    kairo = { hisToo && (growth.kairo.partner || com.esf.calisthenics.core.domain.companion.Kairo.planned(it)) },
+                    joints = com.esf.calisthenics.hub.unlocked(c, growth, com.esf.calisthenics.core.domain.growth.ProFeature.BIOMECHANICS))
             }
             page(Dest.COMPETE.route) {
                 val ranking = viewModel { RankingViewModel(c.observeLeaderboard, c.observeAthlete, c.challengeRival) }

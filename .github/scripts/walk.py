@@ -208,8 +208,14 @@ def features(second=False):
         shot("walk_friends_send")
         back()
         expect("Friends")
+        for _ in range(12):
+            if find("Open"):
+                break
+            swipe(0.71, 0.375)
+            time.sleep(1.5)
+        shot("walk_friends_list")
         tap("Open", tries=20)
-        expect("Youssef and you")
+        expect("YOUSSEF AND YOU")  # headers are written in capitals
         shot("walk_friend_page")
 
     def own_events():

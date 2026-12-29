@@ -35,13 +35,14 @@ jobs:
         if: ${{ !inputs.only_3d && !inputs.store }}
         run: ./gradlew --stacktrace :core:domain:jvmTest :core:data:jvmTest :core:designsystem:testDebugUnitTest
       - name: Debug APK
-        if: ${{ !inputs.only_3d && !inputs.store }}
+        if: ${{ !inputs.only_3d }}
         # The screens people will see in the first public version, which sells nothing.
         run: ./gradlew --stacktrace :app:assembleDebug -PfreeEdition
       - name: Release bundle (unsigned)
         if: ${{ !inputs.only_3d && !inputs.store }}
         run: ./gradlew --stacktrace :app:bundleRelease
       - name: Release APK, signed with a throwaway key so the emulator can run what R8 produced
+        if: ${{ !inputs.store }}
         run: |
           ./gradlew --stacktrace :app:assembleRelease
           mkdir -p release-apk

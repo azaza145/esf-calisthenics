@@ -38,8 +38,8 @@ android {
         targetSdk = 36
         versionCode = 9
         versionName = "0.9.0"
-        // Public address of docs/PRIVACY_POLICY.md. The Settings link is hidden while it is empty.
-        buildConfigField("String", "PRIVACY_URL", "\"\"")
+        // Public address of docs/PRIVACY_POLICY.md. It opens only while the repository is public. The Settings link is hidden while it is empty.
+        buildConfigField("String", "PRIVACY_URL", "\"https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md\"")
         buildConfigField("boolean", "OPEN_EDITION", "false")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.

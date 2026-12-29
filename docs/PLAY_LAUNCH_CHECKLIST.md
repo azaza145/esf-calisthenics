@@ -1,9 +1,9 @@
 # Google Play launch checklist
 
-Status as of 25 Dec 2026. **The first version is free**: no ESF Pro, no paid packs, no ads, and everything Pro would add is included. Google does not support merchant accounts in Morocco (checked 23 Dec 2026: https://support.google.com/googleplay/android-developer/answer/9306917), so selling needs an account in a supported country. To turn sales on later, set `selling=true` in `keystore.properties` and do section 6. Items marked **(you)** can only be done by the account owner.
+Status as of 29 Dec 2026. **The first version is free**: no ESF Pro, no paid packs, no ads, and everything Pro would add is included. Google does not support merchant accounts in Morocco (checked 23 Dec 2026: https://support.google.com/googleplay/android-developer/answer/9306917), so selling needs an account in a supported country. To turn sales on later, set `selling=true` in `keystore.properties` and do section 6. Items marked **(you)** can only be done by the account owner.
 
 ## 1. Accounts and money
-- [ ] **(you)** Google Play developer account: one-time $25 fee, identity verification (ID + address). Takes a few days.
+- [ ] **(you)** Google Play developer account: created on 29 Dec 2026 as "ESF Calisthenics", personal, status professional (trader). Google is checking the ID, then the phone number has to be confirmed. From 1 March 2027 the address and phone of a trader are public.
 - Later, only to sell or show ads: a payments profile, and an AdMob account with a rewarded ad unit whose real IDs go in the release config. Not needed for the free version.
 
 ## 2. Mandatory testing for new personal accounts
@@ -19,19 +19,19 @@ Status as of 25 Dec 2026. **The first version is free**: no ESF Pro, no paid pac
 
 ## 4. Store listing (draft in `STORE_LISTING.md`)
 - [x] App name (max 30 chars), short description (80), full description (4000): checked against the app and Google's rules.
-- [ ] Icon 512×512, feature graphic 1024×500, at least 2 phone screenshots (recommend 6–8). 7" and 10" tablet screenshots are optional; ours come from GitHub. New phone pictures come with the new film; phone picture 2 still shows an old workout screen.
+- [ ] Icon 512×512, feature graphic 1024×500, 8 phone pictures, and tablet pictures (optional for Google). All in the project files, `play-store/`; how they are made is in `STORE_LISTING.md`.
 - [ ] Category: Health & Fitness. Tags: calisthenics, bodyweight, workout tracker.
-- [ ] Contact email and a public **privacy policy URL** (this repository is private, so host the text of `PRIVACY_POLICY.md` somewhere else, without its last part "Data safety answers").
+- [ ] Contact email: the one in the policy. **Privacy policy URL**: https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md. It stops working if the repository becomes private: then host the text elsewhere first and change `PRIVACY_URL`.
 
 ## 5. App content forms in Play Console
 Go through these again with the exact version you send.
 - [ ] Privacy policy URL.
-- [ ] Data safety form (answers drafted in `PRIVACY_POLICY.md`, section "Data safety answers"). The answer is **not** "no data collected": Google's camera library sends usage numbers to Google.
+- [ ] Data safety form (answers in `DATA_SAFETY.md`). The answer is **not** "no data collected": Google's camera library sends usage numbers to Google.
 - [ ] App access: everything can be used without a login.
 - [ ] Location (world map): only the approximate location while the app is open, so there is no declaration to fill in. From Android 17 (API 37) as target, Google wants its own location button for one-time uses ([rule](https://support.google.com/googleplay/android-developer/answer/17033915)).
 - [ ] Photos: Android's photo picker needs no permission and no declaration.
 - [ ] Ads: **No** for the free version. Yes once the AdMob ids are set.
-- [ ] Content rating questionnaire (IARC): fitness, no violence/gambling/user chat → expected *Everyone / PEGI 3*.
+- [ ] Content rating questionnaire (IARC): fitness, no gambling, no chat in the app. The Gates have drawn opponents and no violence. Friends, clubs and events share names and results through other apps, by message: if a question asks whether users can share information with each other, answer yes. The rating is whatever the form then gives.
 - [ ] Target audience: 13+ recommended (strength training; avoids the Families policy requirements).
 - [ ] Health apps declaration: choose "Activity and Fitness", not a medical device. Needed before the closed test; the notice is in the app (first screen and Settings).
 - [ ] Account deletion: the app has no online account today; Settings offers **Delete my data** (wipes local files). When a backend arrives, a web deletion link becomes mandatory.

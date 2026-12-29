@@ -40,7 +40,7 @@ object FlowWorkout {
     fun rename(e: FlowEntry, m: FlowMove): FlowEntry {
         val same = setOf(FlowMove.PULL_UP.name, FlowMove.CHIN_UP.name)
         val keep = e.move == m.name || e.move in same && m.name in same
-        return e.copy(move = m.name, form = if (keep) e.form else e.form?.copy(notes = emptyList(), lost = emptyMap(), unseen = emptyList(), print = null))
+        return e.copy(move = m.name, form = if (keep) e.form else e.form?.copy(notes = emptyList(), lost = emptyMap(), why = emptyList(), unseen = emptyList(), print = null))
     }
 
     /** "Push-ups 12", or "Plank 0:40". */

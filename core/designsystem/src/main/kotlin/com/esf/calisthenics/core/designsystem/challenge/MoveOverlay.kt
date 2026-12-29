@@ -2,6 +2,8 @@ package com.esf.calisthenics.core.designsystem.challenge
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,14 +13,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +36,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -42,8 +52,10 @@ import com.esf.calisthenics.core.domain.challenge.BodyPart
 import com.esf.calisthenics.core.domain.challenge.FlowMove
 import com.esf.calisthenics.core.domain.challenge.Landmark
 import com.esf.calisthenics.core.domain.challenge.LiveTrace
+import com.esf.calisthenics.core.domain.challenge.RepCheck
 import com.esf.calisthenics.core.domain.challenge.RepJudge
 import com.esf.calisthenics.core.domain.challenge.RepMark
+import com.esf.calisthenics.core.domain.challenge.RepWhy
 import java.util.Locale
 
 private val CLEAN = Color(0xFF69F0AE)
@@ -93,26 +105,71 @@ fun noteColor(note: Int): Color = if (note >= 80) EsfColors.Win else if (note >=
 /** The same over the picture of the camera, which is dark by day too. */
 fun noteOnPicture(note: Int): Color = if (note >= 80) CLEAN else if (note >= 60) Color(0xFFFFD166) else FAULTY
 
-/** The mark of every rep in the order they were done. */
+/** The last mark in a corner of the picture, with what cost the most. */
+@Composable
+fun NoteBadge(m: RepMark, modifier: Modifier = Modifier) = Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    LineText(RepJudge.words(m.note), fontSize = cappedSp(44f, 1.1f), color = noteOnPicture(m.note), fontWeight = FontWeight.Black, style = LocalTextStyle.current.copy(lineHeight = cappedSp(48f, 1.1f)))
+    LineText("out of 10", fontSize = cappedSp(12f, 1.1f), color = Color.White)
+    RepWhy.brief(m)?.let { LineText(it, fontSize = cappedSp(13f, 1.1f), color = Color.White, fontWeight = FontWeight.Bold) }
+}
+
+/**
+ * The mark of every rep in the order they were done. Tapped, one opens why it is what it is: everything that was looked at,
+ * what was measured, the rule, and the points. [why]: see RepWhy; empty for a set that kept no reasons.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NoteGrid(notes: List<Int>, modifier: Modifier = Modifier) = FlowRow(
-    modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = notes.withIndex().joinToString(", ", "Marks out of 10: ") { (i, n) -> "rep ${i + 1} ${RepJudge.words(n)}" } },
-    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-) {
-    notes.forEach { n ->
-        val c = noteColor(n)
-        Text(
-            RepJudge.words(n), color = EsfColors.OnBackground, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1,
-            modifier = Modifier.widthIn(min = 40.dp).background(c.copy(alpha = 0.22f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
-        )
+fun NoteGrid(notes: List<Int>, why: List<List<RepCheck>>, longCm: List<Double?>, modifier: Modifier = Modifier, /** The rep that is open at first. */ open: Int? = null) {
+    var picked by rememberSaveable(open) { mutableStateOf(open) }
+    Column(modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            notes.forEachIndexed { i, n ->
+                val c = noteColor(n); val on = picked == i
+                val known = i in why.indices
+                Box(
+                    Modifier.widthIn(min = 44.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp)).background(c.copy(alpha = 0.22f))
+                        .then(if (on) Modifier.border(2.dp, c, RoundedCornerShape(8.dp)) else Modifier)
+                        .clickable(enabled = known, onClickLabel = "See why") { picked = if (on) null else i }
+                        .semantics { contentDescription = "Rep ${i + 1}: ${RepJudge.words(n)} out of 10"; selected = on }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(RepJudge.words(n), color = EsfColors.OnBackground, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, modifier = Modifier.clearAndSetSemantics { }) }
+            }
+        }
+        if (why.isEmpty()) return@Column
+        val i = picked?.takeIf { it in why.indices && it in notes.indices }
+        if (i == null) Label("Tap a mark to see why.") else WhyCard(i, notes[i], why[i], longCm.getOrNull(i))
     }
+}
+
+/** One rep explained, nothing left out. */
+@Composable
+private fun WhyCard(rep: Int, note: Int, checks: List<RepCheck>, longCm: Double?) = Column(
+    Modifier.fillMaxWidth().padding(top = 8.dp).background(EsfColors.Background.copy(alpha = 0.55f), RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    Column {
+        Text("Why rep ${rep + 1} got ${RepJudge.words(note)}", color = EsfColors.OnBackground, fontWeight = FontWeight.Bold)
+        Text(RepWhy.sum(note, checks), color = noteColor(note), fontWeight = FontWeight.Bold)
+    }
+    RepWhy.sorted(checks).forEach { c ->
+        val (sign, color) = if (c.cost > 0) RepWhy.minus(c.cost) to (if (c.cost >= RepJudge.WORTH_A_WORD) EsfColors.Loss else EsfColors.Gold) else if (c.seen) "✓" to EsfColors.Win else "–" to EsfColors.TextMuted
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(sign, color = color, fontWeight = FontWeight.Black)
+                Text(RepWhy.title(c.fault), color = EsfColors.OnBackground, fontWeight = FontWeight.Bold)
+            }
+            Text(RepWhy.measured(c, longCm), color = EsfColors.OnBackground, style = MaterialTheme.typography.bodyMedium)
+            if (c.cost >= RepJudge.WORTH_A_WORD) Text("Next time: ${c.fault.cue}", color = EsfColors.Accent, style = MaterialTheme.typography.bodyMedium)
+            Label(RepWhy.rule(c.fault))
+        }
+    }
+    Label("Every rep starts at 10. Measured by one camera, so lengths and angles are about right, not exact.")
 }
 
 /** Under the picture while the set goes on: the average, the speed, the three lights, one thing to do, and every mark so far. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun JudgePanel(move: FlowMove, marks: List<RepMark>, view: LiveTrace.View?, modifier: Modifier = Modifier) {
+fun JudgePanel(move: FlowMove, marks: List<RepMark>, view: LiveTrace.View?, /** How far the longest rep went before each one, when the height is known. */ longCm: List<Double?>, modifier: Modifier = Modifier) {
     val last = marks.lastOrNull() ?: return
     Column(modifier.fillMaxWidth().background(EsfColors.Surface, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,7 +190,7 @@ fun JudgePanel(move: FlowMove, marks: List<RepMark>, view: LiveTrace.View?, modi
             Column { BodyPart.entries.forEach { p -> PartLight(p, p in bad) } }
         }
         Text(RepJudge.advice(last), fontWeight = FontWeight.Bold)
-        NoteGrid(marks.map { it.note })
+        NoteGrid(marks.map { it.note }, marks.map { it.checks }, longCm)
     }
 }
 

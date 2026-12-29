@@ -54,7 +54,7 @@ import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.challenge.LiveResult
 import com.esf.calisthenics.core.designsystem.challenge.MoveOverlay
 import com.esf.calisthenics.core.designsystem.challenge.PainStopButton
-import com.esf.calisthenics.core.designsystem.challenge.noteOnPicture
+import com.esf.calisthenics.core.designsystem.challenge.NoteBadge
 import com.esf.calisthenics.core.designsystem.challenge.rememberCountSound
 import com.esf.calisthenics.core.designsystem.challenge.sensorNow
 import com.esf.calisthenics.core.designsystem.formatClock
@@ -334,12 +334,7 @@ fun CameraVerifiedPanel(key: String, exercise: PoseExercise, cap: Int?, countdow
             val judged = watcher?.live
             val marks = remember(judged?.count, judged?.startMs) { judged?.let(RepJudge::marks).orEmpty() }
             MoveOverlay(pose, framing.ok, view, marks.lastOrNull()?.faults?.map { it.part(judged!!.move) }?.toSet().orEmpty())
-            marks.lastOrNull()?.takeIf { running }?.let { m ->
-                Text(
-                    RepJudge.words(m.note), fontSize = 34.sp, fontWeight = FontWeight.Black, color = noteOnPicture(m.note),
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp),
-                )
-            }
+            marks.lastOrNull()?.takeIf { running }?.let { NoteBadge(it, Modifier.align(Alignment.BottomEnd).padding(12.dp)) }
             Text(
                 framing.message, color = Color.White, fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.TopCenter).padding(10.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),

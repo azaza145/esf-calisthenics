@@ -116,7 +116,7 @@ fun FreeFlowScreen(c: AppContainer, onHistory: () -> Unit, onBack: () -> Unit) {
                         }
                     }
                 },
-                onMore = { step = FlowStep.LIVE }, onDrop = { keep(null); step = FlowStep.INTRO },
+                onMore = { step = FlowStep.LIVE }, onDrop = { keep(null); step = FlowStep.INTRO }, heightCm = athleteOf(c)?.body?.heightCm,
             )
         }
     }
@@ -156,7 +156,7 @@ private fun Live(c: AppContainer, from: FlowDraft?, simulated: Boolean, keep: (F
         done = sets
         keep(FlowDraft(startedAt, c.clock.nowMillis(), sets + listOfNotNull(counter.set?.let(FlowWorkout::entry))))
     }
-    FlowLive(set, maybe, done, hint, shape, onNext = { counter.next(); show() }, onFinish = { counter.next(); show(); onFinish() }, view = view) {
+    FlowLive(set, maybe, done, hint, shape, onNext = { counter.next(); show() }, onFinish = { counter.next(); show(); onFinish() }, view = view, heightCm = height) {
         val now = set
         val last = remember(now?.startMs, now?.count) { now?.let { RepJudge.marks(it).lastOrNull() } }
         PoseFeed(if (simulated) FlowReplay::frame else null, onPose = { lm, t, s ->

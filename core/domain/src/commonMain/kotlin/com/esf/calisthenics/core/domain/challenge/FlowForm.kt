@@ -31,7 +31,7 @@ object FlowForm {
             ms = s.reps.map { (it.endMs - it.startMs).toInt() }, depth = s.reps.map { mille(it.depth) }, halves = s.halves,
             sag = if (s.move == FlowMove.PUSH_UP) s.reps.mapNotNull { it.sag }.takeIf { it.size > s.reps.size / 2 }?.let { mille(it.middle()) } else null,
             joints = JointRead.of(s),
-            notes = marks.map { it.note }, lost = RepJudge.lost(marks).mapKeys { it.key.name }, unseen = RepJudge.unseen(s).map { it.name },
+            notes = marks.map { it.note }, lost = RepJudge.lost(marks).mapKeys { it.key.name }, why = marks.map { RepWhy.write(it.checks) }, unseen = RepJudge.unseen(s).map { it.name },
             lift = s.reps.map { r -> r.tempo?.let { mille(r.depth / it.upMs * 1000) } ?: 0 }.takeIf { l -> l.all { it > 0 } }.orEmpty(),
             print = MovementPrint.of(s, marks),
         )

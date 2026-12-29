@@ -175,7 +175,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
 ### A quindecies. Juger chaque répétition (demande d'ANWAR du 29/12, d'après une vidéo Instagram)
-- [x] Note sur 10 pour chaque répétition avec ses raisons, angles et trajectoire en direct, « empreinte de mouvement » unique à partager (`RepJudge.kt`, `LiveTrace.kt`, `MovementPrint.kt`)
+- [x] Note sur 10 pour chaque répétition avec ses raisons, angles et trajectoire en direct, « empreinte de mouvement » unique à partager ; toucher une note montre tout le calcul (`RepJudge.kt`, `RepWhy.kt`, `LiveTrace.kt`, `MovementPrint.kt`)
 - [ ] **(ANWAR)** Sur le Redmi, Free Flow, téléphone bien de côté : 5 pompes propres, puis 3 exprès trop courtes. Dire si les notes baissent au bon moment et si l'empreinte plaît.
 
 ### A quaterdecies. Grande mise à niveau (demande d'ANWAR du 28/12, 10 parties)
@@ -423,6 +423,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12, 16 h 32 : **les 5 onglets restent** (Home, Train, Compete, Skills, Hub), avec toutes leurs pages. ANWAR a vu la version simplifiée à 4 onglets et la trouve ennuyeuse : ne pas la reproposer.
 - 26/12 : un mode d'entraînement libre où la caméra reconnaît et compte le mouvement, « Next » pour le suivant ; nom laissé à Claude : « Free Flow ». Ce qu'il rapportera, dans cet ordre : le téléphone juge des événements dans l'« Event Organizer Pass », puis l'historique et l'analyse de la forme dans ESF Pro. Compter reste gratuit.
 - 26/12, 15 h 45 : la version payante doit donner envie. En Pro : analyse des muscles comme aux échecs, un compagnon qui vit dans l'application. Compter dans la poche pour tous les exercices. Matchs avec passeport scanné, juge avec une clé, points selon la difficulté, l'enchaînement et le repos. Ce qui doit être payant l'est.
+- 29/12, 16 h 32 (UTC) : chaque note doit être expliquée avec le plus de détails possible (`RepWhy.kt`).
 - 29/12 : chaque répétition reçoit une note, avec sa trajectoire et tous les angles, comme une empreinte du mouvement ; tout doit être unique à l'athlète.
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 

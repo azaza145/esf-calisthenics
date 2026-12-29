@@ -3,6 +3,7 @@
 ## Unreleased
 - **Every rep gets a mark out of 10** (`RepJudge`, `MoveOverlay`; `V49RepJudgeTest`). In Free Flow, and in a workout filmed by the camera for the exercises whose form the app can read.
   - A rep starts at 10 and loses points only for what the camera saw: too short, bent arms, not deep, hips out of line, swinging, legs helping, dropping, one side ahead. What it could not see costs nothing and is named.
+  - Tap a mark to see why (`RepWhy`): the sum, everything that was looked at, what was measured, the rule and the points for each, and what to do next time. The history also says where the points of the whole set went.
   - Live on the picture: the angle of every joint, the trail of the shoulders, the faulty part in red. Under it: the average, the speed on the way, arms, back and legs, and one thing to do better.
   - "History and form" shows all marks, what cost the most, and how much slower the last reps went up. No Elo, no match points, and the count never changes.
 - **Your movement print** (`MovementPrint`, `MovementPrintArt`, `PrintPanel`). Each set leaves a drawing made by the athlete's own joints, one line a rep, in the colours of their athlete. Tapped, it plays the best rep next to the weakest one. The best and the newest are kept, and can be shared as a picture. No picture of the person is in it.

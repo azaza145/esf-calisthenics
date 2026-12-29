@@ -58,7 +58,8 @@ fun FlowHistoryScreen(c: AppContainer, onPro: () -> Unit, onBack: () -> Unit) {
         FlowProgress(move, days, FlowHistory.months(g, move, now))
         SectionHeader("Form in the last training")
         val joints = unlocked(c, g, ProFeature.BIOMECHANICS)
-        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s, joints) }
+        val height = athleteOf(c)?.body?.heightCm
+        days.last().sets.forEachIndexed { i, s -> SetFormCard("Set ${i + 1}", move, s, joints, height) }
         athleteOf(c)?.let { PrintGallery(it, move, FlowHistory.prints(g, move)) }
         if (!joints) TextButton(onClick = onPro) { Text("★ ESF Ultra also reads your joints, left and right", color = EsfColors.Cyan) }
         Text(

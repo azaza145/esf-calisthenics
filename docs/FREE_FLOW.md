@@ -84,6 +84,7 @@ Every rep starts at 10 and loses points only for something that was seen. It is 
 | Dropped instead of lowered | under 0.45 s down | 1.5 at 0.25 s |
 | One side went further (from the front) | 4% of the body | 1.5 at 10% |
 
+- **Every mark explains itself** (`RepWhy`). Tap one, live, before saving or in the history: the sum (10 − 1.5 − 1.4 = 7.1), and for everything that was looked at what the camera measured, the rule, the points, and what to do next time. What was fine and what nobody could see is listed too. The weakest rep is open at once in the history. Kept as a short text a rep, such as `S21:15 A180:0 L14:14 F770:0`.
 - What the camera can't see from where it stands costs nothing, and the page names it: "Not judged, because the camera could not see it from there".
 - **The points are a choice of Claude.** Only the 12% for depth and the 8% for hips come from the spread of real people above. The others stand well away from what one camera can mistake. No coach has compared the marks with their own. It is a help for training, not an official judge: no Elo, no points in a match, and the count never changes.
 - Holds, and moves whose way isn't measured, get no mark.

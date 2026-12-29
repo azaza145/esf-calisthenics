@@ -15,6 +15,7 @@ import com.esf.calisthenics.core.domain.challenge.PoseReplay
 import com.esf.calisthenics.core.domain.challenge.PoseSmoother
 import com.esf.calisthenics.core.domain.challenge.RepJudge
 import com.esf.calisthenics.core.domain.challenge.RepTempo
+import com.esf.calisthenics.core.domain.challenge.RepWhy
 import com.esf.calisthenics.core.model.FlowDraft
 import com.esf.calisthenics.core.model.FlowEntry
 import com.esf.calisthenics.core.model.GrowthState
@@ -170,8 +171,6 @@ class V49RepJudgeTest {
         assertEquals("10", RepJudge.words(100)); assertEquals("8.6", RepJudge.words(86)); assertEquals("7.0", RepJudge.words(70))
         val f = SetForm(List(6) { 1500 }, listOf(300, 300, 240, 300, 298, 300), lift = listOf(400, 380, 350, 300, 220, 200))
         assertEquals(48, RepJudge.slower(f))
-        assertEquals("a fifth of 1.4 m times 0.3", 8, RepJudge.missing(f, 2, 178))
-        assertNull(RepJudge.missing(f, 4, 178)); assertNull(RepJudge.missing(f, 2, null))
     }
 
     @Test fun `the live view follows the shoulders and knows up from down`() {
@@ -195,5 +194,37 @@ class V49RepJudgeTest {
         assertTrue(live.feed(null, t + 60_000, 1.0).let { it.trail.isEmpty() && it.angles.isEmpty() })
         assertTrue(abs(1.0 - RepJudge.metres(128)) < 0.01)
         assertNotNull(end)
+    }
+
+    @Test fun `every point is explained with what was measured`() {
+        val reps = listOf(rep(0.30), rep(0.24, sag = 0.14, down = 300.0))
+        val m = RepJudge.mark(FlowMove.PUSH_UP, reps, 1)!!
+        assertEquals(100, m.note + m.checks.sumOf { it.cost })
+        assertEquals("all that is looked for in a push-up, seen or not", setOf(Fault.SHORT, Fault.BENT_ARMS, Fault.HIPS_LOW, Fault.DROP), m.checks.map { it.fault }.toSet())
+        fun of(f: Fault) = m.checks.single { it.fault == f }
+        assertEquals("20% shorter than your longest rep before it, about 8 cm.", RepWhy.measured(of(Fault.SHORT), RepJudge.longest(reps.map { it.depth }, 178)[1]))
+        assertEquals("20% shorter than your longest rep before it.", RepWhy.measured(of(Fault.SHORT)))
+        assertEquals("Your hips were 14% of your body length under the line from shoulders to feet.", RepWhy.measured(of(Fault.HIPS_LOW)))
+        assertEquals("You took 0.30 s to come down.", RepWhy.measured(of(Fault.DROP)))
+        assertTrue(RepWhy.measured(of(Fault.BENT_ARMS)).startsWith("Not seen"))
+        assertEquals(m.checks, RepWhy.read(RepWhy.write(m.checks)))
+        assertEquals(0, RepWhy.read("Z4:1 rubbish S:x").size)
+        val sum = RepWhy.sum(m.note, m.checks)
+        assertTrue(sum, sum.startsWith("10 − ") && sum.endsWith(" = ${RepJudge.words(m.note)}"))
+        assertEquals("Nothing was taken off: 10 out of 10.", last(rep()).let { RepWhy.sum(it.note, it.checks) })
+        assertTrue(RepWhy.brief(m)!!.startsWith("−"))
+        assertNull(RepWhy.brief(last(rep())))
+    }
+
+    @Test fun `the reasons are kept with the set`() {
+        training().forEach { s ->
+            val f = FlowWorkout.entry(s).form!!
+            println("${s.move}: ${f.why.last()}")
+            assertEquals(f.notes, f.why.map { w -> 100 - RepWhy.read(w).sumOf { it.cost } })
+        }
+        val f = FlowWorkout.entry(pushUps(listOf(1.0, 1.0, 0.7))).form!!
+        println(f.why)
+        assertEquals("", FlowWorkout.rename(FlowEntry("PUSH_UP", 3, 9, f), FlowMove.SQUAT).form!!.why.joinToString(""))
+        assertTrue("small enough to keep: ${f.why}", f.why.all { it.length < 60 })
     }
 }

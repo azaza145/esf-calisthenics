@@ -18,6 +18,8 @@ data class SetForm(
     val notes: List<Int> = emptyList(),
     /** What the marks lost over the whole set, in tenths, by the name of the fault. */
     val lost: Map<String, Int> = emptyMap(),
+    /** What was measured in each rep and what it cost, one short text a rep: see RepWhy, which writes and reads them. */
+    val why: List<String> = emptyList(),
     /** Faults that could not be looked for, because of where the phone stood. */
     val unseen: List<String> = emptyList(),
     /** How fast the body was lifted in each rep, in thousandths of its length a second. */

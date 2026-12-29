@@ -40,8 +40,9 @@ enum class Fault(val title: String, val cue: String) {
     }
 }
 
-/** The mark of one rep. [note] and [lost] are in tenths: 86 is 8.6 out of 10. */
-class RepMark(val note: Int, val lost: Map<Fault, Int>) {
+/** The mark of one rep. [note] and [lost] are in tenths: 86 is 8.6 out of 10. [checks]: everything that was looked for, also what was fine. */
+class RepMark(val note: Int, val checks: List<RepCheck>) {
+    val lost: Map<Fault, Int> = checks.filter { it.cost > 0 }.associate { it.fault to it.cost }
     /** The faults worth a word, the dearest first. */
     val faults: List<Fault> = lost.entries.filter { it.value >= RepJudge.WORTH_A_WORD }.sortedByDescending { it.value }.map { it.key }
 }
@@ -62,34 +63,36 @@ object RepJudge {
     /** From [free] on it costs something, at [worst] and beyond it costs [most] points. */
     private fun cost(x: Double, free: Double, worst: Double, most: Double): Double = ((x - free) / (worst - free)).coerceIn(0.0, 1.0) * most
 
+    /** The way that rep [i] is compared with: the second longest before it once there are enough, for the longest one can be a glitch. */
+    private fun longest(depth: List<Double>, i: Int): Double? = depth.take(i).sortedDescending().let { it.getOrNull(if (it.size >= 3) 1 else 0) }
+
+    /** The same for every rep, in centimetres. Nulls without a height. */
+    fun longest(depth: List<Double>, heightCm: Int?): List<Double?> = depth.indices.map { i -> heightCm?.let { h -> longest(depth, i)?.let { it * metres(h) * 100 } } }
+
     /** The mark of rep [i], next to the ones before it. Null for a movement whose way isn't measured. */
     fun mark(m: FlowMove, reps: List<FlowRep>, i: Int): RepMark? {
         val r = reps[i]
         if (m.hold || r.depth <= 0) return null
-        val lost = LinkedHashMap<Fault, Double>()
-        fun lose(f: Fault, points: Double) { if (points > 0) lost[f] = points }
+        val checks = ArrayList<RepCheck>()
+        fun check(f: Fault, value: Double?, points: Double = 0.0) { checks += RepCheck(f, value?.roundToInt(), (points * 10).roundToInt()) }
 
-        // The second longest once there are enough: the longest one can be a glitch.
-        val before = reps.take(i).map { it.depth }.sortedDescending()
-        before.getOrNull(if (before.size >= 3) 1 else 0)?.let { long ->
-            val short = 1 - r.depth / long
-            lose(Fault.SHORT, cost(short, 0.0, NORMAL, 0.4) + cost(short, NORMAL, 0.45, 4.0))
-        }
+        val long = longest(reps.map { it.depth }, i)
+        val short = long?.let { 1 - r.depth / it }
+        check(Fault.SHORT, short?.let { it * 100 }, short?.let { cost(it, 0.0, NORMAL, 0.4) + cost(it, NORMAL, 0.45, 4.0) } ?: 0.0)
         val angles = r.joints?.let { JointRead.rep(m, it) }
         // One camera is easily 15 degrees off, so only a clear bend costs anything.
-        if (JointRead.locks(m)) angles?.second?.let { lose(Fault.BENT_ARMS, cost(it, 155.0, 115.0, 2.5)) }
-        if (m in DEEP) angles?.first?.let { lose(Fault.SHALLOW, cost(it, 110.0, 140.0, 2.0)) }
-        if (m == FlowMove.PUSH_UP) r.sag?.let {
-            lose(Fault.HIPS_LOW, cost(it, 0.08, 0.18, 2.5))
-            lose(Fault.HIPS_HIGH, cost(-it, 0.08, 0.18, 2.0))
+        if (JointRead.locks(m)) check(Fault.BENT_ARMS, angles?.second, angles?.second?.let { cost(it, 155.0, 115.0, 2.5) } ?: 0.0)
+        if (m in DEEP) check(Fault.SHALLOW, angles?.first, angles?.first?.let { cost(it, 110.0, 140.0, 2.0) } ?: 0.0)
+        if (m == FlowMove.PUSH_UP) r.sag.let {
+            if (it != null && it < 0) check(Fault.HIPS_HIGH, -it * 100, cost(-it, 0.08, 0.18, 2.0))
+            else check(Fault.HIPS_LOW, it?.let { it * 100 }, it?.let { cost(it, 0.08, 0.18, 2.5) } ?: 0.0)
         }
-        r.swing?.let { lose(Fault.SWING, cost(it, 0.2, 0.45, 2.0)) }
-        r.kick?.let { lose(Fault.KICK, cost(it, 40.0, 90.0, 2.0)) }
-        if (m in LOWERED) r.tempo?.let { lose(Fault.DROP, cost(-it.downMs, -450.0, -250.0, 1.5)) }
-        r.joints?.let { JointRead.leaned(m, it) }?.let { lose(Fault.UNEVEN, cost(abs(it), 0.04, 0.10, 1.5)) }
+        r.swing?.let { check(Fault.SWING, it * 100, cost(it, 0.2, 0.45, 2.0)) }
+        r.kick?.let { check(Fault.KICK, it, cost(it, 40.0, 90.0, 2.0)) }
+        if (m in LOWERED) check(Fault.DROP, r.tempo?.downMs, r.tempo?.let { cost(-it.downMs, -450.0, -250.0, 1.5) } ?: 0.0)
+        if (JointRead.comparesSides(m)) r.joints?.let { JointRead.leaned(m, it) }.let { check(Fault.UNEVEN, it?.let { it * 100 }, it?.let { cost(abs(it), 0.04, 0.10, 1.5) } ?: 0.0) }
 
-        val tenths = lost.mapValues { (it.value * 10).roundToInt() }.filterValues { it > 0 }
-        return RepMark((100 - tenths.values.sum()).coerceAtLeast(LOWEST), tenths)
+        return RepMark((100 - checks.sumOf { it.cost }).coerceAtLeast(LOWEST), checks)
     }
 
     /** One mark for each rep, or none at all. */
@@ -132,10 +135,4 @@ object RepJudge {
 
     /** Metres in one body length (shoulder, hip, knee, ankle) of someone [heightCm] tall: 78%, from the usual tables of body segments. */
     fun metres(heightCm: Int): Double = heightCm / 100.0 * 0.78
-
-    /** How many centimetres were missing in rep [i] next to the longest one. Null without a height, or when it is less than the camera can tell. */
-    fun missing(f: SetForm, i: Int, heightCm: Int?): Int? {
-        val short = (f.depth.maxOrNull() ?: return null) - (f.depth.getOrNull(i) ?: return null)
-        return (short / 1000.0 * metres(heightCm ?: return null) * 100).roundToInt().takeIf { it >= 5 }
-    }
 }

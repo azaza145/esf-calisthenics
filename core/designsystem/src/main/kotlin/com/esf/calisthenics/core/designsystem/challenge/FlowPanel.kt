@@ -109,7 +109,7 @@ private fun sets(l: List<FlowEntry>) = if (l.size == 1) "1 set" else "${l.size} 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FlowLive(set: FlowSet?, maybe: FlowMove?, done: List<FlowEntry>, hint: String?, shape: Float, onNext: () -> Unit, onFinish: () -> Unit, /** What is drawn over the picture. */ view: LiveTrace.View? = null, camera: @Composable BoxScope.() -> Unit) {
+fun FlowLive(set: FlowSet?, maybe: FlowMove?, done: List<FlowEntry>, hint: String?, shape: Float, onNext: () -> Unit, onFinish: () -> Unit, /** What is drawn over the picture. */ view: LiveTrace.View? = null, heightCm: Int? = null, camera: @Composable BoxScope.() -> Unit) {
     val marks = remember(set?.startMs, set?.count) { set?.let(RepJudge::marks).orEmpty() }
     val sound = rememberCountSound()
     var heard by remember { mutableStateOf<FlowSet?>(null) }
@@ -133,10 +133,7 @@ fun FlowLive(set: FlowSet?, maybe: FlowMove?, done: List<FlowEntry>, hint: Strin
             }
             // In the corner, so that it doesn't hide the body.
             marks.lastOrNull()?.let { m ->
-                Column(Modifier.align(Alignment.TopEnd).padding(top = if (hint == null) 10.dp else 44.dp, end = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LineText(RepJudge.words(m.note), fontSize = cappedSp(44f, 1.1f), color = noteOnPicture(m.note), fontWeight = FontWeight.Black, style = LocalTextStyle.current.copy(lineHeight = cappedSp(48f, 1.1f)))
-                    LineText("out of 10", fontSize = cappedSp(12f, 1.1f), color = Color.White)
-                }
+                NoteBadge(m, Modifier.align(Alignment.TopEnd).padding(top = if (hint == null) 10.dp else 44.dp, end = 10.dp))
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -168,14 +165,14 @@ fun FlowLive(set: FlowSet?, maybe: FlowMove?, done: List<FlowEntry>, hint: Strin
                 Text("✓ ${FlowWorkout.label(it)}", fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(50)).background(EsfColors.Surface).padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
-        set?.let { JudgePanel(it.move, marks, view, Modifier.padding(top = 12.dp)) }
+        set?.let { JudgePanel(it.move, marks, view, RepJudge.longest(it.reps.map { r -> r.depth }, heightCm), Modifier.padding(top = 12.dp)) }
     }
 }
 
 /** The sets of a finished Free Flow: names and numbers can be put right, then it is saved. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FlowReview(sets: List<FlowEntry>, saving: Boolean, onChange: (List<FlowEntry>) -> Unit, onSave: () -> Unit, onMore: () -> Unit, onDrop: () -> Unit) {
+fun FlowReview(sets: List<FlowEntry>, saving: Boolean, onChange: (List<FlowEntry>) -> Unit, onSave: () -> Unit, onMore: () -> Unit, onDrop: () -> Unit, heightCm: Int? = null) {
     var naming by remember { mutableStateOf<Int?>(null) }
     if (sets.isEmpty()) {
         Text("Nothing was counted.", fontWeight = FontWeight.Bold)
@@ -193,7 +190,7 @@ fun FlowReview(sets: List<FlowEntry>, saving: Boolean, onChange: (List<FlowEntry
                 TextButton(onClick = { naming = if (naming == i) null else i }) { Text("${i + 1}. ${move.title}\u00A0▾", fontWeight = FontWeight.Bold, color = EsfColors.OnBackground) }
                 CompactStepper(e.count, { put(e.copy(count = it)) }, if (move.hold) "s" else "reps", step = if (move.hold) 5 else 1)
             }
-            e.form?.let { f -> RepJudge.average(f)?.let { Text("Average mark ${RepJudge.words(it)} out of 10", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted) } }
+            e.form?.let { f -> RepJudge.average(f)?.let { Text("Average mark ${RepJudge.words(it)} out of 10", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted); SetNotes(f, heightCm, Modifier.padding(top = 4.dp)) } }
             if (naming == i) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // A hold stays a hold: its number is seconds, not reps.
                 FlowMove.entries.filter { it.hold == move.hold }.forEach { m ->

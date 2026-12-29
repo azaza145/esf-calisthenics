@@ -499,7 +499,8 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     val friend by c.incomingFriend.collectAsState()
     androidx.compose.runtime.LaunchedEffect(friend) {
-        if (friend != null && ready.athlete != null) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
+        // Already on the page: it takes the link itself. Opened again, it would start from nothing.
+        if (friend != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.FRIENDS) nav.navigate(HubRoutes.FRIENDS) { launchSingleTop = true }
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {

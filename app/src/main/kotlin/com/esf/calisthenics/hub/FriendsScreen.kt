@@ -76,10 +76,10 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val now = c.clock.nowMillis()
     var said by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<Friend?>(null) }
+    val asking by c.askedFriend.collectAsState()
     val incoming by c.incomingFriend.collectAsState()
 
-    fun keep(f: Friend) = scope.launch {
+    suspend fun keep(f: Friend) {
         var outcome = Friends.Outcome.ALREADY_SEEN
         c.growth.update { cur -> Friends.receive(cur, f, me).also { outcome = it.second }.first }
         said = when (outcome) {
@@ -89,10 +89,11 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
             Friends.Outcome.YOURSELF -> "That is your own message. Send it to a friend."
             Friends.Outcome.FULL -> "You follow ${Friends.MAX_FRIENDS} friends already. Unfollow one first."
         }
-        asking = null
+        c.askedFriend.value = null
     }
     // Someone new is only followed after a yes: any web page can open a link.
-    fun got(f: Friend) { if (f.id == Friends.idOf(me) || g.friends.any { it.id == f.id }) keep(f) else { said = null; asking = f } }
+    suspend fun got(f: Friend) { if (f.id == Friends.idOf(me) || g.friends.any { it.id == f.id }) keep(f) else { said = null; c.askedFriend.value = f } }
+    // The link is only put away once it is dealt with.
     LaunchedEffect(incoming) { incoming?.let { got(it); c.incomingFriend.value = null } }
 
     Screen("Friends", "Train together, wherever you are", onBack) {
@@ -107,8 +108,8 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Button(onClick = { keep(f) }) { Text("Follow") }
-                    TextButton(onClick = { asking = null }) { Text("Not now") }
+                    Button(onClick = { scope.launch { keep(f) } }) { Text("Follow") }
+                    TextButton(onClick = { c.askedFriend.value = null }) { Text("Not now") }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -120,7 +121,7 @@ fun FriendsScreen(c: AppContainer, onBack: () -> Unit) {
                 val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
                 val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString().orEmpty() else ""
                 val f = Friends.parse(text, c.clock.nowMillis())
-                if (f == null) said = "No news found in what you copied. Copy your friend's whole message first." else got(f)
+                if (f == null) said = "No news found in what you copied. Copy your friend's whole message first." else scope.launch { got(f) }
             }) { Text("Paste a friend's") }
         }
         Text("Your message holds your name, tier, Elo, streak, this week's challenge and your last ${Friends.SENT_ITEMS} trainings and skills. Never your photo, body or place.", color = EsfColors.TextMuted, fontSize = 12.sp)

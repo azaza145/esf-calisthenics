@@ -92,6 +92,9 @@ class AppContainer(context: Context) {
     val incomingEvent = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A friend's news that opened the app. Only followed after a yes. */
     val incomingFriend = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Friend?>(null)
+
+    /** "Follow ...?", until it is answered. Not on the page: a page that is opened again would forget the question. */
+    val askedFriend = kotlinx.coroutines.flow.MutableStateFlow<com.esf.calisthenics.core.model.Friend?>(null)
     /** A saved spot the athlete wants to make an event at, until Your events has read it. */
     val newEventPlace = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 

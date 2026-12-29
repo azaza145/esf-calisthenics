@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 29 décembre 2026** · `main` = PR 59 · version 0.9.0 (code 9) · amis, clubs, sponsors, accord pour la caméra, exploits, dossier d'athlète (PR 59)
+**Dernière mise à jour : 29 décembre 2026** · `main` = PR 60 · version 0.9.0 (code 9) · liens signés par chaque téléphone (PR 60)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -18,7 +18,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Sujet | État |
 |---|---|
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
-| Tests automatiques | Tout est vert sur la PR 58 (29/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
+| Tests automatiques | Tout est vert sur la PR 59 (29/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
 | Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
@@ -170,7 +170,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] 5. Trois niveaux, Free, Pro et Ultra (PR 58, demande du 28/12), code de déblocage signé, rapport d'athlète en PDF. Caché tant que rien n'est vendu
 - [ ] **(ANWAR)** Valider les prix proposés : Ultra 9,99 $/mois ou 59,99 $/an, Event Organizer Pass 4,99 $/mois
 - [ ] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
-- [ ] **(Claude + ANWAR)** Installer les PR 49 à 59 sur le Redmi
+- [ ] **(Claude + ANWAR)** Installer les PR 49 à 60 sur le Redmi
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
@@ -178,7 +178,8 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49 et suivantes). Parties 1, 7, 9 et 10 : fil du film.
 - [x] Données : copie de secours de chaque fichier et sauvegarde chiffrée à emporter (Réglages, « Backup » ; page d'accueil, « I have a backup »)
 - [ ] **(Claude + ANWAR)** Sur le Redmi : enregistrer une sauvegarde **avant** de passer à la version Google Play, puis la rouvrir dedans
-- [ ] **(Claude)** Liens d'événement et de défi : leur signature est un simple calcul public (`Hash.fnv`), n'importe qui peut fabriquer un lien « de l'organisateur ». La clé par téléphone existe (`PhoneKey`, PR 58), il reste à s'en servir aussi pour les liens d'événement, de défi, d'ami et de club
+- [x] **(Claude)** Liens d'événement, de défi, d'ami et de club signés avec la clé du téléphone (`LinkSeal.kt`, PR 60) : lien changé refusé, autre téléphone = question, seul le téléphone de l'organisateur envoie le classement
+- [ ] **(ANWAR)** Avec un deuxième téléphone : créer un événement, envoyer l'invitation par WhatsApp, renvoyer un résultat, puis le classement. Dire si un message inattendu apparaît.
 - [x] **(Claude)** Partie 1 : ambiance sombre et dramatique, originale, du matin au soir (grande salle, `Hall.kt`, PR 58)
 - [x] **(Claude)** Partie 7 : amis suivis, leurs nouvelles et clubs, sans serveur (PR 59)
 - [ ] **(ANWAR)** Avec un deuxième téléphone : Hub, « Friends », envoyer ses nouvelles par WhatsApp, ouvrir le lien reçu et suivre l'autre
@@ -310,6 +311,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 29/12 | Progression protégée : copie de secours de chaque fichier, sauvegarde chiffrée à emporter sur un autre téléphone | 58 |
 | 28/12 | Amis et clubs sans serveur, par un lien ; sponsors et comptes ouverts d'un événement, lien vidéo en direct ; accord de chaque athlète avant la caméra | 59 |
 | 28/12 | Exploits à partager en carte, dossier d'athlète pour un sponsor (PDF ou texte) | 59 |
+| 29/12 | Liens d'ami, de club, d'événement et de défi signés par chaque téléphone, avec un message clair pour un lien changé ou un autre téléphone | 60 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
 Détail par version : `CHANGELOG.md`.
@@ -335,12 +337,13 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Couleurs lues sur une photo : essayées sur 24 images de nos athlètes 3D et des visages peints (`V43PhotoColorsTest`), jamais sur une vraie photo.
 - Souplesse et mobilité : règles testées (`V42MobilityTest`), positions vues seulement en bâtons dessinés à partir du squelette 3D ; aucun kinésithérapeute ni entraîneur ne les a vérifiées. Muscles qui aident ou s'opposent : anatomie générale, relue par Claude seulement.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
-- Amis (`Friends.kt`) : règles testées (`V36FriendsTest`) ; message échangé entre deux vrais téléphones jamais essayé. Rien ne prouve qui a écrit un message : à signer avec la clé de chaque téléphone (`PhoneKey`, PR 58)
+- Amis (`Friends.kt`) : règles testées (`V36FriendsTest`) ; message échangé entre deux vrais téléphones jamais essayé. Signature : voir « Liens signés »
+- Liens signés (`LinkSeal.kt`, PR 60) : règles testées (`V46SignedLinksTest`), et sur l'émulateur GitHub avec des liens signés hors de l'application ; jamais entre deux vrais téléphones, ni dans WhatsApp ou Telegram, qui pourraient couper un long message. Une signature dit quel téléphone a écrit, jamais si c'est vrai ; le premier téléphone vu est cru
 - Clubs (`Clubs.kt`) : règles testées (`V39ClubsTest`) ; tableau jamais échangé entre de vrais téléphones. Sans serveur, un tableau ne change que quand quelqu'un envoie le message
 - Grande salle derrière les pages (`Hall.kt`) : lisibilité vérifiée par `HallTest` ; jamais vue sur un vrai téléphone, temps de dessin sur le Redmi inconnu
 - Carte d'un exploit (`AchievementCard.kt`) : règles testées (`V40AchievementsTest`), jamais partagée depuis un vrai téléphone
 - Dossier d'athlète pour un sponsor (`ProjectScreen.kt`) et vidéo en direct d'un événement : règles testées (`V41AthleteFileTest`) ; PDF jamais ouvert sur un vrai téléphone, jamais montré à un vrai sponsor, texte sur les dons non relu par un juriste
-- Sponsors d'un événement (`Sponsors.kt`) : règles testées (`V37SponsorsTest`) ; jamais essayé entre deux vrais téléphones ni avec un vrai sponsor. Comme les autres liens, rien ne prouve encore que l'organisateur l'a écrit
+- Sponsors d'un événement (`Sponsors.kt`) : règles testées (`V37SponsorsTest`) ; jamais essayé entre deux vrais téléphones ni avec un vrai sponsor.
 - Accord de chaque athlète avant la caméra du juge, aussi dans un match : pages utilisées sur l'émulateur GitHub (29/12), règles testées (`V38CameraConsentTest`), jamais essayé avec de vraies personnes ; les mots ne sont pas relus par un juriste
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Compter par le rythme (PR 57) : vérifié sur les enregistrements de vraies personnes d'une base publique (poche : pompes 77 séries sur 84 justes à une près, sit-ups 51 sur 65 ; caméra : 538 sur 555), et sur toute la bibliothèque avec le corps de l'application seulement. Jamais sur un vrai téléphone. L'énergie est une estimation large.
@@ -432,6 +435,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Énergie : une fourchette, seulement si le poids est donné, jamais un objectif
 - Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
 - Next Move : ce nom ; un muscle principal compte 1 série, un muscle qui aide 0,5 ; jamais de coup proposé pour un muscle encore fatigué ; 3 muscles choisis au plus ; « Play this line » donne de l'XP, jamais d'Elo. Gratuit : le corps 3D, les noms et la position de la semaine ; Pro : tout le reste (ouvert à tous tant que Pro n'est pas vendu)
+- Liens signés : un ami ou un membre vu depuis un autre téléphone attend un « oui » de l'athlète ; un message non signé est accepté pour quelqu'un de nouveau, avec un avertissement, jamais pour quelqu'un déjà connu par sa clé ; un participant n'apporte que son propre résultat
 - Matches : une approbation simple n'a pas besoin de raison, tout le reste oui ; jamais d'Elo ; juger sur son propre téléphone ne donne pas de tampon ; ce qui est payé ne change jamais un point. Règles : `docs/MATCHES.md`
 - Carte de licence : les barres suivent le niveau, jamais un achat ; seul le recto se partage, car le code sert à entrer dans un match ; jamais l'âge, la taille ou le poids
 - Angles : arrondis à 10°, seulement quand la caméra est bien de côté (tractions : de face), sinon rien et où poser le téléphone ; Kairo ne dit qu'une chose par série
@@ -508,6 +512,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
 - **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans le cloud. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
 - **Codes signés** (`Seals`) : ne jamais écrire « vérifié » pour ce qu'une signature ne prouve pas. Tout nouveau champ va à la fin, sinon les anciens codes ne se lisent plus. Le scanner a besoin de 1280 × 960 : en 640 × 480 les grands codes sont trop fins.
+- **Liens signés** (`LinkSeal`) : tout lien envoyé passe par `signed { }` et tout lien reçu par `readLink` (`hub/Links.kt`), jamais par `parse` directement. L'identifiant d'un événement est calculé avec ses règles et la clé de son organisateur (`madeId`) : un champ fixé au départ y entre, un champ que l'organisateur peut changer n'y entre pas. La clé ne quitte pas le téléphone : après une restauration sur un autre, les amis doivent dire « Yes, it's them » et un ancien événement ne peut plus être classé.
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.
 - **Chiffres de précision** : `CountProof` répète ceux de `docs/POCKET_COUNTING.md`. Changer les deux ensemble.
 - **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.

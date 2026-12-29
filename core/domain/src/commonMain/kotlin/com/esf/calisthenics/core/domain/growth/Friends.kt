@@ -76,30 +76,35 @@ object Friends {
         Friend(id, name, Tier.entries[q.getValue("t").toInt()], elo, q.getValue("d").toInt().coerceIn(0, 20_000), week, score.coerceIn(0, MAX_VALUE), items, time(q.getValue("s")) ?: return null)
     }.getOrNull()
 
-    enum class Outcome { NEW, UPDATED, ALREADY_SEEN, YOURSELF, FULL }
+    enum class Outcome { NEW, UPDATED, ALREADY_SEEN, YOURSELF, FULL, OTHER_PHONE }
 
-    /** Follows [f], or brings them up to date. An older link never replaces newer news, and what they did before stays. */
-    fun receive(g: GrowthState, f: Friend, me: Athlete?): Pair<GrowthState, Outcome> {
+    /**
+     * Follows [f], or brings them up to date. An older link never replaces newer news, and what they did before stays.
+     * News that comes from another phone than before changes nothing until the athlete says that it is them ([sure]).
+     */
+    fun receive(g: GrowthState, f: Friend, me: Athlete?, sure: Boolean = false): Pair<GrowthState, Outcome> {
         if (me != null && f.id == idOf(me)) return g to Outcome.YOURSELF
         val known = g.friends.firstOrNull { it.id == f.id }
         if (known == null) return if (g.friends.size >= MAX_FRIENDS) g to Outcome.FULL else crew(g.copy(friends = g.friends + f), f) to Outcome.NEW
         if (f.sentAtMillis <= known.sentAtMillis) return g to Outcome.ALREADY_SEEN
+        if (known.key.isNotEmpty() && f.key != known.key && !sure) return g to Outcome.OTHER_PHONE
         val oldest = f.sentAtMillis - KEEP_DAYS * DAY_MS
         val items = (f.items + known.items).distinctBy { Triple(it.kind, it.title, it.atMillis) }.filter { it.atMillis >= oldest }.sortedByDescending { it.atMillis }.take(KEPT_ITEMS)
         val fresh = f.copy(items = items)
-        return crew(g.copy(friends = g.friends.map { if (it.id == f.id) fresh else it }), fresh, known.name) to Outcome.UPDATED
+        return crew(g.copy(friends = g.friends.map { if (it.id == f.id) fresh else it }), fresh, known.name, sure) to Outcome.UPDATED
     }
 
     fun unfollow(g: GrowthState, id: String): GrowthState = g.copy(friends = g.friends.filterNot { it.id == id })
 
     /** News of somebody in the athlete's club also brings their line on its board up to date. */
-    private fun crew(g: GrowthState, f: Friend, before: String = f.name): GrowthState {
+    private fun crew(g: GrowthState, f: Friend, before: String = f.name, sure: Boolean = false): GrowthState {
         val c: Crew = g.crew ?: return g
         val old = c.members.firstOrNull { it.id == f.id } ?: c.members.firstOrNull { it.id.isEmpty() && it.name == before } ?: return g
         if (old.sentAtMillis >= f.sentAtMillis) return g
+        if (old.key.isNotEmpty() && old.key != f.key && !sure) return g
         // News holds the last few trainings only, so it may know of fewer than the board.
         val done = f.items.count { it.kind == FeedKind.TRAINING && Weekly.weekIndex(it.atMillis / DAY_MS) == f.week }
-        val new = CrewMember(f.name, f.elo, f.tier, f.weekScore, f.id, f.week, if (old.week == f.week) maxOf(old.trainings, done) else done, f.sentAtMillis)
+        val new = CrewMember(f.name, f.elo, f.tier, f.weekScore, f.id, f.week, if (old.week == f.week) maxOf(old.trainings, done) else done, f.sentAtMillis, f.key)
         return g.copy(crew = c.copy(members = c.members.map { if (it == old) new else it }))
     }
 

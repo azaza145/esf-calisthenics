@@ -91,9 +91,15 @@ class V39ClubsTest {
 
     @Test fun aFullClubStillFitsInAMessage() {
         val many = (1..50).map { CrewMember("É".repeat(24), 4000, Tier.LEGEND, 99_999, "memberid$it", week, 50, now - it * 60_000L) }
-        val link = Clubs.link(Clubs.create("É".repeat(24), anna, g(), now).copy(members = many), now)
-        val read = Clubs.parse(link, now)
-        assertEquals("${link.length}", Clubs.MAX_MEMBERS, read?.members?.size)
-        assertTrue(Clubs.join(g(), read!!, sara, now).second == Clubs.Outcome.FULL)
+        val club = Clubs.create("É".repeat(24), anna, g(), now).copy(members = many)
+        val read = Clubs.parse(Clubs.link(club, now), now)!!
+        // Telegram cuts a message after 4096 letters. The newest lines are the ones that go.
+        assertTrue(Clubs.message(club, now).length < 4096)
+        assertTrue(read.members.size >= 12)
+        assertEquals(many.take(read.members.size), read.members)
+        // Ordinary names: more of them fit.
+        val short = many.map { it.copy(name = "Youssef", elo = 1480) }
+        assertEquals(Clubs.MAX_MEMBERS, Clubs.parse(Clubs.link(club.copy(members = short), now), now)!!.members.size)
+        assertTrue(Clubs.join(g(), club, sara, now).second == Clubs.Outcome.FULL)
     }
 }

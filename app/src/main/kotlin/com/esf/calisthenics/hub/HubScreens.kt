@@ -187,6 +187,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
             EsfCard(brush = Brush.linearGradient(listOf(EsfColors.Sakura.copy(alpha = 0.35f), EsfColors.Surface))) {
                 Text("⚔ ${p.from} challenged you!", fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 23.sp)
                 Text("${Weekly.forWeek(Weekly.current(now).week).takeIf { it.id == p.challengeId }?.title ?: p.challengeId}: beat ${p.score}. Their Elo: ${p.elo}.", color = EsfColors.TextMuted)
+                senderNote(g, p.from, p.key)?.let { Text(it, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                 Row {
                     Button(onClick = { c.incomingChallenge.value = null; go(HubRoutes.WEEKLY) }) { Text("Accept") }
                     TextButton(onClick = { c.incomingChallenge.value = null }) { Text("Later") }
@@ -225,7 +226,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
                         val info = ShareCard.Info(athlete, g, now)
                         val uri = ShareCard.save(context, ShareCard.render(info, story = false), "esf_card.png")
                         c.growth.update { it.copy(sentChallenges = it.sentChallenges + 1) }
-                        ShareCard.share(context, uri, "image/png", ShareCard.shareText(info))
+                        ShareCard.share(context, uri, "image/png", c.signed { ShareCard.shareText(info) })
                         busy = null
                     }
                 }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "card") "…" else "Share card") }
@@ -237,9 +238,9 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
                         png.outputStream().use { ShareCard.render(info, story = true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                         @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
                         val uri = ShareClip.make(context, png)
-                        if (uri != null) ShareCard.share(context, uri, "video/mp4", ShareCard.shareText(info))
+                        if (uri != null) ShareCard.share(context, uri, "video/mp4", c.signed { ShareCard.shareText(info) })
                         else toast = "This phone couldn't make the video; sharing the image instead."
-                        if (uri == null) ShareCard.share(context, ShareCard.save(context, ShareCard.render(info, true), "esf_story_card.png"), "image/png", ShareCard.shareText(info))
+                        if (uri == null) ShareCard.share(context, ShareCard.save(context, ShareCard.render(info, true), "esf_story_card.png"), "image/png", c.signed { ShareCard.shareText(info) })
                         busy = null
                     }
                 }, enabled = busy == null, modifier = Modifier.weight(1f)) { Text(if (busy == "clip") "Making video…" else "9:16 clip") }
@@ -483,7 +484,7 @@ fun WeeklyScreen(c: AppContainer, onBack: () -> Unit) {
         Text(g.weekly[wk.week]?.let { "$it ${wk.unit} · top ${100 - Weekly.percentile(wk, it)}% (estimate)" } ?: "No result yet", fontWeight = FontWeight.Bold)
         if (g.inbox.isNotEmpty()) {
             SectionHeader("Friends who challenged you")
-            g.inbox.forEach { inv -> Text("${if (inv.beaten) "✓" else "⚔"} ${inv.from}: ${inv.score} (${inv.challengeId}) · Elo ${inv.elo}", modifier = Modifier.padding(vertical = 3.dp)) }
+            g.inbox.forEach { inv -> Text("${if (inv.beaten) "✓" else "⚔"} ${inv.from}: ${inv.score} (${inv.challengeId}) · Elo ${inv.elo}${senderNote(g, inv.from, inv.key)?.let { " · $it" }.orEmpty()}", modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
 }

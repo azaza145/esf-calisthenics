@@ -501,7 +501,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var checking by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         val athlete = ready.athlete
-        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null || c.incomingClub.value != null) return@LaunchedEffect
+        if (debugRoute != null || athlete == null || start != Dest.HOME.route || c.readingLink || c.incomingChallenge.value != null || c.incomingEvent.value != null || c.incomingFriend.value != null || c.incomingClub.value != null || c.linkNote.value != null || c.askedEvent.value != null) return@LaunchedEffect
         val now = java.time.LocalDateTime.now()
         val open = c.sessions.load()?.resumable(c.clock.nowMillis(), athlete.workouts.maxOfOrNull { it.atMillis }) == true
         if (!open && c.voice.due(System.currentTimeMillis())) {
@@ -511,6 +511,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     if (checking) com.esf.calisthenics.hub.PassportCheck(c, onDone = { checking = false })
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { c.voice.stop() }
+    if (ready.athlete != null) com.esf.calisthenics.hub.LinkNotes(c)
     // A challenge link opened the app: show it on the Hub.
     val incoming by c.incomingChallenge.collectAsState()
     androidx.compose.runtime.LaunchedEffect(incoming) {
@@ -527,6 +528,6 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     }
     val event by c.incomingEvent.collectAsState()
     androidx.compose.runtime.LaunchedEffect(event) {
-        if (event != null && ready.athlete != null) nav.navigate(HubRoutes.EVENTS) { launchSingleTop = true }
+        if (event != null && ready.athlete != null && nav.currentDestination?.route != HubRoutes.EVENTS) nav.navigate(HubRoutes.EVENTS) { launchSingleTop = true }
     }
 }

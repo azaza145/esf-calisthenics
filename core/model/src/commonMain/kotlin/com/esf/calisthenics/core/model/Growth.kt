@@ -97,6 +97,9 @@ data class CrewMember(
     /** Trainings done in [week]. */
     val trainings: Int = 0,
     val sentAtMillis: Long = 0,
+    /** The phone this line comes from, and its signature, so that others can pass the line on but not change it. */
+    val key: String = "",
+    val seal: String = "",
 )
 
 /** A challenge received through a link from a friend. */
@@ -109,6 +112,8 @@ data class ChallengeInvite(
     val score: Int,
     val receivedAtMillis: Long,
     val beaten: Boolean = false,
+    /** The phone that sent it. Empty: not signed. */
+    val key: String = "",
 )
 
 /** Witness / timekeeper of an Official Record Attempt. Stored on the phone only. */

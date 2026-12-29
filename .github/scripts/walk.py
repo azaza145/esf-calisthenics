@@ -18,18 +18,10 @@ import sys
 import tempfile
 import time
 
-from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, shot, swipe, tap, texts, tree
+from phone import PKG, Missing, adb, bounds, clear_other_apps, enter_name, find, nodes, running, screen, seed, shot, stop, swipe, tap, texts, tree
 
 problems = []
 TABS = ["Home", "Train", "Compete", "Skills", "Hub"]
-
-
-def seed(name, text, folder="files"):
-    adb("shell", f"run-as {PKG} sh -c 'mkdir -p {folder} && cat > {folder}/{name}'", data=text.encode())
-
-
-def stop():
-    adb("shell", "am", "force-stop", PKG)
 
 
 def open_route(route, timescale=None, wait=9):
@@ -1874,6 +1866,8 @@ def looks():
 def tablets():
     """The screens for the store on a small tablet held upright and a big one on its side. They are a little taller than the
     9:16 and 16:9 Google Play asks for: store-pictures.py cuts off Android's bar with other apps' icons at the bottom."""
+    stop()
+    seed("esf_theme.xml", '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="mode">DARK</string><string name="colors">MYSTERY</string></map>', "shared_prefs")
     adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
     for size, width, height, density in (("7", 1080, 1920 + 120, 280), ("10", 1920, 1080 + 100, 240)):
         stop()
@@ -1882,7 +1876,7 @@ def tablets():
         time.sleep(4)
         for command in ("enter", "clock -e hhmm 0941", "notifications -e visible false", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true -e mobile hide"):
             adb("shell", f"am broadcast -a com.android.systemui.demo -e command {command}")
-        for route in ("train_plan", "train_session", "skills_path", "skills_all", "hub", "hub_gates", "hub_profile", "compete"):
+        for route in ("train_plan", "train_session", "skills_path", "hub_passport", "hub", "hub_gates", "hub_next_move", "compete"):
             def steps():
                 open_route(route, wait=7)
                 shot(f"tablet_{size}_{route}")

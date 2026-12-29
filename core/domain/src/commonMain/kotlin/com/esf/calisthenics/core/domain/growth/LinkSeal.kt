@@ -12,7 +12,7 @@ class LinkSeal(private val key: SealKey) {
     data class Opened(val text: String, val by: String = "", val changed: Boolean = false)
 
     /** This phone, as others know it. "" when its key store doesn't work: links then go out unsigned rather than not at all. */
-    val mine: String by lazy { runCatching { short(key.public) }.getOrDefault("") }
+    val mine: String get() = runCatching { short(key.public) }.getOrDefault("")
 
     /** Signs the link in [message], and leaves the words around it as they are. */
     fun seal(message: String): String = runCatching {

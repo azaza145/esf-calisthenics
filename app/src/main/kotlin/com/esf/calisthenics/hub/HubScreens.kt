@@ -576,6 +576,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
                     c.drafts.update { com.esf.calisthenics.core.model.Draft() }
                     c.photos.keepOnly(null)
                     c.backups.clear()
+                    c.phoneKey.forget()
                     listOf("proof_clips", "evidence").forEach { java.io.File(context.filesDir, it).deleteRecursively() }
                     java.io.File(context.cacheDir, "share").deleteRecursively()
                     com.esf.calisthenics.core.avatar3d.Avatar3D.forget(context)

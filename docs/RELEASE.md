@@ -36,6 +36,7 @@ The output is `app/build/outputs/bundle/release/app-release.aab`, shrunk with R8
 ## 5. Play Console facts for a new personal account
 - One-time registration fee: $25, plus identity verification.
 - New personal accounts must run a **closed test with at least 12 testers for 14 days** in a row before applying for production.
+- The app is created in the Console only after Google has approved the ID and the phone number.
 - Fill in Data safety, content rating, target audience, ads declaration ("contains ads": no for the free version, yes if AdMob ids are set), the privacy policy URL, and financial features (none).
 
 ## 6. Selling plans with unlock codes

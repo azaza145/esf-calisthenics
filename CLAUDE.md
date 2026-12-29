@@ -211,7 +211,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 - Paiement : Google Play ne paie pas les vendeurs au Maroc. Piste : vente sur un site avec Paddle, sans achat ni lien direct dans l'application.
 
 ### En pause
-- **Sponsors** : ANWAR a demandé le 23/12 de laisser cette partie. Ne pas y travailler ni en reparler avant lui.
+- **Sponsors** : rouverts par ANWAR le 28/12. Fait : événements « Sponsored » avec comptes ouverts, lien vidéo en direct et dossier d'athlète pour un sponsor, sans argent dans l'application (choix du coordinateur et de Claude, réponse d'ANWAR attendue). Dons et financement participatif : en attente. Au Maroc, la loi 18-18 (associations autorisées) et la loi 15-18 (plateformes agréées) les encadrent, lu sur le web le 28/12, à vérifier avec un juriste.
 
 ## 3. Ce qui est fait
 
@@ -282,7 +282,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 Détail par version : `CHANGELOG.md`.
 
 ### Demande d'ANWAR du 23/12 en 8 points
-Les points 1 à 7 sont faits (PR 13 à 15). Le 8, les sponsors, est en pause.
+Les points 1 à 7 sont faits (PR 13 à 15). Le 8, les sponsors, a été rouvert par ANWAR le 28/12.
 
 ### Fichiers hors du dépôt
 Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizontale de 32 s, 8 images, bannière, icône, et `film-source/` pour refaire les vidéos.
@@ -301,6 +301,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Clubs (`Clubs.kt`) : règles testées (`V39ClubsTest`) ; tableau jamais échangé entre de vrais téléphones. Sans serveur, un tableau ne change que quand quelqu'un envoie le message
 - Grande salle derrière les pages (`Hall.kt`) : lisibilité vérifiée par `HallTest` ; jamais vue sur un vrai téléphone, temps de dessin sur le Redmi inconnu
 - Carte d'un exploit (`AchievementCard.kt`) : règles testées (`V40AchievementsTest`), jamais partagée depuis un vrai téléphone
+- Dossier d'athlète pour un sponsor (`ProjectScreen.kt`) et vidéo en direct d'un événement : règles testées (`V41AthleteFileTest`) ; PDF jamais ouvert sur un vrai téléphone, jamais montré à un vrai sponsor, texte sur les dons non relu par un juriste
+- Sponsors d'un événement (`Sponsors.kt`) : règles testées (`V37SponsorsTest`) ; jamais essayé entre deux vrais téléphones ni avec un vrai sponsor. Comme les autres liens, rien ne prouve encore que l'organisateur l'a écrit
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute

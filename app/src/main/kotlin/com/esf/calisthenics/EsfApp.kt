@@ -383,6 +383,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             page(HubRoutes.CREW) { ClubScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.FRIENDS) { com.esf.calisthenics.hub.FriendsScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.PROJECT) { com.esf.calisthenics.hub.ProjectScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
             fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
             page(HubRoutes.NEAR) {

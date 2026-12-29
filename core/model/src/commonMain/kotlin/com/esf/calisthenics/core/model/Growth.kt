@@ -48,6 +48,8 @@ data class GrowthState(
     val friends: List<Friend> = emptyList(),
     /** What the companion remembers (see Kairo). */
     val kairo: KairoState = KairoState(),
+    /** The file for a sponsor (see AthleteProjects). Null: never opened. */
+    val project: AthleteProject? = null,
 )
 
 @Serializable

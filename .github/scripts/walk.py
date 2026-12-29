@@ -231,6 +231,51 @@ def features():
         expect("Your events")
         shot("walk_own_events")
 
+    def sponsors():
+        open_route("hub_events")
+        tap("Event name")
+        type_text("Sponsor%sday")
+        back()  # the keyboard
+        tap("Create event")
+        tap("Add a sponsor", tries=20)
+        for field, words in (("Sponsor's name", "Example%sShop"), ("What for", "Prizes"), ("Amount, empty for goods", "1500")):
+            tap(field, tries=20)
+            type_text(words)
+            back()  # the keyboard
+        tap("Write it down", tries=20)
+        expect("Given: 1 500 MAD")
+        shot("walk_sponsors")
+        back()
+        expect("Sponsored by Example Shop")
+        shot("walk_sponsored_event")
+        tap("Add a live video", tries=20)
+        tap("Video link")
+        type_text("https://twitch.tv/example")
+        back()  # the keyboard
+        shot("walk_live_link")
+        tap("Save")
+        expect("Watch it live")
+
+    def athlete_file():
+        """Goal, one cost and the accounts, then the PDF in Android's share sheet."""
+        open_route("hub_project")
+        expect("Your athlete file")
+        shot("walk_file")
+        tap("Crow pose", "Wall handstand", "L-sit", "Pistol squat", "Muscle-up", "Front lever")
+        for field, words in (("Rings, travel, a coach", "Rings"), ("Price", "400")):
+            tap(field, tries=20)
+            type_text(words)
+            back()  # the keyboard
+        tap("Add this cost", tries=20)
+        tap("Open the accounts", tries=20)
+        expect("Your accounts")
+        back()
+        expect("Your athlete file")
+        tap("Share as a PDF", tries=30)
+        shot("walk_file_share")
+        back()
+        shot("walk_file_ready")
+
     def event_judge():
         """The organizer's phone counts for athletes who don't have the app: a replayed athlete does 5 push-ups for each."""
         open_route("hub_events")
@@ -1279,6 +1324,8 @@ def features():
     check("Back button in an event", event_back)
     check("World records and the back button", world)
     check("Own events", own_events)
+    check("Sponsors, accounts and live video of an event", sponsors)
+    check("The athlete's file for a sponsor", athlete_file)
     check("Judge of an event", event_judge)
     check("Near you", near_you)
     check("World map", world_map)

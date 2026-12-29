@@ -69,11 +69,6 @@ internal fun ago(at: Long, now: Long): String {
 internal fun share(context: Context, text: String, title: String) =
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title))
 
-internal fun copiedText(context: Context): String {
-    val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
-    return if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(context)?.toString().orEmpty() else ""
-}
-
 /** Friends without a server: each one sends their news as a message, and the feed is made on this phone. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -26,6 +26,9 @@ data class WorkoutRecord(
     val custom: Boolean = false,
     /** Set when the session was a gate (see Gates). */
     val gateId: String? = null,
+    /** The real rest between two sets, and the planned one, in seconds. Null when the phone didn't count two sets in a row. */
+    val restSeconds: Int? = null,
+    val restPlanned: Int? = null,
 ) {
     val effective: Double get() = effectiveCompletion ?: completion
 }

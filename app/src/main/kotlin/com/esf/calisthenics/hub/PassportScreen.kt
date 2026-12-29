@@ -1,5 +1,6 @@
 package com.esf.calisthenics.hub
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,6 +14,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -57,9 +63,12 @@ import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.AppContainer
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.LocalReducedMotion
+import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
 import com.esf.calisthenics.core.domain.avatar.PhotoFit
 import com.esf.calisthenics.core.domain.avatar.PhotoFrame
+import com.esf.calisthenics.core.domain.story.Licence
+import com.esf.calisthenics.core.domain.story.Licences
 import com.esf.calisthenics.core.domain.story.Passport
 import com.esf.calisthenics.core.domain.story.Passports
 import com.esf.calisthenics.core.domain.story.WelcomeLines
@@ -99,35 +108,90 @@ private fun PassportPicture(passport: Passport, picture: ImageBitmap?, modifier:
     }
 }
 
-/** From the Hub: the passport with its stamps, to look at or to share. */
+/** From the Hub: the licence card and the passport with its stamps, to look at, to scan or to share. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val growth = growthOf(c)
+    var stamps by rememberSaveable { mutableStateOf(false) }
+    val licence = remember(athlete, growth) { Licences.of(athlete, growth) }
+    Screen(if (stamps) "Athlete passport" else "Athlete licence", licence.passport.number, onBack) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+            FilterChip(!stamps, { stamps = false }, label = { Text("Licence card") })
+            FilterChip(stamps, { stamps = true }, label = { Text("Stamp page") })
+        }
+        if (stamps) Stamps(c, athlete, growth, onPhoto) else LicenceSide(c, athlete, growth, licence, onPhoto)
+    }
+}
+
+@Composable
+private fun ColumnScope.LicenceSide(c: AppContainer, a: Athlete, g: GrowthState, l: Licence, onPhoto: () -> Unit) {
+    val card = rememberLicenceCard()
+    var turned by rememberSaveable { mutableStateOf(false) }
+    LicencePicture(l, a, turned, { turned = !turned }, Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally), { c.passportPhoto(a) }) { c.seals.passport(l.passport, g, c.clock.nowMillis()) }
+    Spacer(Modifier.height(12.dp))
+    OutlinedButton(onClick = { turned = !turned }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(if (turned) "Show the front" else "Turn it over: code and records") }
+    ShareButton("Share my licence", "esf_licence.png", "My athlete licence on ESF Calisthenics: ${l.passport.tier.displayName}, ${l.passport.title}, Elo ${l.passport.elo}.") {
+        card.front(l, a, c.passportPhoto(a)).asAndroidBitmap()
+    }
+    PhotoButton(a, onPhoto)
+    if (l.records.isNotEmpty()) {
+        SectionHeader("Records")
+        l.records.forEach { r -> RankingLine(r.rank ?: "•", r.name, r.best) }
+        Text("I to V: your rank in the 7 exercises of the level test. The others are your best sets.", color = EsfColors.TextMuted, fontSize = 13.sp)
+    }
+    SectionHeader("History")
+    if (l.history.isEmpty()) Text("Your first workout opens your history.", color = EsfColors.TextMuted)
+    l.history.forEach { e ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+            Text(e.title, fontWeight = FontWeight.Bold)
+            Text("${LicenceCard.day(e.atMillis)} · ${e.detail}", color = EsfColors.TextMuted, fontSize = 14.sp)
+        }
+    }
+    Text("The code proves which phone made this card and that nobody changed it. Your age, height and weight are never on it.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+}
+
+@Composable
+private fun ColumnScope.Stamps(c: AppContainer, athlete: Athlete, growth: GrowthState, onPhoto: () -> Unit) {
+    val (passport, picture) = rememberPassport(c, athlete, growth)
+    PassportPicture(passport, picture, Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
+    Spacer(Modifier.height(4.dp))
+    ShareButton("Share my passport", "esf_passport.png", "My athlete passport on ESF Calisthenics: ${passport.tier.displayName}, ${passport.title}, Elo ${passport.elo}.") {
+        PassportCard.render(athlete, growth, passport, c.passportPhoto(athlete))
+    }
+    var code by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { code = !code }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (code) "Hide my code" else "Show my code") }
+    if (code) {
+        Text("A judge scans it to let you into a match. It holds your name, number, level, Elo and judged matches, signed by this phone.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        CodeToShow(passport to growth.matchResults.size, "My passport code", "My ESF athlete passport. Copy this message, then open the ESF app, Hub, Matches, Scan a code, Paste:") { c.seals.passport(passport, growth, c.clock.nowMillis()) }
+    }
+    PhotoButton(athlete, onPhoto)
+    Text(
+        "Your number stays the same for life. Skills, verified levels, gates, duels and training days add stamps. Your age, height and weight are never on it.",
+        color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp),
+    )
+}
+
+@Composable
+private fun PhotoButton(a: Athlete, onPhoto: () -> Unit) =
+    OutlinedButton(onClick = onPhoto, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (a.photo == null) "Use my own photo" else "Change my photo") }
+
+@Composable
+private fun ShareButton(label: String, file: String, text: String, draw: suspend () -> Bitmap) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    val (passport, picture) = rememberPassport(c, athlete, growth)
-    Screen("Athlete passport", passport.number, onBack) {
-        PassportPicture(passport, picture, Modifier.widthIn(max = 480.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
-        Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = {
-                busy = true
-                scope.launch {
-                    val uri = withContext(Dispatchers.Default) { ShareCard.save(context, PassportCard.render(athlete, growth, passport, c.passportPhoto(athlete)), "esf_passport.png") }
-                    ShareCard.share(context, uri, "image/png", "My athlete passport on ESF Calisthenics: ${passport.tier.displayName}, ${passport.title}, Elo ${passport.elo}.")
-                    busy = false
-                }
-            },
-            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-        ) { Text(if (busy) "…" else "Share my passport", fontWeight = FontWeight.Bold) }
-        OutlinedButton(onClick = onPhoto, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo") }
-        Text(
-            "Your number stays the same for life. Skills, verified levels, gates, duels and training days add stamps. Your age, height and weight are never on it.",
-            color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp),
-        )
-    }
+    Button(
+        onClick = {
+            busy = true
+            scope.launch {
+                ShareCard.share(context, withContext(Dispatchers.Default) { ShareCard.save(context, draw(), file) }, "image/png", text)
+                busy = false
+            }
+        },
+        enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 50.dp),
+    ) { Text(if (busy) "…" else label, fontWeight = FontWeight.Bold) }
 }
 
 /** Right after the level test: the athlete gets their passport, with the music and the voice of their level. */

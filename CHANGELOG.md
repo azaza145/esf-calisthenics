@@ -1,12 +1,50 @@
 # Changelog
 
 ## Unreleased
+- **Real rest** (`RealRest`): from the last rep of a set to the first rep of the next one, for sets the phone counted. At the end of a workout next to the planned rest, and in Kairo's answer to "Do I rest enough?".
+- **The phone learns your counts** (`CountBook`): what it counted is kept next to the number the athlete saved. After three right sets it knows the usual time of a rep, and says so when a count comes at half or double that pace, or when the same correction was made three times. Such a set isn't "Measured", and no number is changed by itself.
+- **How well the phone counts** (Settings, "Counting"): the results on recordings of real people, the athlete's own, and what nobody has proved.
+- **Joints, left and right** (`JointRead`; Free Flow, "History and form", ESF Ultra). From the side the camera reads how far the knee, elbow or hip bends; from the front, whether both shoulders do the same; in lunges and pistol squats, each leg by itself. In any other view it says where to put the phone instead of a wrong number. Angles are rounded to 10° and the page says how far off one camera can be.
+- **Kairo watches** (`KairoCoach.watched`): when he trains along, he says one thing after each Free Flow set, aloud if his voice is on. Asked "Is my form right?", he answers from what the camera saw in the last two weeks.
+- **Your 3D athlete from your photo** (`PhotoAthlete`, `PhotoColors`; Hub, passport, "Your picture"). After an OK the phone reads two colours from the photo, skin and hair, shows them next to the photo to correct, and the 3D athlete wears them in every exercise. "Undo" brings the old look back.
+  - It doesn't copy the face, and says so. Nothing is measured or sent, and only the choices are kept. When a colour can't be seen (black and white, bad light, covered hair) it asks instead of guessing.
+  - On pictures of the app's own 24 athletes the tone was mostly 1 to 3 steps of 10 away, so it is called a first guess.
+- **Flexibility and mobility** (`Mobility`, `FocusTraining`). Two more special sessions in Train, with other exercises every Monday, for every level and for a sore joint too.
+  - 18 stretches and joint moves in the library (307 exercises), drawn and shown by the 3D athlete: hip flexors, couch stretch, forward fold, downward dog, cobra, deep squat, calves, child's pose, shoulders, wrists and more.
+  - They build no strength, so Next Move doesn't count them as work, they give no match points, and no sensor pretends to judge them.
+- **Who works with a muscle and who against it** (`MuscleActions`). The page of every muscle names its helpers and its opponents, movement by movement, and shows its stretch.
+- **What follows a move.** Each best move of Next Move says which number opens the next exercise, and which one that is.
+- **Progress that can't get lost** (`JsonStore`, `ProgressBackup`, `BackupScreen`; `V34ProgressSafeTest`).
+  - A save file that couldn't be read any more was taken for a new athlete, and an empty profile was written over it: everything was gone. Now the save before the last one stays next to each file. A damaged file is put aside and the spare copy takes its place. Each save reaches the disk before it replaces the old one.
+  - "Your backup" (Settings, and "I have a backup" on the welcome page of a new phone): the athlete, history, events, gems and rivals in one file, wherever the athlete wants. Locked with their password: AES-256-GCM, key by PBKDF2-HMAC-SHA256 with 310,000 rounds. A changed file or a wrong password doesn't open.
+  - The photo, videos and ESF Pro are not in it. Opening one shows who is in it before it replaces anything. The file is read again after saving.
+  - "Delete my data" also deletes the spare copies. Unfinished sessions and drafts stay out of Android's backup, their copies too.
 - The test scripts refuse to run on a real phone: they uninstall the app or clear its data on whatever device adb finds.
+- **The hall behind the pages, and Mystery colours** (`Hall`, `HallTest`).
+  - Every page stands in a great hall: pointed arches, lamps, a floor of light, and a round window that is a clock showing the real time. Original, drawn by formulas, no picture file.
+  - Its light follows the colours of the hour. It is worked out once away from the main thread and again every five minutes; nothing moves. Every text colour keeps 4.5:1 on its darkest and brightest point, in every set, day and night.
+  - New colour set "Mystery": midnight blue, brass and candlelight, by day old paper and ink. "With the day" uses it from 9 in the evening to 5 in the morning.
+  - Cards are lit from above. Settings, "Behind the pages": the hall or plain.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
   - Kept in `growth.json`: 600 sets, the measures of each rep for the newest 120. Holds and burpees have no measures.
   - It is the "History and form" of ESF Pro. Until Pro is sold it is open to everyone, and the sets are kept in any case.
+- **Licence card** (`LicenceCard`, `Licences`; Hub, Athlete passport). A dark metal card in the colour of the level, made to be shown: photo or portrait, number, level, Elo, what the athlete is best at. A tap turns it over: the signed code for a judge, the 4 best records with their rank, judged matches. Below it, all records and the history with its days. The passport with its stamps stays, one tap away. Shared as a picture, front side only.
+- **Free, Pro and Ultra** (`PlansScreen`, `Entitlements`, `UnlockCode`, `AthleteReport`; `docs/MONETIZATION.md`). Hidden in the first free version, where everything stays open.
+  - One page shows what each plan holds. Free keeps training, counting, Elo and matches. No plan changes a score, a judge's point or the Elo.
+  - Pro for the athlete: Next Move, Doc Kairo, history and form. Ultra for coaches and organizers: the athlete report, the organizer tools and the Official Record Attempt (it was in Pro). The Event Organizer Pass opens the organizer tools alone.
+  - "AI coach plans" left the list, because there was nothing separate behind it.
+  - Athlete report: tests, best sets, the week by part of the body, balances, form and judged matches, in the app and as a PDF, each with where its numbers come from. Without age, height, weight, sore joints or pauses.
+  - Unlock codes: signed by the seller for one passport and a time, checked on the phone without internet. `tools/unlock/unlock.py` makes them.
+- **Matches with a judge** (`ArenaScreen`, `core/domain/arena`; `docs/MATCHES.md`). In the Hub, between phones, without a server.
+  - The athlete passport has a code, signed by the phone it lives on. A judge scans it, or pastes it from a message. A changed code is refused, and so is a passport number that suddenly comes from another phone.
+  - Everyone does the same sets, or each athlete chooses their own. One phone counts, with every way of counting there is, and the sets of an athlete follow each other.
+  - Open points: difficulty, technique, range, chaining, rest. Each set shows line by line where its points come from.
+  - The judge approves, rejects, adds or takes off points, corrects the count or has a set done again. All but a plain approval needs a reason, and every decision stays in a sealed log that anybody can read or send as a report.
+  - The organizer can give somebody else the key to judge, for one match, one phone and 7 days.
+  - Each athlete takes home a signed result for their passport. A match judged on one's own phone is kept but gives no stamp. No Elo, and nothing paid changes a point.
+  - Added library: ZXing core 3.5.3 (Apache 2.0), which draws and reads the QR codes on the phone.
 - **The phone counts almost every exercise** (`RhythmCounter`, `PoseRhythmCounter`; `docs/POCKET_COUNTING.md`). What has no rules of its own is counted by its rhythm: 45 more exercises in the pocket, push-ups and lunges among them, and about 150 more with the camera, also the ones an athlete made.
   - Each number says how sure it is: "give or take 1", or "not sure, please check the number", and then it isn't marked as measured. It counts reps and doesn't judge them.
   - Tried on public recordings of real people: push-ups in the pocket 77 of 84 sets right within one rep (before: at most 23), and by the camera 538 of 555 sets of 9 exercises (lunges: right within one pair). 181 of the 200 exercises with reps can now be counted without tapping.

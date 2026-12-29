@@ -1,5 +1,6 @@
 package com.esf.calisthenics.core.domain.body
 
+import com.esf.calisthenics.core.domain.companion.Kairo
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.skills.SkillPath
 import com.esf.calisthenics.core.domain.skills.SkillPaths
@@ -97,6 +98,19 @@ data class GameReview(val workout: WorkoutRecord, val moves: List<MarkedMove>, /
 
 /** One move worth playing next. [gain]: how many points the week's position wins with it. */
 data class BestMove(val exercise: Exercise, val sets: Int, val amount: Int, val restSeconds: Int, val gain: Int, val main: List<String>, val why: String)
+
+/** What comes after an exercise: the [goal] of one round that opens the [next] one. [ready]: the athlete already reached it. */
+data class Follow(val goal: Int, val unit: MeasureUnit, val next: Exercise?, val ready: Boolean) {
+    val words: String get() {
+        val n = "$goal ${if (unit == MeasureUnit.SECONDS) "seconds" else if (goal == 1) "rep" else "reps"}"
+        return when {
+            next == null && ready -> "You have $n in one round. Make it harder: lower more slowly, or rest less."
+            next == null -> "Then: $n in one round, and after that slower or with less rest."
+            ready -> "You have $n in one round. Next step: ${next.name}."
+            else -> "Then: $n in one round opens ${next.name}."
+        }
+    }
+}
 
 /** An exercise that hasn't moved for [sessions] workouts. */
 data class Stuck(val exercise: Exercise, val best: Int, val sessions: Int, val advice: String)
@@ -433,6 +447,17 @@ object NextMove {
             else -> teams.filter { it.share < 0.5 }.maxByOrNull { it.ready }?.let { "Your position is even. ${it.team.title} still ${if (it.team.title.endsWith("s")) "have" else "has"} room this week." } ?: "A strong week everywhere. Keep it steady."
         }
         return Analysis(position(teams).roundToInt(), m, teams, duels, moves, played.take(5).map { review(a, it) }, stuck(a), path, played.size, headline, f.muscles.mapNotNull { m[it] }.filter { it.wait > 0 }.sortedBy { it.wait })
+    }
+
+    /**
+     * The step after [x]: the next exercise of its ladder in the circuits, else the most similar one a level higher. Only what the athlete
+     * can do with their equipment and their joints.
+     */
+    fun follow(a: Athlete, x: Exercise): Follow {
+        val goal = MovementMastery.goal(x)
+        val ladder = ExerciseLibrary.progressions.values.firstNotNullOfOrNull { l -> l.indexOfFirst { it.id == x.id }.takeIf { it >= 0 }?.let { l.getOrNull(it + 1) } }
+            ?.let { ExerciseCatalog.find(it.id) }?.takeIf { GearFit.of(a).can(it) && JointCare.of(a).easy(it) && !(BodyFit.lowImpact(a) && BodyFit.jumps(it.id)) }
+        return Follow(goal, x.unit, ladder ?: Kairo.neighbour(a, x, harder = true), (SkillPaths.best(a, x.id) ?: 0) >= goal)
     }
 
     /** The best moves as a workout. Like every workout an athlete chooses, it gives XP and never Elo. */

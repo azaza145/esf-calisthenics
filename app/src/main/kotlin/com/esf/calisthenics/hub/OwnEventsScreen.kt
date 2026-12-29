@@ -41,6 +41,7 @@ import com.esf.calisthenics.core.designsystem.LiveTestPanel
 import com.esf.calisthenics.core.designsystem.SectionHeader
 import com.esf.calisthenics.core.designsystem.isNarrow
 import com.esf.calisthenics.core.domain.events.OwnEvents
+import com.esf.calisthenics.core.domain.growth.ProFeature
 import com.esf.calisthenics.core.domain.events.WorldMap
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.model.AssessmentTest
@@ -64,7 +65,7 @@ internal fun timeLeft(e: OwnEvent, now: Long): String {
 
 /** Events the athlete makes for friends or a gym: create, invite by message, compete, and a private ranking for each. */
 @Composable
-fun OwnEventsScreen(c: AppContainer, onBack: () -> Unit) {
+fun OwnEventsScreen(c: AppContainer, onPro: () -> Unit, onBack: () -> Unit) {
     val me = athleteOf(c) ?: return
     val g = growthOf(c)
     var openId by rememberSaveable { mutableStateOf(c.incomingEvent.value) }
@@ -80,7 +81,7 @@ fun OwnEventsScreen(c: AppContainer, onBack: () -> Unit) {
     if (event == null) Screen("Your events", "Invite and rank your friends", onBack) { EventList(c, me, g.ownEvents) { openId = it } }
     else if (testing) Screen(event.name, event.test.title, up) { Compete(c, me, event) { testing = false } }
     else if (judging && event.mine) JudgeScreen(c, event, onBack = up)
-    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onJudge = { judging = true }, onGone = { openId = null }) }
+    else Screen(event.name, "${event.test.title} · by ${event.organizer}", up) { EventDetail(c, me, event, onCompete = { testing = true }, onJudge = { if (unlocked(c, g, ProFeature.ORGANIZER)) judging = true else onPro() }, onGone = { openId = null }) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -182,7 +183,7 @@ private fun ColumnScope.EventDetail(c: AppContainer, me: Athlete, e: OwnEvent, o
     Spacer(Modifier.height(10.dp))
     if (open) Button(onClick = onCompete, modifier = Modifier.fillMaxWidth()) { Text(if (OwnEvents.rank(e, who) == null) "Do the test" else "Try again") }
     if (open && e.mine) {
-        OutlinedButton(onClick = onJudge, modifier = Modifier.fillMaxWidth()) { Text("Judge everyone with this phone") }
+        OutlinedButton(onClick = onJudge, modifier = Modifier.fillMaxWidth()) { Text("Judge everyone with this phone" + if (unlocked(c, growthOf(c), ProFeature.ORGANIZER)) "" else " ★") }
         Text("Together in one place? The athletes come one by one in front of this phone and it counts for each of them. They don't need the app.", color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
     }
     OutlinedButton(onClick = {

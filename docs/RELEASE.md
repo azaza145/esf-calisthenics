@@ -16,6 +16,9 @@ keyAlias=esf-upload
 keyPassword=…
 # Optional: ESF Pro and paid packs. Leave it out for the free version, which includes everything.
 # selling=true
+# Optional: no purchase in the app, plans open with codes only (see section 6)
+# store=code
+# unlockKey=…the public key that tools/unlock/unlock.py printed…
 # Optional, turns on rewarded video in release (see MONETIZATION.md)
 admobAppId=ca-app-pub-…~…
 admobRewardedId=ca-app-pub-…/…
@@ -34,3 +37,11 @@ The output is `app/build/outputs/bundle/release/app-release.aab`, shrunk with R8
 - One-time registration fee: $25, plus identity verification.
 - New personal accounts must run a **closed test with at least 12 testers for 14 days** in a row before applying for production.
 - Fill in Data safety, content rating, target audience, ads declaration ("contains ads": no for the free version, yes if AdMob ids are set), the privacy policy URL, and financial features (none).
+
+## 6. Selling plans with unlock codes
+Once, by the owner, on their own PC (Python 3 with `pip install cryptography`):
+```powershell
+python tools\unlock\unlock.py --key C:\Users\HP\esf-unlock.pem key
+python tools\unlock\unlock.py --key C:\Users\HP\esf-unlock.pem code --plan ultra --months 1 --passport ESF-XXXX-XXXX --order 1042
+```
+The first line prints the public key for `unlockKey`. **Keep the `.pem` file secret, outside this folder, with a backup:** whoever has it can make codes, and without it no new code can be made for the apps already out. The second line makes a code for a buyer; the passport number is in the app under Hub, Athlete passport.

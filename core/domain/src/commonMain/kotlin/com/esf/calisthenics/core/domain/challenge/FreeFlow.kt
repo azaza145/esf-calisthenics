@@ -44,6 +44,7 @@ internal class FlowFrame(lm: List<Landmark>, val t: Long, /** The length of the 
     val knees = pair(lm[PoseIndex.L_KNEE], lm[PoseIndex.R_KNEE])
     val ankles = pair(lm[PoseIndex.L_ANKLE], lm[PoseIndex.R_ANKLE])
 
+    val joints = Joints(lm, unit)
     val wristY = wrists.sumOf { it.y } / 2
     val floor = ankles.maxOf { it.y }
 
@@ -81,6 +82,7 @@ class FlowRep(
     val move: FlowMove, val startMs: Long, val endMs: Long, /** False: only half of the way. */ val counted: Boolean = true,
     /** How far the body went, in body lengths. 0: not measured. */ val depth: Double = 0.0,
     /** See FlowFrame.sag, in the middle of the rep. */ val sag: Double? = null,
+    val joints: RepJoints? = null,
 )
 
 /** Follows one signal of the body and says, at each turn back, what the body did in between. */
@@ -112,7 +114,7 @@ internal abstract class FlowSense(private val attempt: Double, private val signa
         val during = past.filter { it.t in turn.startMs..turn.endMs }
         if (during.size < 4 || turn.endMs - turn.startMs < 350) return null
         return judge(turn, during)?.let { (move, full) ->
-            FlowRep(move, turn.startMs, turn.endMs, full, turn.range, during.mapNotNull { it.sag }.sorted().let { it.getOrNull(it.size / 2) })
+            FlowRep(move, turn.startMs, turn.endMs, full, turn.range, during.mapNotNull { it.sag }.sorted().let { it.getOrNull(it.size / 2) }, RepJoints(during))
         }
     }
     companion object { private const val REST_MS = 2_500L; private const val LONGEST_MS = 12_000L }

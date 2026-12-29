@@ -90,7 +90,7 @@ class CompleteWorkoutUseCase(
         }
     }
 
-    suspend operator fun invoke(circuit: Circuit, blocks: List<BlockResult>, elapsedSeconds: Int, rpe: Int? = null): WorkoutOutcome {
+    suspend operator fun invoke(circuit: Circuit, blocks: List<BlockResult>, elapsedSeconds: Int, rpe: Int? = null, rest: com.esf.calisthenics.core.domain.training.RealRest? = null): WorkoutOutcome {
         val now = clock.nowMillis()
         val today = now / DAY_MS
         // Training again ends a pause, and on a rest day it makes up for a missed training day.
@@ -134,6 +134,8 @@ class CompleteWorkoutUseCase(
             timeFactor = score.timeFactor,
             suspicious = score.suspicious,
             custom = unrated,
+            restSeconds = rest?.seconds,
+            restPlanned = rest?.planned,
             gateId = circuit.id.takeIf { com.esf.calisthenics.core.domain.story.Gates.isGate(it) },
             items = blocks.flatMap { r ->
                 circuit.blocks[r.blockIndex].items.mapIndexed { i, item ->

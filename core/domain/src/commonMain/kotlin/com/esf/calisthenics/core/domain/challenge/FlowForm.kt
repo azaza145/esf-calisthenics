@@ -29,6 +29,7 @@ object FlowForm {
         return SetForm(
             ms = s.reps.map { (it.endMs - it.startMs).toInt() }, depth = s.reps.map { mille(it.depth) }, halves = s.halves,
             sag = if (s.move == FlowMove.PUSH_UP) s.reps.mapNotNull { it.sag }.takeIf { it.size > s.reps.size / 2 }?.let { mille(it.middle()) } else null,
+            joints = JointRead.of(s),
         )
     }
 
@@ -62,6 +63,10 @@ object FlowForm {
         if (slow > SLOWER - 1) out += Note(true, "You slowed down by ${percent(slow)} at the end: this set was hard for you.")
         return out
     }
+
+    /** The one thing to work on next, or null when the set was fine. [joints]: also what the angles and the two sides say. */
+    fun first(move: FlowMove, f: SetForm, joints: Boolean = true): Note? =
+        ((if (joints) f.joints?.let { JointRead.notes(move, it) }.orEmpty() else emptyList()) + notes(move, f)).firstOrNull { !it.good }
 
     private fun percent(x: Double) = "${(x * 100).roundToInt()}%"
 }

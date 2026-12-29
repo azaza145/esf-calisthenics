@@ -22,3 +22,5 @@ emulator-data-backup*/
 screenshots/
 parks-parts/
 __pycache__/
+# The key that makes unlock codes (tools/unlock)
+*.pem

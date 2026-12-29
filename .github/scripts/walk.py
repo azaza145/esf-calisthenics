@@ -231,6 +231,104 @@ def features():
         count_reps()
         shot("walk_judge_taps")
 
+    def match():
+        """A whole match on one phone: the passport's code is copied and pasted, one athlete is judged with a reason, and the signed result comes back."""
+        open_route("hub_passport")
+        tap("Stamp page")
+        tap("Show my code", tries=20)
+        shot("walk_match_passport")
+        tap("Copy the code", tries=20)
+        open_route("hub_arena")
+        shot("walk_match_empty")
+        tap("Create a match")
+        tap("Match name")
+        type_text("Park%scup")
+        back()  # the keyboard
+        tap("+ Set 1", tries=20)
+        tap("Search a move or a muscle")
+        type_text("pull-up")
+        back()
+        tap("Pull-up", tries=20)
+        shot("walk_match_pick")
+        expect("Pull-up")
+        tap("Choose this exercise", tries=20)
+        tap("Create match", tries=20)
+        tap("Scan a passport", tries=20)
+        tap("Paste a code I copied", tries=20)
+        shot("walk_match_scan")
+        expect("Kai is in the match")
+        back()
+        tap("Call Kai", tries=20)
+        tap("Start", tries=20)
+        shot("walk_match_turn")
+        tap("Tap to count", tries=20)
+        tap("Start", tries=20)
+        x, y = next(((x, y) for t, x, y in nodes() if t.startswith("TAP")), (540, 1300))
+        for _ in range(4):
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(1.5)
+        tap("Stop")
+        tap("To the decisions", tries=20)
+        shot("walk_match_decide")
+        expect("4 reps · Pull-up")
+        # Refused without a reason, then approved: 4 reps of 2 points.
+        tap("Reject", tries=20)
+        expect("Say why it is rejected.")
+        tap("Approve · 8", tries=20)
+        shot("walk_match_ranking")
+        tap("Close the match", tries=20)
+        expect("🏁 This match is closed.")
+        tap("Every decision", tries=20)
+        shot("walk_match_log")
+        expect("✓ The log is complete.")
+        back()
+        tap("Give result", tries=20)
+        tap("Copy the code", tries=20)
+        shot("walk_match_result")
+        open_route("hub_arena")
+        tap("Scan a code")
+        tap("Paste a code I copied", tries=20)
+        shot("walk_match_mine")
+        expect("#1 of 1 · Park cup")
+        expect("8 points · judged by your own phone")
+
+    def plans():
+        """The paid version: what is locked, a code from tools/unlock for another passport or changed is refused, the right one opens Ultra. The key is for tests only."""
+        code = "ESF1/U/esf_ultra!4070908800!ESF-ATRS-NB7T!TEST%201!1798400000/MEQCIELWND2-sBaOurGzt6urG2XYjFbKEh9HMBibwFxUqrHIAiAzXF3F0PlxYYH9Eh_pStL_NyH3aXu9rsdsKskOXIRQfw"
+        stop()
+        seed("try_selling", "1")
+        try:
+            open_route("hub_report")
+            shot("walk_plans_locked")
+            expect("This is part of ESF Ultra")
+            tap("See the plans")
+            shot("walk_plans_ultra")
+            expect("Athlete report")
+            tap("Free")
+            shot("walk_plans_free")
+            tap("Unlock code", tries=20)
+            type_text(code.replace("TEST", "FAKE"))
+            back()  # the keyboard
+            tap("Use the code", tries=20)
+            expect("This code is damaged or not from ESF.")
+            shot("walk_plans_refused")
+            open_route("hub_pro")
+            tap("Unlock code", tries=20)
+            type_text(code)
+            back()
+            tap("Use the code", tries=20)
+            shot("walk_plans_open")
+            expect("Unlocked until")
+            open_route("hub_report")  # after a new start
+            shot("walk_report")
+            expect("Share as PDF")
+            tap("Share as PDF", tries=20, wait=6)
+            shot("walk_report_share")
+            clear_other_apps()
+        finally:
+            stop()
+            adb("shell", "run-as", PKG, "rm", "-f", "files/try_selling")
+
     def near_you():
         open_route("hub_near")
         tap("City or area (optional)")
@@ -547,8 +645,28 @@ def features():
         tap("Push-ups")
         expect("Set 1 · 5 reps")
         expect("How far each rep went")
+        expect("Elbow: from about")
+        shot("walk_flow_joints")
         back()
         expect("Start Free Flow")
+
+    def accuracy():
+        """What is proved about the counters, what isn't, and what this athlete made of their counts."""
+        before = adb("shell", "run-as", PKG, "cat", "files/growth.json").decode()
+        g = json.loads(before)
+        g["counts"] = [{"exerciseId": "pushup", "mode": "POCKET", "counted": 10, "kept": 10, "atMillis": 0, "repMs": 2100}] * 3
+        stop()
+        seed("growth.json", json.dumps(g))
+        try:
+            open_route("hub_accuracy")
+            expect("3 of 3 sets saved as counted")
+            expect("Your usual rep: 2.1 s")
+            expect("Sets counted right within one rep")
+            shot("walk_accuracy")
+        finally:
+            stop()
+            seed("growth.json", before)
+            open_route("hub")  # check() wants the app running
 
     def next_move():
         """The analysis of the workouts: a muscle chosen by name, its drill, its place in the best moves, and those moves as a workout."""
@@ -688,6 +806,13 @@ def features():
 
     def passport():
         open_route("hub_passport")
+        expect("Athlete licence of Kai.")
+        shot("walk_licence")
+        tap("Turn it over: code and records")
+        time.sleep(3)
+        expect("Back of the licence of Kai")
+        shot("walk_licence_back")
+        tap("Stamp page")
         expect("Athlete passport of Kai.")
         shot("walk_passport")
         # The usual way in, without a route: the passport check, then Home behind it.
@@ -712,6 +837,9 @@ def features():
             with open(".github/fixtures/photo.jpg", "rb") as f:
                 adb("shell", f"run-as {PKG} sh -c 'mkdir -p files/photo && cat > files/photo/1.jpg'", data=f.read())
             open_route("hub_passport")
+            expect("Athlete licence of Kai.")
+            shot("walk_photo_licence")
+            tap("Stamp page")
             expect("Athlete passport of Kai.")
             shot("walk_photo_passport")
             tap("Change my photo")
@@ -726,7 +854,20 @@ def features():
             saved = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["photo"]
             if saved.get("onProfile") is not False or not saved.get("passport"):
                 raise Missing(f"the photo settings are not saved: {saved}")
-            tap("Remove the photo, use my drawn portrait")
+            # The colours of the photo on the 3D athlete: read only after an OK, corrected by hand, saved, taken back.
+            tap("OK, read the colours", tries=20)
+            tap("Skin tone 3", tries=20)
+            shot("walk_photo_colours")
+            tap("This is me", tries=20)
+            expect("Your athlete wears it everywhere in the app")
+            shot("walk_photo_colours_done")
+            time.sleep(1)
+            look = json.loads(adb("shell", "run-as", PKG, "cat", "files/athlete.json"))["prefs"]["look"]
+            if look.get("skin", 3) != 2 or not look.get("keepsColor"):
+                raise Missing(f"the colours of the photo are not saved: {look}")
+            tap("Undo", tries=20)
+            open_route("hub_photo")
+            tap("Remove the photo, use my drawn portrait", tries=20)
             expect("Your drawn portrait is on your passport")
         finally:
             stop()
@@ -775,6 +916,20 @@ def features():
         open_route("train_plan")
         tap("Change", tries=20)
         expect("Climbing rope")
+
+    def opening():
+        """The flexibility session of the week, seen, loaded, and shown by a figure like any other workout."""
+        open_route("train_plan")
+        tap("Flexibility", tries=20)
+        for _ in range(6):
+            if any(t == "Load this session" for t in texts()):
+                break
+            swipe(0.67, 0.46, 500)
+            time.sleep(1.5)
+        shot("walk_flexibility")
+        tap("Load this session")
+        time.sleep(2)
+        shot("walk_flexibility_plan")
 
     def one_at_a_time():
         """A round shows its exercises one after the other, and is logged after the last one."""
@@ -1269,6 +1424,8 @@ def features():
     check("World records and the back button", world)
     check("Own events", own_events)
     check("Judge of an event", event_judge)
+    check("Match with a judge", match)
+    check("Free, Pro, Ultra and an unlock code", plans)
     check("Near you", near_you)
     check("World map", world_map)
     check("Crew", crew)
@@ -1280,6 +1437,7 @@ def features():
     check("Counting with the phone in the pocket", pocket_count)
     check("Counting an exercise by its rhythm", rhythm_count)
     check("Free Flow", free_flow)
+    check("How well the phone counts", accuracy)
     check("Next Move", next_move)
     check("Doc Kairo", kairo)
     check("One exercise at a time", one_at_a_time)
@@ -1287,10 +1445,11 @@ def features():
     check("Athlete passport and the welcome", passport)
     check("Own photo on the passport and the profile", own_photo)
     check("Equipment and added weight", equipment)
+    check("Flexibility and mobility", opening)
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_arena", "hub_report", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_accuracy", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -1373,7 +1532,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_days", "hub_pause", "hub_flow", "hub_kairo", "hub_next_move", "hub_muscles"]
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles"]
 
 
 def squeezed(name, density):

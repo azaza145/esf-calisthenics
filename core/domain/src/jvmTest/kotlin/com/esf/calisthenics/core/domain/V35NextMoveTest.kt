@@ -12,6 +12,7 @@ import com.esf.calisthenics.core.domain.challenge.FlowWorkout
 import com.esf.calisthenics.core.domain.skills.SkillCatalog
 import com.esf.calisthenics.core.domain.skills.SkillPaths
 import com.esf.calisthenics.core.domain.training.ExerciseCatalog
+import com.esf.calisthenics.core.domain.training.Mobility
 import com.esf.calisthenics.core.model.Athlete
 import com.esf.calisthenics.core.model.BodyGoal
 import com.esf.calisthenics.core.model.CircuitMode
@@ -75,7 +76,8 @@ class V35NextMoveTest {
         )
         // Named there for the stretch or the balance they ask for, not for the work.
         val other = setOf("inverted_hang: SHOULDERS", "ring_rollout: SHOULDERS", "inverted_cross: BACK", "scapula_pushup: SHOULDERS")
-        val wrong = ExerciseCatalog.builtIn.flatMap { x ->
+        // A stretch is filed under what it opens.
+        val wrong = ExerciseCatalog.builtIn.filterNot { Mobility.has(it.id) }.flatMap { x ->
             x.muscles.filter { it.name in part && part.getValue(it.name).none { m -> (MuscleWork.of(x)[m] ?: 0.0) >= MuscleWork.HELPER } }.map { "${x.id}: $it" }
         } - other
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())

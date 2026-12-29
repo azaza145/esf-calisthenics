@@ -91,7 +91,7 @@ K = 40 for the first 30 rated games, then 20, and 10 from 2400
 
 ### 5. Skills and movements
 
-* 289 exercises in the library and 48 skills: Static, Dynamic and Weighted, each with a training path.
+* 307 exercises in the library and 48 skills: Static, Dynamic and Weighted, each with a training path.
 * Rarities: Foundation, Iconic, Elite, Rare (Full planche) and Ultra Rare (Maltese, hidden until Legend).
 
 ## Limits without a server

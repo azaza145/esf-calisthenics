@@ -277,7 +277,7 @@ private fun Together(a: Athlete, k: KairoState, onState: ((KairoState) -> KairoS
         "$n workout${if (n == 1) "" else "s"} together" + (bond.next?.let { " · ${it.from - n} more until ${it.title.lowercase()}" } ?: ""),
         color = EsfColors.TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
     )
-    Option("Trains with you", "In every workout he shows the moves and does his own set in your break.", k.partner) { on -> onState { it.copy(partner = on) } }
+    Option("Trains with you", "In every workout he shows the moves and does his own set in your break. In Free Flow he tells you one thing after each set.", k.partner) { on -> onState { it.copy(partner = on) } }
     Option("Speaks out loud", "With the voice of your phone. Nothing is sent anywhere.", k.voice) { on -> onState { it.copy(voice = on) } }
 }
 

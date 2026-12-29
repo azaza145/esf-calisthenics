@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 28 décembre 2026** · `main` = PR 57 · version 0.9.0 (code 9) · compter par le rythme (PR 57)
+**Dernière mise à jour : 29 décembre 2026** · `main` = PR 58 · version 0.9.0 (code 9) · matchs avec un juge, carte de licence, Free, Pro et Ultra (PR 58)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -153,12 +153,24 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 ### A terdecies. Un ESF Pro que l'on veut acheter (demande d'ANWAR du 26/12, 15 h 45, en 5 parties)
 - [x] 1. « Next Move » (PR 49) : l'entraînement lu comme une partie d'échecs, les 3 meilleurs coups, les muscles à travailler, comment les sentir, 102 muscles en 3D avec leurs noms
 - [x] 2. « Doc Kairo » (PR 51) : un compagnon avec sa chambre en 3D (« The Loft »), qui montre chaque mouvement au niveau de l'athlète, prévoit la séance, répond, raconte son histoire et fait sa série pendant le repos
-- [ ] **(Claude)** 2 bis. Un avatar animé fait à partir de la photo de l'athlète, avec son accord
+- [x] 2 bis. L'athlète 3D aux couleurs de la photo (`PhotoAthlete.kt`, PR 58) : avec accord, la peau et les cheveux sont lus sur le téléphone, puis corrigés à la main. Le visage n'est pas copié
+- [ ] **(ANWAR)** Sur le Redmi : Hub, passeport, « Change my photo », « OK, read the colours ». Dire si les couleurs sont proches.
 - [x] 3. Compter presque tout (PR 57) : par le rythme, 45 exercices de plus dans la poche et 153 à la caméra ; chaque nombre dit s'il est sûr ; durée des répétitions et énergie estimée
 - [ ] **(ANWAR)** Sur le Redmi : un entraînement avec « Pocket », puis un avec « Camera ». Compter aussi dans sa tête et dire les écarts, surtout pompes et fentes.
-- [ ] **(Claude)** 4. Matchs : scanner le passeport d'un autre, clé du juge, points selon la difficulté, l'enchaînement et le repos, historique détaillé
-- [ ] **(Claude)** 5. Trois niveaux, Free, Pro et Ultra (demande du 28/12) : ce qui est payant, ce qui reste gratuit, et le code de déblocage
-- [ ] **(Claude + ANWAR)** Installer les PR 49 à 52 sur le Redmi
+- [x] 4. « Matches » (PR 58) : passeport scanné par QR code, clé du juge, points ouverts (difficulté, technique, amplitude, enchaînement, repos), décisions justifiées dans un journal scellé, résultat signé pour le passeport
+- [x] Carte de licence dans l'esprit de Hunter x Hunter (« and the hxh card », 28/12) : recto avec photo, numéro et niveau, verso avec QR code et records, puis l'historique ; dessin original, aucun signe de la série
+- [ ] **(ANWAR)** Sur le Redmi : Hub, « Athlete passport », retourner la carte. Dire si elle plaît.
+- [ ] **(ANWAR)** Avec un deuxième téléphone : Hub, « Matches », créer un match, scanner le passeport de l'autre, juger, puis lui donner son résultat. Dire si les points paraissent justes.
+- [x] Souplesse et mobilité : 2 entraînements spéciaux de plus, 18 étirements en 3D ; muscles qui aident et qui s'opposent ; ce qui suit chaque « meilleur coup » (PR 58)
+- [ ] **(ANWAR)** Sur le Redmi : Train, « Flexibility », charger la séance. Dire si les positions sont justes.
+- [x] Angles des articulations, gauche et droite (`JointRead.kt`, dans Ultra), et Doc Kairo qui corrige après chaque série de Free Flow (PR 58)
+- [ ] **(ANWAR)** Sur le Redmi : Doc Kairo, activer « Trains with you », puis Free Flow, téléphone bien de côté : 6 squats, « Next ». Dire si sa remarque et l'angle du genou paraissent justes.
+- [x] Vrai repos entre les séries (`RealRest.kt`), le téléphone apprend le rythme de l'athlète (`CountBook.kt`), page « How well the phone counts » dans les réglages (PR 58)
+- [ ] **(ANWAR)** Sur le Redmi : un entraînement compté par le téléphone, corriger les nombres faux avant « Submit ». Dire si le repos annoncé à la fin est juste.
+- [x] 5. Trois niveaux, Free, Pro et Ultra (PR 58, demande du 28/12), code de déblocage signé, rapport d'athlète en PDF. Caché tant que rien n'est vendu
+- [ ] **(ANWAR)** Valider les prix proposés : Ultra 9,99 $/mois ou 59,99 $/an, Event Organizer Pass 4,99 $/mois
+- [ ] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
+- [ ] **(Claude + ANWAR)** Installer les PR 49 à 58 sur le Redmi
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
 
@@ -202,7 +214,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 1. **Vitesse et finitions du 3D** : voir les défauts de la partie 4. Pistes : transitions entre les poses, mains qui tiennent la barre, vêtements plus variés.
 2. **Liens de défi** : un domaine web pour que les liens s'ouvrent depuis WhatsApp, et un QR code sur la carte.
 3. **Serveur** : chat des événements avec signalement, blocage et exclusion, carte publique des événements, vrai classement entre personnes, équipes en ligne, sauvegarde entre téléphones, contrôle des vidéos de preuve. Demande un compte utilisateur, une nouvelle politique de confidentialité et une page de suppression du compte.
-4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Ensuite `selling=true`, voir `docs/MONETIZATION.md`.
+4. **Vendre ESF Pro** : il faut un compte marchand, que Google ne propose pas au Maroc (vérifié le 23/12/2026). Sans lui : vendre des codes sur un site avec Paddle, `store=code` et `unlockKey` (PR 58). Voir `docs/MONETIZATION.md`.
 5. **iPhone** : `docs/IOS_PLAN.md`. Il faut un Mac et 99 $ par an.
 6. **IA de reconnaissance des répétitions** : `docs/AI_PLAN.md`. Il faut d'abord des données d'utilisateurs volontaires.
 
@@ -221,7 +233,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 |---|---|
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | « Doc Kairo », le compagnon (`KairoScreen.kt`, `core/domain/companion`, aussi dans le Hub et dans Train) ; « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
-| **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; bibliothèque de 289 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
+| **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, équipes, événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
@@ -280,6 +292,10 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 26/12 | Next Move : analyse de l'entraînement comme aux échecs, 3 meilleurs coups, objectif, secrets ; 102 muscles en 3D avec leur page et un exercice pour les sentir | 49 |
 | 28/12 | Doc Kairo : compagnon avec sa chambre 3D, ses plans, ses réponses, son histoire, et ses séries pendant le repos | 51 |
 | 28/12 | Compter par le rythme, dans la poche et à la caméra : 181 des 200 exercices à répétitions | 57 |
+| 28/12 | Matches : passeport en QR code, juge avec ses raisons, points ouverts, résultat signé, carte de licence | 58 |
+| 28/12 | Free, Pro et Ultra : page des niveaux, codes de déblocage signés, rapport d'athlète en PDF | 58 |
+| 28/12 | Souplesse et mobilité, muscles qui aident et s'opposent, suite de chaque exercice | 58 |
+| 29/12 | Couleurs de la photo pour l'athlète 3D ; angles des articulations, gauche et droite ; vrai repos, rythme appris, page sur la précision du comptage | 58 |
 
 Détail par version : `CHANGELOG.md`.
 
@@ -298,9 +314,16 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Free Flow (PR 48) : jamais essayé avec une vraie caméra. Pompes, squats, fentes, sit-ups et jumping jacks vérifiés sur les points du corps de vraies personnes filmées (base publique : 305 séries sur 311 bien nommées, 294 justes à une répétition près, et les règles ont été réglées sur ces mêmes enregistrements). Barre, dips, équilibre et maintiens : seulement avec les dessins de l'application. Deux personnes dans l'image : jamais essayé.
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
+- Angles et gauche/droite : limites réglées sur 304 séries de vraies personnes filmées (points du corps, pas de téléphone) ; aucun angle comparé à une vraie mesure. Une seule caméra se trompe souvent de 15 à 30° (`docs/FREE_FLOW.md`).
+- Vrai repos et apprentissage du rythme : règles testées (`V45CountBookTest`), page dessinée hors de l'application en 3 formats ; jamais essayés pendant un vrai entraînement.
+- Couleurs lues sur une photo : essayées sur 24 images de nos athlètes 3D et des visages peints (`V43PhotoColorsTest`), jamais sur une vraie photo.
+- Souplesse et mobilité : règles testées (`V42MobilityTest`), positions vues seulement en bâtons dessinés à partir du squelette 3D ; aucun kinésithérapeute ni entraîneur ne les a vérifiées. Muscles qui aident ou s'opposent : anatomie générale, relue par Claude seulement.
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Compter par le rythme (PR 57) : vérifié sur les enregistrements de vraies personnes d'une base publique (poche : pompes 77 séries sur 84 justes à une près, sit-ups 51 sur 65 ; caméra : 538 sur 555), et sur toute la bibliothèque avec le corps de l'application seulement. Jamais sur un vrai téléphone. L'énergie est une estimation large.
+- Matches (PR 58) : règles testées (`V38ArenaTest`), un match entier joué hors de l'application sur 4 formats, avec les QR codes dessinés puis relus par le même lecteur. Jamais lus par une vraie caméra ni entre deux vrais téléphones. Les valeurs des points sont un choix, aucun athlète ne les a essayées.
+- Carte de licence : règles testées (`V38LicenceTest`), dessinée hors de l'application en 4 formats et relue par un lecteur de QR code, jamais sur un vrai téléphone ni avec une vraie photo.
+- Niveaux et codes (PR 58) : règles testées (`V39PlansTest`), pages dessinées hors de l'application en 4 formats avec un vrai code ; le PDF et le partage : seulement sur l'émulateur GitHub. Aucune vraie vente, ni Google Play ni Paddle, n'a été essayée.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
 - Une Gate jouée du début à la fin
@@ -386,6 +409,13 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Énergie : une fourchette, seulement si le poids est donné, jamais un objectif
 - Forme : on compare les répétitions d'une même série, jamais deux entraînements, car le téléphone n'est jamais au même endroit ; pas de note sur 100, qui serait inventée
 - Next Move : ce nom ; un muscle principal compte 1 série, un muscle qui aide 0,5 ; jamais de coup proposé pour un muscle encore fatigué ; 3 muscles choisis au plus ; « Play this line » donne de l'XP, jamais d'Elo. Gratuit : le corps 3D, les noms et la position de la semaine ; Pro : tout le reste (ouvert à tous tant que Pro n'est pas vendu)
+- Matches : une approbation simple n'a pas besoin de raison, tout le reste oui ; jamais d'Elo ; juger sur son propre téléphone ne donne pas de tampon ; ce qui est payé ne change jamais un point. Règles : `docs/MATCHES.md`
+- Carte de licence : les barres suivent le niveau, jamais un achat ; seul le recto se partage, car le code sert à entrer dans un match ; jamais l'âge, la taille ou le poids
+- Angles : arrondis à 10°, seulement quand la caméra est bien de côté (tractions : de face), sinon rien et où poser le téléphone ; Kairo ne dit qu'une chose par série
+- Le téléphone apprend mais ne corrige jamais un nombre tout seul : il prévient seulement
+- Avatar depuis la photo : seulement deux couleurs, après un accord à chaque photo, comme première idée à corriger ; pas de copie du visage, car le téléphone ne peut pas le faire honnêtement
+- Étirements : jamais comptés comme du travail pour un muscle, sans points de match, sans capteur ; séries de 30 à 60 s, plus courtes que ce que les chercheurs conseillent (3 × 120 s), pour qu'elles soient faites
+- Niveaux : Pro pour l'athlète (Next Move, Doc Kairo, historique et forme), Ultra pour coachs et organisateurs (rapport PDF, outils d'organisateur, Official Record Attempt, qui était en Pro). « AI coach plans » retiré, car rien n'existait derrière. Entraînement, comptage, Elo et matchs restent gratuits. Un code ne peut pas être annulé avant sa date de fin
 - Doc Kairo : ce nom, son caractère et son histoire ; des mots écrits à la main, sans serveur ni IA qui écrit, donc rien ne sort du téléphone ; jamais de remarque sur un corps, un poids ou une absence ; l'amitié vient des entraînements et ne s'achète pas ; douleur ou détresse : il renvoie vers de vraies personnes. Pro, ouvert à tous tant que Pro n'est pas vendu
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
@@ -452,7 +482,10 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Free Flow** (`FreeFlow.kt`) : pas de modèle entraîné, des règles sur ce qui reste en place et ce qui bouge, en longueurs de corps. Après un changement, lancer `V32FreeFlowTest`. Régler seulement avec de vraies personnes. Méthode et chiffres : `docs/FREE_FLOW.md`.
 - **Compter par le rythme** (`RhythmCounter`) : toute la série est relue chaque seconde, le nombre peut donc changer. Les mêmes seuils pour la poche et la caméra. Un nouvel exercice à répétitions : lancer `V37RhythmTest`, puis l'ajouter à `POCKET_RHYTHM` ou `UNSEEN` (`WorkoutCounting.kt`). Jamais dans la poche quand on se retourne ou lâche la barre. Un essai simulé ne prouve rien : les petites rotations y passaient et échouaient sur de vraies personnes.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
+- **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans le cloud. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
+- **Codes signés** (`Seals`) : ne jamais écrire « vérifié » pour ce qu'une signature ne prouve pas. Tout nouveau champ va à la fin, sinon les anciens codes ne se lisent plus. Le scanner a besoin de 1280 × 960 : en 640 × 480 les grands codes sont trop fins.
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.
+- **Chiffres de précision** : `CountProof` répète ceux de `docs/POCKET_COUNTING.md`. Changer les deux ensemble.
 - **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.
 - **Texte dans une petite boîte** : `LineText` rétrécit aussi quand la hauteur manque ; dans un rond de 30 dp, donner plutôt `cappedSp` et `lineHeight`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.
@@ -479,13 +512,14 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 - **Redmi** : il doit être déverrouillé, la question d'installation disparaît en 10 s environ. Passer à la version Google Play obligera à supprimer la copie de test, donc sa progression : prévenir ANWAR avant.
 
 ### Ne jamais mettre dans Git
-`keystore.properties`, `*.jks`, mots de passe, captures ou sauvegardes montrant le profil d'ANWAR.
+`keystore.properties`, `*.jks`, `*.pem`, mots de passe, captures ou sauvegardes montrant le profil d'ANWAR.
 
 ### Documents
 | Sujet | Fichier |
 |---|---|
 | Téléphone en poche | `docs/POCKET_COUNTING.md` |
 | Free Flow, reconnaissance du mouvement | `docs/FREE_FLOW.md` |
+| Matches : points, juge, codes signés | `docs/MATCHES.md` |
 | Doc Kairo : caractère, règles de ses mots, sources | `docs/KAIRO.md` |
 | Next Move, muscles : règles et sources | `docs/MUSCLES.md`, `tools/anatomy/README.md` |
 | Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |

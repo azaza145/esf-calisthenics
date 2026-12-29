@@ -10,8 +10,8 @@ The order of the next steps, and who does them, is in [`CLAUDE.md`](../CLAUDE.md
 - **0.9.0:** free first version for Google Play, camera fixed in the release build, a workout done in full never lowers Elo.
 - **Since 0.9.0:**
   - realistic and varied athletes, 20 garments, body shaped by age, height and weight;
-  - the 3D athlete performs 279 moves with closed hands, balanced weight and equipment that moves along;
-  - 289 moves, 48 skills, choice of equipment and added weight;
+  - the 3D athlete performs 297 moves with closed hands, balanced weight and equipment that moves along;
+  - 307 moves, 48 skills, choice of equipment and added weight;
   - every exercise of a workout can be counted by the phone, one method for the whole workout;
   - workouts, sign-up and live tests survive the app being closed;
   - Your events with friends, Near you, colours by the hour;

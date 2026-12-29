@@ -28,7 +28,7 @@ Training that adapts
 • Strength, Endurance and Hybrid circuits for your level, your weak points and what you did last time.
 • Pick your equipment: floor, bar, parallel bars, rings, bands and more, with or without added weight.
 • Age, height and weight are optional. They fit the exercises and rests to you.
-• 289 moves in the library. See how a move is done, by your 3D athlete or a drawn figure, before you choose it.
+• 307 moves in the library. See how a move is done, by your 3D athlete or a drawn figure, before you choose it.
 • Special training for tendons, explosive power, coordination and freestyle.
 • Daily quests, weekly gates and your own circuits.
 • Sore wrist, elbow or shoulder? One tap, and your workouts go easy on it.

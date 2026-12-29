@@ -36,6 +36,7 @@ Read on 26 December 2026. Numbers in the app come from these and nowhere else.
 | Helpers count half; more days help strength, hardly size; each extra set helps less | Pelland 2024, 67 studies, 2,058 people, preprint, https://sportrxiv.org/index.php/server/preprint/view/460 |
 | Tendons answer to loads above 70% | Bohm 2015, 27 studies, https://pmc.ncbi.nlm.nih.gov/articles/PMC4532714/ |
 | 5 minutes of stretching a week over 5 days | Thomas 2018, 23 studies, https://pubmed.ncbi.nlm.nih.gov/29506306/ |
+| Flexibility sessions: longer holds are for lasting change; no promise about posture, recovery or injuries | Agreement of international researchers, 2025, https://pubmed.ncbi.nlm.nih.gov/40513717/ and its press release https://www.eurekalert.org/news-releases/1110660 (read on 28 December 2026, not the whole paper). They advise at least 3 times 120 s for each muscle; our sessions have 3 holds of 30 to 60 s, which is our own choice |
 | Ring dips against bar and bench dips | McKenzie 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC9603242/ |
 | Step-ups and the glutes | Krause Neto 2020, 16 studies, https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033/ |
 | Nordic curls: 51% fewer hamstring injuries | Van Dyk 2019, 15 studies, 8,459 athletes, https://bjsm.bmj.com/content/early/2019/02/26/bjsports-2018-100045.long |

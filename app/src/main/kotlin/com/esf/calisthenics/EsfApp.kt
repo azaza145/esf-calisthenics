@@ -263,7 +263,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 page(r) { com.esf.calisthenics.hub.PassportIssuedScreen(c, onEnter = { nav.navigate(then) { popUpTo(0) { inclusive = true } } }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             }
             page(HubRoutes.PASSPORT) { com.esf.calisthenics.hub.PassportScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
-            page(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.PHOTO) { com.esf.calisthenics.hub.PhotoScreen(c, onBack = { nav.popBackStack() }, onAthlete = { nav.navigate(AVATAR_EDIT) }) }
             page(MY_ATHLETE) {
                 val vm = viewModel { HomeViewModel(c.observeAthlete, c.acknowledgeLook) }
                 MyAthleteScreen(vm, onBack = { nav.popBackStack() }, onEdit = { nav.navigate(AVATAR_EDIT) })
@@ -318,7 +318,9 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 )
             }
             page(Dest.TRAIN.route) {
-                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions, c.drafts) }
+                val vm = viewModel { TrainingViewModel(c.observeAthlete, c.generateCircuit, c.completeWorkout, c.clock, c.sessions, c.drafts,
+                    book = { c.growth.growth.first().counts },
+                    onCounted = { new -> if (new.isNotEmpty()) c.growth.update { it.copy(counts = com.esf.calisthenics.core.domain.challenge.CountBook.add(it.counts, new)) } }) }
                 val lib = viewModel {
                     com.esf.calisthenics.feature.training.LibraryViewModel(
                         c.observeAthlete, com.esf.calisthenics.core.domain.usecase.LibraryUseCases(c.athleteRepo), c.clock,
@@ -381,13 +383,17 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.SHOP) { ShopScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SEASON) { SeasonScreen(c, onBack = { nav.popBackStack() }, onPro = { nav.navigate(HubRoutes.PRO) }) }
             page(HubRoutes.CREW) { CrewScreen(c, onBack = { nav.popBackStack() }) }
-            page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.ULTRA) { ProScreen(c, first = com.esf.calisthenics.core.domain.growth.Plan.ULTRA) { nav.popBackStack() } }
+            page(HubRoutes.REPORT) { com.esf.calisthenics.hub.ReportScreen(c, onPro = { nav.navigate(HubRoutes.ULTRA) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.ARENA) { com.esf.calisthenics.hub.ArenaScreen(c, onPro = { nav.navigate(HubRoutes.ULTRA) }, onPassport = { nav.navigate(HubRoutes.PASSPORT) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.EVENTS) { com.esf.calisthenics.hub.OwnEventsScreen(c, onPro = { nav.navigate(HubRoutes.ULTRA) }, onBack = { nav.popBackStack() }) }
             fun eventAt(place: String) { c.newEventPlace.value = place; nav.navigate(HubRoutes.EVENTS) }
             page(HubRoutes.NEAR) {
                 com.esf.calisthenics.hub.NearYouScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt, onMap = { nav.navigate(HubRoutes.MAP) })
             }
             page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             page(HubRoutes.FLOW) { com.esf.calisthenics.hub.FreeFlowScreen(c, onHistory = { nav.navigate(HubRoutes.FLOW_HISTORY) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.ACCURACY) { com.esf.calisthenics.hub.AccuracyScreen(c) { nav.popBackStack() } }
             page(HubRoutes.FLOW_HISTORY) { com.esf.calisthenics.hub.FlowHistoryScreen(c, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
             val play: (com.esf.calisthenics.core.model.Circuit) -> Unit = { circuit ->
                 pendingMode = null
@@ -436,7 +442,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             page(HubRoutes.MY_CASE) { com.esf.calisthenics.hub.MyCaseScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.RECORD, full = true) { RecordAttemptScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.SETTINGS) {
-                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDays = { nav.navigate(HubRoutes.DAYS) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
+                SettingsScreen(c, onBack = { nav.popBackStack() }, onBody = { nav.navigate(AVATAR_EDIT) }, onPause = { nav.navigate(HubRoutes.PAUSE) }, onDays = { nav.navigate(HubRoutes.DAYS) }, onAccuracy = { nav.navigate(HubRoutes.ACCURACY) }, onDeleted = { nav.navigate(WELCOME) { popUpTo(0) { inclusive = true } } })
             }
         }
         }

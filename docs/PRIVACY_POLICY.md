@@ -14,7 +14,7 @@ ESF Calisthenics ("the app") is made by [DEVELOPER NAME]. This policy explains w
 ## What the app stores on your phone
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
 - Body, only if you enter it: birth year, height and weight. They shape your 3D athlete and your workouts. They are not on the share card or in challenge links.
-- Your photo, only if you choose one for your passport and profile: a smaller copy without its place and date. The app can only read the photo you pick, and looks for the face on the phone to place it. It is not used to recognise you.
+- Your photo, only if you choose one for your passport and profile: a smaller copy without its place and date. The app can only read the photo you pick, and looks for the face on the phone to place it. It is not used to recognise you. If you tap “OK, read the colours”, the app also reads the colour of the skin and the hair from it, on the phone, as a first guess for your 3D athlete. Only the colours you then choose are kept.
 - Training: assessment results, workouts, reps, times, skill attempts, record attempts, events and duels against simulated rivals.
 - Names of other athletes, only if you organise an event and type them, with the result your phone counted for each. They leave your phone only in an invitation or a ranking you send. Ask the athletes first.
 - Places, only if you enter them: the city you search in and the training spots you save.
@@ -39,10 +39,12 @@ The workout parks are in the app itself, so finding them tells nobody anything. 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Camera, motion and proximity sensors
-- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), and for proof clips. Frames are processed in memory on the phone and are not sent to anyone.
+- **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), for proof clips, and to read the QR codes of matches. Frames are processed in memory on the phone and are not sent to anyone.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
 
 ### What Google's camera library sends
+**Match codes:** when you show or send your passport code, it holds your name, passport number, level, Elo and judged matches, signed by your phone. A result code holds your name, sets, points and rank. Only the people you show or send them to get them; nothing goes to a server. The organizer's phone keeps the names and results of a match until the match is deleted there.
+
 Camera counting uses Google MediaPipe. Your images are not sent to Google, but the library sends Google technical data about its own use: how often it starts and runs, how fast it is, the kind of input it gets (such as the image size), the app's identifier, and the system and version of your phone. Google uses it to measure, debug and improve MediaPipe, under the [Google Privacy Policy](https://policies.google.com/privacy) (see the [MediaPipe notice](https://developers.google.com/edge/mediapipe/legal/tos)). We don't receive it. If you don't want this, don't use camera mode: every exercise can also be counted another way.
 
 ## Workout on the lock screen and the widget

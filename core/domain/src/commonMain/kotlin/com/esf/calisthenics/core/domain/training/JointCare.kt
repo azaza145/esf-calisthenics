@@ -100,9 +100,9 @@ class JointCare(
                 "parallette_pushup", "ring_pushup", "bar_dip", "support_hold", "pbar_knee_raise",
                 "dead_hang", "active_hang", "flexed_arm_hang", "scapula_pullup", "band_pullup", "negative_pullup", "pullup", "wide_pullup",
                 "ring_pullup", "chest_to_bar", "lsit_pullup", "ring_face_pull", "prone_pull",
-                "plank", "hanging_knee_raise", "hanging_leg_raise", "toes_to_bar", "wall_bar_leg_raise", "shadow_boxing",
+                "plank", "hanging_knee_raise", "hanging_leg_raise", "toes_to_bar", "wall_bar_leg_raise", "shadow_boxing", "child_pose", "arm_sweep",
             ),
-            SoreArea.ELBOW to slowPush + onYourBack + onYourFeet + armsOverhead + setOf("scapula_pushup", "prone_pull"),
+            SoreArea.ELBOW to slowPush + onYourBack + onYourFeet + armsOverhead + setOf("scapula_pushup", "prone_pull", "child_pose", "arm_sweep", "wall_shoulder_stretch", "cobra_stretch"),
             SoreArea.SHOULDER to slowPush + onYourBack + onYourFeet + rows + "plank",
         )
 

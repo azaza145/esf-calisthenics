@@ -44,6 +44,8 @@ data class LiveSet(
     val mode: SensorMode,
     /** One leg at a time: the first side's count while the second side is being done. */
     val firstSide: LiveResult? = null,
+    /** App-clock time. */
+    val openedAt: Long = 0,
 )
 
 /** Shown in place of the round while [live] is being counted. The workout's clocks keep running. */

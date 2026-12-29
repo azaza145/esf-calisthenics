@@ -14,6 +14,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.esf.calisthenics.core.domain.growth.Cosmetics
+import com.esf.calisthenics.core.domain.growth.Entitlements
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,9 @@ import kotlin.coroutines.resume
 /** Product ids: must be created with these exact ids in Play Console (see docs/MONETIZATION.md). */
 object Products {
     const val PRO = "esf_pro"                 // subscription with base plans "monthly" and "yearly"
+    const val ULTRA = "esf_ultra"             // the same base plans; prices are a proposal, see docs/MONETIZATION.md
+    const val PASS = Entitlements.PASS        // Event Organizer Pass, the same base plans
+    val subscriptions = listOf(ULTRA, PRO, PASS)
     const val PLAN_MONTHLY = "monthly"         // $4.99 / month, 7-day free trial offer
     const val PLAN_YEARLY = "yearly"           // $29.99 / year, 7-day free trial offer
     val packs = Cosmetics.packs.map { it.productId }
@@ -63,6 +67,11 @@ object NoStore : Store {
     override suspend fun restore(): List<PurchaseResult.Success> = emptyList()
 }
 
+/** Plans come only from unlock codes. Nothing is sold inside the app, and it doesn't say where they are sold: Google Play asks for that. */
+object CodeStore : Store by NoStore {
+    override val name = "Unlock codes"
+}
+
 /**
  * Debug-only store: no money, no Google account, every purchase succeeds instantly so the paywall,
  * trial, restore and pack flows can be tested on an emulator.
@@ -74,6 +83,9 @@ class FakeStore(private val now: () -> Long) : Store {
         listOf(
             StoreOffer(Products.PRO, Products.PLAN_MONTHLY, "ESF Pro monthly", "$4.99", 7),
             StoreOffer(Products.PRO, Products.PLAN_YEARLY, "ESF Pro yearly", "$29.99", 7),
+            StoreOffer(Products.ULTRA, Products.PLAN_MONTHLY, "ESF Ultra monthly", "$9.99", 7),
+            StoreOffer(Products.ULTRA, Products.PLAN_YEARLY, "ESF Ultra yearly", "$59.99", 7),
+            StoreOffer(Products.PASS, Products.PLAN_MONTHLY, "Event Organizer Pass", "$4.99", 0),
         ) + Cosmetics.packs.map { StoreOffer(it.productId, null, it.name, it.fallbackPrice, 0) },
     )
     override val offers: StateFlow<List<StoreOffer>> = state
@@ -90,14 +102,14 @@ class FakeStore(private val now: () -> Long) : Store {
                 Products.PLAN_YEARLY -> now() + 7 * day
                 else -> null
             },
-            trial = offer.plan != null,
+            trial = offer.trialDays > 0,
         )
-        if (offer.plan != null) owned.removeAll { it.productId == Products.PRO }
+        if (offer.plan != null) owned.removeAll { it.productId == offer.productId }
         owned += r
         return r
     }
 
-    override suspend fun restore(): List<PurchaseResult.Success> = owned.filter { it.productId == Products.PRO }
+    override suspend fun restore(): List<PurchaseResult.Success> = owned.filter { it.productId in Products.subscriptions }
 }
 
 /** Google Play Billing 9. Purchases are acknowledged on the device; see docs for server verification. */
@@ -133,7 +145,7 @@ class PlayStore(context: Context) : Store {
 
     override suspend fun connect() {
         if (!ready()) return
-        val subs = query(BillingClient.ProductType.SUBS, listOf(Products.PRO))
+        val subs = query(BillingClient.ProductType.SUBS, Products.subscriptions)
         val inapp = query(BillingClient.ProductType.INAPP, Products.packs)
         (subs + inapp).forEach { details[it.productId] = it }
         state.value = subs.flatMap { d ->
@@ -185,10 +197,11 @@ class PlayStore(context: Context) : Store {
                 if (c.isActive) c.resume(list)
             }
         }
-        return subs.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.map {
+        return subs.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.mapNotNull {
             if (!it.isAcknowledged) finish(it, consumable = false)
+            val product = it.products.firstOrNull { p -> p in Products.subscriptions } ?: return@mapNotNull null
             // Play keeps the subscription active while this purchase is returned; re-checked at every app start.
-            PurchaseResult.Success(Products.PRO, it.orderId, null, false)
+            PurchaseResult.Success(product, it.orderId, null, false)
         }
     }
 

@@ -41,7 +41,7 @@ object MovementMastery {
     fun of(a: Athlete): MovementTotals {
         val logs = a.workouts.flatMap { it.items }
         return MovementTotals(
-            ExerciseCatalog.builtIn.map { MovementState(it, SkillPaths.best(a, it.id) ?: 0, goal(it)) },
+            ExerciseCatalog.builtIn.filterNot { Mobility.has(it.id) }.map { MovementState(it, SkillPaths.best(a, it.id) ?: 0, goal(it)) },
             logs.filter { it.unit == MeasureUnit.REPS }.sumOf { it.total },
             logs.filter { it.unit == MeasureUnit.SECONDS }.sumOf { it.total },
         )

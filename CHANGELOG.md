@@ -57,6 +57,7 @@
 - **Live video of an event** (`OwnEvents.liveLink`). The organizer pastes a link from YouTube, Twitch, Instagram, TikTok, Facebook or Kick, and it travels with the invitation. Links to any other page are refused. The app itself streams and records nothing.
 - **The camera asks the athlete, not only the owner of the phone** (`JudgeScreen`, `OwnEvents.mayFilm`; `V38CameraConsentTest`).
   - When the organizer's phone judges an event, each athlete answers before the camera looks at them. No means counting by tapping, and a yes can be taken back at any time. Answers stay on the phone and never travel in the event's link.
+  - A match asks everybody except the owner of the phone in the same way. After a no, the set is counted by tapping or another sensor.
   - Settings, "Camera": what the camera does, and a button to the phone's page where the permission is taken back.
 - **Licence card** (`LicenceCard`, `Licences`; Hub, Athlete passport). A dark metal card in the colour of the level, made to be shown: photo or portrait, number, level, Elo, what the athlete is best at. A tap turns it over: the signed code for a judge, the 4 best records with their rank, judged matches. Below it, all records and the history with its days. The passport with its stamps stays, one tap away. Shared as a picture, front side only.
 - **Free, Pro and Ultra** (`PlansScreen`, `Entitlements`, `UnlockCode`, `AthleteReport`; `docs/MONETIZATION.md`). Hidden in the first free version, where everything stays open.

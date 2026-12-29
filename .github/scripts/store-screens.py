@@ -47,20 +47,27 @@ def page(name, route, steps=lambda: None, wait_for=None):
         print("PROBLEM", problems[-1], flush=True)
 
 
-def scroll_to(words):
-    for _ in range(10):
-        if any(words in t for t in texts()):
-            return
-        swipe(0.71, 0.5, 1200)
-        time.sleep(1.5)
-    raise Missing(f"no {words}, on screen: {texts()[:14]}")
-
-
 def pull_up():
-    """The workout, at the exercise with the bar."""
+    """The workout, at the exercise with the bar, shown by the 3D athlete."""
     if find("Start session"):
         tap("Start session")
-    tap("Chest-to-bar pull-up", "Pull-up", wait=25)
+    tap("Chest-to-bar pull-up", "Pull-up")
+    logged("Athlete visible after", 300)
+    time.sleep(30)
+    for n in (2, 3):
+        time.sleep(4)
+        shot(f"store_workout_{n}")
+
+
+def kairo_moves():
+    """He never stands still, so there are a few to choose from."""
+    for n in (2, 3, 4):
+        shot(f"store_kairo_{n}")
+        time.sleep(5)
+
+
+def down_the_path():
+    swipe(0.85, 0.35, 1200)
 
 
 os.makedirs("smoke", exist_ok=True)
@@ -84,13 +91,6 @@ for command in ("enter", "clock -e hhmm 0941", "notifications -e visible false",
 page("home", "home", wait_for="Athlete visible after")
 page("workout", "train_session", pull_up)
 page("plan", "train_plan")
-page("muscles", "hub_muscles", lambda: tap("Middle chest", wait=8), wait_for="Muscles visible after")
-page("kairo", "hub_kairo", wait_for="Athlete visible after")
-page("gates", "hub_gates")
-page("licence", "hub_passport")
-page("skills", "skills_path")
-page("hub", "hub")
-
 # Two weeks of ordinary training, so that there is something to read like chess.
 now = int(time.time() * 1000)
 
@@ -107,8 +107,15 @@ seed("athlete.json", json.dumps({**kai, "workouts": [
     played(1, item("pullup", "Pull-up", 12), item("air_squat", "Air squat", 30)),
     played(3, item("pushup", "Push-up", 25), item("bar_dip", "Parallel-bar dip", 14)),
     played(6, item("pushup", "Push-up", 20), item("bar_dip", "Parallel-bar dip", 12), item("lunge", "Lunge", 20))]}))
+page("muscles", "hub_muscles", lambda: tap("Middle chest", wait=8), wait_for="Muscles visible after")
+page("kairo", "hub_kairo", kairo_moves, wait_for="Athlete visible after")
+page("gates", "hub_gates")
+page("licence", "hub_passport")
+page("skills", "skills_path")
+page("skills_way", "skills_path", down_the_path)
+page("hub", "hub")
+
 page("next_move", "hub_next_move")
-page("marks", "hub_next_move", lambda: scroll_to("Brilliant"))
 
 print("\n".join(problems) or "Every page photographed")
 sys.exit(bool(problems))

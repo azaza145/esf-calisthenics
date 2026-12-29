@@ -98,6 +98,11 @@ def rounded(size, radius):
 
 def phone(screen, width):
     """The screen in a plain dark phone with a brass edge."""
+    # The emulator has no rounded corners: its clock stands at the very edge, where ours would cut it.
+    screen = screen.convert("RGB")
+    clock = screen.crop((0, 0, 90, 60))
+    screen.paste(screen.crop((100, 0, 190, 60)), (0, 0))
+    screen.paste(clock, (56, 0))
     height = round(width * screen.height / screen.width)
     rim = round(width * .022)
     body = Image.new("RGBA", (width + 2 * rim, height + 2 * rim), (0, 0, 0, 0))
@@ -105,7 +110,7 @@ def phone(screen, width):
     body.paste(edge, (0, 0), rounded(body.size, round(width * .092)))
     inner = (body.width - 6, body.height - 6)
     body.paste(Image.new("RGB", inner, (14, 15, 20)), (3, 3), rounded(inner, round(width * .092) - 3))
-    body.paste(screen.convert("RGB").resize((width, height), Image.LANCZOS), (rim, rim), rounded((width, height), round(width * .072)))
+    body.paste(screen.resize((width, height), Image.LANCZOS), (rim, rim), rounded((width, height), round(width * .072)))
     return body
 
 

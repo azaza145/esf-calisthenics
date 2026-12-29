@@ -20,11 +20,11 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur la PR 60 (29/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
-| Google Play | Inscription du compte développeur commencée le 24/12, rien d'envoyé |
-| Vidéos et images du Play Store | Vidéos du 24/12 prêtes, à valider par ANWAR. Images de téléphone à refaire avec le nouveau film, car l'image 2 montre un ancien écran. Images de tablette prêtes |
+| Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
+| Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
-**Ce qui bloque la publication :** le compte développeur, le nom public, l'e-mail public et la clé de signature. Tout dépend d'ANWAR (étape B).
+**Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
 
 ## 2. Prochaines étapes
 
@@ -186,16 +186,17 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Partie 9 : sponsors et dons, rouverts par sa demande du 28/12 ; il faut d'abord un compte de paiement
 
 ### B. Préparer Google Play
-- [ ] **(ANWAR)** Finir l'inscription : 25 $ une seule fois, pièce d'identité, téléphone vérifié
-- [ ] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
-- [ ] **(Claude)** Mettre ces deux informations dans `docs/PRIVACY_POLICY.md`
-- [ ] **(Claude)** Publier la politique à une adresse publique. Ce dépôt est privé, il faut donc un autre endroit.
-- [ ] **(Claude)** Mettre l'adresse dans `PRIVACY_URL` (`app/build.gradle.kts`). Vide, le lien est caché dans les réglages.
+- [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
+- [ ] **(ANWAR)** Quand Google a accepté la pièce d'identité : confirmer le numéro de téléphone, puis créer l'application dans la Play Console
+- [x] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
+- [x] **(Claude)** Mettre ces deux informations dans `docs/PRIVACY_POLICY.md`
+- [x] **(Claude)** Politique à une adresse publique : `docs/PRIVACY_POLICY.md` sur GitHub, car ce dépôt est public (vérifié le 29/12). **S'il devient privé, l'adresse ne marche plus** : la publier ailleurs avant.
+- [x] **(Claude)** Mettre l'adresse dans `PRIVACY_URL` (`app/build.gradle.kts`). Vide, le lien est caché dans les réglages.
 - [ ] **(ANWAR)** Créer la clé de signature (`docs/RELEASE.md`, partie 1) et la garder aussi hors du PC
-- [ ] **(ANWAR)** Écouter la musique des vidéos et valider les 8 images
+- [ ] **(ANWAR)** Valider les 8 images et la bannière du 29/12
 - [x] **(Claude)** Textes, politique et réponses « Data safety » vérifiés avec le code (PR 37). La réponse n'est plus « aucune donnée » : la caméra Google (MediaPipe) envoie à Google des mesures d'utilisation, jamais les images.
 - [x] **(Claude)** Images pour tablette : facultatives chez Google, reprises par GitHub à chaque changement (`tablets` dans `walk.py`)
-- [ ] **(Claude)** Refaire les images de téléphone avec le nouveau film (fil séparé, `docs/STORE_LISTING.md`)
+- [x] **(Claude)** Images de téléphone refaites avec l'athlète 3D et le design sombre (`tools/store/pictures.py`, `docs/STORE_LISTING.md`)
 - [x] **(Claude)** Après la PR 36 : ajouter la carte et la position approximative à la description et aux réponses « Data safety »
 - [ ] **(ANWAR)** Accepter ces mesures de Google, ou demander à Claude d'essayer de les bloquer
 
@@ -210,7 +211,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 ### D. Test fermé, obligatoire pour un compte personnel neuf
 - [ ] **(Claude)** Construire le fichier signé `.aab` avec un `versionCode` jamais utilisé
 - [ ] **(ANWAR)** L'envoyer dans la Play Console, activer Play App Signing
-- [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
+- [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
 - [ ] **(ANWAR)** Trouver **15 à 20 testeurs** Android. Google en demande au moins 12, inscrits **14 jours de suite**. Envoyer l'APK à un ami ne compte pas : il doit s'inscrire au test sur Google Play.
 - [ ] **(Claude)** Publier une ou deux mises à jour pendant ces 14 jours, selon les retours
 
@@ -313,6 +314,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 28/12 | Exploits à partager en carte, dossier d'athlète pour un sponsor (PDF ou texte) | 59 |
 | 29/12 | Liens d'ami, de club, d'événement et de défi signés par chaque téléphone, avec un message clair pour un lien changé ou un autre téléphone | 60 |
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
+| 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
 Détail par version : `CHANGELOG.md`.
@@ -419,6 +421,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 26/12, 15 h 45 : la version payante doit donner envie. En Pro : analyse des muscles comme aux échecs, un compagnon qui vit dans l'application. Compter dans la poche pour tous les exercices. Matchs avec passeport scanné, juge avec une clé, points selon la difficulté, l'enchaînement et le repos. Ce qui doit être payant l'est.
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
+- 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
+
 **Choix de Claude, qu'ANWAR peut changer**
 - L'athlète de la semaine est plein après 4 jours d'entraînement, pour ne pas pousser à s'entraîner tous les jours
 - La photo reste sur le téléphone, hors de la sauvegarde Google ; la carte à partager garde le portrait dessiné
@@ -502,7 +506,9 @@ adb shell am start -n com.esf.calisthenics/.MainActivity --es route hub_gates --
 4. `walk.py phones` (7 tailles d'écran) et `walk.py versions` (Android 8 et 16)
 5. `athlete3d.py` : l'athlète 3D dessiné par la version finale, sans carte graphique. Dix ouvertures, changement de coupe, page quittée à tout moment, premier athlète d'un nouvel utilisateur. Temps à la fin du journal, images `athlete3d_*.png`. Sans les autres tests : « Run workflow » avec `only_3d`.
 
-Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
+Images pour Google Play, avec l'athlète 3D : « Run workflow » avec `store` (`store-screens.py`), puis `tools/store/pictures.py`.
+
+Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette branche pèse environ 3 Go : ne pas la télécharger en entier, lire un dossier avec `gh api`.
 
 ### Pièges déjà rencontrés
 - **Animations** : une page se crée avec `page(...)` dans `EsfApp.kt`, pas `composable(...)`. Les pages glissent mais ne deviennent jamais transparentes, car l'athlète 3D est dessiné sur sa propre surface. Rien ne tourne sans fin, et `LocalReducedMotion` coupe tout. SceneView ne dessine que quand la page est à l'arrêt (`RESUMED`) : `Avatar3D.open` attend ce moment pour construire l'athlète. Les tests GitHub ont les animations coupées, sauf « Animations between the pages » qui les filme (`walk_moving.mp4`).
@@ -555,7 +561,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`.
 | Matches : points, juge, codes signés | `docs/MATCHES.md` |
 | Doc Kairo : caractère, règles de ses mots, sources | `docs/KAIRO.md` |
 | Next Move, muscles : règles et sources | `docs/MUSCLES.md`, `tools/anatomy/README.md` |
-| Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md` |
+| Publication | `docs/PLAY_LAUNCH_CHECKLIST.md`, `docs/RELEASE.md`, `docs/STORE_LISTING.md`, `docs/PRIVACY_POLICY.md`, `docs/DATA_SAFETY.md` |
 | Argent et croissance | `docs/MONETIZATION.md`, `docs/GROWTH.md` |
 | Histoire et design | `docs/STORY_IDEAS.md`, `docs/DESIGN_RESEARCH.md` |
 | Licences des modèles 3D | `docs/ASSETS.md`, `tools/makehuman/README.md` |

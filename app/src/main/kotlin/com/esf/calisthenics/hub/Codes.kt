@@ -57,7 +57,10 @@ import kotlinx.coroutines.withContext
 
 /** This phone's key, made once and kept in Android's key store: the private half can't be read, not even by the app. */
 class PhoneKey : SealKey {
-    private val entry: Pair<PrivateKey, String> by lazy {
+    private var made: Pair<PrivateKey, String>? = null
+    private val entry: Pair<PrivateKey, String> get() = synchronized(this) { made ?: read().also { made = it } }
+
+    private fun read(): Pair<PrivateKey, String> {
         val store = KeyStore.getInstance(STORE).apply { load(null) }
         if (!store.containsAlias(NAME)) KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, STORE).apply {
             initialize(
@@ -65,7 +68,14 @@ class PhoneKey : SealKey {
                     .setDigests(KeyProperties.DIGEST_SHA256).build(),
             )
         }.generateKeyPair()
-        store.getKey(NAME, null) as PrivateKey to encode(store.getCertificate(NAME).publicKey.encoded)
+        return store.getKey(NAME, null) as PrivateKey to encode(store.getCertificate(NAME).publicKey.encoded)
+    }
+
+    /** For "Delete my data": others recognise this phone by its key, so it goes too. The next athlete gets a new one. */
+    fun forget() = synchronized(this) {
+        made = null
+        runCatching { KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(NAME) }
+        Unit
     }
 
     override val public: String get() = entry.second

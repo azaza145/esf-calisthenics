@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Ready for the Google Play page.** The privacy policy has its contact and a public address, which Settings now opens. It covers what was added since 25 December: friends, clubs, matches, Doc Kairo, form numbers, sponsors. The answers for Google's form moved to `docs/DATA_SAFETY.md`.
+  - "Delete my data" also deletes the phone's own signing key (`PhoneKey.forget`), so that the next athlete on this phone isn't taken for the one before.
+  - The store pictures show the dark colours with the 3D athlete: "Run workflow" with `store`, then `tools/store/pictures.py`.
 - **Every drawn move is shown by the 3D athlete** (`V48ReleaseMovesTest`). The last six: swing 90 and 270, alley-oop, gienger, shrimp flip and shoulder flag. The test looks at four bodies: hands on the bar at the start and the catch, both feet on the floor after a quarter and three quarters, and no part of the body through the bar on the way.
   - Some drawings and steps were wrong and are redrawn from written descriptions (`docs/MOVES_RESEARCH.md`): swing 90 and 270 end on the floor, not back on the bar; the full turns happen at the back of the swing, not at the front; the alley-oop goes backward over the bar; the shrimp flip goes under the bar, between the arms.
 - **Kairo watches your workouts too** (`SetWatch`; `V47SetWatchTest`). When he trains along, he says one thing after a set that the camera counted in a normal workout, as he already did in Free Flow. Only for the exercises whose form the app can read, and only when it saw at least 4 reps and most of the set. Otherwise he says nothing about it.

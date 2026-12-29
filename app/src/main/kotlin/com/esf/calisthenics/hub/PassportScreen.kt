@@ -101,7 +101,7 @@ private fun PassportPicture(passport: Passport, picture: ImageBitmap?, modifier:
 
 /** From the Hub: the passport with its stamps, to look at or to share. */
 @Composable
-fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
+fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit, onAchievements: () -> Unit) {
     val athlete = athleteOf(c) ?: return
     val growth = growthOf(c)
     val context = LocalContext.current
@@ -122,6 +122,7 @@ fun PassportScreen(c: AppContainer, onBack: () -> Unit, onPhoto: () -> Unit) {
             },
             enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) { Text(if (busy) "…" else "Share my passport", fontWeight = FontWeight.Bold) }
+        OutlinedButton(onClick = onAchievements, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Share one achievement") }
         OutlinedButton(onClick = onPhoto, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (athlete.photo == null) "Use my own photo" else "Change my photo") }
         Text(
             "Your number stays the same for life. Skills, verified levels, gates, duels and training days add stamps. Your age, height and weight are never on it.",

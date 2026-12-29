@@ -62,7 +62,8 @@ fun EsfCard(
         modifier = modifier
             .clip(shape)
             .then(if (brush != null) Modifier.background(brush) else Modifier.background(EsfColors.Surface))
-            .border(1.dp, EsfColors.OnBackground.copy(alpha = 0.07f), shape)
+            // Lit from above, like the hall behind it.
+            .border(1.dp, Brush.verticalGradient(listOf(EsfColors.OnBackground.copy(alpha = 0.18f), EsfColors.OnBackground.copy(alpha = 0.04f))), shape)
             .padding(16.dp),
         content = content,
     )

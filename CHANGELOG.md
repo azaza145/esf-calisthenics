@@ -2,6 +2,11 @@
 
 ## Unreleased
 - The test scripts refuse to run on a real phone: they uninstall the app or clear its data on whatever device adb finds.
+- **The hall behind the pages, and Mystery colours** (`Hall`, `HallTest`).
+  - Every page stands in a great hall: pointed arches, lamps, a floor of light, and a round window that is a clock showing the real time. Original, drawn by formulas, no picture file.
+  - Its light follows the colours of the hour. It is worked out once away from the main thread and again every five minutes; nothing moves. Every text colour keeps 4.5:1 on its darkest and brightest point, in every set, day and night.
+  - New colour set "Mystery": midnight blue, brass and candlelight, by day old paper and ink. "With the day" uses it from 9 in the evening to 5 in the morning.
+  - Cards are lit from above. Settings, "Behind the pages": the hall or plain.
 - **History and form of Free Flow** (`FlowHistoryScreen`, `FlowForm`, `FlowHistory`). Each exercise from training to training: best set, last 30 days, every training. For the last training a bar for how far each rep went, the pace, and what to work on.
   - It says when reps get shorter, when one was short, how many half reps weren't counted, when the hips hang or rise in push-ups, and when a set was hard because the last reps were slow.
   - Reps are only compared inside one set: the camera never stands in the same place twice. Tried on public recordings of real people: 277 of 304 sets of 6 reps or more get "Every rep went as far as the others", the others name what was different.
@@ -16,6 +21,9 @@
   - The board travels as a message in the group's own chat. Whoever opens it gets everybody's latest line, adds their own and can send it on: the newer line wins, and one's own only comes from one's own phone. Up to 30 members.
   - This week's trainings together against a goal of 3 for each member who is around, and the ranking of the weekly challenge.
   - Joining needs a yes. A member can be taken off the board on one's own phone and stays off. Nobody checks the lines, and they never touch Elo or ranks.
+- **A card for one achievement** (`AchievementsScreen`, `AchievementCard`, `Achievements`; `V40AchievementsTest`). From the athlete passport.
+  - Skills, personal bests, a verified level, the training streak and the last milestone of workouts, each as a picture for a feed: the hall at night, the move or the athlete in the light of the window, and the clock at the time it was done.
+  - The card says how it was counted: logged by the athlete, done live in the app, or checked in a live circuit. Never the photo, age or weight.
 - **Doc Kairo, a companion who lives in the app** (`KairoScreen`, `KairoStage`, `core/domain/companion`; `docs/KAIRO.md`). On Home and in the Hub.
   - His own room, The Loft, in 3D, with the light of the hour. He has a day of his own: balance in the morning, the bar before lunch, legs, pushing, skills, and rest at night.
   - He shows any move of the library at the athlete's level, rep by rep. One clock moves his body and the number, and his last reps get slower.

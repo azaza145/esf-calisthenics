@@ -701,6 +701,18 @@ def features():
             raise Missing("the passport check does not go away")
         expect("Hub")
 
+    def achievements():
+        open_route("hub_achievements")
+        expect("Your achievements")
+        shot("walk_achievements")
+        tap("First workout", "10 workouts", "25 workouts", tries=20)
+        expect("Share this card")
+        time.sleep(3)  # the card is drawn
+        shot("walk_achievement_card")
+        tap("Share this card")
+        shot("walk_achievement_share")
+        back()
+
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
         stop()
@@ -1284,6 +1296,7 @@ def features():
     check("One exercise at a time", one_at_a_time)
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
+    check("One achievement as a card", achievements)
     check("Own photo on the passport and the profile", own_photo)
     check("Equipment and added weight", equipment)
 

@@ -299,6 +299,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Next Move et muscles 3D (PR 49) : règles testées (`V35NextMoveTest`), pages dessinées hors de l'application en 8 formats, 3D vu dans un navigateur avec les mêmes shaders et sur l'émulateur GitHub sans carte graphique ; jamais sur un vrai téléphone, vitesse sur le Redmi inconnue. Récupération, part de chaque muscle dans un exercice et « bonne semaine » sont des estimations. Textes des 102 muscles relus par Claude seulement, ni par un entraîneur ni par un kinésithérapeute.
 - Amis (`Friends.kt`) : règles testées (`V36FriendsTest`) ; message échangé entre deux vrais téléphones jamais essayé. Rien ne prouve qui a écrit un message : à signer avec la clé par téléphone du fil « ESF Pro » quand elle existera
 - Clubs (`Clubs.kt`) : règles testées (`V39ClubsTest`) ; tableau jamais échangé entre de vrais téléphones. Sans serveur, un tableau ne change que quand quelqu'un envoie le message
+- Grande salle derrière les pages (`Hall.kt`) : lisibilité vérifiée par `HallTest` ; jamais vue sur un vrai téléphone, temps de dessin sur le Redmi inconnu
+- Carte d'un exploit (`AchievementCard.kt`) : règles testées (`V40AchievementsTest`), jamais partagée depuis un vrai téléphone
 - Doc Kairo (PR 51) : règles testées (`V36KairoTest`), pages dessinées hors de l'application en 7 formats ; sa chambre 3D vue seulement sur l'émulateur GitHub, jamais sur un vrai téléphone, vitesse inconnue ; sa voix jamais entendue. Ses mots relus par Claude seulement, ni par un entraîneur ni par un médecin.
 - Enregistrement et partage d'une vraie vidéo
 - TalkBack lu à voix haute
@@ -389,6 +391,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
 - Carte du monde : MapLibre et OpenFreeMap (gratuits, sans compte), parcs du monde entier dans l'application (`parks.bin`, données OpenStreetMap, `tools/parks/parks.py`), car les serveurs gratuits étaient saturés (504 et 429 le 25/12). Position approximative seulement, demandée quand on touche le bouton, jamais gardée. Les recherches de « Near you » s'ouvrent dans Google Maps ou le navigateur. Une liste dans l'application coûterait environ 32 $ pour 1 000 recherches après 5 000 gratuites par mois (Google Places, 24/12) ; le serveur public d'OpenStreetMap refuse les applications.
 - Un nouvel athlète commence en réaliste, plus en anime ; ceux déjà créés gardent leur style
+- Grande salle avec une horloge à l'heure réelle derrière toutes les pages (demande d'ANWAR du 28/12 : ambiance sombre et dramatique, originale) ; « Plain » dans les réglages l'enlève. Couleurs « Mystery » de 21 h à 5 h avec « With the day »
 - Un foulard (hijab de sport) fait partie de la garde-robe
 - Lest proposé seulement après 10 tractions ou 12 dips, à partir de 18 ans ; + 2,5 kg quand la série est complète. Le lest ne change pas l'Elo ; un circuit sans barre vaut 50 Elo de moins
 - Chemins : un matériel manquant est remplacé par un mouvement proche et l'écran le dit ; pas de lest avant 18 ans. Les leviers comptent pareil à la barre et aux anneaux, les planches se font aussi au sol

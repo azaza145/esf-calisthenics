@@ -328,6 +328,7 @@ def features():
         finally:
             stop()
             adb("shell", "run-as", PKG, "rm", "-f", "files/try_selling")
+            open_route("hub")  # check() wants the app running, now without the plans
 
     def near_you():
         open_route("hub_near")

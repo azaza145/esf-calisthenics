@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.esf.calisthenics.core.designsystem.avatar.AvatarPalette
-import com.esf.calisthenics.core.designsystem.avatar.drawPortrait
 import com.esf.calisthenics.core.domain.avatar.AnimeHair
 import com.esf.calisthenics.core.domain.avatar.AnimeLook
 import com.esf.calisthenics.core.domain.avatar.AvatarSpec
+import com.esf.calisthenics.core.domain.avatar.LookEngine
 import com.esf.calisthenics.core.domain.skills.PictoPoint
 import com.esf.calisthenics.core.domain.skills.PictoLimb
 import com.esf.calisthenics.core.domain.skills.PictoProp
@@ -42,6 +42,7 @@ import com.esf.calisthenics.core.domain.skills.Pictogram
 import com.esf.calisthenics.core.domain.skills.SkillPictograms
 import com.esf.calisthenics.core.domain.story.ChapterPanel
 import com.esf.calisthenics.core.domain.story.WeekChapter
+import com.esf.calisthenics.core.model.Beard
 import com.esf.calisthenics.core.model.Bottom
 import com.esf.calisthenics.core.model.HairCut
 import com.esf.calisthenics.core.model.Headwear
@@ -80,6 +81,8 @@ object MangaArt {
         val box = Rect(min(a.x, d.x), min(a.y, b.y), max(b.x, c.x), max(c.y, d.y))
         /** The largest upright box that is inside for sure: for text. */
         val inner = Rect(max(a.x, d.x), max(a.y, b.y), min(b.x, c.x), min(c.y, d.y))
+        /** The lower edge at [x]. */
+        fun foot(x: Float) = d.y + (c.y - d.y) * ((x - d.x) / (c.x - d.x))
         fun has(p: Offset): Boolean { val q = listOf(a, b, c, d); return q.indices.all { i -> val s = q[i]; val e = q[(i + 1) % 4]; (e.x - s.x) * (p.y - s.y) - (e.y - s.y) * (p.x - s.x) >= 0 } }
     }
 
@@ -163,17 +166,17 @@ object MangaArt {
             val figures = c.panels.map { p -> if (p.kind == ChapterPanel.Kind.EFFORT || p.kind == ChapterPanel.Kind.TURN || p.importance == 3) p.moveId?.let { id -> SkillPictograms.forSkill(id)?.let { id to it } } else null }
             val captions = c.panels.indices.map { caption(c.panels[it], quads[it]) }
             val boxes = captions.map { t -> Size((0 until t.lineCount).maxOf { t.getLineRight(it) } + 36f, t.size.height + 22f) }
-            val places = c.panels.indices.map { i -> figures[i]?.let { (_, pic) -> place(pic, quads[i], c.panels[i].importance == 3, boxes[i].height) } }
+            val places = c.panels.indices.map { i -> figures[i]?.let { (id, pic) -> place(pic, id, quads[i], c.panels[i].importance == 3, boxes[i].height) } }
             c.panels.forEachIndexed { i, p ->
                 val q = quads[i]
                 clipPath(q.path) {
                     scene(p, q, places[i], boxes[i].height, Random(c.weekStartDay * 31 + i))
-                    if (p.importance < 3) places[i]?.let { with(body) { athlete(figures[i]!!.second, figures[i]!!.first, it.first, it.second, light(p.hour)) } }
+                    if (p.importance < 3) places[i]?.let { with(body) { athlete(figures[i]!!.second, figures[i]!!.first, it.first, it.second, light(p.hour), quads[i]::foot) } }
                 }
                 drawPath(q.path, INK, style = Stroke(6f, join = StrokeJoin.Miter))
             }
             // The key moment breaks out of its frame, over its neighbours.
-            c.panels.forEachIndexed { i, p -> if (p.importance == 3) places[i]?.let { props(figures[i]!!.second, it.first, it.second, quads[i].box, false, true); with(body) { athlete(figures[i]!!.second, figures[i]!!.first, it.first, it.second, light(p.hour)) } } }
+            c.panels.forEachIndexed { i, p -> if (p.importance == 3) places[i]?.let { with(body) { athlete(figures[i]!!.second, figures[i]!!.first, it.first, it.second, light(p.hour), quads[i]::foot) } } }
             c.panels.forEachIndexed { i, p ->
                 val busy = places[i]?.let { (k, o) -> figures[i]!!.second.let { f -> f.limbs.flatMap { l -> listOf(l.a, l.b, PictoPoint((l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2)) } + f.head + f.head }.map { Offset(o.x + it.x * k, o.y + it.y * k) } }
                 letter(p, quads[i], busy.orEmpty(), captions[i], boxes[i])
@@ -181,9 +184,10 @@ object MangaArt {
         }
 
         /** Where the figure stands: units to pixels and the place of its zero. */
-        private fun place(pic: Pictogram, q: Quad, key: Boolean, caption: Float): Pair<Float, Offset> {
+        private fun place(pic: Pictogram, id: String, q: Quad, key: Boolean, caption: Float): Pair<Float, Offset> {
             val ps = pic.limbs.flatMap { listOf(it.a, it.b) } + pic.head
-            val x0 = ps.minOf { it.x } - 7; val x1 = ps.maxOf { it.x } + 7
+            val ends = body.gear(pic, id)?.let { listOf(it.near, it.far) }.orEmpty()
+            val x0 = min(ps.minOf { it.x } - 7, ends.minOfOrNull { it.x - 3 } ?: 99f); val x1 = max(ps.maxOf { it.x } + 7, ends.maxOfOrNull { it.x + 3 } ?: 0f)
             val y0 = ps.minOf { it.y } - 7; val y1 = ps.maxOf { it.y } + 4
             val tall = !grounded(pic) && y1 - y0 > (x1 - x0) * 1.3f
             // Under its caption. A tall figure in the air goes out of the frame at the feet, to be seen from close by.
@@ -288,9 +292,9 @@ object MangaArt {
                         focus(heart, min(b.width, b.height) * .47f, b, r, if (night) PAPER else INK, 90)
                     }
                     if (ground < b.bottom) ground(ground, b, r, night)
-                    props(pic, at.first, at.second, b, night, if (p.importance == 3) false else null)
+                    props(pic, p.moveId!!, at.first, at.second, b, night)
                 }
-                p.kind == ChapterPanel.Kind.CLOSING -> face(b, p.hour)
+                p.kind == ChapterPanel.Kind.CLOSING -> face(b, q.inner.top, caption, r)
                 p.kind == ChapterPanel.Kind.REST -> { sky(b, p.hour, r, b.bottom - b.height * .16f); restingBar(b, max(b.top + b.height * .46f, q.inner.top + caption + 52), r) }
                 else -> {
                     val ground = b.bottom - b.height * .15f
@@ -324,27 +328,24 @@ object MangaArt {
             }
         }
 
-        /** [bars]: true draws only the bars, which can leave the frame with the figure; false all the rest; null everything. */
-        private fun DrawScope.props(pic: Pictogram, k: Float, o: Offset, b: Rect, night: Boolean, bars: Boolean? = null) {
+        /** What stands around: the bar itself is drawn with the hands that hold it (see [InkAthlete.gear]). */
+        private fun DrawScope.props(pic: Pictogram, id: String, k: Float, o: Offset, b: Rect, night: Boolean) {
             val edge = if (night) PAPER else INK
-            pic.props.filter { bars == null || bars == (it.a != it.b && abs(it.a.x - it.b.x) > 2 && it.a.y < 80) }.forEach { pr ->
+            val gear = body.gear(pic, id)
+            pic.props.filter { gear == null || !gear.holds(it) }.forEach { pr ->
                 val s = Offset(o.x + pr.a.x * k, o.y + pr.a.y * k); val e = Offset(o.x + pr.b.x * k, o.y + pr.b.y * k)
                 when {
                     pr.a.y >= 90 && pr.b.y >= 90 && abs(e.x - s.x) > 30 * k -> Unit // the floor is drawn already
                     pr.a == pr.b -> {
-                        // A bar seen from its end, on its post.
-                        drawLine(edge, s, Offset(s.x, b.bottom + 200), 3.4f * k); drawLine(if (night) INK else PAPER, s, Offset(s.x, b.bottom + 200), 2.4f * k)
-                        dots(Rect(s.x, s.y, s.x + 1.2f * k, b.bottom + 20), 9f, edge) { _, _ -> .5f }
-                        drawCircle(PAPER, 2.7f * k, s); drawCircle(INK, 2.1f * k, s); drawCircle(PAPER, .5f * k, s + Offset(-.7f * k, -.7f * k))
+                        // A ring on its strap, or a wheel on the floor.
+                        if (pr.a.y < 60) drawLine(edge, s, Offset(s.x, b.top - 40), .9f * k)
+                        drawCircle(PAPER, 4.4f * k, s); drawCircle(INK, 3.4f * k, s, style = Stroke(1.3f * k))
                     }
                     else -> {
                         val tall = abs(e.x - s.x) < 2 * k && abs(e.y - s.y) > 60 * k
                         val s2 = if (tall) Offset(s.x, b.top - 40) else s
                         val e2 = if (tall) Offset(e.x, b.bottom + 40) else e
-                        val w = max(pr.width, 2.2f) * k
-                        drawLine(PAPER, s2, e2, w + 10, StrokeCap.Round); drawLine(INK, s2, e2, w, StrokeCap.Round)
-                        val side = if (tall) Offset(-w * .22f, 0f) else Offset(0f, -w * .22f)
-                        drawLine(PAPER, s2 + side, e2 + side, w * .18f, StrokeCap.Round)
+                        tube(s2, e2, max(pr.width, 2.2f) * k, max(pr.width, 2.2f) * k)
                     }
                 }
             }
@@ -440,39 +441,20 @@ object MangaArt {
             drawPath(towel, INK, style = Stroke(4.5f, join = StrokeJoin.Round))
         }
 
-        /** The athlete's own portrait, printed: its dark parts turn to ink, its middle tones to dots. */
-        private fun DrawScope.face(b: Rect, hour: Int) {
-            val n = 3 // samples in one unit of the portrait
-            val img = ImageBitmap(200 * n, 240 * n)
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(img), Size(200f * n, 240f * n)) {
-                scale(n.toFloat(), Offset.Zero) { drawPortrait(spec, look.copy(aura = 0, speedLines = false), null, .25f, false) }
-            }
-            val px = img.toPixelMap()
-            fun argb(i: Int) = px.buffer[px.bufferOffset + i % px.width + i / px.width * px.stride]
-            val light = FloatArray(px.width * px.height) { argb(it).let { c -> if (c ushr 24 < 128) 2f else ((c shr 16 and 255) * .3f + (c shr 8 and 255) * .59f + (c and 255) * .11f) / 255f } }
-            // From the brows to the chin in a low panel, the whole head in a tall one. The caption has the left side.
+        /** The athlete looks at the bar and the first light of the next page. */
+        private fun DrawScope.face(b: Rect, inner: Float, caption: Float, r: Random) {
             val low = b.width > b.height * 2
-            val k = b.height / if (low) 88f else 124f
-            val o = Offset(b.left + b.width * (if (low) .7f else .56f) - 100 * k, if (low) b.center.y - 110 * k else b.bottom - 176 * k)
-            // Ink behind the head, and the hair darkest of all.
-            drawRect(INK, b.topLeft, b.size)
-            focus(Offset(o.x + 100 * k, b.center.y), 46 * k, b, Random(hour + 7), PAPER, 90)
-            fun part(f: (Float) -> Float) = smooth(loops(FloatArray(light.size) { f(light[it]) }, px.width, px.height), k / n, o)
-            val head = part { if (it > 1.5f) -1f else 1f }
-            drawPath(head, PAPER, style = Stroke(10f, join = StrokeJoin.Round)); drawPath(head, PAPER)
-            // The dots leave the pen lines alone: a tone is the lightest one close by.
-            val step = n
-            fun tone(x: Float, y: Float): Float {
-                val i = ((x - o.x) / k * n).toInt(); val j = ((y - o.y) / k * n).toInt()
-                var t = 0f
-                for (dj in -step..step step n) for (di in -step..step step n) if (i + di in 0 until px.width && j + dj in 0 until px.height) t = max(t, light[(j + dj) * px.width + i + di])
-                return t
-            }
-            val skin = AvatarPalette.skin(spec).let { it.red * .3f + it.green * .59f + it.blue * .11f }
-            val base = body.skinTone
-            clipPath(head) { dots(b, 7f, INK) { x, y -> tone(x, y).let { t -> if (t > skin * 1.12f) 0f else (base + (skin * .97f - t) * 1.1f).coerceIn(0f, .55f) } } }
-            val pen = min(.34f, skin * .66f)
-            drawPath(part { pen - it }, INK)
+            val ground = b.bottom - b.height * .13f
+            sky(b, 6, r, ground)
+            drawRect(PAPER, Offset(b.left, ground), Size(b.width, b.bottom - ground)); drawLine(INK, Offset(b.left, ground), Offset(b.right, ground), 4f)
+            val h = b.height * if (low) .42f else .3f
+            val x = b.right - b.width * if (low) .13f else .2f
+            for ((dx, k) in listOf(0f to .8f, h * .62f to 1f)) { drawLine(PAPER, Offset(x + dx, ground + 8 * k), Offset(x + dx, ground - h * k), 15f); drawLine(INK, Offset(x + dx, ground + 8 * k), Offset(x + dx, ground - h * k), 8f * k) }
+            drawLine(PAPER, Offset(x - 8, ground - h * .78f), Offset(x + h * .62f + 8, ground - h * 1.01f), 15f); drawLine(INK, Offset(x - 8, ground - h * .78f), Offset(x + h * .62f + 8, ground - h * 1.01f), 7f)
+            // The whole head stays in the frame, whatever the hair.
+            val top = inner + if (low) 18f else caption + 34
+            val size = (b.bottom - top) / (2.45f + body.hairHeight)
+            with(body) { portrait(Offset(b.left + b.width * if (low) .7f else .4f, top + size * (1f + hairHeight)), size) }
         }
     }
 
@@ -541,6 +523,16 @@ private fun DrawScope.dots(area: Rect, pitch: Float, color: Color, amount: (Floa
     }
 }
 
+/** A round bar with a line of light, from width [w0] to [w1]. */
+private fun DrawScope.tube(a: Offset, b: Offset, w0: Float, w1: Float, round: Boolean = true) {
+    val n = (b - a).unit().turn()
+    fun shape(grow: Float) = Path().apply { (a + n * (w0 / 2 + grow)).let { moveTo(it.x, it.y) }; for (p in listOf(b + n * (w1 / 2 + grow), b - n * (w1 / 2 + grow), a - n * (w0 / 2 + grow))) lineTo(p.x, p.y); close() }
+    drawPath(shape(5f), PAPER); if (round) { drawCircle(PAPER, w0 / 2 + 5, a); drawCircle(PAPER, w1 / 2 + 5, b) }
+    drawPath(shape(0f), INK); if (round) { drawCircle(INK, w0 / 2, a); drawCircle(INK, w1 / 2, b) }
+    val up = if (n.y > 0 || n.y == 0f && n.x > 0) -.2f else .2f
+    drawLine(PAPER, a + n * (w0 * up), b + n * (w1 * up), max(1.5f, (w0 + w1) * .08f))
+}
+
 /** The lines around the places where [f] is above 0, each closed, in grid steps: x, y, x, y. The inside is on their left. */
 private fun loops(f: FloatArray, w: Int, h: Int): List<FloatArray> {
     // Every edge of the grid that is crossed leads to one other: from the edge a line comes in to the edge it leaves by.
@@ -586,6 +578,7 @@ private fun smooth(loops: List<FloatArray>, k: Float, o: Offset) = Path().apply 
     }
 }
 
+private fun Path.join(p: Path) { op(this, p, PathOperation.Union) }
 private operator fun Offset.times(o: Offset) = x * o.x + y * o.y
 private fun Offset.turn() = Offset(-y, x)
 private fun Offset.unit() = getDistance().let { if (it < .001f) Offset(0f, -1f) else this / it }
@@ -611,23 +604,65 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
     private val skin = AvatarPalette.skin(spec).luminance()
     /** Dots for the tone of their skin; the lighter ones stay bare paper. */
     val skinTone = when { skin < .12f -> .22f; skin < .32f -> .13f; else -> 0f }
-    private val fairHair = AvatarPalette.hairColor(spec).luminance() > .3f
+    private val hairLight = AvatarPalette.hairColor(spec).luminance()
 
     /** Movements with the hands behind or under the back, where they say the wrong thing about the front. */
-    private fun turned(id: String) = listOf("back_lever", "german", "skin_the", "hefesto", "bridge", "hip_thrust").any { it in id }
+    private fun turned(id: String) = listOf("back_lever", "german", "skin_the", "hefesto", "bridge", "hip_thrust", "australian").any { it in id }
 
-    fun DrawScope.athlete(pic: Pictogram, id: String, k: Float, o: Offset, light: Float, shadowOnly: Boolean = false) {
-        fun q(p: PictoPoint) = Offset(p.x, p.y)
+    private fun q(p: PictoPoint) = Offset(p.x, p.y)
+    private fun arms(pic: Pictogram) = pic.limbs.drop(2).chunked(2).filter { it.size == 2 && it[0].wa <= pic.limbs[1].wa * .6f }
+
+    /** 1 when the chest looks to the quarter turn after the way up, -1 when it looks the other way. */
+    private fun turn(pic: Pictogram, id: String): Float {
+        val neck = q(pic.limbs[1].a); val hip = q(pic.limbs[1].b); val head = q(pic.head)
+        val up = (neck - hip).unit(); val side = up.turn()
+        val arms = arms(pic); val legs = pic.limbs.drop(2).chunked(2).filter { it.size == 2 } - arms.toSet()
+        // Which way the chest looks: hands and feet are in front, knees bend forward, elbows backward unless the hands are overhead.
+        val vote = arms.sumOf { (u, f) -> (((q(f.b) - neck) * side) + (if ((q(f.b) - neck) * up > 3) 1 else -2) * ((q(u.b) - (neck + q(f.b)) / 2f) * side)).toDouble() } +
+            legs.sumOf { (t, s) -> (((q(s.b) - hip) * side) * .5f + 2 * ((q(t.b) - (hip + q(s.b)) / 2f) * side)).toDouble() } + ((head - neck) * side) * .1
+        return (if (vote >= 0) 1f else -1f) * if (turned(id)) -1f else 1f
+    }
+
+    /**
+     * The bar that is held. The drawings of the moves only show its end or its length; here it runs away from the eye between
+     * two posts, so that it reads as a pull-up bar at once. RAILS are the two bars for dips, FRONT a bar seen from the front.
+     */
+    class Gear(val kind: Kind, val near: Offset, val far: Offset, val hold: Offset, val size: Float, private val prop: PictoProp) {
+        enum class Kind { BAR, RAILS, FRONT }
+        val along = (near - far).unit()
+        fun holds(p: PictoProp) = p === prop
+    }
+
+    fun gear(pic: Pictogram, id: String): Gear? {
+        val size = pic.limbs[1].wa / 18f
+        if ("ring" in id && "hanging" !in id || id == "ab_wheel") return null
+        val rod = pic.props.firstOrNull { it.a == it.b && it.a.y < 88 }
+        val long = pic.props.singleOrNull { it.a.y < 88 }?.takeIf { abs(it.a.y - it.b.y) < 1 && abs(it.a.x - it.b.x) > 15 }
+        val prop = rod ?: long ?: return null
+        val hands = arms(pic).map { q(it[1].b) }.filter { h -> if (rod != null) (h - q(rod.a)).getDistance() < 7 else abs(h.y - prop.a.y) < 7 }
+        val hold = (hands.firstOrNull() ?: q(prop.a)).copy(y = if (rod != null) rod.a.y else prop.a.y)
+        if (rod == null && id !in setOf("muscle_up", "front_lever", "back_lever")) {
+            if (arms(pic).size > 1 && id != "weighted_dip") return Gear(Gear.Kind.FRONT, q(prop.b).let { it.copy(x = max(it.x, 80f)) }, q(prop.a).let { it.copy(x = min(it.x, 20f)) }, hold, size, prop)
+            return Gear(Gear.Kind.RAILS, Offset(max(prop.b.x, hold.x + 24 * size), prop.a.y), Offset(min(prop.a.x, hold.x - 24 * size), prop.a.y), hold, size, prop)
+        }
+        val neck = q(pic.limbs[1].a); val hip = q(pic.limbs[1].b)
+        val front = (neck - hip).unit().turn() * turn(pic, id)
+        // The near post stands where it hides nothing: in front of the chest, or on the head's side when the legs point forward.
+        val legs = q(pic.limbs.last().b).x - hip.x
+        val way = Offset(if ((if (abs(legs) > 18 * size) -legs else if (abs(front.x) > .3f) front.x else neck.x - hip.x) >= 0) .94f else -.94f, .34f)
+        val past = (pic.head.x - hold.x) * (if (way.x > 0) 1 else -1) + 13 * size
+        return Gear(Gear.Kind.BAR, hold + way * max(25 * size, past / .94f), hold - way * (23 * size), hold, size, prop)
+    }
+
+    fun DrawScope.athlete(pic: Pictogram, id: String, k: Float, o: Offset, light: Float, foot: (Float) -> Float = { 0f }, shadowOnly: Boolean = false) {
         val neck = q(pic.limbs[1].a); val hip = q(pic.limbs[1].b); val head = q(pic.head)
         val size = pic.limbs[1].wa / 18f
         val up = (neck - hip).unit()
         val limbs = pic.limbs.drop(2).chunked(2).filter { it.size == 2 }
-        val legs = limbs.filter { it[0].wa > pic.limbs[1].wa * .6f }; val arms = limbs - legs.toSet()
-        // Which way the chest looks: hands and feet are in front, knees bend forward, elbows backward unless the hands are overhead.
-        val side = up.turn() * 1f
-        val vote = arms.sumOf { (u, f) -> (((q(f.b) - neck) * side) + (if ((q(f.b) - neck) * up > 3) 1 else -2) * ((q(u.b) - (neck + q(f.b)) / 2f) * side)).toDouble() } +
-            legs.sumOf { (t, s) -> (((q(s.b) - hip) * side) * .5f + 2 * ((q(t.b) - (hip + q(s.b)) / 2f) * side)).toDouble() } + ((head - neck) * side) * .1
-        val turn = (if (vote >= 0) 1f else -1f) * if (turned(id)) -1f else 1f
+        val arms = arms(pic); val legs = limbs - arms.toSet()
+        val gear = gear(pic, id)
+        val side = up.turn()
+        val turn = turn(pic, id)
         val front = side * turn
         fun frontOf(d: Offset) = d.turn() * -turn
         fun touches(p: Offset, reach: Float) = pic.props.firstOrNull { pr ->
@@ -640,8 +675,14 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
 
         fun muscle(a: Offset, b: Offset, t0: Float, t1: Float, off: Float, r0: Float, r1: Float): Cap { val d = b - a; val f = frontOf(d.unit()); return Cap(a + d * t0 + f * off, r0, a + d * t1 + f * off, r1) }
 
-        fun arm(l: List<PictoLimb>, far: Boolean, shift: Offset): Part {
-            val s = neck - up * 1.6f * size + shift * .5f; val e = q(l[0].b) + shift; val h = q(l[1].b) + shift * .7f
+        val knuckles = mutableListOf<Pair<Offset, Boolean>>()
+        fun arm(l: List<PictoLimb>, far: Boolean, back: Offset): Part {
+            val grips = gear != null && (q(l[1].b) - gear.hold).let { if (gear.kind == Gear.Kind.BAR) it.getDistance() < 7 else abs(it.y) < 7 }
+            // Shoulder width along a bar that runs away; one hand on each rail for dips.
+            val apart = if (!grips) null else when (gear!!.kind) { Gear.Kind.BAR -> gear.along * ((if (far) -4.6f else 4.2f) * size); Gear.Kind.RAILS -> if (far) RAIL * size else Offset.Zero; else -> null }
+            val shift = apart ?: back
+            val s = neck - up * 1.6f * size + shift * .5f; val e = q(l[0].b) + shift * .85f
+            val h = if (apart != null) gear!!.hold.let { if (gear.kind == Gear.Kind.BAR && "one_arm" !in id) it else Offset(q(l[1].b).x, it.y - 1f) } + shift else q(l[1].b) + shift * .7f
             val d = (h - e).unit(); val g = strong
             val caps = mutableListOf(
                 Cap(s, 4.5f * g, s + (e - s) * .3f, 3.1f * g), Cap(s, 3f * g, e, 2.2f * g),
@@ -651,6 +692,7 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
             val prop = touches(q(l[1].b), 4f)
             val flat = prop != null && prop.a.y >= 88 && abs(prop.a.x - prop.b.x) > 30
             if (flat) { val x = if (abs(front.x) > .3f) front.x else frontOf(d).x; val w = if (x >= 0) 1f else -1f; caps += Cap(h + Offset(-w * .8f, .3f), 1.6f * size, h + Offset(w * 4f, .9f), 1f * size) }
+            else if (grips) { val w = gear!!.along; caps += Cap(h - w * (1.5f * size), 1.75f * size, h + w * (1.5f * size), 1.75f * size); knuckles += h to far }
             else if (prop != null) { caps += Cap(h - frontOf(d) * 1.2f, 2f * size, h + frontOf(d) * 1.2f, 2f * size) }
             else caps += Cap(h, 1.6f * size, h + d * 3.6f * size, 1.2f * size)
             return Part(caps, s, far, emptyList(), topColor.takeIf { sleeves })
@@ -695,15 +737,28 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
 
         val shapes = parts.map { Lit(it.caps, lit) }; val hand = arms.take(1).map { arm(it, false, Offset.Zero) }; val handShape = hand.map { Lit(it.caps, lit) }
         val face = Head(neck + (head - neck) * .9f, up, front, 6.3f * size * if (fem) .96f else 1f, k, o)
+        fun px(p: Offset) = o + p * k
+        fun post(top: Offset, w: Float) = px(top).let { t -> val y = foot(t.x); if (y > t.y) tube(t - Offset(0f, 3f * k * size), Offset(t.x, y), w * k * size, w * k * size, round = false) }
+        when (gear?.kind) {
+            Gear.Kind.BAR -> { post(gear.far, 2.2f); tube(px(gear.far), px(gear.hold), 1.5f * k * size, 2.1f * k * size) }
+            Gear.Kind.RAILS -> { val f = RAIL * size; post(gear.far + f + Offset(2f, 0f), 1.9f); post(gear.near + f - Offset(2f, 0f), 1.9f); tube(px(gear.far + f), px(gear.near + f), 1.8f * k * size, 1.8f * k * size) }
+            Gear.Kind.FRONT -> { post(gear.far, 2.6f); post(gear.near, 2.6f); tube(px(gear.far), px(gear.near), 2.2f * k * size, 2.2f * k * size) }
+            null -> Unit
+        }
         // A line of bare paper all around, so that the figure comes forward.
         val halo = if (shadowOnly) 5f else 11f
         (shapes + handShape).forEach { drawPath(it.outline(k, o), PAPER, style = Stroke(halo * 2, join = StrokeJoin.Round)) }
         drawPath(face.hair, PAPER, style = Stroke(halo * 2, join = StrokeJoin.Round)); drawPath(face.skin, PAPER, style = Stroke(halo * 2, join = StrokeJoin.Round))
         if (shadowOnly) { (shapes + handShape).forEach { drawPath(it.outline(k, o), INK) }; drawPath(face.skin, INK); drawPath(face.hair, INK); return }
         parts.forEachIndexed { i, p -> if (p === trunk) { ink(p, shapes[i], k, o, lit); face(face, k) } else ink(p, shapes[i], k, o, lit) }
-        hand.forEachIndexed { i, p -> ink(p, handShape[i], k, o, lit) }
-        // The end of a bar sticks out of the fist.
-        pic.props.filter { it.a == it.b }.forEach { val c = o + q(it.a) * k; drawCircle(PAPER, 1.9f * k, c); drawCircle(INK, 1.5f * k, c); drawCircle(PAPER, .4f * k, c + Offset(-.5f * k, -.5f * k)) }
+        when (gear?.kind) {
+            Gear.Kind.BAR -> { post(gear.near, 3.2f); tube(px(gear.hold - gear.along * (1f * size)), px(gear.near), 2.1f * k * size, 2.9f * k * size) }
+            Gear.Kind.RAILS -> { post(gear.far + Offset(2f, 0f), 2.6f); post(gear.near - Offset(2f, 0f), 2.6f); tube(px(gear.far), px(gear.near), 2.4f * k * size, 2.4f * k * size) }
+            else -> Unit
+        }
+        hand.forEachIndexed { i, p -> if (gear != null) drawPath(handShape[i].outline(k, o), PAPER, style = Stroke(8f, join = StrokeJoin.Round)); ink(p, handShape[i], k, o, lit) }
+        // Fingers, closed over the bar.
+        knuckles.filter { !it.second }.forEach { (h, _) -> val w = gear!!.along * size; val n = w.turn(); for (i in -1..1) drawLine(INK, px(h + w * (i * 1.35f) - n * 1.3f), px(h + w * (i * 1.35f) + n * .7f), .32f * k * size, StrokeCap.Round) }
     }
 
     /** The surface of one part: how deep every point is inside, and how much light it gets. */
@@ -787,49 +842,211 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
         while (x < area.right) { drawLine(color, Offset(x, area.bottom), Offset(x + area.height, area.top), gap * .36f); x += gap }
     }
 
-    /** The head from the side: [up] is the top of the skull, [front] the way it looks. */
+    private enum class Hair(/** How far it stands off the skull. */ val full: Float) { NONE(0f), BUZZ(.03f), SHORT(.13f), SPIKY(.16f), CURLY(.17f), SLICK(.12f), AFRO(.62f), TAIL(.09f), BRAID(.09f), LONG(.13f), BOB(.15f), BUN(.09f), CREST(.1f), SCARF(.1f) }
+
+    private val hair = when {
+        scarf -> Hair.SCARF
+        anime -> when (look.hair) { AnimeHair.SPIKY -> Hair.SPIKY; AnimeHair.SWEPT -> Hair.SLICK; AnimeHair.TOPKNOT -> Hair.BUN; AnimeHair.FLOWING -> Hair.LONG; AnimeHair.MOHAWK -> Hair.CREST; AnimeHair.SHORT -> if (fem) Hair.BOB else Hair.SHORT }
+        else -> when (spec.look.hair) {
+            HairCut.SHAVED -> Hair.NONE; HairCut.BUZZ -> Hair.BUZZ; HairCut.FADE -> Hair.SHORT; HairCut.TEXTURED -> Hair.CURLY; HairCut.SLICK -> Hair.SLICK; HairCut.AFRO -> Hair.AFRO
+            HairCut.PONYTAIL -> Hair.TAIL; HairCut.BRAID -> Hair.BRAID; HairCut.LONG -> Hair.LONG; HairCut.BOB -> Hair.BOB; HairCut.BUN -> Hair.BUN
+        }
+    }
+    val hairHeight = if (hair == Hair.CREST) .42f else if (hair == Hair.BUN || hair == Hair.SPIKY) .32f else hair.full
+    private val beard = if (anime) Beard.NONE else spec.look.beard
+    private val headband = !anime && spec.look.head == Headwear.HEADBAND
+
+    /**
+     * The head from the side, measured in its own radius [r]: [up] is the top of the skull, [front] the way it looks.
+     * Small on the figures, large in the portrait: the same face and the same hair.
+     */
     private inner class Head(c: Offset, up: Offset, front: Offset, val r: Float, k: Float, o: Offset) {
         // Face down, the eyes look ahead, not into the ground.
         private val tilt = if (front.y > .7f) .42f else 0f
         private val u = (up * cos(tilt) - front * sin(tilt)); private val f = (front * cos(tilt) + up * sin(tilt))
-        private val zero = Offset(o.x + c.x * k, o.y + c.y * k); private val s = r * k
+        private val zero = Offset(o.x + c.x * k, o.y + c.y * k); val s = r * k
         fun at(x: Float, y: Float) = zero + f * (x * s) + u * (y * s)
+        /** The first point, then a control point and an end point for every curve. */
         fun shape(vararg p: Float, closed: Boolean = true) = Path().apply {
             at(p[0], p[1]).let { moveTo(it.x, it.y) }
             for (i in 2 until p.size step 4) { val a = at(p[i], p[i + 1]); val b = at(p[i + 2], p[i + 3]); quadraticTo(a.x, a.y, b.x, b.y) }
             if (closed) close()
         }
-        val skin = shape(-.5f, .75f, .1f, 1.15f, .68f, .74f, .86f, .5f, .84f, .24f, .82f, .14f, .9f, .06f, 1f, -.12f, 1.1f, -.2f, 1.04f, -.3f, .88f, -.3f, .96f, -.42f, .9f, -.5f, .94f, -.6f, .86f, -.68f, .88f, -.98f, .56f, -.98f, .2f, -.9f, -.08f, -.52f, -.5f, -.3f, -.75f, .1f)
-        private val cut = if (anime) null else spec.look.hair
-        val long = when { scarf -> false; cut != null -> cut in setOf(HairCut.LONG, HairCut.PONYTAIL, HairCut.BRAID, HairCut.BUN, HairCut.BOB); else -> fem || look.hair == AnimeHair.FLOWING || look.hair == AnimeHair.TOPKNOT }
-        private val spiky = cut?.let { it == HairCut.TEXTURED } ?: (look.hair in setOf(AnimeHair.SPIKY, AnimeHair.SWEPT, AnimeHair.MOHAWK))
-        val hair = when {
-            scarf -> shape(.62f, .84f, .2f, 1.3f, -.55f, 1f, -1.2f, .6f, -1.02f, -.3f, -1f, -1f, -.5f, -1.5f, .1f, -1.5f, .5f, -1.05f, .1f, -.8f, .12f, -.2f, .3f, .4f, .62f, .84f)
-            spiky -> shape(.74f, .56f, .9f, .9f, 1.1f, 1.02f, .8f, 1.06f, .62f, 1.02f, .6f, 1.3f, .5f, 1.44f, .3f, 1.3f, .14f, 1.16f, -.05f, 1.36f, -.3f, 1.46f, -.36f, 1.2f, -.44f, 1.06f, -.7f, 1.12f, -.98f, 1.06f, -.92f, .8f, -.86f, .62f, -1.1f, .5f, -1.28f, .3f, -1.02f, .22f, -.92f, .06f, -1f, -.2f, -.84f, -.5f, -.5f, -.4f, -.32f, -.12f, -.1f, .1f, .04f, -.16f, .16f, .1f, .12f, .4f, .4f, .62f, .74f, .56f)
-            else -> shape(.76f, .52f, .86f, .92f, .5f, 1.06f, .1f, 1.28f, -.45f, 1.06f, -1.02f, .84f, -1.04f, .2f, -1.02f, -.25f, -.78f, -.52f, -.5f, -.42f, -.34f, -.12f, -.12f, .1f, .04f, -.18f, .16f, .1f, .12f, .36f, .4f, .5f, .76f, .52f)
-        }.also { p ->
-            if (!long) return@also
-            // Tied up: a band and a tail that hangs or flies behind.
-            p.addPath(if (cut == HairCut.BUN || anime && look.hair == AnimeHair.TOPKNOT) shape(-.5f, 1f, -.7f, 1.7f, -1.15f, 1.35f, -1.5f, .9f, -.85f, .75f) else shape(-.8f, .72f, -1.5f, 1.1f, -1.9f, .3f, -2.1f, -.4f, -2.5f, -.9f, -1.8f, -.75f, -1.55f, -.3f, -1.35f, .1f, -.92f, .3f))
+        val skin = if (fem) shape(-.3f, .96f, .2f, 1.1f, .62f, .76f, .8f, .56f, .81f, .32f, .76f, .2f, .79f, .1f, .92f, -.02f, 1.04f, -.1f, 1.02f, -.2f, .84f, -.25f, .82f, -.31f, .93f, -.37f, .83f, -.45f, .91f, -.52f, .79f, -.6f, .86f, -.72f, .72f, -.86f, .46f, -.84f, .05f, -.6f, -.1f, -.4f, -.4f, -.3f, -.72f, -.36f, -1f, -.05f, -.95f, .35f, -.84f, .85f, -.3f, .96f)
+        else shape(-.3f, .96f, .2f, 1.1f, .64f, .76f, .84f, .56f, .87f, .3f, .79f, .2f, .85f, .06f, .96f, -.05f, 1.07f, -.15f, 1.02f, -.25f, .87f, -.27f, .85f, -.34f, .94f, -.4f, .85f, -.46f, .92f, -.53f, .82f, -.62f, .94f, -.76f, .8f, -.95f, .52f, -.96f, .08f, -.76f, -.1f, -.42f, -.4f, -.3f, -.72f, -.36f, -1f, -.05f, -.95f, .35f, -.84f, .85f, -.3f, .96f)
+
+        /** The outside of the hair from the forehead to the neck, with [n] waves (or spikes), and back along the hairline. */
+        private fun cap(full: Float, n: Int, wave: Float, sharp: Boolean = false, to: Float = 212f, nape: Float = -.62f) = Path().apply {
+            fun rim(a: Float, more: Float): Offset { val t = (a - 38) / (to - 38); val v = (full + more) * (.45f + .55f * min(1f, t * 4)); val g = a * PI.toFloat() / 180; return at(cos(g) * (.98f + v) - .02f, sin(g) * (1f + v)) }
+            at(.74f, .6f).let { moveTo(it.x, it.y) }
+            for (i in 0 until n) {
+                val a = 38 + (to - 38) * i / n; val b = 38 + (to - 38) * (i + 1) / n
+                val tip = rim(a + (b - a) * if (sharp) .35f else .5f, wave * if (i % 2 == 0) 1f else .72f); val e = rim(b, 0f)
+                if (sharp) { lineTo(tip.x, tip.y); lineTo(e.x, e.y) } else quadraticTo(tip.x, tip.y, e.x, e.y)
+            }
+            for (p in listOf(-.62f to nape, -.46f to -.4f, -.32f to -.1f, -.1f to .16f, .02f to .06f, .04f to -.2f, .17f to -.16f, .2f to .24f, .4f to .5f, .74f to .6f)) at(p.first, p.second).let { lineTo(it.x, it.y) }
+            close()
+        }
+        val hair: Path = when (this@InkAthlete.hair) {
+            Hair.NONE, Hair.BUZZ -> cap(.025f, 12, 0f)
+            Hair.SHORT -> cap(.13f, 9, .09f, sharp = true, to = 172f, nape = .1f)
+            Hair.SPIKY -> cap(.12f, 9, .36f, sharp = true)
+            Hair.CURLY -> cap(.13f, 13, .13f)
+            Hair.AFRO -> cap(.56f, 15, .13f, to = 222f, nape = -.7f)
+            Hair.CREST -> cap(.02f, 5, .7f, sharp = true, to = 160f, nape = -.5f)
+            Hair.SCARF -> shape(.72f, .68f, .3f, 1.28f, -.35f, 1.1f, -1.1f, .86f, -1.08f, .1f, -1.06f, -.5f, -1f, -.95f, -.7f, -1.5f, -.1f, -1.45f, .5f, -1.35f, .6f, -.98f, .3f, -.8f, .2f, -.3f, .16f, .3f, .72f, .68f)
+            Hair.LONG -> cap(.12f, 10, .02f).apply { join(shape(-.98f, .3f, -1.35f, -.6f, -1.25f, -1.5f, -1f, -1.75f, -.62f, -1.62f, -.3f, -1.1f, -.28f, -.1f, -.36f, .2f, -.6f, .3f)) }
+            Hair.BOB -> cap(.14f, 10, .02f).apply { join(shape(-1f, .3f, -1.25f, -.4f, -1f, -.86f, -.6f, -1f, -.16f, -.84f, -.02f, -.4f, -.02f, .1f, -.2f, .4f, -.5f, .5f)) }
+            else -> cap(.08f, 10, .02f)
+        }
+        /** What hangs behind the neck or stands on top. */
+        val tail: Path? = when (this@InkAthlete.hair) {
+            Hair.TAIL -> shape(-.88f, .62f, -1.5f, .95f, -1.72f, .2f, -1.8f, -.5f, -1.5f, -1.4f, -1.38f, -.8f, -1.34f, -.3f, -1.3f, .2f, -.94f, .28f)
+            Hair.BUN -> shape(-.62f, .82f, -.75f, 1.42f, -1.15f, 1.22f, -1.6f, .92f, -1.2f, .56f, -1f, .4f, -.86f, .52f)
+            Hair.BRAID -> Path().apply { for (i in 0..5) { val c = at(-1f - .12f * sin(i * .7f), .05f - i * .3f); addOval(Rect(c, s * (.25f - i * .02f))) } }
+            else -> null
         }
     }
 
-    private fun DrawScope.face(h: Head, k: Float) {
-        val pen = max(2.2f, k * .4f)
+    /** One face for every size. [fine]: the portrait, with everything a pen can say. */
+    private fun DrawScope.face(h: Head, k: Float, fine: Boolean = false) {
+        val pen = if (fine) h.s * .042f else max(2.2f, k * .4f)
+        val kind = hair
         fun line(w: Float, vararg p: Float) = drawPath(h.shape(*p, closed = false), INK, style = Stroke(pen * w, cap = StrokeCap.Round))
-        drawPath(h.skin, PAPER)
+        fun skinDots(path: Path) { if (skinTone > 0) clipPath(path) { dots(path.getBounds(), 7.5f, INK) { _, _ -> skinTone } } }
+        val dark = hairLight < .1f
+        val tone = if (dark) 0f else if (hairLight < .35f) .42f else 0f
+        /** Hair or beard: solid when dark, toned when brown or dyed, bare paper when fair. */
+        fun strands(path: Path) {
+            drawPath(path, if (dark) INK else PAPER)
+            if (tone > 0) clipPath(path) { dots(path.getBounds(), 6.5f, INK) { _, _ -> tone } }
+            drawPath(path, INK, style = Stroke(pen, join = StrokeJoin.Round))
+        }
+        val shine = if (dark) PAPER else INK
+        fun lock(w: Float, vararg p: Float) = drawPath(h.shape(*p, closed = false), shine, style = Stroke(pen * w, cap = StrokeCap.Round))
+
+        h.tail?.let { t ->
+            strands(t)
+            if (kind == Hair.BRAID && dark) drawPath(t, PAPER, style = Stroke(pen * .5f))
+            if (kind == Hair.TAIL) { lock(.6f, -1.1f, .6f, -1.5f, .3f, -1.55f, -.8f); lock(.5f, -1.05f, .5f, -1.4f, .2f, -1.44f, -.6f) }
+            if (kind == Hair.BUN) { lock(.6f, -.8f, .95f, -1.1f, 1.1f, -1.25f, .85f); lock(.5f, -.85f, .8f, -1.05f, .9f, -1.1f, .7f) }
+        }
+        drawPath(h.skin, PAPER); skinDots(h.skin)
         clipPath(h.skin) {
-            if (skinTone > 0) dots(h.skin.getBounds(), 7.5f, INK) { _, _ -> skinTone }
-            clipPath(h.shape(.1f, .3f, .1f, -.5f, .62f, -.8f, .3f, -1.2f, -.4f, -.9f, -.6f, 0f, .1f, .3f)) { hatch(h.skin.getBounds(), k) }
+            // The light comes from the front: cheek, temple and jaw fall into shadow.
+            clipPath(h.shape(.26f, .35f, .16f, -.2f, .5f, -.42f, .34f, -.66f, .66f, -1f, .2f, -1.2f, -.5f, -.9f, -.7f, 0f, .26f, .35f)) { hatch(h.skin.getBounds(), if (fine) h.s * .075f else k) }
+            if (fine) clipPath(h.shape(.6f, .3f, .7f, .1f, .8f, .06f, .84f, .2f, .84f, .34f)) { hatch(h.skin.getBounds(), h.s * .055f) }
+        }
+        when (beard) {
+            Beard.NONE -> Unit
+            Beard.STUBBLE -> clipPath(h.skin) { clipPath(h.shape(.1f, -.1f, .3f, -.44f, .62f, -.36f, .76f, -.24f, 1f, -.26f, 1.1f, -1.1f, .5f, -1.1f, 0f, -.9f, -.1f, -.3f)) { dots(h.skin.getBounds(), if (fine) 5.5f else 5f, INK) { _, _ -> .24f } } }
+            else -> {
+                if (beard != Beard.MOUSTACHE) strands(
+                    if (beard == Beard.GOATEE) h.shape(.6f, -.56f, .76f, -.6f, .86f, -.64f, 1f, -.8f, .86f, -1.08f, .62f, -1.08f, .54f, -.86f, .52f, -.7f, .6f, -.56f)
+                    else (if (beard == Beard.FULL) .2f else .05f).let { d -> h.shape(.04f, -.1f, .16f, -.12f, .18f, -.02f, .24f, -.42f, .5f, -.4f, .56f, -.62f, .84f, -.62f, .98f + d * .4f, -.8f - d * .5f, .84f + d * .3f, -1f - d, .5f, -1.04f - d * 1.3f, .1f, -.82f - d * .5f, -.08f, -.5f, .04f, -.1f) },
+                )
+                strands(h.shape(.9f, -.27f, .74f, -.24f, .56f, -.44f, .54f, -.56f, .62f, -.5f, .74f, -.4f, .94f, -.37f, .97f, -.32f, .9f, -.27f))
+            }
         }
         drawPath(h.skin, INK, style = Stroke(pen, join = StrokeJoin.Round))
-        line(1.5f, .4f, .2f, .6f, .34f, .82f, .2f); line(1.7f, .62f, .2f, .68f, .04f, .64f, -.08f)
-        line(1.6f, .34f, .42f, .6f, .56f, .88f, .36f); line(.9f, .6f, -.52f, .74f, -.5f, .9f, -.5f)
-        if (!scarf) { val ear = h.shape(-.06f, .22f, -.3f, .3f, -.3f, .02f, -.26f, -.24f, -.04f, -.2f, .06f, 0f, -.06f, .22f); drawPath(h.hair, if (fairHair) PAPER else INK); drawPath(ear, PAPER); drawPath(ear, INK, style = Stroke(pen * .8f)) }
-        else drawPath(h.hair, INK)
-        drawPath(h.hair, INK, style = Stroke(pen, join = StrokeJoin.Round))
+
+        if (fine) {
+            // A calm eye that has decided: heavy upper lid, half-covered iris, one point of light.
+            val eye = h.shape(.44f, .03f, .54f, .17f, .73f, .11f, .76f, .02f, .71f, -.03f, .58f, -.06f, .44f, .03f)
+            drawPath(eye, PAPER)
+            clipPath(eye) { val c = h.at(.67f, .05f); drawOval(INK, c - Offset(h.s * .062f, h.s * .1f), Size(h.s * .124f, h.s * .2f)); drawCircle(PAPER, h.s * .024f, h.at(.685f, .085f)) }
+            line(if (fem) 1.9f else 1.5f, .42f, .03f, .54f, .19f, .75f, .11f); line(.55f, .5f, -.04f, .6f, -.07f, .7f, -.035f); line(.5f, .46f, .13f, .56f, .235f, .74f, .175f)
+            if (fem) { line(1f, .43f, .04f, .37f, .06f, .33f, .1f); line(.8f, .48f, .1f, .42f, .13f, .39f, .17f) }
+            val brow = if (fem) h.shape(.34f, .3f, .56f, .43f, .8f, .28f, .57f, .37f, .34f, .3f) else h.shape(.32f, .28f, .56f, .44f, .85f, .24f, .83f, .19f, .56f, .33f, .36f, .24f, .32f, .28f)
+            drawPath(brow, if (hairLight > .35f) PAPER else INK); drawPath(brow, INK, style = Stroke(pen * .7f, join = StrokeJoin.Round))
+            line(.7f, .76f, -.1f, .7f, -.22f, .82f, -.23f); line(1.3f, .87f, -.2f, .92f, -.18f, .95f, -.215f) // the nostril
+            line(1f, .87f, -.455f, .74f, -.44f, .6f, -.47f); line(.5f, .84f, -.61f, .78f, -.63f, .72f, -.61f) // the mouth
+            if (fem) drawPath(h.shape(.7f, -.45f, .84f, -.35f, .92f, -.39f, .86f, -.45f, .9f, -.52f, .8f, -.58f, .7f, -.45f), INK.copy(alpha = .75f))
+            line(.55f, .4f, -.24f, .5f, -.36f, .52f, -.5f) // under the cheekbone
+        } else {
+            line(1.5f, .4f, .16f, .6f, .3f, .8f, .16f); line(1.7f, .62f, .16f, .68f, .02f, .64f, -.08f)
+            line(1.6f, .34f, .36f, .6f, .5f, .84f, .3f); line(.9f, .62f, -.48f, .74f, -.46f, .86f, -.46f)
+        }
+
+        when (kind) {
+            Hair.NONE -> if (fine) { line(.6f, -.3f, .84f, -.1f, .92f, .12f, .92f); clipPath(h.hair) { clipPath(h.skin) { dots(h.hair.getBounds(), 6f, INK) { _, _ -> .05f } } } }
+            Hair.BUZZ -> { drawPath(h.hair, PAPER); clipPath(h.hair) { dots(h.hair.getBounds(), if (fine) 5.5f else 5f, INK) { _, _ -> if (dark) .62f else .3f } }; if (!dark || !fine) drawPath(h.hair, INK, style = Stroke(pen * .5f)) }
+            Hair.SHORT, Hair.CREST -> {
+                // Shaved sides under the long top.
+                val sides = h.shape(.5f, .6f, 0f, .7f, -.9f, .62f, -1.06f, .1f, -.8f, -.58f, -.5f, -.5f, -.32f, -.1f, -.1f, .16f, .04f, .06f, .04f, -.2f, .17f, -.16f, .2f, .3f, .5f, .6f)
+                drawPath(sides, PAPER); clipPath(sides) { val b = sides.getBounds(); dots(b, if (fine) 5.5f else 5f, INK) { x, y -> val d = Offset(x, y) - h.at(0f, -.6f); ((d * (h.at(0f, 1f) - h.at(0f, 0f))) / (h.s * h.s) * .5f).coerceIn(.06f, .7f) * if (dark) 1f else .55f } }
+                val top = Path().apply { op(h.hair, h.shape(1f, .5f, .2f, .56f, -1.3f, .5f, -1.4f, 1.2f, -1f, 2f, 0f, 2.2f, 1f, 2f, 1.4f, 1.2f, 1f, .5f), PathOperation.Intersect) }
+                strands(top)
+            }
+            Hair.SCARF -> {
+                val light = LookEngine.clothColors[spec.look.headColor.coerceIn(LookEngine.clothColors.indices)].let { AvatarPalette.rgb(it).luminance() }
+                drawPath(h.hair, if (light < .16f) INK else PAPER); if (light >= .16f && light < .4f) clipPath(h.hair) { dots(h.hair.getBounds(), 7f, INK) { _, _ -> .2f } }
+                drawPath(h.hair, INK, style = Stroke(pen, join = StrokeJoin.Round))
+                val fold = if (light < .16f) PAPER else INK
+                fun fold(w: Float, vararg p: Float) = drawPath(h.shape(*p, closed = false), fold, style = Stroke(pen * w, cap = StrokeCap.Round))
+                fold(.7f, .56f, .74f, .02f, .4f, .04f, -.5f); fold(.6f, .3f, .92f, -.3f, .5f, -.2f, -.5f); fold(.5f, 0f, 1f, -.7f, .6f, -.62f, -.3f)
+                fold(.7f, .4f, -.98f, -.2f, -.7f, -.86f, -.8f); fold(.6f, .3f, -1.16f, -.2f, -.95f, -.8f, -1.05f)
+            }
+            else -> strands(h.hair)
+        }
+        if (kind != Hair.SCARF && kind != Hair.LONG && kind != Hair.BOB) {
+            val ear = h.shape(-.02f, .2f, -.28f, .32f, -.3f, .04f, -.26f, -.24f, -.06f, -.24f, .04f, -.1f, -.02f, .2f)
+            drawPath(ear, PAPER); skinDots(ear); drawPath(ear, INK, style = Stroke(pen * .85f))
+            if (fine) { line(.6f, -.06f, .14f, -.24f, .2f, -.21f, .02f); line(.6f, -.08f, .06f, -.18f, 0f, -.1f, -.12f) }
+        }
         // Light on the hair.
-        val shine = if (fairHair) INK else PAPER
-        for (i in 0..3) drawPath(h.shape(.3f - i * .26f, .92f - i * .03f, .16f - i * .28f, .8f, .1f - i * .28f, .66f - i * .05f, closed = false), shine, style = Stroke(pen * .55f, cap = StrokeCap.Round))
+        when (kind) {
+            Hair.CURLY, Hair.AFRO -> {
+                val r = Random(5)
+                clipPath(h.hair) { repeat(if (fine) (if (kind == Hair.AFRO) 60 else 30) else 9) { val a = (40 + r.nextFloat() * 160) * PI.toFloat() / 180; val d = 1.02f + r.nextFloat() * hair.full * .9f - .16f * r.nextFloat(); val x = cos(a) * d; val y = sin(a) * d; val c = .075f; lock(.5f, x - c, y, x - c * .4f, y + c * 1.7f, x + c, y + c * .2f) } }
+            }
+            Hair.SLICK, Hair.TAIL, Hair.BUN, Hair.BRAID, Hair.LONG, Hair.BOB -> for (i in 0 until if (fine) 6 else 3) {
+                val d = i * if (fine) .11f else .2f
+                lock(if (fine) .55f - i * .03f else .5f, .62f - d * .5f, .72f - d * .3f, .0f - d * .3f, 1.12f - d * 1.1f, -.78f + d * .3f, .5f - d * .7f)
+                if (fine && (kind == Hair.LONG || kind == Hair.BOB)) lock(.5f, -1.02f + i * .13f, .2f - i * .06f, -1.16f + i * .14f, -.4f, -1.02f + i * .12f, if (kind == Hair.BOB) -.78f else -1.45f)
+            }
+            Hair.SPIKY, Hair.SHORT, Hair.CREST -> for (i in 0 until if (fine) 6 else 3) { val x = .42f - i * if (fine) .2f else .34f; lock(.6f, x, .8f + .12f * (1 - abs(x)), x - .1f, .95f, x - .06f, 1.1f - abs(x + .1f) * .15f) }
+            else -> Unit
+        }
+        if (headband) {
+            val band = h.shape(.86f, .5f, 0f, .66f, -1.02f, .36f, -1.06f, .22f, -1.05f, .14f, 0f, .42f, .88f, .32f)
+            drawPath(band, PAPER); drawPath(band, INK, style = Stroke(pen)); if (fine) line(.5f, .84f, .42f, 0f, .56f, -1f, .26f)
+        }
     }
+
+    /** Head and shoulders from the side, looking right. [c]: the middle of the skull. */
+    fun DrawScope.portrait(c: Offset, r: Float) {
+        val h = Head(c, Offset(0f, -1f), Offset(1f, 0f), r, 1f, Offset.Zero)
+        val slim = if (fem) .1f else 0f
+        val neck = h.shape(.36f, -.7f, .3f, -1.05f, .36f, -1.5f, 0f, -2f, -.75f, -1.7f, -.62f + slim, -1.2f, -.66f + slim, -.3f)
+        val bust = h.shape(-.62f, -1.18f, -1.2f, -1.36f, -1.75f + slim, -1.62f, -2.05f + slim * 2, -1.8f, -2.15f + slim * 2, -2.6f, -.4f, -2.9f, 1.15f, -2.6f, 1.1f, -1.95f, .78f, -1.72f, .5f, -1.5f, .34f, -1.42f)
+        val pen = r * .042f
+        val all = listOfNotNull(bust, neck, h.tail, h.skin, h.hair.takeIf { hair != Hair.NONE })
+        all.forEach { drawPath(it, PAPER, style = Stroke(20f, join = StrokeJoin.Round)) }
+        fun flesh(p: Path) { drawPath(p, PAPER); if (skinTone > 0) clipPath(p) { dots(p.getBounds(), 7.5f, INK) { _, _ -> skinTone } } }
+        flesh(bust)
+        clipPath(bust) {
+            // The shirt starts at the collar; a tank top leaves the shoulder bare.
+            val cloth = if (sleeves || scarf) bust else h.shape(-.7f, -1.24f, -.5f, -1.62f, .1f, -1.66f, .34f, -1.6f, .5f, -1.46f, .8f, -1.7f, 1.3f, -2f, 1.3f, -2.9f, -.6f, -3.2f, -.86f, -2.6f, -.8f, -1.9f, -1.02f, -1.34f, -.7f, -1.24f)
+            if (!bare) {
+                drawPath(cloth, if (topColor < .16f) INK else PAPER)
+                clipPath(cloth) { if (topColor >= .16f && topColor < .4f) dots(cloth.getBounds(), 7.5f, INK) { _, _ -> .2f } }
+                drawPath(cloth, INK, style = Stroke(pen))
+            }
+            clipPath(h.shape(-2.4f, -1.2f, -1.4f, -1.5f, -1.1f, -2.8f, -2f, -3f, -2.6f, -2.8f)) { hatch(bust.getBounds(), r * .08f, if (sleeves && topColor < .16f) PAPER else INK) }
+        }
+        drawPath(bust, INK, style = Stroke(pen, join = StrokeJoin.Round))
+        if (hair != Hair.SCARF) {
+            flesh(neck)
+            clipPath(neck) {
+                // The jaw throws a hard shadow on the neck.
+                drawPath(h.shape(.55f, -.9f, .2f, -1.1f, -.02f, -1.02f, -.2f, -.86f, -.36f, -.3f, .1f, -.4f, .5f, -.7f), INK)
+                clipPath(h.shape(.3f, -.9f, 0f, -1.3f, -.1f, -1.9f, -.6f, -1.9f, -1f, -1.2f, -.5f, -.6f, .3f, -.9f)) { hatch(neck.getBounds(), r * .075f) }
+            }
+            drawPath(h.shape(.33f, -.86f, .28f, -1.1f, .36f, -1.46f, closed = false), INK, style = Stroke(pen)); drawPath(h.shape(-.64f + slim, -.4f, -.6f + slim, -.9f, -.68f, -1.2f, closed = false), INK, style = Stroke(pen))
+        }
+        face(h, 1f, fine = true)
+    }
+
+    private companion object { /** From the near rail to the far one. */ val RAIL = Offset(3.4f, -4.6f) }
 }

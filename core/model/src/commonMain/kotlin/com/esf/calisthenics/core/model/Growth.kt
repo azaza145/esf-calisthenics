@@ -62,6 +62,9 @@ data class GrowthState(
     val counts: List<CountCheck> = emptyList(),
     /** Ten seconds of one hold a day, for a year (see YearHolds). Null: never started. */
     val yearHold: YearHold? = null,
+    /** The goal with a day they are training for, and the ones behind them, newest first (see TrainingArcs). */
+    val arc: TrainingArc? = null,
+    val pastArcs: List<TrainingArc> = emptyList(),
 )
 
 @Serializable

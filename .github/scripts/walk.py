@@ -1131,10 +1131,12 @@ def features(second=False):
         """The arc, the daily hold, the week as a manga page, the comebacks, the inside of the body and the yard."""
         stop()
         kai = json.load(open(".github/fixtures/athlete.json"))
-        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json")
-        grown = adb("shell", "run-as", PKG, "cat", "files/growth.json")
+        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
+        grown = adb("shell", "run-as", PKG, "cat", "files/growth.json").decode()
         now = int(time.time() * 1000)
         day = 86_400_000
+        def kept():
+            return json.loads(adb("shell", "run-as", PKG, "cat", "files/growth.json"))
         def done(ago, reps):
             return {"id": f"saga{ago}", "circuitName": "Strength", "tier": "INTERMEDIATE", "mode": "STRENGTH", "completion": 1.0, "xpGained": 100, "ratingBefore": 1200, "ratingAfter": 1210,
                     "atMillis": now - ago * day, "elapsedSeconds": 1800, "items": [{"exerciseId": "pullup", "name": "Pull-up", "unit": "REPS", "target": 30, "total": reps * 4, "bestRound": reps}]}
@@ -1142,14 +1144,18 @@ def features(second=False):
             seed("athlete.json", json.dumps({**kai, "workouts": [done(1, 12), done(2, 10), done(9, 10), done(11, 9), done(20, 8), done(22, 8), done(24, 7)], "streakDays": 2, "lastWorkoutEpochDay": now // day - 1}))
             open_route("hub_chapter", wait=8)
             time.sleep(6)  # the page is inked
+            expect("Your chapter")
             shot("walk_chapter")
-            tap("Share", "Share this page", "Share the page", tries=20)
+            tap("Share this page", tries=20)
             time.sleep(4)
             shot("walk_chapter_share")
             back()
             open_route("hub_comebacks")
             time.sleep(6)
+            expect("Your comebacks")
             shot("walk_comebacks")
+            if kept().get("comebacksSeen", 0) < 1:
+                raise Missing("no comeback was found in the log, or it was not kept as seen")
             open_route("hub_inside")
             expect("Inside you")
             time.sleep(8)
@@ -1161,16 +1167,37 @@ def features(second=False):
             open_route("hub")
             time.sleep(5)
             shot("walk_yard_behind")
+            open_route("hub_yard")
+            tap("Go back to the great hall", tries=20)
             open_route("hub_ten")
             time.sleep(5)
             shot("walk_ten")
+            tap("Plank", tries=20)
+            time.sleep(5)  # the mountain is painted
+            tap("Start the clock", tries=20, wait=16)
+            shot("walk_ten_clock")
+            tap("Tap anywhere to stop")
+            tap("Save this try", tries=20)
+            time.sleep(4)
+            shot("walk_ten_done")
+            hold = kept().get("yearHold") or {}
+            if not any(d.get("tries") for r in hold.get("runs", []) for d in r.get("days", [])):
+                raise Missing(f"the ten seconds were not kept: {hold}")
             open_route("hub_arc")
             time.sleep(5)
             shot("walk_arc")
+            tap("Max pull-ups", tries=20)
+            tap("Next", tries=20)
+            tap("Begin today", tries=20)
+            time.sleep(6)
+            shot("walk_arc_begun")
+            if not kept().get("arc"):
+                raise Missing("the arc was not kept")
         finally:
             stop()
             seed("athlete.json", saved)
             seed("growth.json", grown)
+            open_route("hub")  # check() wants the app running, now with the usual athlete
 
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""

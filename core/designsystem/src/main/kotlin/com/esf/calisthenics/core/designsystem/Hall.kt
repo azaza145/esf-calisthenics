@@ -180,20 +180,24 @@ object Hall {
     }
 }
 
-/** A page with the hall behind it, or the plain background when the athlete turned it off. */
+/** A page with the hall or the [Yard] behind it, or the plain background when the athlete chose that. */
 @Composable
 fun HallPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     var size by androidx.compose.runtime.remember { mutableStateOf(IntSize.Zero) }
-    val shown = EsfThemeState.hall
+    val shown = EsfThemeState.backdrop
     val tones = EsfThemeState.tones
     val dark = EsfThemeState.dark
     val minutes = EsfThemeState.minutes / 5 * 5
-    if (shown) LaunchedEffect(size, tones, dark, minutes) { Hall.prepare(size, tones, dark, minutes) }
+    when (shown) {
+        Backdrop.HALL -> LaunchedEffect(size, tones, dark, minutes) { Hall.prepare(size, tones, dark, minutes) }
+        Backdrop.YARD -> LaunchedEffect(size, tones, dark, minutes) { Yard.prepare(size, tones, dark, Yard.season(), minutes) }
+        Backdrop.PLAIN -> Unit
+    }
     Box(
         modifier.fillMaxSize().onSizeChanged { size = it }.drawBehind {
             drawRect(EsfColors.Background)
-            val image = Hall.image
-            if (shown && image != null) drawImage(image, dstSize = IntSize(this.size.width.toInt() + 1, this.size.height.toInt() + 1), filterQuality = FilterQuality.Medium)
+            val image = when (shown) { Backdrop.HALL -> Hall.image; Backdrop.YARD -> Yard.image; Backdrop.PLAIN -> null }
+            if (image != null) drawImage(image, dstSize = IntSize(this.size.width.toInt() + 1, this.size.height.toInt() + 1), filterQuality = FilterQuality.Medium)
         },
         contentAlignment = Alignment.TopCenter,
         content = content,

@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 29 décembre 2026** · `main` = PR 62 · version 0.9.0 (code 9) · tous les mouvements dessinés sont en 3D (PR 61) ; en cours : une note sur 10 pour chaque répétition et l'empreinte de mouvement (PR 63)
+**Dernière mise à jour : 30 décembre 2026** · `main` = PR 63 · version 0.9.0 (code 9) · en cours : « Your saga », six pages inspirées des animes (PR 64)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -178,6 +178,11 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [x] Note sur 10 pour chaque répétition avec ses raisons, angles et trajectoire en direct, « empreinte de mouvement » unique à partager ; toucher une note montre tout le calcul (`RepJudge.kt`, `RepWhy.kt`, `LiveTrace.kt`, `MovementPrint.kt`)
 - [ ] **(ANWAR)** Sur le Redmi, Free Flow, téléphone bien de côté : 5 pompes propres, puis 3 exprès trop courtes. Dire si les notes baissent au bon moment et si l'empreinte plaît.
 
+### A sexdecies. Idées des animes (demande d'ANWAR du 30/12, « swarm my app »)
+- [x] 6 reels regardés, 31 animes d'entraînement étudiés (`docs/ANIME_STUDY.md`), puis « Your saga » dans le Hub : Your arc, Ten Seconds, Your chapter, Comebacks, Inside you, The Yard
+- [ ] **(ANWAR)** Sur le Redmi : Hub, « Your saga », ouvrir les six pages. Dire laquelle plaît, laquelle ennuie, et si une image met trop de temps à apparaître.
+- [ ] **(ANWAR)** Choisir le fond des pages : la grande salle (par défaut) ou « The Yard »
+
 ### A quaterdecies. Grande mise à niveau (demande d'ANWAR du 28/12, 10 parties)
 Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49 et suivantes). Parties 1, 7, 9 et 10 : fil du film.
 - [x] Données : copie de secours de chaque fichier et sauvegarde chiffrée à emporter (Réglages, « Backup » ; page d'accueil, « I have a backup »)
@@ -252,7 +257,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | Quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -319,6 +324,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 29/12 | Liens d'ami, de club, d'événement et de défi signés par chaque téléphone, avec un message clair pour un lien changé ou un autre téléphone | 60 |
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
 | 29/12 | Note sur 10 pour chaque répétition, angles et trajectoire en direct, empreinte de mouvement à garder et partager | 63 |
+| 30/12 | « Your saga » : objectif avec une date, dix secondes par jour pendant un an, semaine en page de manga, carnet des retours, intérieur du corps, parc peint selon la saison | 64 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
@@ -341,6 +347,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Juge d'un événement (PR 48) : règles testées (`V33EventJudgeTest`), pages utilisées hors de l'application avec un athlète simulé ; jamais essayé avec de vraies personnes ni plusieurs personnes autour de l'athlète, que la caméra pourrait confondre.
 - Forme des répétitions (PR 48) : limites réglées sur les points du corps de vraies personnes filmées (304 séries), mais personne n'avait jugé leur forme : on ne sait pas si une remarque est toujours juste. Jamais essayé avec la caméra d'un téléphone.
 - Notes des répétitions et empreintes (PR 63) : règles testées (`V49RepJudgeTest`) et pages dessinées hors de l'application en 5 formats, avec des mouvements simulés seulement. Jamais avec une vraie personne filmée ; aucun entraîneur n'a comparé les notes aux siennes. Vitesse du dessin sur le Redmi inconnue.
+- « Your saga » (PR 64) : règles testées (`V50` à `V55`), pages dessinées hors de l'application en 9 formats ; jamais sur un vrai téléphone. Peindre une image prend 0,2 à 3,5 s sur le serveur, durée sur le Redmi inconnue. Textes et plans des semaines relus par Claude seulement, ni par un entraîneur ni par un médecin. Les jours changent à minuit UTC. Un skill raté puis réussi est rarement vu, car les essais ratés ne sont pas gardés.
 - Angles et gauche/droite : limites réglées sur 304 séries de vraies personnes filmées (points du corps, pas de téléphone) ; aucun angle comparé à une vraie mesure. Une seule caméra se trompe souvent de 15 à 30° (`docs/FREE_FLOW.md`).
 - Vrai repos et apprentissage du rythme : règles testées (`V45CountBookTest`), page dessinée hors de l'application en 3 formats ; jamais essayés pendant un vrai entraînement.
 - Couleurs lues sur une photo : essayées sur 24 images de nos athlètes 3D et des visages peints (`V43PhotoColorsTest`), jamais sur une vraie photo.
@@ -430,8 +437,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
+- 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
 **Choix de Claude, qu'ANWAR peut changer**
+- « Your saga » : les noms, les six idées, 10 XP par jour pour Ten Seconds et 150 XP pour un arc terminé, jamais d'Elo ; un jour manqué n'éteint rien ; la grande salle reste le fond par défaut
 - L'athlète de la semaine est plein après 4 jours d'entraînement, pour ne pas pousser à s'entraîner tous les jours
 - La photo reste sur le téléphone, hors de la sauvegarde Google ; la carte à partager garde le portrait dessiné
 - Le passeport s'affiche à l'ouverture au plus toutes les 4 heures ; jamais l'âge, la taille ou le poids dessus
@@ -532,6 +541,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.
 - **Chiffres de précision** : `CountProof` répète ceux de `docs/POCKET_COUNTING.md`. Changer les deux ensemble.
 - **Nouvel exercice et muscles** : l'ajouter dans `MuscleWork.kt`, sinon `V35NextMoveTest` échoue.
+- **Images peintes en code** (`YearArt`, `ArcArt`, `NotebookArt`, `InsideArt`, `MangaArt`, `Yard`) : peintes une fois, hors du fil principal, puis gardées. Jamais pendant une animation. Les pages reçoivent des valeurs simples ; `SagaScreens.kt` seul lit et enregistre.
 - **Images des Gates** : faites par `tools/gates/bosses.py` avec les outils du film (dossier `film` du PC, hors du dépôt). Un adversaire de plus = une valeur de `Boss`, une image 1080 × 1080 dans `drawable-nodpi`, sa couleur et sa description dans `BossPicture.kt`. L'ordre des valeurs décide de la semaine : toujours ajouter à la fin.
 - **Texte dans une petite boîte** : `LineText` rétrécit aussi quand la hauteur manque ; dans un rond de 30 dp, donner plutôt `cappedSp` et `lineHeight`.
 - **Toutes les tailles** : jamais de hauteur fixe sur un bouton (`heightIn(min = …)`), `FlowRow` pour une rangée de choix, `shareOfHeight` pour une image, `LineText` pour un nombre ou un nom, `isNarrow()` pour mettre l'un sous l'autre (`Fit.kt`). Un texte de plus de 20 sp sur deux lignes a besoin de `lineHeight`.

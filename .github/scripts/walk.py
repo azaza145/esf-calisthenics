@@ -1127,6 +1127,51 @@ def features(second=False):
         shot("walk_achievement_share")
         back()
 
+    def saga():
+        """The arc, the daily hold, the week as a manga page, the comebacks, the inside of the body and the yard."""
+        stop()
+        kai = json.load(open(".github/fixtures/athlete.json"))
+        saved = adb("shell", "run-as", PKG, "cat", "files/athlete.json")
+        grown = adb("shell", "run-as", PKG, "cat", "files/growth.json")
+        now = int(time.time() * 1000)
+        day = 86_400_000
+        def done(ago, reps):
+            return {"id": f"saga{ago}", "circuitName": "Strength", "tier": "INTERMEDIATE", "mode": "STRENGTH", "completion": 1.0, "xpGained": 100, "ratingBefore": 1200, "ratingAfter": 1210,
+                    "atMillis": now - ago * day, "elapsedSeconds": 1800, "items": [{"exerciseId": "pullup", "name": "Pull-up", "unit": "REPS", "target": 30, "total": reps * 4, "bestRound": reps}]}
+        try:
+            seed("athlete.json", json.dumps({**kai, "workouts": [done(1, 12), done(2, 10), done(9, 10), done(11, 9), done(20, 8), done(22, 8), done(24, 7)], "streakDays": 2, "lastWorkoutEpochDay": now // day - 1}))
+            open_route("hub_chapter", wait=8)
+            time.sleep(6)  # the page is inked
+            shot("walk_chapter")
+            tap("Share", "Share this page", "Share the page", tries=20)
+            time.sleep(4)
+            shot("walk_chapter_share")
+            back()
+            open_route("hub_comebacks")
+            time.sleep(6)
+            shot("walk_comebacks")
+            open_route("hub_inside")
+            expect("Inside you")
+            time.sleep(8)
+            shot("walk_inside")
+            open_route("hub_yard")
+            time.sleep(6)
+            shot("walk_yard")
+            tap("Use it behind my pages", tries=20)
+            open_route("hub")
+            time.sleep(5)
+            shot("walk_yard_behind")
+            open_route("hub_ten")
+            time.sleep(5)
+            shot("walk_ten")
+            open_route("hub_arc")
+            time.sleep(5)
+            shot("walk_arc")
+        finally:
+            stop()
+            seed("athlete.json", saved)
+            seed("growth.json", grown)
+
     def own_photo():
         """A photo that is already in the app (choosing one is Android's own screen): placed on the face, moved, taken off the profile."""
         stop()
@@ -1822,13 +1867,14 @@ def features(second=False):
     check("How an exercise of the plan is done", look_in_the_plan)
     check("Athlete passport and the welcome", passport)
     check("One achievement as a card", achievements)
+    check("Arc, ten seconds, chapter, comebacks, inside, yard", saga)
     check("Own photo on the passport and the profile", own_photo)
     check("Equipment and added weight", equipment)
     check("Flexibility and mobility", opening)
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_arena", "hub_report", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_accuracy", "hub_pause", "hub_days", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_arena", "hub_report", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_accuracy", "hub_pause", "hub_days", "hub_arc", "hub_ten", "hub_chapter", "hub_comebacks", "hub_inside", "hub_yard", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -1922,7 +1968,7 @@ PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi",
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
                 "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles",
-                "hub_friends", "hub_gates", "hub_achievements", "hub_project"]
+                "hub_friends", "hub_gates", "hub_achievements", "hub_project", "hub_arc", "hub_ten", "hub_chapter", "hub_inside"]
 
 
 def squeezed(name, density):

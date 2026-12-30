@@ -311,7 +311,10 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         com.esf.calisthenics.hub.NextMoveCard(c) { nav.navigate(HubRoutes.NEXT_MOVE) }
                     },
                     showAthlete = debugRoute != "home_no_athlete",
-                    story = { com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) }) },
+                    story = {
+                        com.esf.calisthenics.hub.SagaHomeCard(c) { nav.navigate(it) }
+                        com.esf.calisthenics.hub.StoryHomeCard(c, onQuest = { nav.navigate(HubRoutes.QUEST) }, onCase = { nav.navigate(HubRoutes.CASE) })
+                    },
                     onWorld = {
                         competeTab = CompeteTab.WORLD
                         nav.navigate(Dest.COMPETE.route) {
@@ -431,6 +434,12 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                     },
                 )
             }
+            page(HubRoutes.ARC) { com.esf.calisthenics.hub.ArcScreen(c, onPlay = play, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.TEN) { com.esf.calisthenics.hub.YearHoldScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.CHAPTER) { com.esf.calisthenics.hub.ChapterScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.COMEBACKS) { com.esf.calisthenics.hub.ComebackScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.INSIDE) { com.esf.calisthenics.hub.InsideScreen(c, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.YARD) { com.esf.calisthenics.hub.YardPage(onBack = { nav.popBackStack() }) }
             page(HubRoutes.WEEKLY) { WeeklyScreen(c, onBack = { nav.popBackStack() }) }
             page(HubRoutes.PROFILE) { com.esf.calisthenics.hub.ProfileScreen(c, onBack = { nav.popBackStack() }, onPhoto = { nav.navigate(HubRoutes.PHOTO) }) }
             page(HubRoutes.LEVELS) { com.esf.calisthenics.hub.LevelScreen(c, onBack = { nav.popBackStack() }) }

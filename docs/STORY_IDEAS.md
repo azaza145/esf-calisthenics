@@ -15,6 +15,8 @@ Two anime inspire this part of the app: *Solo Leveling* (a System that turns dai
 | **Shadow squad** | The shadow army | Beating an old best makes that past self join; beating it again promotes it | Makes progress visible, and it can't be bought |
 | **Your own case** | Detective Conan | The detective reads the workout log and names the most likely cause of a plateau, with the athlete's own numbers | The most useful one: it answers "why am I stuck?" |
 
+| **Your arc, Ten Seconds, Your chapter, Comebacks, Inside you, The Yard** | A study of 31 training animes (`docs/ANIME_STUDY.md`) | Six pages under "Your saga" in the Hub | The part of a training story that is true: a goal with a day, small daily work, getting back up |
+
 Code: `core/domain/.../story/`, `hub/StoryScreens.kt`. State: `GrowthState.story`.
 
 ## Next candidates

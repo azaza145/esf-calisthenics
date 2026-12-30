@@ -131,9 +131,15 @@ object HubRoutes {
     const val ARENA = "hub_arena"
     const val REPORT = "hub_report"
     const val ACCURACY = "hub_accuracy"
+    const val ARC = "hub_arc"
+    const val TEN = "hub_ten"
+    const val CHAPTER = "hub_chapter"
+    const val COMEBACKS = "hub_comebacks"
+    const val INSIDE = "hub_inside"
+    const val YARD = "hub_yard"
     /** The plans, opened at Ultra. */
     const val ULTRA = "hub_ultra"
-    val all = setOf(PROJECT, ACHIEVEMENTS, FRIENDS, BACKUP, ACCURACY, REPORT, ULTRA, ARENA, KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
+    val all = setOf(ARC, TEN, CHAPTER, COMEBACKS, INSIDE, YARD, PROJECT, ACHIEVEMENTS, FRIENDS, BACKUP, ACCURACY, REPORT, ULTRA, ARENA, KAIRO, PRO, SHOP, SEASON, CREW, WEEKLY, EVENTS, NEAR, MAP, RECORD, SETTINGS, QUEST, CASE, GATES, SQUAD, MY_CASE, PROFILE, LEVELS, PASSPORT, PHOTO, PAUSE, DAYS, FLOW, FLOW_HISTORY, NEXT_MOVE, MUSCLES)
 }
 
 @Composable
@@ -251,6 +257,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("🛂 Athlete passport", com.esf.calisthenics.core.domain.story.Passports.of(athlete, g).let { p -> "${p.number} · ${p.stamps.size} stamp${if (p.stamps.size == 1) "" else "s"}" }, EsfColors.Gold) { go(HubRoutes.PASSPORT) }
         HubTile("♟ Next Move", "Your training, read like chess: best moves, marks, every muscle in 3D" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Accent) { go(HubRoutes.NEXT_MOVE) }
         HubTile("🧥 Doc Kairo", "The Loft: train with him, ask him, read his story" + if (pro || !c.money.selling) "" else " (Pro)", EsfColors.Win) { go(HubRoutes.KAIRO) }
+        SagaTiles(athlete, g, now, go)
         StoryTiles(athlete, g, now / DAY_MS, go)
         val stage = LevelRoad.stage(athlete)
         val rewards = LevelRoad.ready(athlete, g).size

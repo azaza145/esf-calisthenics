@@ -594,7 +594,8 @@ private class InkAthlete(val spec: AvatarSpec, val look: AnimeLook) {
 
     private val anime = spec.prefs.anime
     private val fem = AvatarPalette.isFemale(spec) || spec.prefs.presentation == com.esf.calisthenics.core.model.Presentation.FEM
-    private val scarf = !anime && spec.look.head == Headwear.HEADSCARF
+    /** A headscarf somebody chose stays on in the anime style too. */
+    private val scarf = (if (anime) spec.prefs.look else spec.look)?.head == Headwear.HEADSCARF
     private val sleeves = scarf || !anime && spec.look.top in setOf(Top.LONG_SLEEVE, Top.HOODIE, Top.JACKET)
     private val trousers = scarf || !anime && spec.look.bottom.let { it.long && it != Bottom.LAYERED } || !anime && spec.look.bottom == Bottom.LAYERED
     private val bare = !fem && !sleeves && AvatarPalette.outfit(spec).first == null

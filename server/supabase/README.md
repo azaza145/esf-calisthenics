@@ -23,4 +23,4 @@ Two friends with two phones can still make up results together. The limits make 
 
 ## Not done yet
 1. A real join, a real match and a real deletion with phones.
-2. Before `worldBoard=true` for Google Play: a new privacy policy, new "Data safety" answers, and a web page to delete the account.
+2. Before `worldBoard=true` for Google Play: the prepared answers in `docs/DATA_SAFETY.md`, the deletion address `docs/DELETE_ACCOUNT.md`, and the store text, which says "We have no servers".

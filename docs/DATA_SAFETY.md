@@ -18,4 +18,17 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 Checked against the code of 29 December 2026 (PR 61). Sources, read on 25 December 2026: [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469), [Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291), [MediaPipe terms](https://developers.google.com/edge/mediapipe/legal/tos), [ML Kit's data list](https://developers.google.com/ml-kit/android-data-disclosure).
 
+## When the worldwide board is turned on (`worldBoard=true`)
+Change these answers before that version is sent, and put `docs/DELETE_ACCOUNT.md` in the field for the account deletion address:
+
+| Question | Answer |
+|---|---|
+| Name | Collected, not shared, optional: the name on the board, any name the athlete chooses. App functionality |
+| User IDs | Collected, not shared, optional: account number, passport number, public key. App functionality, fraud prevention |
+| Fitness info | Collected, not shared, optional: judged results. App functionality |
+| Other user-generated content | Collected, not shared, optional: the words of a report. Fraud prevention |
+| Can users ask for deletion? | Yes, in the app and at the web address. Accounts exist, without e-mail or password |
+| Encrypted in transit? | Yes for the board (HTTPS) |
+| User-generated content | Yes, the names on the board: they can be reported, and we can take an athlete off |
+
 Before turning on ads or sales, go through this table and the policy again: AdMob collects device IDs, app interactions and approximate location, and that must be declared first.

@@ -204,7 +204,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Lancer `002_reports.sql` dans l'éditeur SQL
 - [x] **(Claude)** « Worldwide » dans Compete, « People » : rejoindre sans e-mail, résultats jugés seulement, saisons d'un mois, signaler, partir en effaçant tout
 - [ ] **(ANWAR + 2 personnes)** Avec trois téléphones : chacun rejoint, un match jugé, chacun scanne son résultat. Un compte de juge neuf attend 7 jours : c'est voulu
-- [ ] **(Claude)** Avant de l'allumer sur Google Play (`worldBoard=true`) : politique, « Data safety », page web pour effacer le compte, groupes d'âge et de poids seulement si l'athlète le veut
+- [ ] **(Claude)** Avant de l'allumer sur Google Play (`worldBoard=true`) : relire la politique et `docs/DELETE_ACCOUNT.md` (écrits le 31/12), donner les réponses « Data safety » préparées, groupes d'âge et de poids seulement si l'athlète le veut
 
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)

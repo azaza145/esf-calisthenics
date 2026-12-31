@@ -5,8 +5,9 @@ Project: `https://muoahdyuianulfnvbzvy.supabase.co` (free plan, Ireland), publis
 | File | What it is |
 |---|---|
 | `001_ranking.sql` | Tables, who may read and write what, the monthly board. Run once in the SQL editor |
-| `test.sh`, `test.sql` | The same file on a throwaway Postgres, with 22 checks of its rules |
-| `functions/ranking/` | The server function: checks the signatures of the phone and the judge, then writes. `node test.ts` reads codes made by the app's own code. Never run on Supabase yet |
+| `002_reports.sql` | Reporting an athlete, taking somebody off the board (`banned`), held results looked at again. Run after 001 |
+| `test.sh`, `test.sql` | Both files on a throwaway Postgres, with checks of their rules |
+| `functions/ranking/` | The server function: checks the signatures of the phone and the judge, then writes. `node test.ts` reads codes made by the app's own code. For the dashboard, seals.ts and index.ts go into one file |
 
 - An account is a choice. The app works without one.
 - Only a result judged by somebody else counts (`Seals`, kind R). The phone can't write a result: a server function has to check the signatures first, then calls `add_result`.
@@ -16,7 +17,10 @@ Project: `https://muoahdyuianulfnvbzvy.supabase.co` (free plan, Ireland), publis
 
 Two friends with two phones can still make up results together. The limits make that slow, not impossible.
 
-## Not built yet
-1. The server function put on Supabase and tried there.
-2. In the app: the code that links a phone to an account (`ESF1/A/account!passport!time/key/signature`), sign-in, the worldwide board, reporting and deleting the account in the app.
-3. Before this reaches Google Play: a new privacy policy, new "Data safety" answers, and a web page to delete the account.
+## Looking after it
+- Reports: Table editor, `reports`. To take somebody off the board: `profiles`, `banned` = true.
+- The free plan pauses a project that nobody uses for a week.
+
+## Not done yet
+1. A real join, a real match and a real deletion with phones.
+2. Before `worldBoard=true` for Google Play: a new privacy policy, new "Data safety" answers, and a web page to delete the account.

@@ -270,6 +270,16 @@ def features(second=False):
         expect("Elo 1520")
         tap("Judged")
         shot("walk_real_judged")
+        # Only looks: joining from here would leave made-up athletes on the real board.
+        tap("Worldwide", wait=8)
+        expect("🌍 This month, worldwide")
+        print("        the board says", [t for t in texts() if "Nobody yet" in t or "board" in t][:4], flush=True)
+        shot("walk_real_world")
+        reach("Join the board")
+        shot("walk_real_world_join")
+        for _ in range(3):
+            swipe(0.4, 0.8)
+        time.sleep(1.5)
         tap("Ranking")
         expect("YOU AND YOUR TRAINING PARTNERS")
         open_route("compete_people")

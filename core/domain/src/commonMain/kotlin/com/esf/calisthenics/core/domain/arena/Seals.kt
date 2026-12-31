@@ -51,6 +51,9 @@ class Seals(private val key: SealKey) {
     fun passport(p: Passport, g: GrowthState, now: Long): String =
         seal("P", listOf(p.number, p.name.take(24), p.tier.name, "${p.elo}", if (p.verified) "1" else "0", "${g.matchResults.count { it.proves }}", "${g.matchResults.count { it.proves && it.rank == 1 }}", sec(now)))
 
+    /** For the worldwide board: this phone and passport belong to [account]. Good for a few minutes and for that account only. */
+    fun account(account: String, passport: String, now: Long): String = seal("A", listOf(account, passport, sec(now)))
+
     /** Lets the owner of [judgeKey] judge [m] on their own phone, with the rules as they are now. */
     fun access(m: Match, judgeKey: String, now: Long): String =
         seal("J", listOf(m.id, m.name, m.organizer, if (m.sameMoves) "1" else "0", m.moves.joinToString("."), "${m.sets}", "${m.restSeconds}", judgeKey, sec(now)))

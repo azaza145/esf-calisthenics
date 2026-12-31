@@ -1,6 +1,7 @@
 package com.esf.calisthenics.hub
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -50,6 +51,7 @@ fun RealPeopleScreen(c: AppContainer, go: (String) -> Unit) {
     val g = growthOf(c)
     val now = c.clock.nowMillis()
     var board by rememberSaveable { mutableStateOf(Board.WEEK) }
+    var world by rememberSaveable { mutableStateOf(false) }
     val lines = RealBoard.of(board, me, g, now)
     val others = RealBoard.others(me, g, now)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -61,8 +63,10 @@ fun RealPeopleScreen(c: AppContainer, go: (String) -> Unit) {
             color = EsfColors.TextMuted,
         )
         FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Board.entries.forEach { b -> FilterChip(board == b, { board = b }, label = { Text(b.title) }) }
+            Board.entries.forEach { b -> FilterChip(!world && board == b, { board = b; world = false }, label = { Text(b.title) }) }
+            if (c.world.on) FilterChip(world, { world = true }, label = { Text("Worldwide") })
         }
+        if (world) { WorldPart(c, me, g, now); Spacer(Modifier.height(24.dp)); return@Column }
         if (board == Board.WEEK) Weekly.current(now).let {
             Text("⚡ ${it.title}", fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 6.dp))
             val days = Weekly.endsInDays(now)
@@ -87,10 +91,11 @@ fun RealPeopleScreen(c: AppContainer, go: (String) -> Unit) {
 }
 
 @Composable
-private fun BoardRow(l: RealBoard.Line, now: Long) {
+internal fun BoardRow(l: RealBoard.Line, now: Long, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
             .background(if (l.me) EsfColors.Accent.copy(alpha = 0.15f) else EsfColors.Surface)
+            .clickable(enabled = onClick != null, onClickLabel = "Report") { onClick?.invoke() }
             .padding(horizontal = 14.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {

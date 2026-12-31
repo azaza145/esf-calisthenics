@@ -200,8 +200,11 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(ANWAR)** Projet Supabase créé (Irlande, gratuit), clé publique envoyée
 - [x] **(Claude)** Règles de la base et contrôle des signatures, testés hors de Supabase (`server/supabase/README.md`)
 - [x] **(ANWAR)** `001_ranking.sql` lancé sur Supabase (31/12)
-- [ ] **(ANWAR)** Installer la fonction `ranking` et permettre les comptes anonymes (sans e-mail ni mot de passe)
-- [ ] **(Claude)** Classement mondial : compte facultatif, résultats prouvés seulement, groupes justes (niveau, âge, poids), saisons d'un mois, contrôle des tricheurs, suppression du compte, politique de confidentialité et « Data safety » à changer
+- [x] **(ANWAR)** Fonction `ranking` installée et comptes anonymes permis (31/12)
+- [ ] **(ANWAR)** Lancer `002_reports.sql` dans l'éditeur SQL
+- [x] **(Claude)** « Worldwide » dans Compete, « People » : rejoindre sans e-mail, résultats jugés seulement, saisons d'un mois, signaler, partir en effaçant tout
+- [ ] **(ANWAR + 2 personnes)** Avec trois téléphones : chacun rejoint, un match jugé, chacun scanne son résultat. Un compte de juge neuf attend 7 jours : c'est voulu
+- [ ] **(Claude)** Avant de l'allumer sur Google Play (`worldBoard=true`) : politique, « Data safety », page web pour effacer le compte, groupes d'âge et de poids seulement si l'athlète le veut
 
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
@@ -392,6 +395,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
 - « People » (PR 65) : règles testées (`V56RealBoardTest`), page dessinée hors de l'application en 3 formats ; jamais avec de vrais amis sur deux téléphones.
+- « Worldwide » (PR 65) : règles de la base testées sur un Postgres à part (`server/supabase/test.sh`), signatures sur des codes écrits par le code de l'application (`functions/ranking/test.ts`), échanges avec un faux serveur seulement. Personne n'a encore rejoint le vrai serveur. Deux amis peuvent encore inventer des résultats ensemble ; les limites ralentissent, sans l'empêcher.
 - Voix d'accueil : jamais entendue (sans test de niveau : code seulement, PR 65), ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
@@ -415,8 +419,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
 - À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
-**Limites voulues tant qu'il n'y a pas de serveur**
-- Rivaux simulés, données locales au téléphone
+**Limites voulues**
+- Rivaux simulés, données locales au téléphone (sauf « Worldwide », si l'athlète rejoint)
 - Les Gates, enquêtes et défis changent chaque semaine selon la date, sans internet. Il y a 4 Gates et 6 enquêtes, ensuite elles reviennent.
 
 ## 5. Décisions à respecter
@@ -481,6 +485,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Étirements : jamais comptés comme du travail pour un muscle, sans points de match, sans capteur ; séries de 30 à 60 s, plus courtes que ce que les chercheurs conseillent (3 × 120 s), pour qu'elles soient faites
 - Niveaux : Pro pour l'athlète (Next Move, Doc Kairo, historique et forme), Ultra pour coachs et organisateurs (rapport PDF, outils d'organisateur, Official Record Attempt, qui était en Pro). « AI coach plans » retiré, car rien n'existait derrière. Entraînement, comptage, Elo et matchs restent gratuits. Un code ne peut pas être annulé avant sa date de fin
 - Doc Kairo : ce nom, son caractère et son histoire ; des mots écrits à la main, sans serveur ni IA qui écrit, donc rien ne sort du téléphone ; jamais de remarque sur un corps, un poids ou une absence ; l'amitié vient des entraînements et ne s'achète pas ; douleur ou détresse : il renvoie vers de vraies personnes. Pro, ouvert à tous tant que Pro n'est pas vendu
+- « Worldwide » : comptes sans e-mail (nouveau téléphone = nouveau compte), 16 ans ou plus, 5 exercices au plus par mois, 3 résultats par mois et par juge, juge inscrit depuis 7 jours
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -508,6 +513,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 |---|---|
 | `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
+| `server/supabase` | Classement mondial : règles de la base, fonction qui contrôle les signatures, leurs tests |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |
 | `feature/*` | assessment, home, training, ranking, skills, events, records |

@@ -204,4 +204,13 @@ class V38ArenaTest {
         assertTrue(Seals(Key()).read(Seals(thief).result(closed(thief, match(), mine), mine)!!, t0 + 1_000_000) is Scanned.Refused)
         assertNotEquals(access, code)
     }
+
+    @Test fun `a phone signs for one account of the worldwide board, and nobody can use it as a passport`() {
+        val phone = Key()
+        val code = Seals(phone).account("0b9e-1", Passports.number(lina.id), t0)
+        val parts = code.split('/')
+        assertEquals(listOf("ESF1", "A", "0b9e-1!${Passports.number(lina.id)}!${(t0 / 1000).toString(36)}", phone.public), parts.take(4))
+        assertTrue(phone.verify(phone.public, parts.take(4).joinToString("/"), parts[4]))
+        assertTrue(Seals(Key()).read(code, t0) is Scanned.Refused)
+    }
 }

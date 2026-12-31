@@ -199,7 +199,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Avec un deuxième téléphone : échanger ses nouvelles, puis Compete, « People »
 - [x] **(ANWAR)** Projet Supabase créé (Irlande, gratuit), clé publique envoyée
 - [x] **(Claude)** Règles de la base et contrôle des signatures, testés hors de Supabase (`server/supabase/README.md`)
-- [ ] **(ANWAR)** Lancer `001_ranking.sql` dans l'éditeur SQL de Supabase
+- [x] **(ANWAR)** `001_ranking.sql` lancé sur Supabase (31/12)
+- [ ] **(ANWAR)** Installer la fonction `ranking` et permettre les comptes anonymes (sans e-mail ni mot de passe)
 - [ ] **(Claude)** Classement mondial : compte facultatif, résultats prouvés seulement, groupes justes (niveau, âge, poids), saisons d'un mois, contrôle des tricheurs, suppression du compte, politique de confidentialité et « Data safety » à changer
 
 ### B. Préparer Google Play

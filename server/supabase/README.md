@@ -8,6 +8,7 @@ Project: `https://muoahdyuianulfnvbzvy.supabase.co` (free plan, Ireland), publis
 | `002_reports.sql` | Reporting an athlete, taking somebody off the board (`banned`), held results looked at again. Run after 001 |
 | `test.sh`, `test.sql` | Both files on a throwaway Postgres, with checks of their rules |
 | `functions/ranking/` | The server function: checks the signatures of the phone and the judge, then writes. `node test.ts` reads codes made by the app's own code. For the dashboard, seals.ts and index.ts go into one file |
+| `functions/code/` | Selling plans: turns a paid order of Paddle into an unlock code. `node test.ts` uses a pretend Paddle. Setup: `docs/RELEASE.md`, part 6 |
 
 - An account is a choice. The app works without one.
 - Only a result judged by somebody else counts (`Seals`, kind R). The phone can't write a result: a server function has to check the signatures first, then calls `add_result`.

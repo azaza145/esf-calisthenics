@@ -39,13 +39,29 @@ class UnlockCode(private val sellerKey: String, private val verify: (public: Str
         return if (given > mine || given == mine && longer(g.pro)) g.copy(pro = new) else g
     }
 
-    /** At every start: what came from a code stays only while that code is good. Another source is left alone. */
+    /**
+     * At every start: what came from a code stays only while that code is good. Another source is left alone.
+     * A code that has only run out stays too: it opens nothing any more, but its order is needed to renew it once there is internet.
+     */
     fun check(g: GrowthState, passport: String, now: Long): GrowthState {
-        fun bad(p: ProEntitlement?) = p?.source == SOURCE && p.code.let { it == null || read(it, passport, now).unlock?.productId != p.productId }
+        fun bad(p: ProEntitlement?): Boolean {
+            if (p?.source != SOURCE) return false
+            val then = p.expiresAtMillis?.let { minOf(now, it - 1) } ?: now
+            return p.code.let { it == null || read(it, passport, then).unlock?.productId != p.productId }
+        }
         return g.copy(pro = g.pro.takeUnless(::bad), pass = g.pass.takeUnless(::bad))
     }
 
+    /** The orders whose next code can be asked for: those that end within two days or ended less than [RENEW_DAYS] ago. */
+    fun due(g: GrowthState, now: Long): List<String> = listOfNotNull(g.pro, g.pass).filter { p ->
+        val end = p.expiresAtMillis
+        p.source == SOURCE && end != null && now > end - 2 * DAY_MS && now < end + RENEW_DAYS * DAY_MS
+    }.mapNotNull { it.orderId }.filter { ORDER.matches(it) }.distinct()
+
     companion object {
+        /** An order paid with Paddle. A code made by hand has another number and can't renew itself. */
+        private val ORDER = Regex("txn_[a-z0-9]{26}")
+        const val RENEW_DAYS = 60
         const val SOURCE = "code"
         private val PRODUCTS = Plan.entries.mapNotNull { it.productId } + Entitlements.PASS
     }

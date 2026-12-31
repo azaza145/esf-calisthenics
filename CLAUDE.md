@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : classement de vraies personnes et voix d'accueil pour tous (PR 65)
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 65 (vrai classement, voix d'accueil pour tous, site web) · version 0.9.0 (code 9) · en cours : accord de Paddle pour vendre
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -22,7 +22,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
 | Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
-| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne gratuitement sur GitHub Pages dès que la PR 65 est fusionnée et le réglage activé par ANWAR |
+| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne depuis le 31/12 : https://azaza145.github.io (dépôt `azaza145.github.io`, copie construite) et https://azaza145.github.io/esf-calisthenics/ (automatique) |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
 **Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
@@ -209,10 +209,16 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 
 ### A octodecies. Site web et vente (demande d'ANWAR du 31/12)
 - [x] **(Claude)** Site avec ce que Paddle demande : produit, prix, conditions, remboursement, vie privée, contact
-- [ ] **(ANWAR)** Une seule fois : dépôt GitHub, Settings, Pages, Source « GitHub Actions »
+- [x] **(ANWAR)** GitHub Pages activé, dépôt public `azaza145.github.io` créé, car Paddle refuse une adresse avec un chemin
+- [ ] **(Claude)** Après chaque changement de `site/` ou de la politique : `python3 site/build.py DOSSIER`, puis copier dans le dépôt `azaza145.github.io`
+- [x] **(Claude)** Grand bouton du site cliquable : il écrit un e-mail pour devenir testeur, car l'application n'est encore nulle part en public
+- [ ] **(Claude)** Quand l'application est sur Google Play : mettre son adresse dans `PLAY` (`site/build.py`), le bouton l'ouvre alors
 - [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
-- [ ] **(ANWAR)** Ouvrir le compte Paddle avec l'adresse du site. Paddle ne dit pas s'il accepte une adresse `github.io` ; sinon, acheter un nom de domaine
-- [ ] **(Claude)** Après l'accord de Paddle : bouton d'achat sur le site, code envoyé tout seul par Supabase
+- [x] **(ANWAR)** Compte Paddle ouvert (31/12)
+- [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
+- [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
+- [x] **(ANWAR)** Clé des codes gardée comme secret dans Supabase : oui (31/12), compte « Sandbox » de Paddle ouvert
+- [ ] **(ANWAR + Claude)** Tout essayer dans le « Sandbox » de Paddle, puis en vrai : `docs/RELEASE.md`, partie 6
 
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
@@ -421,6 +427,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
+- Vente avec Paddle : règles testées avec un faux Paddle (`functions/code/test.ts`, `V39PlansTest`), achat joué dans un navigateur avec un faux Paddle en 1280 et 360 px ; jamais avec le vrai Paddle, ni son « Sandbox », ni un téléphone
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
 **Défauts connus**
@@ -466,6 +473,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
 - 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
 - 31/12 : un site web, publié chez un hébergeur gratuit.
+- 31/12 : les codes vendus se font tout seuls ; la clé qui les signe est un secret de Supabase.
 - 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
@@ -525,8 +533,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 |---|---|
 | `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
-| `server/supabase` | Classement mondial : règles de la base, fonction qui contrôle les signatures, leurs tests |
-| `site` | Site web, construit par `site/build.py` ; la page vie privée vient de `docs/PRIVACY_POLICY.md` |
+| `server/supabase` | Classement mondial : règles de la base, fonction qui contrôle les signatures ; fonction `code` pour les codes vendus ; leurs tests |
+| `site` | Site web, construit par `site/build.py` ; la vente s'allume avec `shop.json` ; la page vie privée vient de `docs/PRIVACY_POLICY.md` |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |
 | `feature/*` | assessment, home, training, ranking, skills, events, records |
@@ -568,7 +576,8 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **Free Flow** (`FreeFlow.kt`) : pas de modèle entraîné, des règles sur ce qui reste en place et ce qui bouge, en longueurs de corps. Après un changement, lancer `V32FreeFlowTest`. Régler seulement avec de vraies personnes. Méthode et chiffres : `docs/FREE_FLOW.md`.
 - **Compter par le rythme** (`RhythmCounter`) : toute la série est relue chaque seconde, le nombre peut donc changer. Les mêmes seuils pour la poche et la caméra. Un nouvel exercice à répétitions : lancer `V37RhythmTest`, puis l'ajouter à `POCKET_RHYTHM` ou `UNSEEN` (`WorkoutCounting.kt`). Jamais dans la poche quand on se retourne ou lâche la barre. Un essai simulé ne prouve rien : les petites rotations y passaient et échouaient sur de vraies personnes.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
-- **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans le cloud. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
+- **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans un fil. Seule exception, acceptée par ANWAR le 31/12 : un secret de Supabase, pour les codes automatiques. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
+- **Adresses des fonctions Supabase** : `ranking` répond à `/functions/v1/quick-endpoint` et `code` à `/functions/v1/smooth-responder`. Supabase a choisi ces adresses à la création ; changer le nom ne les change pas. Ne pas les supprimer.
 - **Codes signés** (`Seals`) : ne jamais écrire « vérifié » pour ce qu'une signature ne prouve pas. Tout nouveau champ va à la fin, sinon les anciens codes ne se lisent plus. Le scanner a besoin de 1280 × 960 : en 640 × 480 les grands codes sont trop fins.
 - **Liens signés** (`LinkSeal`) : tout lien envoyé passe par `signed { }` et tout lien reçu par `readLink` (`hub/Links.kt`), jamais par `parse` directement. L'identifiant d'un événement est calculé avec ses règles et la clé de son organisateur (`madeId`) : un champ fixé au départ y entre, un champ que l'organisateur peut changer n'y entre pas. La clé ne quitte pas le téléphone : après une restauration sur un autre, les amis doivent dire « Yes, it's them » et un ancien événement ne peut plus être classé.
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.

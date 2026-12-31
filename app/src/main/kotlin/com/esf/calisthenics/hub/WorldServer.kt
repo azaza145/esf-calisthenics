@@ -171,7 +171,7 @@ class WorldServer(private val base: String, private val key: String, private val
     private fun JsonObject.int(k: String) = this[k]!!.jsonPrimitive.intOrNull!!
 
     private companion object {
-        const val FUNCTION = "/functions/v1/ranking"
+        const val FUNCTION = "/functions/v1/quick-endpoint" // the function "ranking": Supabase chose this address and a new name does not change it
         /** The server takes results for 14 days. */
         const val FRESH_MS = 14 * 86_400_000L
     }

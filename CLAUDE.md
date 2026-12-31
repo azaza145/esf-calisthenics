@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 31 décembre 2026** · `main` = PR 65 (vrai classement, voix d'accueil pour tous, site web) · version 0.9.0 (code 9) · en cours : accord de Paddle pour vendre
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 66 (vente par le site, éteinte) · version 0.9.0 (code 9) · en cours : justificatif d'adresse demandé par Paddle pour vendre
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -219,7 +219,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
 - [x] **(ANWAR)** Clé des codes gardée comme secret dans Supabase : oui (31/12), compte « Sandbox » de Paddle ouvert
 - [x] **(ANWAR + Claude)** Achat d'essai réussi dans le « Sandbox » de Paddle (31/12) : paiement, fonction Supabase, code signé avec la clé d'ANWAR
-- [ ] **(ANWAR)** Finir « Verify your account » dans le vrai compte Paddle (justificatif d'adresse demandé le 31/12), et la double sécurité sur Supabase et GitHub
+- [ ] **(ANWAR)** Vrai compte Paddle : le site est approuvé, il manque un justificatif d'adresse autre que la carte d'identité. ANWAR trouve ces papiers trop lourds (31/12) : question posée à Paddle, l'application gratuite passe d'abord. Sinon, piste PayPal et Cash Plus, codes faits à la main
+- [ ] **(ANWAR)** Double sécurité sur Supabase et GitHub
 - [ ] **(Claude + ANWAR)** Installer « ESF Codes » sur le Redmi (`:app:assembleCodes`), acheter avec la carte d'essai sur https://azaza145.github.io/try/ et coller le code
 - [ ] **(ANWAR + Claude)** Refaire la même chose dans le vrai compte, avec un vrai achat remboursé : `docs/RELEASE.md`, partie 6. Supprimer ensuite le dossier `try/` du site
 
@@ -357,6 +358,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 31/12 | « People » dans Compete : amis, club et matchs jugés, sans rival inventé ; les rivaux simulés s'appellent partenaires d'entraînement | 65 |
 | 31/12 | Voix d'accueil aussi pour qui commence par la séance de 2 minutes ; musique et voix préparées sans bloquer l'affichage | 65 |
 | 31/12 | Site web gratuit : l'application, les prix prévus, conditions, remboursement et vie privée | 65 |
+| 31/12 | Vente par le site avec Paddle, éteinte : achat, code fait tout seul, renouvellement par l'application | 66 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 

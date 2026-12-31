@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the three plans and their five prices in Paddle, once. Runs on the seller's own computer.
 
-  python paddle_plans.py            asks for the API key of Paddle (it isn't shown or kept) and prints what goes into site/shop.json
+  python paddle_plans.py            reads the API key of Paddle from what you copied (it isn't shown or kept) and prints what goes into site/shop.json
 
 The key needs these permissions: product.read, product.write, price.read, price.write. Delete it in Paddle afterwards.
 A sandbox key (pdl_sdbx_...) makes them in the sandbox. Running it twice changes nothing: what is already there is used.
@@ -46,10 +46,34 @@ def make(call):
     return out
 
 
+def copied():
+    """What was copied last. Pasting into a hidden question often fails in Windows, reading the clipboard doesn't."""
+    try:
+        import tkinter
+        window = tkinter.Tk()
+        window.withdraw()
+        text = window.clipboard_get()
+        window.destroy()
+        return text.strip()
+    except Exception:  # no window system, or nothing copied
+        return ""
+
+
+def ask_key():
+    for _ in range(5):
+        input("Copy the API key in Paddle now. Then come back here and only press Enter: ")
+        key = copied() or getpass.getpass("The copied text can't be read here. Paste the key (it stays hidden): ").strip()
+        if key.startswith("pdl_"):
+            return key
+        if key.startswith(("test_", "live_")):
+            print("That is a client-side token. The API key is on the other tab of the same page and starts with pdl_.")
+        else:
+            print(f"What you copied is not an API key ({len(key)} letters). It starts with pdl_ and Paddle shows it only once, right after making it.")
+    sys.exit("No key. Make a new one in Paddle and start again.")
+
+
 def main():
-    key = getpass.getpass("API key of Paddle (it stays hidden while you paste it): ").strip()
-    if not key.startswith("pdl_"):
-        sys.exit("An API key of Paddle starts with pdl_live_ or pdl_sdbx_.")
+    key = ask_key()
     base = "https://sandbox-api.paddle.com/" if key.startswith("pdl_sdbx_") else "https://api.paddle.com/"
 
     def call(method, path, body):

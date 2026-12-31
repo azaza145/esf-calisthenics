@@ -197,7 +197,9 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 ### A septdecies. Un vrai classement (demande d'ANWAR du 31/12)
 - [x] « People » dans Compete : amis, club, matchs jugés, et d'où vient chaque nombre
 - [ ] **(ANWAR)** Avec un deuxième téléphone : échanger ses nouvelles, puis Compete, « People »
-- [ ] **(ANWAR)** Créer le projet Supabase (Europe, RLS automatique), envoyer l'adresse du projet et la clé publique, jamais la clé secrète
+- [x] **(ANWAR)** Projet Supabase créé (Irlande, gratuit), clé publique envoyée
+- [x] **(Claude)** Règles de la base et contrôle des signatures, testés hors de Supabase (`server/supabase/README.md`)
+- [ ] **(ANWAR)** Lancer `001_ranking.sql` dans l'éditeur SQL de Supabase
 - [ ] **(Claude)** Classement mondial : compte facultatif, résultats prouvés seulement, groupes justes (niveau, âge, poids), saisons d'un mois, contrôle des tricheurs, suppression du compte, politique de confidentialité et « Data safety » à changer
 
 ### B. Préparer Google Play

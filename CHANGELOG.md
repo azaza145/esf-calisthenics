@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **A board with only real people** (Compete, "People": `RealBoard`, `RealPeopleScreen`; `V56RealBoardTest`). Friends, club members and athletes from judged matches, each once, with their newest news. Three boards: this week's challenge, judged matches, and Elo.
+  - Every line says how sure it is: judged in a match, signed by their phone but checked by nobody, or not signed. A result judged on the athlete's own phone doesn't count for that athlete, and a match whose log was altered doesn't count at all. Nothing on the board changes the Elo.
+  - Everybody can see it, also before the level check. Compete opens on it for somebody who has friends in the app.
+  - The simulated rivals are now called training partners, made up by the app, in the Elo ranking, in a duel and in the weekly battles.
 - **A welcome for everybody, and a smoother one** (`WelcomeVoice`). Somebody who starts with the 2-minute workout instead of the level test is now welcomed by the voice too, without the music. The music and the voice get ready in the background, so they no longer hold the first pictures back.
 - **Your saga: six new pages** (Hub, "Your saga"; the first two also on Home). The ideas come from a study of 31 training animes (`docs/ANIME_STUDY.md`); names, drawings and words are our own. None of them changes the Elo.
   - **Your arc** (`TrainingArcs`, `ArcArt`; `V55TrainingArcTest`): one goal and a day 4 to 8 weeks away. The weeks build up, the last one is lighter, then the day comes. 150 XP when the arc is done.

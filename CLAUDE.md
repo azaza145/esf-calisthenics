@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : voix d'accueil pour tous et plus fluide (PR 65)
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : classement de vraies personnes et voix d'accueil pour tous (PR 65)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -194,6 +194,12 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Avec un deuxième téléphone : Hub, « Friends », envoyer ses nouvelles par WhatsApp, ouvrir le lien reçu et suivre l'autre
 - [ ] **(ANWAR)** Partie 9 : sponsors et dons, rouverts par sa demande du 28/12 ; il faut d'abord un compte de paiement
 
+### A septdecies. Un vrai classement (demande d'ANWAR du 31/12)
+- [x] « People » dans Compete : amis, club, matchs jugés, et d'où vient chaque nombre
+- [ ] **(ANWAR)** Avec un deuxième téléphone : échanger ses nouvelles, puis Compete, « People »
+- [ ] **(ANWAR)** Créer le projet Supabase (Europe, RLS automatique), envoyer l'adresse du projet et la clé publique, jamais la clé secrète
+- [ ] **(Claude)** Classement mondial : compte facultatif, résultats prouvés seulement, groupes justes (niveau, âge, poids), saisons d'un mois, contrôle des tricheurs, suppression du compte, politique de confidentialité et « Data safety » à changer
+
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
 - [ ] **(ANWAR)** Quand Google a accepté la pièce d'identité : confirmer le numéro de téléphone, puis créer l'application dans la Play Console
@@ -255,7 +261,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | « Doc Kairo », le compagnon (`KairoScreen.kt`, `core/domain/companion`, aussi dans le Hub et dans Train) ; « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
-| **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
+| **Compete** | « People » : seulement de vraies personnes (`RealBoard.kt`) ; classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
@@ -325,6 +331,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
 | 29/12 | Note sur 10 pour chaque répétition, angles et trajectoire en direct, empreinte de mouvement à garder et partager | 63 |
 | 30/12 | « Your saga » : objectif avec une date, dix secondes par jour pendant un an, semaine en page de manga, carnet des retours, intérieur du corps, parc peint selon la saison | 64 |
+| 31/12 | « People » dans Compete : amis, club et matchs jugés, sans rival inventé ; les rivaux simulés s'appellent partenaires d'entraînement | 65 |
 | 31/12 | Voix d'accueil aussi pour qui commence par la séance de 2 minutes ; musique et voix préparées sans bloquer l'affichage | 65 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
@@ -381,6 +388,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
+- « People » (PR 65) : règles testées (`V56RealBoardTest`), page dessinée hors de l'application en 3 formats ; jamais avec de vrais amis sur deux téléphones.
 - Voix d'accueil : jamais entendue (sans test de niveau : code seulement, PR 65), ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
@@ -438,6 +446,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
+- 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
 - 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 

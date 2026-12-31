@@ -139,6 +139,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var pendingCircuit by remember { mutableStateOf<com.esf.calisthenics.core.model.Circuit?>(null) }
     var startNow by remember { mutableStateOf(false) }
     var competeTab by remember { mutableStateOf(CompeteTab.RANKING) }
+    // Somebody who knows real people sees them first. Read once, or the tab would change under the finger.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val known = c.growth.current()
+        if (debugRoute == null && competeTab == CompeteTab.RANKING && (known.friends.isNotEmpty() || known.matchResults.any { it.proves })) competeTab = CompeteTab.PEOPLE
+    }
     val vscope = androidx.compose.runtime.rememberCoroutineScope()
     /** Free: one camera-verified test a week; Pro: unlimited. Out of free tests → the paywall. */
     fun verify() {
@@ -377,6 +382,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 val world = viewModel { WorldViewModel(c.observeAthlete, c.recordAttempt, c.clock) }
                 CompeteScreen(
                     competeTab, { competeTab = it },
+                    people = { com.esf.calisthenics.hub.RealPeopleScreen(c) { nav.navigate(it) } },
                     ranking = { RankingScreen(ranking, onVerify = { verify() }) },
                     events = { EventsScreen(events, onVerify = { verify() }) },
                     world = { WorldScreen(world) },
@@ -499,7 +505,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 debugRoute.startsWith("train_") -> Dest.TRAIN.route
                 debugRoute.startsWith("skills_") -> Dest.SKILLS.route
                 debugRoute.startsWith("compete_") -> {
-                    competeTab = if (debugRoute == "compete_world") CompeteTab.WORLD else CompeteTab.EVENTS
+                    competeTab = when (debugRoute) { "compete_world" -> CompeteTab.WORLD; "compete_people" -> CompeteTab.PEOPLE; else -> CompeteTab.EVENTS }
                     Dest.COMPETE.route
                 }
                 else -> debugRoute

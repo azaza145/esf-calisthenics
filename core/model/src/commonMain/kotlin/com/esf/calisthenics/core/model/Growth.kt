@@ -60,6 +60,13 @@ data class GrowthState(
     val knownKeys: Map<String, String> = emptyMap(),
     /** Sets the phone counted and what the athlete made of them, newest first (see CountBook). */
     val counts: List<CountCheck> = emptyList(),
+    /** Ten seconds of one hold a day, for a year (see YearHolds). Null: never started. */
+    val yearHold: YearHold? = null,
+    /** The goal with a day they are training for, and the ones behind them, newest first (see TrainingArcs). */
+    val arc: TrainingArc? = null,
+    val pastArcs: List<TrainingArc> = emptyList(),
+    /** Marks in the notebook of comebacks at the last look, so that new ones are drawn in. */
+    val comebacksSeen: Int = 0,
 )
 
 @Serializable

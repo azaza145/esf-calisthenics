@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.esf.calisthenics.core.designsystem.Backdrop
 import com.esf.calisthenics.core.designsystem.ColorSet
 import com.esf.calisthenics.core.designsystem.EsfColors
 import com.esf.calisthenics.core.designsystem.EsfThemeState
@@ -48,8 +49,11 @@ internal fun LookSettings() {
     Text(EsfThemeState.colors.info, color = EsfColors.TextMuted, fontSize = 13.sp)
     SectionHeader("Behind the pages")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(EsfThemeState.hall, { EsfThemeState.saveHall(context, true) }, label = { Text("The great hall") })
-        FilterChip(!EsfThemeState.hall, { EsfThemeState.saveHall(context, false) }, label = { Text("Plain") })
+        Backdrop.entries.forEach { b -> FilterChip(EsfThemeState.backdrop == b, { EsfThemeState.save(context, b) }, label = { Text(b.title) }) }
     }
-    if (EsfThemeState.hall) Text("The clock in the window shows the real time.", color = EsfColors.TextMuted, fontSize = 13.sp)
+    when (EsfThemeState.backdrop) {
+        Backdrop.HALL -> "The clock in the window shows the real time."
+        Backdrop.YARD -> "A park with bars, in the season and at the hour of your phone."
+        Backdrop.PLAIN -> null
+    }?.let { Text(it, color = EsfColors.TextMuted, fontSize = 13.sp) }
 }

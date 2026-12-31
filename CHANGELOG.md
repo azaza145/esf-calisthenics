@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **Your saga: six new pages** (Hub, "Your saga"; the first two also on Home). The ideas come from a study of 31 training animes (`docs/ANIME_STUDY.md`); names, drawings and words are our own. None of them changes the Elo.
+  - **Your arc** (`TrainingArcs`, `ArcArt`; `V55TrainingArcTest`): one goal and a day 4 to 8 weeks away. The weeks build up, the last one is lighter, then the day comes. 150 XP when the arc is done.
+  - **Ten Seconds** (`YearHolds`, `YearArt`; `V51YearHoldTest`): one hold, ten seconds a day, 365 times. Each day lights a lamp on a mountain and the night turns into morning. A missed day puts out nothing. 10 XP once a day. The hold is saved while it runs.
+  - **Your chapter** (`WeekChapters`, `MangaArt`; `V53WeekChapterTest`): the training week as an inked manga page with the athlete's own hair and moves, drawn by the phone.
+  - **Comebacks** (`Comebacks`, `NotebookArt`; `V50ComebacksTest`): a notebook that counts only the times somebody got back up, read from the log.
+  - **Inside you** (`InsideBody`, `InsideArt`; `V52InsideBodyTest`, sources in `docs/INSIDE.md`): from the tendon to the inside of a cell, what training changes and what the athlete's last weeks did for it.
+  - **The Yard** (`Yard`, `YardPainter`, `Seasons`; `V54SeasonsTest`, `YardTest`): a painted park with bars, in today's season and light. It can replace the great hall behind the pages (`EsfThemeState.backdrop`).
+  - Everything is painted in code, without picture files. New saved fields in `growth.json`: `yearHold`, `arc`, `pastArcs`, `comebacksSeen`. `SagaScreens.kt` joins the pages to the saved data.
 - **Every rep gets a mark out of 10** (`RepJudge`, `MoveOverlay`; `V49RepJudgeTest`). In Free Flow, and in a workout filmed by the camera for the exercises whose form the app can read.
   - A rep starts at 10 and loses points only for what the camera saw: too short, bent arms, not deep, hips out of line, swinging, legs helping, dropping, one side ahead. What it could not see costs nothing and is named.
   - Tap a mark to see why (`RepWhy`): the sum, everything that was looked at, what was measured, the rule and the points for each, and what to do next time. The history also says where the points of the whole set went.

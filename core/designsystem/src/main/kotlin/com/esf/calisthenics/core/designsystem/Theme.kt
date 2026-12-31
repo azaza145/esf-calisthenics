@@ -34,6 +34,9 @@ enum class ThemeMode(val title: String) {
     }
 }
 
+/** What stands behind the pages. */
+enum class Backdrop(val title: String) { HALL("The great hall"), YARD("The yard"), PLAIN("Plain") }
+
 /** The colours of the app. Every set has a night and a day version, all readable (ColorContrastTest). */
 enum class ColorSet(val title: String, val info: String) {
     AUTO("With the day", "Calm in the morning, neon for the day's training, sunset in the evening, mystery at night."),
@@ -61,10 +64,9 @@ object EsfThemeState {
     internal var systemDark by mutableStateOf(true)
     var colors by mutableStateOf(ColorSet.AUTO)
     internal var hour by mutableStateOf(java.time.LocalTime.now().hour)
-    /** Since midnight, for the clock of the [Hall]. */
+    /** Since midnight, for the clock of the [Hall] and the light of the [Yard]. */
     internal var minutes by mutableStateOf(java.time.LocalTime.now().toSecondOfDay() / 60)
-    /** The hall behind the pages. */
-    var hall by mutableStateOf(true)
+    var backdrop by mutableStateOf(Backdrop.HALL)
         private set
     val dark: Boolean get() = when (mode) {
         ThemeMode.DARK -> true
@@ -80,11 +82,12 @@ object EsfThemeState {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         mode = ThemeMode.entries.firstOrNull { it.name == p.getString("mode", null) } ?: ThemeMode.DARK
         colors = ColorSet.entries.firstOrNull { it.name == p.getString("colors", null) } ?: ColorSet.AUTO
-        hall = p.getBoolean("hall", true)
+        // "hall" is older than the yard and keeps its meaning: on is the hall, off is plain.
+        backdrop = if (p.getBoolean("yard", false)) Backdrop.YARD else if (p.getBoolean("hall", true)) Backdrop.HALL else Backdrop.PLAIN
     }
-    fun saveHall(context: Context, on: Boolean) {
-        hall = on
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("hall", on).apply()
+    fun save(context: Context, b: Backdrop) {
+        backdrop = b
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("yard", b == Backdrop.YARD).putBoolean("hall", b != Backdrop.PLAIN).apply()
     }
     fun save(context: Context, m: ThemeMode) {
         mode = m

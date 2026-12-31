@@ -217,7 +217,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(ANWAR)** Compte Paddle ouvert (31/12)
 - [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
 - [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
-- [ ] **(ANWAR)** Dire oui ou non à la clé des codes gardée comme secret dans Supabase : sans elle, chaque code se fait à la main
+- [x] **(ANWAR)** Clé des codes gardée comme secret dans Supabase : oui (31/12), compte « Sandbox » de Paddle ouvert
 - [ ] **(ANWAR + Claude)** Tout essayer dans le « Sandbox » de Paddle, puis en vrai : `docs/RELEASE.md`, partie 6
 
 ### B. Préparer Google Play
@@ -473,6 +473,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
 - 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
 - 31/12 : un site web, publié chez un hébergeur gratuit.
+- 31/12 : les codes vendus se font tout seuls ; la clé qui les signe est un secret de Supabase.
 - 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
@@ -575,7 +576,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **Free Flow** (`FreeFlow.kt`) : pas de modèle entraîné, des règles sur ce qui reste en place et ce qui bouge, en longueurs de corps. Après un changement, lancer `V32FreeFlowTest`. Régler seulement avec de vraies personnes. Méthode et chiffres : `docs/FREE_FLOW.md`.
 - **Compter par le rythme** (`RhythmCounter`) : toute la série est relue chaque seconde, le nombre peut donc changer. Les mêmes seuils pour la poche et la caméra. Un nouvel exercice à répétitions : lancer `V37RhythmTest`, puis l'ajouter à `POCKET_RHYTHM` ou `UNSEEN` (`WorkoutCounting.kt`). Jamais dans la poche quand on se retourne ou lâche la barre. Un essai simulé ne prouve rien : les petites rotations y passaient et échouaient sur de vraies personnes.
 - **Muscles 3D** (`MuscleGl`) : petit moteur OpenGL ES 3 à nous, pas Filament. Il ne dessine que si quelque chose change, sur son propre fil. Le corps plat (`MuscleMap`) attend dessous et reste si le téléphone ne peut pas. Après un changement du modèle : `tools/anatomy/README.md`, puis `V35MuscleMeshTest`. **Le crédit BodyParts3D doit rester dans l'application** (licence CC BY 4.0).
-- **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans un fil. Seule exception prévue, si ANWAR dit oui : un secret de Supabase, pour les codes automatiques. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
+- **Clé des codes de déblocage** : la clé privée ne va jamais dans Git, sur GitHub ni dans un fil. Seule exception, acceptée par ANWAR le 31/12 : un secret de Supabase, pour les codes automatiques. Celle de la version debug ne sert qu'aux tests. Pour voir les niveaux en debug sans boutique : fichier `try_selling`, comme `plans` dans `walk.py`.
 - **Codes signés** (`Seals`) : ne jamais écrire « vérifié » pour ce qu'une signature ne prouve pas. Tout nouveau champ va à la fin, sinon les anciens codes ne se lisent plus. Le scanner a besoin de 1280 × 960 : en 640 × 480 les grands codes sont trop fins.
 - **Liens signés** (`LinkSeal`) : tout lien envoyé passe par `signed { }` et tout lien reçu par `readLink` (`hub/Links.kt`), jamais par `parse` directement. L'identifiant d'un événement est calculé avec ses règles et la clé de son organisateur (`madeId`) : un champ fixé au départ y entre, un champ que l'organisateur peut changer n'y entre pas. La clé ne quitte pas le téléphone : après une restauration sur un autre, les amis doivent dire « Yes, it's them » et un ancien événement ne peut plus être classé.
 - **Doc Kairo** : `KairoSet` est la seule horloge d'une série : le corps, le dessin et le nombre la lisent. Ne jamais compter à part. Les mots : règles dans `docs/KAIRO.md`.

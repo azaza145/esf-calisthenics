@@ -53,7 +53,7 @@ How it works: the buyer types their licence number on the website and pays in Pa
 **The seller's key has to be a secret of Supabase for this.** Whoever gets into that Supabase account could make codes, so turn on two-step sign-in there. Without it, codes are made by hand as above.
 
 First everything in Paddle's sandbox (a separate account, test card 4242 4242 4242 4242), then the same with the live account:
-1. Paddle, Developer tools, Authentication: make an API key with product.read, product.write, price.read, price.write. Run `python tools\unlock\paddle_plans.py` and paste it there. It prints the five price ids. Delete this key afterwards.
+1. Paddle, My account, Settings, Authentication: make an API key with product.read, product.write, price.read, price.write. Run `python tools\unlock\paddle_plans.py` and paste it there. It prints the five price ids. Delete this key afterwards.
 2. Same page: make a second API key with only transaction.read and subscription.read, and a client-side token.
 3. Supabase, Edge Functions: a new function named `code` from `server/supabase/functions/code` (make.ts and index.ts in one file), with "Verify JWT" **off**, because a buyer has no account there.
 4. Supabase, Edge Functions, Secrets: `PADDLE_API_KEY` (the second key) and `ESF_SELLER_KEY` (the whole text of the `.pem` file).

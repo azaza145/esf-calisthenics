@@ -55,7 +55,7 @@ How it works: the buyer types their licence number on the website and pays in Pa
 First everything in Paddle's sandbox (a separate account, test card 4242 4242 4242 4242), then the same with the live account:
 1. Paddle, My account, Settings, Authentication: make an API key with product.read, product.write, price.read, price.write. Run `python tools\unlock\paddle_plans.py` and paste it there. It prints the five price ids. Delete this key afterwards.
 2. Same page: make a second API key with only transaction.read and subscription.read, and a client-side token.
-3. Supabase, Edge Functions: a new function named `code` from `server/supabase/functions/code` (make.ts and index.ts in one file), with "Verify JWT" **off**, because a buyer has no account there.
+3. Supabase, Edge Functions: a new function named `code` from `server/supabase/functions/code` (make.ts and index.ts in one file), with "Verify JWT" **off**, because a buyer has no account there. In our project its address ends in `smooth-responder` and the ranking in `quick-endpoint`: Supabase chose them at the first deploy, and a new name does not change the address (`app/build.gradle.kts`, `WorldServer.kt`, `site/build.py`).
 4. Supabase, Edge Functions, Secrets: `PADDLE_API_KEY` (the second key) and `ESF_SELLER_KEY` (the whole text of the `.pem` file).
 5. Paddle, Checkout, Checkout settings: `https://azaza145.github.io` as the default payment link.
 6. The client-side token and the price ids are public: they go into `site/shop.json`. Build the site and publish it. With an empty token nothing can be bought.

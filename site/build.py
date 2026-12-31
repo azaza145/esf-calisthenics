@@ -18,7 +18,7 @@ SHOP = json.loads((SITE / "shop.json").read_text())
 SELLING = bool(SHOP["token"])
 assert not SHOP["token"] or re.match(r"(live|test)_", SHOP["token"]) and all(v.startswith("pri_") for v in SHOP["prices"].values())
 COOKIES = "; Paddle's payment window, once you open it, can set its own" if SELLING else ""
-CODES = "https://muoahdyuianulfnvbzvy.supabase.co/functions/v1/code"
+CODES = "https://muoahdyuianulfnvbzvy.supabase.co/functions/v1/smooth-responder"  # the function "code": Supabase chose this address, a new name does not change it
 LINKS = {"PRIVACY_POLICY.md": "privacy.html", "DELETE_ACCOUNT.md": "delete-account.html"}
 
 PAGES = [  # file, source, title, what search engines show

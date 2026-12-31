@@ -49,7 +49,7 @@ android {
         buildConfigField("String", "WORLD_URL", if (worldInRelease) "\"$worldUrl\"" else "\"\"")
         buildConfigField("String", "WORLD_KEY", "\"$worldKey\"")
         // Where the app asks for the next code of a subscription (server/supabase/functions/code). Empty while plans don't come as codes.
-        buildConfigField("String", "CODES_URL", if (codeOnly) "\"$worldUrl/functions/v1/code\"" else "\"\"")
+        buildConfigField("String", "CODES_URL", if (codeOnly) "\"$worldUrl/functions/v1/smooth-responder\"" else "\"\"")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

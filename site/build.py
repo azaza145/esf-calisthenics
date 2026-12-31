@@ -5,12 +5,14 @@ The home page, terms and refunds are in site/pages. The privacy policy and the p
 an account are made from docs/, so that the website always says the same as the app.
 """
 import html, pathlib, re, shutil, sys
+from urllib.parse import quote
 
 SITE = pathlib.Path(__file__).parent
 DOCS = SITE.parent / "docs"
 OUT = pathlib.Path(sys.argv[1])
 URL = "https://azaza145.github.io/"  # the copy in the repository azaza145.github.io: Paddle only accepts an address without a path
 MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
+PLAY = ""  # the app's address on Google Play, once it is public there: the big button then opens it
 LINKS = {"PRIVACY_POLICY.md": "privacy.html", "DELETE_ACCOUNT.md": "delete-account.html"}
 
 PAGES = [  # file, source, title, what search engines show
@@ -20,6 +22,15 @@ PAGES = [  # file, source, title, what search engines show
     ("privacy.html", DOCS / "PRIVACY_POLICY.md", "Privacy policy", "What the ESF Calisthenics app does with your information."),
     ("delete-account.html", DOCS / "DELETE_ACCOUNT.md", "Delete your board account", "How to delete an account of the worldwide board."),
 ]
+
+
+def big_button():
+    if PLAY:
+        return f'<a class="soon" href="{PLAY}">Get it on Google Play</a><small>For Android phones and tablets. Free, with no ads.</small>'
+    ask = f"mailto:{MAIL}?subject=" + quote("I want to test ESF Calisthenics") + "&amp;body=" + quote(
+        "Hello, I have an Android phone and I want to test the app.\n\nMy phone: \nThe Google account I use on Google Play: ")
+    return (f'<a class="soon" href="{ask}">Test the app before everyone</a><small>Coming to Google Play for Android phones and tablets. Free, with no ads. '
+            f'The button writes an e-mail to {MAIL}. We use your address only to invite you to the test.</small>')
 
 
 def inline(text):
@@ -66,7 +77,7 @@ def page(file, source, title, about):
 <footer><div class="in"><a href="terms.html">Terms</a><a href="refunds.html">Refund policy</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete an account</a><a href="mailto:{MAIL}">{MAIL}</a>
 <p>© 2026 ESF Calisthenics. Pictures show the app with a made-up athlete. This website sets no cookies and does not track you. It is hosted by GitHub, which sees your IP address like any host. Not affiliated with any record organisation.</p></div></footer>
 </body></html>
-""".replace("{{MAIL}}", MAIL)
+""".replace("{{BUTTON}}", big_button()).replace("{{MAIL}}", MAIL)
 
 
 OUT.mkdir(parents=True, exist_ok=True)

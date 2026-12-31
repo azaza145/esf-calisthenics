@@ -31,8 +31,9 @@ nav a{color:var(--soft);text-decoration:none;padding:10px 0}nav a:hover{color:va
 .phones img{grid-row:1;filter:drop-shadow(0 24px 40px #0009)}
 .phones img:first-child{grid-column:1/8;z-index:1}
 .phones img:last-child{grid-column:6/13;margin-bottom:-60px}
-.soon{display:inline-block;background:var(--brass);color:#1d1404;font-weight:700;padding:13px 20px;border-radius:14px}
-.soon+small{display:block;margin-top:12px}
+.soon{display:inline-block;background:var(--brass);color:#1d1404;font-weight:700;padding:13px 20px;border-radius:14px;text-decoration:none}
+.soon:hover{background:#f0cb88}
+.soon+small{display:block;margin-top:12px;max-width:46ch;overflow-wrap:anywhere}
 small,.fine{font-size:15px;color:var(--soft)}
 
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 72px;align-items:center}

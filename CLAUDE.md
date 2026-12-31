@@ -211,6 +211,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(Claude)** Site avec ce que Paddle demande : produit, prix, conditions, remboursement, vie privée, contact
 - [x] **(ANWAR)** GitHub Pages activé, dépôt public `azaza145.github.io` créé, car Paddle refuse une adresse avec un chemin
 - [ ] **(Claude)** Après chaque changement de `site/` ou de la politique : `python3 site/build.py DOSSIER`, puis copier dans le dépôt `azaza145.github.io`
+- [x] **(Claude)** Grand bouton du site cliquable : il écrit un e-mail pour devenir testeur, car l'application n'est encore nulle part en public
+- [ ] **(Claude)** Quand l'application est sur Google Play : mettre son adresse dans `PLAY` (`site/build.py`), le bouton l'ouvre alors
 - [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
 - [x] **(ANWAR)** Compte Paddle ouvert (31/12)
 - [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine

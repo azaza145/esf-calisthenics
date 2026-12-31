@@ -258,6 +258,14 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         pendingCircuit = circuit
                         nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
                         navTo(Dest.TRAIN)
+                        // Without the level test there is no passport page yet, but a welcome all the same.
+                        vscope.launch {
+                            val a = c.athleteRepo.current() ?: return@launch
+                            if (a.workouts.isEmpty() && c.voice.due(System.currentTimeMillis())) {
+                                val day = c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS
+                                c.voice.welcomeWords(com.esf.calisthenics.core.domain.story.WelcomeLines.pick(a, day, java.time.LocalDateTime.now().hour), a.name, a.tier)
+                            }
+                        }
                     },
                 )
             }

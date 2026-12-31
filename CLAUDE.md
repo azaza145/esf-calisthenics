@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 30 décembre 2026** · `main` = PR 63 · version 0.9.0 (code 9) · en cours : « Your saga », six pages inspirées des animes (PR 64)
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : voix d'accueil pour tous et plus fluide (PR 65)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -325,6 +325,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
 | 29/12 | Note sur 10 pour chaque répétition, angles et trajectoire en direct, empreinte de mouvement à garder et partager | 63 |
 | 30/12 | « Your saga » : objectif avec une date, dix secondes par jour pendant un an, semaine en page de manga, carnet des retours, intérieur du corps, parc peint selon la saison | 64 |
+| 31/12 | Voix d'accueil aussi pour qui commence par la séance de 2 minutes ; musique et voix préparées sans bloquer l'affichage | 65 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
@@ -380,7 +381,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
-- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
+- Voix d'accueil : jamais entendue (sans test de niveau : code seulement, PR 65), ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 - Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
@@ -437,6 +438,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
+- 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
 **Choix de Claude, qu'ANWAR peut changer**

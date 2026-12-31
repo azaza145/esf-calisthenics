@@ -48,6 +48,11 @@ class WelcomeVoice(context: Context) {
         if (!busy()) start(line, name, tier, on, music)
     }
 
+    /** Somebody who starts with a workout instead of the level test: the words alone, no music over the exercises. */
+    fun welcomeWords(line: WelcomeLine, name: String, tier: Tier) {
+        if (!busy()) start(line, name, tier, on, music = false)
+    }
+
     /** From the settings: always heard, whatever else is going on. */
     fun sample(line: WelcomeLine, name: String, tier: Tier) = start(line, name, tier, voice = true, music = true)
 
@@ -60,11 +65,11 @@ class WelcomeVoice(context: Context) {
     private fun start(line: WelcomeLine, name: String, tier: Tier, voice: Boolean, music: Boolean) {
         stop()
         val level = tier.name.lowercase()
-        if (music) tune = open("music/$level.ogg", AudioAttributes.CONTENT_TYPE_MUSIC) { tune?.release(); tune = null }?.apply { setVolume(OPENING, OPENING); start() }
+        if (music) tune = open("music/$level.ogg", AudioAttributes.CONTENT_TYPE_MUSIC, onFail = { tune?.release(); tune = null }) { tune?.release(); tune = null }?.apply { setVolume(OPENING, OPENING) }
         if (!voice) return
         val say = {
             tune?.setVolume(UNDER, UNDER)
-            player = open("voice/$level/${line.id}.mp3", AudioAttributes.CONTENT_TYPE_SPEECH) { player?.release(); player = null; said() }?.apply { start() }
+            player = open("voice/$level/${line.id}.mp3", AudioAttributes.CONTENT_TYPE_SPEECH, onFail = { player?.release(); player = null; speak(line.to(name), tier) }) { player?.release(); player = null; said() }
             if (player == null) speak(line.to(name), tier)
         }
         if (tune != null) main.postDelayed(say, ALONE_MS) else say()
@@ -80,15 +85,20 @@ class WelcomeVoice(context: Context) {
         return audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || audio.isMusicActive || audio.mode != AudioManager.MODE_NORMAL || reader.isTouchExplorationEnabled
     }
 
-    /** A sound of the app, ready to start, or null when there is no such file. */
-    private fun open(asset: String, type: Int, onEnd: () -> Unit): MediaPlayer? = runCatching {
+    /**
+     * A sound of the app that starts by itself as soon as it is ready, or null when there is no such file.
+     * It gets ready in the background: a slow phone must not hold a picture back for it.
+     */
+    private fun open(asset: String, type: Int, onFail: () -> Unit, onEnd: () -> Unit): MediaPlayer? = runCatching {
         context.assets.openFd(asset).use { file ->
             val p = MediaPlayer()
             runCatching {
                 p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(type).build())
                 p.setDataSource(file.fileDescriptor, file.startOffset, file.length)
                 p.setOnCompletionListener { onEnd() }
-                p.prepare()
+                p.setOnErrorListener { _, _, _ -> onFail(); true }
+                p.setOnPreparedListener { it.start() }
+                p.prepareAsync()
             }.onFailure { p.release() }.getOrThrow()
             p
         }

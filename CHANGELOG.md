@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **A welcome for everybody, and a smoother one** (`WelcomeVoice`). Somebody who starts with the 2-minute workout instead of the level test is now welcomed by the voice too, without the music. The music and the voice get ready in the background, so they no longer hold the first pictures back.
 - **Your saga: six new pages** (Hub, "Your saga"; the first two also on Home). The ideas come from a study of 31 training animes (`docs/ANIME_STUDY.md`); names, drawings and words are our own. None of them changes the Elo.
   - **Your arc** (`TrainingArcs`, `ArcArt`; `V55TrainingArcTest`): one goal and a day 4 to 8 weeks away. The weeks build up, the last one is lighter, then the day comes. 150 XP when the arc is done.
   - **Ten Seconds** (`YearHolds`, `YearArt`; `V51YearHoldTest`): one hold, ten seconds a day, 365 times. Each day lights a lamp on a mountain and the night turns into morning. A missed day puts out nothing. 10 XP once a day. The hold is saved while it runs.

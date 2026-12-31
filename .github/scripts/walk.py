@@ -286,7 +286,7 @@ def features(second=False):
         tap("🤝 Friends")
         expect("Send my news")
         back()
-        expect("Real people")
+        expect("Nora")  # the page is still where it was scrolled to, so its title may be above the screen
 
     def signed_links():
         """The same friend from another phone, a changed link, and a ranking that isn't the organizer's."""

@@ -9,7 +9,7 @@ import html, pathlib, re, shutil, sys
 SITE = pathlib.Path(__file__).parent
 DOCS = SITE.parent / "docs"
 OUT = pathlib.Path(sys.argv[1])
-URL = "https://azaza145.github.io/esf-calisthenics/"
+URL = "https://azaza145.github.io/"  # the copy in the repository azaza145.github.io: Paddle only accepts an address without a path
 MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
 LINKS = {"PRIVACY_POLICY.md": "privacy.html", "DELETE_ACCOUNT.md": "delete-account.html"}
 

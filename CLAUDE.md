@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : classement de vraies personnes et voix d'accueil pour tous (PR 65)
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 65 (vrai classement, voix d'accueil pour tous, site web) · version 0.9.0 (code 9) · en cours : accord de Paddle pour vendre
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -22,7 +22,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
 | Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
-| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne gratuitement sur GitHub Pages dès que la PR 65 est fusionnée et le réglage activé par ANWAR |
+| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne depuis le 31/12 : https://azaza145.github.io (dépôt `azaza145.github.io`, copie construite) et https://azaza145.github.io/esf-calisthenics/ (automatique) |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
 **Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
@@ -209,9 +209,11 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 
 ### A octodecies. Site web et vente (demande d'ANWAR du 31/12)
 - [x] **(Claude)** Site avec ce que Paddle demande : produit, prix, conditions, remboursement, vie privée, contact
-- [ ] **(ANWAR)** Une seule fois : dépôt GitHub, Settings, Pages, Source « GitHub Actions »
+- [x] **(ANWAR)** GitHub Pages activé, dépôt public `azaza145.github.io` créé, car Paddle refuse une adresse avec un chemin
+- [ ] **(Claude)** Après chaque changement de `site/` ou de la politique : `python3 site/build.py DOSSIER`, puis copier dans le dépôt `azaza145.github.io`
 - [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
-- [ ] **(ANWAR)** Ouvrir le compte Paddle avec l'adresse du site. Paddle ne dit pas s'il accepte une adresse `github.io` ; sinon, acheter un nom de domaine
+- [x] **(ANWAR)** Compte Paddle ouvert (31/12)
+- [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
 - [ ] **(Claude)** Après l'accord de Paddle : bouton d'achat sur le site, code envoyé tout seul par Supabase
 
 ### B. Préparer Google Play

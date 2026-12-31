@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Builds the website: build.py <output folder>.
+
+The home page, terms and refunds are in site/pages. The privacy policy and the page about deleting
+an account are made from docs/, so that the website always says the same as the app.
+"""
+import html, pathlib, re, shutil, sys
+
+SITE = pathlib.Path(__file__).parent
+DOCS = SITE.parent / "docs"
+OUT = pathlib.Path(sys.argv[1])
+URL = "https://azaza145.github.io/esf-calisthenics/"
+MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
+LINKS = {"PRIVACY_POLICY.md": "privacy.html", "DELETE_ACCOUNT.md": "delete-account.html"}
+
+PAGES = [  # file, source, title, what search engines show
+    ("index.html", SITE / "pages/index.html", "ESF Calisthenics", "An Android app that tests your bodyweight strength, rates you like a chess player and helps you unlock 48 skills."),
+    ("terms.html", SITE / "pages/terms.md", "Terms and conditions", "Terms of the ESF Calisthenics app and its plans."),
+    ("refunds.html", SITE / "pages/refunds.md", "Refund policy", "Money back within 14 days of any payment."),
+    ("privacy.html", DOCS / "PRIVACY_POLICY.md", "Privacy policy", "What the ESF Calisthenics app does with your information."),
+    ("delete-account.html", DOCS / "DELETE_ACCOUNT.md", "Delete your board account", "How to delete an account of the worldwide board."),
+]
+
+
+def inline(text):
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="{LINKS.get(m[2], m[2])}">{m[1]}</a>', text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"(?<!\w)_(.+?)_(?!\w)", r"<em>\1</em>", text)
+
+
+def markdown(text):
+    """Only what our own pages use: headings, lists of one level and paragraphs."""
+    out, items = [], []
+    def end():
+        if items:
+            out.append("<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>")
+            items.clear()
+    for line in text.splitlines():
+        if line.startswith("- "):
+            items.append(inline(line[2:]))
+            continue
+        end()
+        if m := re.match(r"(#{1,3}) (.+)", line):
+            out.append(f"<h{len(m[1])}>{inline(m[2])}</h{len(m[1])}>")
+        elif line.strip():
+            out.append(f"<p>{inline(line)}</p>")
+    end()
+    return "\n".join(out)
+
+
+def page(file, source, title, about):
+    body = source.read_text()
+    if source.suffix == ".md":
+        body = f'<main id="main" class="band text"><div class="in">{markdown(body)}</div></main>'
+    name = title if file == "index.html" else f"{title} · ESF Calisthenics"
+    address = URL + ("" if file == "index.html" else file)
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{name}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{about}">
+<link rel="canonical" href="{address}"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="style.css">
+<meta property="og:title" content="{name}"><meta property="og:description" content="{about}"><meta property="og:url" content="{address}"><meta property="og:image" content="{URL}img/share.jpg">
+</head><body><a class="skip" href="#main">Skip to the text</a>
+<nav><a class="brand" href="index.html"><img src="img/icon.png" alt="">ESF Calisthenics</a><a href="index.html#app">The app</a><a href="index.html#plans">Plans</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a><a href="privacy.html">Privacy</a></nav>
+{body}
+<footer><div class="in"><a href="terms.html">Terms</a><a href="refunds.html">Refund policy</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete an account</a><a href="mailto:{MAIL}">{MAIL}</a>
+<p>© 2026 ESF Calisthenics. Pictures show the app with a made-up athlete. This website sets no cookies and does not track you. It is hosted by GitHub, which sees your IP address like any host. Not affiliated with any record organisation.</p></div></footer>
+</body></html>
+""".replace("{{MAIL}}", MAIL)
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+for p in PAGES:
+    text = page(*p)
+    for link in re.findall(r'(?:href|src)="([^":#]+?)(?:#[^"]*)?"', text):
+        known = {q[0] for q in PAGES} | {"style.css"}
+        assert link in known or (SITE / link).is_file(), f"{p[0]}: {link} does not exist"
+    (OUT / p[0]).write_text(text)
+shutil.copy(SITE / "style.css", OUT)
+for folder in ("img", "font"):
+    shutil.copytree(SITE / folder, OUT / folder, dirs_exist_ok=True)

@@ -1,0 +1,35 @@
+name: Website
+
+# https://azaza145.github.io/esf-calisthenics/ from site/ and the privacy policy.
+# Once, by the owner: Settings, Pages, Source "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/PRIVACY_POLICY.md', 'docs/DELETE_ACCOUNT.md', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+
+jobs:
+  site:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 site/build.py website
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+      - id: publish
+        uses: actions/deploy-pages@v4

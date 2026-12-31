@@ -22,6 +22,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
 | Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
+| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne gratuitement sur GitHub Pages dès que la PR 65 est fusionnée et le réglage activé par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
 **Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
@@ -206,6 +207,13 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR + 2 personnes)** Avec trois téléphones : chacun rejoint, un match jugé, chacun scanne son résultat. Un compte de juge neuf attend 7 jours : c'est voulu
 - [ ] **(Claude)** Avant de l'allumer sur Google Play (`worldBoard=true`) : relire la politique et `docs/DELETE_ACCOUNT.md` (écrits le 31/12), donner les réponses « Data safety » préparées, groupes d'âge et de poids seulement si l'athlète le veut
 
+### A octodecies. Site web et vente (demande d'ANWAR du 31/12)
+- [x] **(Claude)** Site avec ce que Paddle demande : produit, prix, conditions, remboursement, vie privée, contact
+- [ ] **(ANWAR)** Une seule fois : dépôt GitHub, Settings, Pages, Source « GitHub Actions »
+- [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
+- [ ] **(ANWAR)** Ouvrir le compte Paddle avec l'adresse du site. Paddle ne dit pas s'il accepte une adresse `github.io` ; sinon, acheter un nom de domaine
+- [ ] **(Claude)** Après l'accord de Paddle : bouton d'achat sur le site, code envoyé tout seul par Supabase
+
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
 - [ ] **(ANWAR)** Quand Google a accepté la pièce d'identité : confirmer le numéro de téléphone, puis créer l'application dans la Play Console
@@ -339,6 +347,7 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 30/12 | « Your saga » : objectif avec une date, dix secondes par jour pendant un an, semaine en page de manga, carnet des retours, intérieur du corps, parc peint selon la saison | 64 |
 | 31/12 | « People » dans Compete : amis, club et matchs jugés, sans rival inventé ; les rivaux simulés s'appellent partenaires d'entraînement | 65 |
 | 31/12 | Voix d'accueil aussi pour qui commence par la séance de 2 minutes ; musique et voix préparées sans bloquer l'affichage | 65 |
+| 31/12 | Site web gratuit : l'application, les prix prévus, conditions, remboursement et vie privée | 65 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
@@ -412,6 +421,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
+- Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
+
 **Défauts connus**
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
@@ -454,6 +465,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
 - 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
+- 31/12 : un site web, publié chez un hébergeur gratuit.
 - 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
@@ -514,6 +526,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 | `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
 | `server/supabase` | Classement mondial : règles de la base, fonction qui contrôle les signatures, leurs tests |
+| `site` | Site web, construit par `site/build.py` ; la page vie privée vient de `docs/PRIVACY_POLICY.md` |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |
 | `feature/*` | assessment, home, training, ranking, skills, events, records |

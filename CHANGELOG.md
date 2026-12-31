@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Website** (`site/`, `.github/workflows/site.yml`): the app, planned prices, terms, 14-day refunds, the privacy policy and how to delete an account. Published for free on GitHub Pages. Nothing can be bought there yet. No cookies, and fonts and pictures come from the site itself.
 - **A board with only real people** (Compete, "People": `RealBoard`, `RealPeopleScreen`; `V56RealBoardTest`). Friends, club members and athletes from judged matches, each once, with their newest news. Three boards: this week's challenge, judged matches, and Elo.
   - Every line says how sure it is: judged in a match, signed by their phone but checked by nobody, or not signed. A result judged on the athlete's own phone doesn't count for that athlete, and a match whose log was altered doesn't count at all. Nothing on the board changes the Elo.
   - Everybody can see it, also before the level check. Compete opens on it for somebody who has friends in the app.

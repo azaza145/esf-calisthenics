@@ -3,6 +3,9 @@
 ## Unreleased
 - **Ready to sell plans on the website, switched off** (`site/shop.json`, `site/shop.js`, `server/supabase/functions/code`, `tools/unlock/paddle_plans.py`). A buyer types their licence number, pays in Paddle's window and gets the unlock code on the page. The server asks Paddle each time and stores nothing. A code from Paddle's sandbox works for one day only.
   - A plan that renews no longer needs a new code every month: the app asks for it with the order number (`NextCode`, `UnlockCode.due`). A plan that ran out without internet stays closed but can still renew itself. Builds without `store=code` never ask.
+- **A build to try the website's codes: ESF Codes** (`:app:assembleCodes`). Like the later release with `selling=true` and `store=code`, next to the normal app. The seller's public key is now in `app/build.gradle.kts`. Never for Google Play.
+  - Where plans come only as codes, Settings no longer sends people to Google Play for purchases, and says what is sent when a plan renews. That release asks for no billing permission.
+  - The privacy policy and the Data safety answers cover plans bought on the website.
 - **Website** (`site/`, `.github/workflows/site.yml`): the app, planned prices, terms, 14-day refunds, the privacy policy and how to delete an account. Published for free on GitHub Pages. Nothing can be bought there yet. No cookies, and fonts and pictures come from the site itself.
 - **A board with only real people** (Compete, "People": `RealBoard`, `RealPeopleScreen`; `V56RealBoardTest`). Friends, club members and athletes from judged matches, each once, with their newest news. Three boards: this week's challenge, judged matches, and Elo.
   - Every line says how sure it is: judged in a match, signed by their phone but checked by nobody, or not signed. A result judged on the athlete's own phone doesn't count for that athlete, and a match whose log was altered doesn't count at all. Nothing on the board changes the Elo.

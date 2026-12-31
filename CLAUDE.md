@@ -170,7 +170,7 @@ Sur un téléphone qui manque de mémoire, Android ferme l'application 3 à 27 s
 - [ ] **(ANWAR)** Sur le Redmi : un entraînement compté par le téléphone, corriger les nombres faux avant « Submit ». Dire si le repos annoncé à la fin est juste.
 - [x] 5. Trois niveaux, Free, Pro et Ultra (PR 58, demande du 28/12), code de déblocage signé, rapport d'athlète en PDF. Caché tant que rien n'est vendu
 - [ ] **(ANWAR)** Valider les prix proposés : Ultra 9,99 $/mois ou 59,99 $/an, Event Organizer Pass 4,99 $/mois
-- [ ] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
+- [x] **(ANWAR)** Créer la clé des codes sur son propre PC avant la première vente (`docs/RELEASE.md`, partie 6) et la garder secrète
 - [ ] **(Claude + ANWAR)** Installer les PR 49 à 61 sur le Redmi
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Doc Kairo », dire comment on se sent, puis « Train with Kairo » et une série. Dire si le personnage plaît et si ses mots sonnent juste.
 - [ ] **(ANWAR)** Sur le Redmi : Home, « Next Move », « Open the 3D body » : tourner, zoomer, toucher un muscle, essayer « Wake it up ». Dire si c'est fluide et si les conseils paraissent justes.
@@ -218,7 +218,10 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
 - [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
 - [x] **(ANWAR)** Clé des codes gardée comme secret dans Supabase : oui (31/12), compte « Sandbox » de Paddle ouvert
-- [ ] **(ANWAR + Claude)** Tout essayer dans le « Sandbox » de Paddle, puis en vrai : `docs/RELEASE.md`, partie 6
+- [x] **(ANWAR + Claude)** Achat d'essai réussi dans le « Sandbox » de Paddle (31/12) : paiement, fonction Supabase, code signé avec la clé d'ANWAR
+- [ ] **(ANWAR)** Finir « Verify your account » dans le vrai compte Paddle (justificatif d'adresse demandé le 31/12), et la double sécurité sur Supabase et GitHub
+- [ ] **(Claude + ANWAR)** Installer « ESF Codes » sur le Redmi (`:app:assembleCodes`), acheter avec la carte d'essai sur https://azaza145.github.io/try/ et coller le code
+- [ ] **(ANWAR + Claude)** Refaire la même chose dans le vrai compte, avec un vrai achat remboursé : `docs/RELEASE.md`, partie 6. Supprimer ensuite le dossier `try/` du site
 
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
@@ -427,7 +430,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
-- Vente avec Paddle : règles testées avec un faux Paddle (`functions/code/test.ts`, `V39PlansTest`), achat joué dans un navigateur avec un faux Paddle en 1280 et 360 px ; jamais avec le vrai Paddle, ni son « Sandbox », ni un téléphone
+- Vente avec Paddle : règles testées avec un faux Paddle (`functions/code/test.ts`, `V39PlansTest`), achat joué dans un navigateur avec un faux Paddle en 1280 et 360 px, puis un achat d'essai réussi par ANWAR dans le « Sandbox » (31/12, ordinateur). Jamais avec de l'argent réel, un renouvellement, un remboursement ni un téléphone ; aucune application n'a encore reçu un code de la vraie clé
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
 **Défauts connus**
@@ -551,6 +554,7 @@ Java 17. Le Java 25 fourni avec Android Studio sur le PC est trop récent pour G
 ./gradlew :app:assembleDebug                 # avec la fausse boutique Pro
 ./gradlew :app:bundleRelease                 # fichier pour Google Play
 ./gradlew :app:assembleOpen                  # ESF Open jamais sur Google Play
+./gradlew :app:assembleCodes                 # ESF Codes, pour essayer les codes du site ; jamais sur Google Play
 ```
 Ouvrir un écran précis, en version debug :
 ```bash

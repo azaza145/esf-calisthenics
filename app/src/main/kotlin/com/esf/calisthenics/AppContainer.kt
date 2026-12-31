@@ -83,6 +83,8 @@ class AppContainer(context: Context) {
     val seals = com.esf.calisthenics.core.domain.arena.Seals(phoneKey)
     /** Signs what athletes send each other, with the same key. */
     val links = com.esf.calisthenics.core.domain.growth.LinkSeal(phoneKey)
+    /** The worldwide board. Off while WORLD_URL is empty. */
+    val world = com.esf.calisthenics.hub.WorldServer(BuildConfig.WORLD_URL, BuildConfig.WORLD_KEY, java.io.File(context.noBackupFilesDir, "world.json"), seals, clock::nowMillis)
     val money = com.esf.calisthenics.money.Money(
         store = when {
             // Debug builds can show the paid version without being built again: a file named try_selling.

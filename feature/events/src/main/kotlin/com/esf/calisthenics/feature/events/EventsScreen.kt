@@ -115,7 +115,7 @@ private fun Board(state: EventsUiState, vm: EventsViewModel) {
         TierBadge(a.tier)
     }
     Text(
-        "8 athletes of your tier, seeded by Elo, single elimination. Every match is a rated game. " +
+        "You and 7 training partners of your tier, made up by the app. Seeded by Elo, single elimination. Every match is a rated game. " +
             "${BattleEvents.XP_PER_WIN} XP per win · champion +${BattleEvents.XP_CHAMPION} & badge · runner-up +${BattleEvents.XP_RUNNER_UP}.",
         style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted, modifier = Modifier.padding(top = 6.dp),
     )

@@ -139,6 +139,11 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
     var pendingCircuit by remember { mutableStateOf<com.esf.calisthenics.core.model.Circuit?>(null) }
     var startNow by remember { mutableStateOf(false) }
     var competeTab by remember { mutableStateOf(CompeteTab.RANKING) }
+    // Somebody who knows real people sees them first. Read once, or the tab would change under the finger.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val known = c.growth.current()
+        if (debugRoute == null && competeTab == CompeteTab.RANKING && (known.friends.isNotEmpty() || known.matchResults.any { it.proves })) competeTab = CompeteTab.PEOPLE
+    }
     val vscope = androidx.compose.runtime.rememberCoroutineScope()
     /** Free: one camera-verified test a week; Pro: unlimited. Out of free tests → the paywall. */
     fun verify() {
@@ -258,6 +263,14 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                         pendingCircuit = circuit
                         nav.navigate(Dest.HOME.route) { popUpTo(0) { inclusive = true } }
                         navTo(Dest.TRAIN)
+                        // Without the level test there is no passport page yet, but a welcome all the same.
+                        vscope.launch {
+                            val a = c.athleteRepo.current() ?: return@launch
+                            if (a.workouts.isEmpty() && c.voice.due(System.currentTimeMillis())) {
+                                val day = c.clock.nowMillis() / com.esf.calisthenics.core.domain.growth.DAY_MS
+                                c.voice.welcomeWords(com.esf.calisthenics.core.domain.story.WelcomeLines.pick(a, day, java.time.LocalDateTime.now().hour), a.name, a.tier)
+                            }
+                        }
                     },
                 )
             }
@@ -369,6 +382,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 val world = viewModel { WorldViewModel(c.observeAthlete, c.recordAttempt, c.clock) }
                 CompeteScreen(
                     competeTab, { competeTab = it },
+                    people = { com.esf.calisthenics.hub.RealPeopleScreen(c) { nav.navigate(it) } },
                     ranking = { RankingScreen(ranking, onVerify = { verify() }) },
                     events = { EventsScreen(events, onVerify = { verify() }) },
                     world = { WorldScreen(world) },
@@ -491,7 +505,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
                 debugRoute.startsWith("train_") -> Dest.TRAIN.route
                 debugRoute.startsWith("skills_") -> Dest.SKILLS.route
                 debugRoute.startsWith("compete_") -> {
-                    competeTab = if (debugRoute == "compete_world") CompeteTab.WORLD else CompeteTab.EVENTS
+                    competeTab = when (debugRoute) { "compete_world" -> CompeteTab.WORLD; "compete_people" -> CompeteTab.PEOPLE; else -> CompeteTab.EVENTS }
                     Dest.COMPETE.route
                 }
                 else -> debugRoute

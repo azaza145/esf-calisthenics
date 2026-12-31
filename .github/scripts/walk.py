@@ -253,6 +253,41 @@ def features(second=False):
         expect("YOUSSEF AND YOU")  # headers are written in capitals
         shot("walk_friend_page")
 
+    def real_people():
+        """A friend's result comes onto the board in Compete, and the made-up rivals are called what they are."""
+        now = int(time.time())
+        open_link(f"esf://friend?i=walkfriend3&n=Nora&t=2&e=1520&d=12&w={(now // 86400 + 3) // 7}.57&s={base36(now // 60 - 30)}&a=")
+        expect("Follow Nora?")
+        tap("Follow")
+        expect("You follow Nora now")
+        open_route("compete_people")
+        expect("Real people")
+        expect("Nora")
+        expect("57 ")
+        expect("Not signed")
+        shot("walk_real_people")
+        tap("Elo")
+        expect("Elo 1520")
+        tap("Judged")
+        shot("walk_real_judged")
+        # Only looks: joining from here would leave made-up athletes on the real board.
+        tap("Worldwide", wait=8)
+        expect("🌍 This month, worldwide")
+        print("        the board says", [t for t in texts() if "Nobody yet" in t or "board" in t][:4], flush=True)
+        shot("walk_real_world")
+        reach("Join the board")
+        shot("walk_real_world_join")
+        for _ in range(3):
+            swipe(0.4, 0.8)
+        time.sleep(1.5)
+        tap("Ranking")
+        expect("YOU AND YOUR TRAINING PARTNERS")
+        open_route("compete_people")
+        tap("🤝 Friends")
+        expect("Send my news")
+        back()
+        expect("Nora")  # the page is still where it was scrolled to, so its title may be above the screen
+
     def signed_links():
         """The same friend from another phone, a changed link, and a ranking that isn't the organizer's."""
         now = int(time.time())
@@ -1876,6 +1911,7 @@ def features(second=False):
     check("World map", world_map)
     check("Club, its board as a link", club)
     check("Friends, their news as a link", friends)
+    check("Real people in Compete", real_people)
     check("Signed links: another phone, a changed link, another organizer", signed_links)
     check("Turning the phone during the weekly challenge", weekly)
     check("Record a video without the camera permission", record_video)
@@ -1993,7 +2029,7 @@ def tablets():
 # Name, width and height in dp, size of the text.
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
-PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_events", "compete_world", "hub",
+PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_people", "compete_events", "compete_world", "hub",
                 "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles",
                 "hub_friends", "hub_gates", "hub_achievements", "hub_project", "hub_arc", "hub_ten", "hub_chapter", "hub_inside"]
 

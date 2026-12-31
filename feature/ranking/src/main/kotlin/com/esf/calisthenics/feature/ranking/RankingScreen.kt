@@ -63,7 +63,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp)) {
         item {
-            Text("LEADERBOARD", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
+            Text("YOU AND YOUR TRAINING PARTNERS", style = MaterialTheme.typography.labelSmall, color = EsfColors.Accent)
             Text("Elo ranking", style = MaterialTheme.typography.headlineMedium)
             state.me?.let { me ->
                 val rank = state.entries.firstOrNull { it.isYou }?.rank
@@ -75,7 +75,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             ExerciseRanksCard(me)
             Spacer(Modifier.height(16.dp))
-            Text("Tap an athlete to challenge them to a duel.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
+            Text("The others on this ladder are training partners: made up by the app, on your phone, so that there is always somebody at your level. Real people are under People. Tap a training partner for a duel.", style = MaterialTheme.typography.bodySmall, color = EsfColors.TextMuted)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(state.filter == null, { viewModel.setFilter(null) }, label = { Text("All") })
@@ -119,7 +119,7 @@ fun RankingScreen(viewModel: RankingViewModel, onVerify: () -> Unit) {
             title = { Text("Duel ${d.rival.name}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Their Elo ${d.rival.rating}. Your win chance ${(d.expectedWin * 100).toInt()}%.", color = EsfColors.TextMuted)
+                    Text("A training partner made up by the app. Their Elo ${d.rival.rating}. Your win chance ${(d.expectedWin * 100).toInt()}%.", color = EsfColors.TextMuted)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AssessmentTest.entries.forEach { t ->

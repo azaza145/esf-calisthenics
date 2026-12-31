@@ -15,6 +15,11 @@ val sellInRelease = secrets.getProperty("selling") == "true"
 val unlockKey: String = secrets.getProperty("unlockKey").orEmpty()
 val codeOnly = secrets.getProperty("store") == "code"
 val adsInRelease = secrets.getProperty("admobAppId") != null && secrets.getProperty("admobRewardedId") != null
+// The worldwide board (server/supabase). Its address and key are public. Off in the version for Google Play until the privacy policy
+// and the "Data safety" answers name it: worldBoard=true in keystore.properties turns it on there.
+val worldUrl = "https://muoahdyuianulfnvbzvy.supabase.co"
+val worldKey = "sb_publishable_7_zHX9UPbMR0DZibCv3UnQ_PB-KtTQ6"
+val worldInRelease = secrets.getProperty("worldBoard") == "true"
 val freeDebug = providers.gradleProperty("freeEdition").isPresent
 // Google's public test ids (safe to commit; they only ever show test ads).
 val testAdMobApp = "ca-app-pub-3940256099942544~3347511713"
@@ -41,6 +46,8 @@ android {
         // Public address of docs/PRIVACY_POLICY.md. It opens only while the repository is public. The Settings link is hidden while it is empty.
         buildConfigField("String", "PRIVACY_URL", "\"https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md\"")
         buildConfigField("boolean", "OPEN_EDITION", "false")
+        buildConfigField("String", "WORLD_URL", if (worldInRelease) "\"$worldUrl\"" else "\"\"")
+        buildConfigField("String", "WORLD_KEY", "\"$worldKey\"")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -56,6 +63,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("boolean", "FAKE_STORE", "true")
+            buildConfigField("String", "WORLD_URL", "\"$worldUrl\"")
             // A key for the tests only: its codes open nothing in a release.
             buildConfigField("String", "UNLOCK_KEY", "\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGsAGrjLfTVYEpmoO05XjwCQKdniy6LBEuLcQwQeAIpWSF9jtErgVInsjg1lMEZJl1INC660ji5PKZzTaTZbYlg\"")
             buildConfigField("boolean", "CODE_ONLY", "false")
@@ -89,6 +97,7 @@ android {
             versionNameSuffix = "-open"
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "OPEN_EDITION", "true")
+            buildConfigField("String", "WORLD_URL", "\"$worldUrl\"")
             buildConfigField("boolean", "SELLING", "false")
             buildConfigField("boolean", "ADS_ENABLED", "false")
         }

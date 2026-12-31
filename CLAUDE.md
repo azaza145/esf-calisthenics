@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 30 décembre 2026** · `main` = PR 63 · version 0.9.0 (code 9) · en cours : « Your saga », six pages inspirées des animes (PR 64)
+**Dernière mise à jour : 31 décembre 2026** · `main` = PR 64 (« Your saga », six pages inspirées des animes) · version 0.9.0 (code 9) · en cours : classement de vraies personnes et voix d'accueil pour tous (PR 65)
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -22,6 +22,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
 | Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
 | Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
+| Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne gratuitement sur GitHub Pages dès que la PR 65 est fusionnée et le réglage activé par ANWAR |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
 **Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
@@ -194,6 +195,25 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Avec un deuxième téléphone : Hub, « Friends », envoyer ses nouvelles par WhatsApp, ouvrir le lien reçu et suivre l'autre
 - [ ] **(ANWAR)** Partie 9 : sponsors et dons, rouverts par sa demande du 28/12 ; il faut d'abord un compte de paiement
 
+### A septdecies. Un vrai classement (demande d'ANWAR du 31/12)
+- [x] « People » dans Compete : amis, club, matchs jugés, et d'où vient chaque nombre
+- [ ] **(ANWAR)** Avec un deuxième téléphone : échanger ses nouvelles, puis Compete, « People »
+- [x] **(ANWAR)** Projet Supabase créé (Irlande, gratuit), clé publique envoyée
+- [x] **(Claude)** Règles de la base et contrôle des signatures, testés hors de Supabase (`server/supabase/README.md`)
+- [x] **(ANWAR)** `001_ranking.sql` lancé sur Supabase (31/12)
+- [x] **(ANWAR)** Fonction `ranking` installée et comptes anonymes permis (31/12)
+- [ ] **(ANWAR)** Lancer `002_reports.sql` dans l'éditeur SQL
+- [x] **(Claude)** « Worldwide » dans Compete, « People » : rejoindre sans e-mail, résultats jugés seulement, saisons d'un mois, signaler, partir en effaçant tout
+- [ ] **(ANWAR + 2 personnes)** Avec trois téléphones : chacun rejoint, un match jugé, chacun scanne son résultat. Un compte de juge neuf attend 7 jours : c'est voulu
+- [ ] **(Claude)** Avant de l'allumer sur Google Play (`worldBoard=true`) : relire la politique et `docs/DELETE_ACCOUNT.md` (écrits le 31/12), donner les réponses « Data safety » préparées, groupes d'âge et de poids seulement si l'athlète le veut
+
+### A octodecies. Site web et vente (demande d'ANWAR du 31/12)
+- [x] **(Claude)** Site avec ce que Paddle demande : produit, prix, conditions, remboursement, vie privée, contact
+- [ ] **(ANWAR)** Une seule fois : dépôt GitHub, Settings, Pages, Source « GitHub Actions »
+- [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
+- [ ] **(ANWAR)** Ouvrir le compte Paddle avec l'adresse du site. Paddle ne dit pas s'il accepte une adresse `github.io` ; sinon, acheter un nom de domaine
+- [ ] **(Claude)** Après l'accord de Paddle : bouton d'achat sur le site, code envoyé tout seul par Supabase
+
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
 - [ ] **(ANWAR)** Quand Google a accepté la pièce d'identité : confirmer le numéro de téléphone, puis créer l'application dans la Play Console
@@ -255,7 +275,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Entrée** | Nom, création de l'athlète, test de niveau en 7 exercices (ou d'abord une séance de 2 minutes, `QuickStart`), puis circuit de vérification. Catégories : Beginner, Intermediate, Advanced, Legend. |
 | **Home** | « Doc Kairo », le compagnon (`KairoScreen.kt`, `core/domain/companion`, aussi dans le Hub et dans Train) ; « Next Move » (`NextMove.kt`, aussi dans le Hub et après chaque entraînement) et les 102 muscles en 3D (`Muscle3D.kt`) ; athlète 3D, niveau, Elo, série de jours, séance du jour, semaine et jours d'entraînement (`TrainingDays.kt`) |
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
-| **Compete** | Classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
+| **Compete** | « People » : seulement de vraies personnes (`RealBoard.kt`) ; classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
 | **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
 
@@ -325,6 +345,9 @@ Contrôle honnête des répétitions : caméra, capteur de proximité, télépho
 | 29/12 | Kairo corrige aussi après une série filmée dans un entraînement ; les 6 derniers mouvements en 3D, dessins de swing 90, 270, 360, alley-oop et shrimp flip corrigés | 61 |
 | 29/12 | Note sur 10 pour chaque répétition, angles et trajectoire en direct, empreinte de mouvement à garder et partager | 63 |
 | 30/12 | « Your saga » : objectif avec une date, dix secondes par jour pendant un an, semaine en page de manga, carnet des retours, intérieur du corps, parc peint selon la saison | 64 |
+| 31/12 | « People » dans Compete : amis, club et matchs jugés, sans rival inventé ; les rivaux simulés s'appellent partenaires d'entraînement | 65 |
+| 31/12 | Voix d'accueil aussi pour qui commence par la séance de 2 minutes ; musique et voix préparées sans bloquer l'affichage | 65 |
+| 31/12 | Site web gratuit : l'application, les prix prévus, conditions, remboursement et vie privée | 65 |
 | 29/12 | Google Play : politique avec contact et adresse publique, textes et réponses à jour, images dans le design sombre ; « Delete my data » efface aussi la clé du téléphone | 62 |
 | 29/12 | Grande salle derrière les pages, avec une horloge à l'heure réelle ; couleurs « Mystery » la nuit | 58 |
 
@@ -380,7 +403,9 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Musiques d'accueil et passeport à l'ouverture : passeport dessiné et regardé hors de l'application, musiques jamais écoutées par Claude, qui n'entend pas.
 - Photo personnelle : vue sur l'émulateur du PC avec des images de nos athlètes 3D ; jamais essayée avec une vraie photo, ni le zoom à deux doigts
 - Voix par niveau : relues par un logiciel de reconnaissance (phrases comprises), jamais écoutées par Claude
-- Voix d'accueil : jamais entendue, ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
+- « People » (PR 65) : règles testées (`V56RealBoardTest`), page dessinée hors de l'application en 3 formats ; jamais avec de vrais amis sur deux téléphones.
+- « Worldwide » (PR 65) : règles de la base testées sur un Postgres à part (`server/supabase/test.sh`), signatures sur des codes écrits par le code de l'application (`functions/ranking/test.ts`), échanges avec un faux serveur seulement. Personne n'a encore rejoint le vrai serveur. Deux amis peuvent encore inventer des résultats ensemble ; les limites ralentissent, sans l'empêcher.
+- Voix d'accueil : jamais entendue (sans test de niveau : code seulement, PR 65), ni essayée pendant de la musique, un appel ou avec un lecteur d'écran.
 - Mouvements 3D des exercices : 14 vus dans l'application sur l'émulateur du PC (homme réaliste), les autres seulement en images de test. Femme, style Anime et autres corps : pas encore vus dans l'application.
 
 - Animations de navigation (`Touch.kt`, `PageMotion.kt`, `GlideBar.kt`) : filmées seulement sur l'émulateur GitHub, sans athlète 3D. Fluidité sur le Redmi avec l'athlète 3D à mesurer.
@@ -396,6 +421,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Matériel qui bouge avec l'athlète (PR 42, 52 mouvements) : vu seulement en images de test, jamais sur un téléphone ni par un entraîneur
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
+- Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
+
 **Défauts connus**
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
@@ -403,8 +430,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - L'athlète 2D a les couleurs et la coupe du 3D, mais pas chaque vêtement (capuche, jupe, foulard)
 - À l'arrière, un bandeau peut laisser passer quelques mèches de la coupe « Textured »
 
-**Limites voulues tant qu'il n'y a pas de serveur**
-- Rivaux simulés, données locales au téléphone
+**Limites voulues**
+- Rivaux simulés, données locales au téléphone (sauf « Worldwide », si l'athlète rejoint)
 - Les Gates, enquêtes et défis changent chaque semaine selon la date, sans internet. Il y a 4 Gates et 6 enquêtes, ensuite elles reviennent.
 
 ## 5. Décisions à respecter
@@ -437,6 +464,9 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 25/12 : la navigation doit être amusante à utiliser, avec de belles animations. Les 10 outils React Native envoyés par ANWAR ne marchent pas avec Kotlin : on refait leurs idées en Compose.
 
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
+- 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
+- 31/12 : un site web, publié chez un hébergeur gratuit.
+- 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.
 
 **Choix de Claude, qu'ANWAR peut changer**
@@ -467,6 +497,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Étirements : jamais comptés comme du travail pour un muscle, sans points de match, sans capteur ; séries de 30 à 60 s, plus courtes que ce que les chercheurs conseillent (3 × 120 s), pour qu'elles soient faites
 - Niveaux : Pro pour l'athlète (Next Move, Doc Kairo, historique et forme), Ultra pour coachs et organisateurs (rapport PDF, outils d'organisateur, Official Record Attempt, qui était en Pro). « AI coach plans » retiré, car rien n'existait derrière. Entraînement, comptage, Elo et matchs restent gratuits. Un code ne peut pas être annulé avant sa date de fin
 - Doc Kairo : ce nom, son caractère et son histoire ; des mots écrits à la main, sans serveur ni IA qui écrit, donc rien ne sort du téléphone ; jamais de remarque sur un corps, un poids ou une absence ; l'amitié vient des entraînements et ne s'achète pas ; douleur ou détresse : il renvoie vers de vraies personnes. Pro, ouvert à tous tant que Pro n'est pas vendu
+- « Worldwide » : comptes sans e-mail (nouveau téléphone = nouveau compte), 16 ans ou plus, 5 exercices au plus par mois, 3 résultats par mois et par juge, juge inscrit depuis 7 jours
 - Quêtes, Gates, chemins et circuits personnels donnent de l'XP mais **jamais d'Elo**, car on pourrait tricher
 - Âge, taille et poids sont facultatifs, restent sur le téléphone et ne sont jamais sur la carte à partager. L'application ne montre pas d'IMC et ne juge pas.
 - Sauts remplacés dès 60 ans ou IMC 30 (sauf niveau Advanced et plus), modifiable par l'utilisateur ; un circuit sans ses sauts vaut 50 Elo de moins
@@ -494,6 +525,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 |---|---|
 | `app` | Navigation (`EsfApp.kt`), dépendances à la main (`AppContainer.kt`), Hub (`hub/`), achats et publicité (`money/`) |
 | `core/model`, `core/domain`, `core/data` | Kotlin Multiplatform : données, toutes les règles, fichiers JSON |
+| `server/supabase` | Classement mondial : règles de la base, fonction qui contrôle les signatures, leurs tests |
+| `site` | Site web, construit par `site/build.py` ; la page vie privée vient de `docs/PRIVACY_POLICY.md` |
 | `core/designsystem` | Thème, composants, athlète 2D, tests en direct |
 | `core/avatar3d` | Athlète 3D (Filament, SceneView) |
 | `feature/*` | assessment, home, training, ranking, skills, events, records |

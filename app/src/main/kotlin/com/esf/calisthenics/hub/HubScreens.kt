@@ -554,7 +554,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Sore, injured or ill") }
         SectionHeader("Privacy")
         Text(
-            "We have no servers: your profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
+            (if (c.world.on) "Nothing goes to our server unless you join the worldwide board (Compete, People). Then it keeps your board name, level, passport number, this phone's public key and your judged results. Your" else "We have no servers: your") + " profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
                 (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
             color = EsfColors.TextMuted, fontSize = 13.sp,
         )
@@ -579,6 +579,8 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
             TextButton(onClick = {
                 confirm = false
                 scope.launch {
+                    // The board first: without this phone's key nobody could delete that account any more. No connection: nothing is deleted yet.
+                    if (c.world.on && c.world.hasAccount()) try { c.world.leave() } catch (e: WorldProblem) { msg = "You are on the worldwide board. ${e.message} Nothing was deleted yet."; return@launch }
                     c.athleteRepo.delete(); c.rivalRepo.delete(); c.growth.clear(); c.sessions.clear()
                     c.drafts.update { com.esf.calisthenics.core.model.Draft() }
                     c.photos.keepOnly(null)

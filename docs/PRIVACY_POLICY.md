@@ -1,11 +1,11 @@
 # ESF Calisthenics: Privacy Policy
 
-_Last updated: 29 December 2026._
+_Last updated: 31 December 2026._
 
 ESF Calisthenics ("the app") is made by the developer listed as ESF Calisthenics on Google Play ("we"). This policy explains what the app does with your information.
 
 ## The short version
-- We have no servers. Your profile, photo, training data, scores and videos **stay on your phone** unless you share them or your phone's own backup is on, and we can't see them.
+- Your profile, photo, training data, scores and videos **stay on your phone** unless you share them or your phone's own backup is on, and we can't see them. The one exception is the worldwide board, only if you join it. It is not in the Google Play version yet. Details below.
 - The camera is only used while you count with it, record a clip or scan a code. Images are analysed on the phone and never sent.
 - Google's camera-counting library sends Google numbers about how it runs, never your images. Details below.
 - The world map gets its pictures from a map service, which sees the area you look at. Your approximate location is only read if you tap the button for it. Details below.
@@ -45,6 +45,19 @@ The workout parks are in the app itself, so finding them tells nobody anything. 
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Cities © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
+## Worldwide board, only if you join it
+Not in the Google Play version yet. Where the app has it (Compete, People, Worldwide), looking at the board contacts our server, which sees your IP address like any website, and nothing else about you. If you tap **Join**, the server also keeps:
+- the name you choose for the board and your level, which everybody can see, with your points and the number of your judged results;
+- your passport number and the public half of this phone's key, which nobody else can see. They let the server check who signed a result;
+- your judged results of matches: the exercises, amounts, points, date, and which account judged them;
+- reports you send about another athlete. That athlete isn't told who sent it.
+
+You don't give an e-mail or a password. Your age, height, weight, photo, location, other training and health information are never sent there. We use this data only to run the board and to stop cheating and offensive names. We don't sell it or use it for ads.
+
+The server is run for us by [Supabase](https://supabase.com/privacy) in Ireland. You must be 16 or older to join.
+
+**Leaving:** Compete, People, Worldwide, "Leave the board and delete my account" deletes the account, the name, the results and the reports at once. **Delete my data** does the same. If you no longer have the phone, see [how to delete a board account](DELETE_ACCOUNT.md). Uninstalling alone doesn't delete the account.
+
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), for proof clips, and to read the QR codes of matches. Frames are processed in memory on the phone and are not sent to anyone. For each set of Free Flow the app keeps, with your training history, the marks of the reps and a drawing made of joint angles and a stick figure (your "movement print"), never a picture of you. It leaves the phone only if you share it, or in the backups described above. When an organizer's phone judges an event, the app asks each athlete before it uses the camera; without a yes it counts by tapping.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
@@ -68,15 +81,15 @@ The app records exercise performance and, if you enter them, your age, height an
 When you share an athlete card, an achievement card, your passport (with your photo, if you put it there), a clip, an evidence pack or a challenge link, it goes to the app you choose (for example WhatsApp or TikTok). A challenge link contains your athlete name, tier, Elo and score. "Send my news" contains your athlete name, tier, Elo, streak, result in this week's challenge, your last 8 trainings and skills with their times, and a random-looking code that tells your friends' phones it is you again. A club's board contains the club's name and, for you and each other member, the athlete name, tier, Elo, number of trainings and result in the challenge of the week, the time, and the same random-looking code. Whoever gets it can send it on. An event invitation contains the event's name, place and group link if you typed them, and the names and results in its ranking. If you wrote down sponsors, the organizer's invitation also contains their names, the amounts and what they were for. If you added a live video, it contains that link. The athlete file for a sponsor contains your name, level, Elo, number of workouts and skills, your goal and its steps, and what you typed: your words, the costs and the accounts. It never contains your age, height or weight. What happens then is covered by that app's policy.
 
 ## Codes and signed links
-When you show or send your passport code, it holds your name, passport number, level, Elo and judged matches, signed by your phone. A result code holds your name, sets, points and rank. Only the people you show or send them to get them; nothing goes to a server. The organizer's phone keeps the names and results of a match until the match is deleted there.
+When you show or send your passport code, it holds your name, passport number, level, Elo and judged matches, signed by your phone. A result code holds your name, sets, points and rank. Only the people you show or send them to get them, and our server gets your result codes if you joined the worldwide board. The organizer's phone keeps the names and results of a match until the match is deleted there.
 
 Your phone makes its own key to sign these codes and the links you send. The secret half never leaves the phone. The public half is in the code or link, so others can see that it comes from the same phone. **Delete my data** and uninstalling remove the key.
 
 ## Security, storage time and deletion
 - What the app keeps is in its own private storage on your phone, which other apps can't read. The map is loaded over an encrypted connection (HTTPS).
-- It stays there until you delete it in the app, with **Hub → Settings → Delete my data**, or by uninstalling. We hold no copy, so there is nothing for us to delete, correct or hand over.
+- It stays there until you delete it in the app, with **Hub → Settings → Delete my data**, or by uninstalling. We hold no copy. For the worldwide board, write to us to see or correct what the server keeps about you.
 - Copies you made yourself stay where you put them: backup files, messages you sent, and Android's backup in your Google account.
 - How long the map service and Google keep what they receive is in their own policies.
 
 ## Changes and contact
-We'll update this page before the app starts collecting anything more, for example if a later version adds online accounts, purchases or ads. Questions about your privacy: poukay57@gmail.com.
+We'll update this page before the app starts collecting anything more, for example if a later version adds purchases or ads. Questions about your privacy: poukay57@gmail.com.

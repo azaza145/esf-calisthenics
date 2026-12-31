@@ -5,6 +5,7 @@ import android.app.Activity
 import com.esf.calisthenics.core.domain.growth.Cosmetics
 import com.esf.calisthenics.core.domain.growth.DAY_MS
 import com.esf.calisthenics.core.domain.growth.Entitlements
+import com.esf.calisthenics.core.domain.growth.ProFeature
 import com.esf.calisthenics.core.domain.growth.UnlockCode
 import com.esf.calisthenics.core.domain.growth.RewardedVideo
 import com.esf.calisthenics.core.domain.repository.Clock
@@ -12,7 +13,7 @@ import com.esf.calisthenics.core.domain.repository.GrowthRepository
 import com.esf.calisthenics.core.model.ProEntitlement
 
 /** Joins the store, the ads and growth.json. Every grant goes through here, once. */
-class Money(val store: Store, private val growth: GrowthRepository, val ads: RewardedAds, private val clock: Clock, /** Null when this build knows no seller. */ private val codes: UnlockCode? = null, private val passport: suspend () -> String? = { null }) {
+class Money(val store: Store, private val growth: GrowthRepository, val ads: RewardedAds, private val clock: Clock, /** Null when this build knows no seller. */ private val codes: UnlockCode? = null, private val passport: suspend () -> String? = { null }, /** The newest code of an order, or null. */ private val nextCode: suspend (order: String) -> String? = { null }) {
 
     /** False in the free version: no prices, packs or subscription anywhere, and the Pro features are open to everyone. */
     val selling: Boolean get() = store !is NoStore
@@ -33,6 +34,7 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
             val sold = if (g.pro?.source == Entitlements.INCLUDED) g.copy(pro = null) else g
             if (number == null) sold else codes?.check(sold, number, clock.nowMillis()) ?: sold
         }
+        if (number != null) renew(number)
         runCatching { store.connect() }
         val owned = runCatching { store.restore() }.getOrNull() ?: return
         fun of(vararg ids: String) = ids.firstNotNullOfOrNull { id -> owned.firstOrNull { it.productId == id } }?.let(::entitled)
@@ -44,6 +46,14 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
             // A better plan from a code stays.
             val better = plan != null && Entitlements.plan(g.copy(pro = plan), clock.nowMillis()) >= Entitlements.plan(g.copy(pro = keep(g.pro)), clock.nowMillis())
             g.copy(pro = if (better) plan else keep(g.pro), pass = pass ?: keep(g.pass))
+        }
+    }
+
+    /** A subscription paid on the website goes on: its order gives a new code when the old one runs out, so nobody types one every month. */
+    private suspend fun renew(number: String) {
+        val now = clock.nowMillis()
+        codes?.due(growth.current(), now)?.forEach { order ->
+            nextCode(order)?.let { codes.read(it, number, now).unlock }?.let { u -> growth.update { codes.use(it, u, now) } }
         }
     }
 
@@ -85,7 +95,8 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
     suspend fun restore(): String {
         refresh()
         val g = growth.current()
-        return if (g.pro != null || g.pass != null) "Your plan is restored." else "No active subscription found for this Google account."
+        val now = clock.nowMillis()
+        return if (Entitlements.isPro(g, now) || Entitlements.has(g, ProFeature.ORGANIZER, now)) "Your plan is restored." else "No active subscription found for this Google account."
     }
 
     /** User tapped "Watch a video". Grants the reward only when the SDK confirms it was earned. */

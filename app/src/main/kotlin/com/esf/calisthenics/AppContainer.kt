@@ -98,6 +98,7 @@ class AppContainer(context: Context) {
         clock = clock,
         codes = BuildConfig.UNLOCK_KEY.takeIf { it.isNotEmpty() }?.let { com.esf.calisthenics.core.domain.growth.UnlockCode(it, phoneKey::verify) },
         passport = { athletes.current()?.let { com.esf.calisthenics.core.domain.story.Passports.number(it.id) } },
+        nextCode = com.esf.calisthenics.money.NextCode(BuildConfig.CODES_URL)::invoke,
     )
     /** A challenge link that opened the app, shown once on Home. */
     /** Id of an event whose link was just opened, already saved in growth. */

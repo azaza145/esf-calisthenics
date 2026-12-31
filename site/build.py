@@ -4,7 +4,7 @@
 The home page, terms and refunds are in site/pages. The privacy policy and the page about deleting
 an account are made from docs/, so that the website always says the same as the app.
 """
-import html, pathlib, re, shutil, sys
+import html, json, pathlib, re, shutil, sys
 from urllib.parse import quote
 
 SITE = pathlib.Path(__file__).parent
@@ -13,12 +13,19 @@ OUT = pathlib.Path(sys.argv[1])
 URL = "https://azaza145.github.io/"  # the copy in the repository azaza145.github.io: Paddle only accepts an address without a path
 MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
 PLAY = ""  # the app's address on Google Play, once it is public there: the big button then opens it
+# Empty token: nothing can be bought, and the pages say so. "token" is the public client-side token of Paddle (never the API key).
+SHOP = json.loads((SITE / "shop.json").read_text())
+SELLING = bool(SHOP["token"])
+assert not SHOP["token"] or re.match(r"(live|test)_", SHOP["token"]) and all(v.startswith("pri_") for v in SHOP["prices"].values())
+COOKIES = "; Paddle's payment window, once you open it, can set its own" if SELLING else ""
+CODES = "https://muoahdyuianulfnvbzvy.supabase.co/functions/v1/code"
 LINKS = {"PRIVACY_POLICY.md": "privacy.html", "DELETE_ACCOUNT.md": "delete-account.html"}
 
 PAGES = [  # file, source, title, what search engines show
     ("index.html", SITE / "pages/index.html", "ESF Calisthenics", "An Android app that tests your bodyweight strength, rates you like a chess player and helps you unlock 48 skills."),
     ("terms.html", SITE / "pages/terms.md", "Terms and conditions", "Terms of the ESF Calisthenics app and its plans."),
     ("refunds.html", SITE / "pages/refunds.md", "Refund policy", "Money back within 14 days of any payment."),
+    ("code.html", SITE / "pages/code.html", "Your unlock code", "The unlock code of your plan."),
     ("privacy.html", DOCS / "PRIVACY_POLICY.md", "Privacy policy", "What the ESF Calisthenics app does with your information."),
     ("delete-account.html", DOCS / "DELETE_ACCOUNT.md", "Delete your board account", "How to delete an account of the worldwide board."),
 ]
@@ -61,7 +68,13 @@ def markdown(text):
 
 
 def page(file, source, title, about):
+    # {{#open}}...{{/open}} is shown once plans are sold, {{#closed}}...{{/closed}} until then.
     body = source.read_text()
+    for name, shown in (("open", SELLING), ("closed", not SELLING)):
+        body = re.sub(r"\{\{#%s\}\}(.*?)\{\{/%s\}\}" % (name, name), r"\1" if shown else "", body, flags=re.S)
+    assert "{{#" not in body and "{{/" not in body, source
+    for key, value in {"TOKEN": SHOP["token"], "CODES": CODES, **SHOP["prices"]}.items():
+        body = body.replace("{{%s}}" % key, value)
     if source.suffix == ".md":
         body = f'<main id="main" class="band text"><div class="in">{markdown(body)}</div></main>'
     name = title if file == "index.html" else f"{title} · ESF Calisthenics"
@@ -75,7 +88,7 @@ def page(file, source, title, about):
 <nav><a class="brand" href="index.html"><img src="img/icon.png" alt="">ESF Calisthenics</a><a href="index.html#app">The app</a><a href="index.html#plans">Plans</a><a href="terms.html">Terms</a><a href="refunds.html">Refunds</a><a href="privacy.html">Privacy</a></nav>
 {body}
 <footer><div class="in"><a href="terms.html">Terms</a><a href="refunds.html">Refund policy</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete an account</a><a href="mailto:{MAIL}">{MAIL}</a>
-<p>© 2026 ESF Calisthenics. Pictures show the app with a made-up athlete. This website sets no cookies and does not track you. It is hosted by GitHub, which sees your IP address like any host. Not affiliated with any record organisation.</p></div></footer>
+<p>© 2026 ESF Calisthenics. Pictures show the app with a made-up athlete. This website sets no cookies and does not track you{COOKIES}. It is hosted by GitHub, which sees your IP address like any host. Not affiliated with any record organisation.</p></div></footer>
 </body></html>
 """.replace("{{BUTTON}}", big_button()).replace("{{MAIL}}", MAIL)
 
@@ -84,9 +97,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 for p in PAGES:
     text = page(*p)
     for link in re.findall(r'(?:href|src)="([^":#]+?)(?:#[^"]*)?"', text):
-        known = {q[0] for q in PAGES} | {"style.css"}
+        known = {q[0] for q in PAGES} | {"style.css", "shop.js"}
         assert link in known or (SITE / link).is_file(), f"{p[0]}: {link} does not exist"
     (OUT / p[0]).write_text(text)
-shutil.copy(SITE / "style.css", OUT)
+for name in ("style.css", "shop.js"):
+    shutil.copy(SITE / name, OUT)
 for folder in ("img", "font"):
     shutil.copytree(SITE / folder, OUT / folder, dirs_exist_ok=True)

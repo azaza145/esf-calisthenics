@@ -1,6 +1,6 @@
 # Terms and conditions
 
-_Last updated: 31 December 2026. Nothing is on sale yet; the parts about buying apply from the day sales open._
+_Last updated: 31 December 2026.{{#closed}} Nothing is on sale yet; the parts about buying apply from the day sales open.{{/closed}}_
 
 These terms are between you and ESF Calisthenics ("we"), the maker of the ESF Calisthenics app and of this website. By using the app or buying a plan you accept them.
 
@@ -18,7 +18,7 @@ These terms are between you and ESF Calisthenics ("we"), the maker of the ESF Ca
 - A plan is a subscription for one person. It renews by itself each month or year until you cancel.
 - A free trial, where there is one, becomes a paid subscription when it ends, unless you cancel before.
 - Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle answers questions about payments and handles returns.
-- You receive a code by e-mail. It works with the athlete licence number you gave and for the time you paid. If you change phones and lose that licence, write to us and we make a new code.
+- You receive a code on this website right after the payment. It works with the athlete licence number you gave and for the time you paid. If you change phones and lose that licence, write to us and we make a new code.
 
 ## Cancelling
 You can cancel at any time with the link in your Paddle receipt. Your plan stays open until the end of the time you paid. For money back, see the [refund policy](refunds.html).

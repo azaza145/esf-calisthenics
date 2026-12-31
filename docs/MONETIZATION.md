@@ -30,6 +30,7 @@ The plans page (`Hub → Plans`) shows the price after the trial, says that rene
 Google Play does not pay sellers in Morocco, so a plan can also come as a code, sold on a website.
 - The seller makes a code with `tools/unlock/unlock.py` for one product, one passport number and 1 to 24 months. It is signed with a private key that only the seller has; the app holds the public half and checks it without internet. A code changed by one letter, or made for another passport, is refused.
 - With `store=code` the app sells nothing: no price, no purchase, and no word about where codes come from, as Google Play's rule for "consumption-only" apps asks. Read the rule again before publishing.
+- A code can also be made by our server after a payment on the website, and the app then renews it by itself (`server/supabase/functions/code`, `NextCode`, `docs/RELEASE.md` part 6). Not switched on yet.
 - **Limits:** a code cannot be taken back before its end date, for example after a refund. Somebody who changes the app itself can open anything, as in every app without a server. Who deletes the app and makes a new athlete gets a new passport number and needs a new code.
 
 ### Before launch (Play Console)

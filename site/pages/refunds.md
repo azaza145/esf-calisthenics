@@ -1,6 +1,6 @@
 # Refund policy
 
-_Last updated: 31 December 2026. Nothing is on sale yet; this policy applies from the day sales open._
+_Last updated: 31 December 2026.{{#closed}} Nothing is on sale yet; this policy applies from the day sales open.{{/closed}}_
 
 You can have your money back **within 14 days of any payment**, the first one or a renewal, without giving a reason.
 

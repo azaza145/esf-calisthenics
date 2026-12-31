@@ -1,0 +1,12 @@
+<main id="main" class="band text"><div class="in" id="code" data-codes="{{CODES}}">
+<h1>Your unlock code</h1>
+<p id="state" role="status">{{#closed}}Plans are not on sale yet.{{/closed}}{{#open}}One moment.{{/open}}</p>
+<div id="found" hidden>
+<textarea id="text" readonly rows="6" aria-label="Unlock code"></textarea>
+<div class="buy"><button type="button" id="copy">Copy the code</button></div>
+<h2>Use it in the app</h2>
+<ul><li>Open ESF Calisthenics on the phone with licence <b id="passport"></b>.</li><li>Go to Hub, then Plans, and choose <b>Paste it</b>.</li><li>Keep this page: save its address. It always shows your newest code.</li></ul>
+</div>
+<p>Something wrong? Write to <a href="mailto:{{MAIL}}">{{MAIL}}</a> with your order number<span id="order"></span>.</p>
+{{#open}}<script src="shop.js" defer></script>{{/open}}
+</div></main>

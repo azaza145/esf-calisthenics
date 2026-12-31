@@ -31,12 +31,12 @@ class V39PlansTest {
     private val pro = "ESF1/U/esf_pro!4070908800!ESF-ATRS-NB7T!TEST%201!1798400000/MEYCIQCruiYxwL_LHIy8C24EK3p5otrj193gbqwjqgJJJs1wkQIhANaFw_LRiqsliWBPQyniiMc6HhB0RZQU1DrFKzdfpehu"
     private val ultra = "ESF1/U/esf_ultra!4070908800!ESF-ATRS-NB7T!TEST%201!1798400000/MEQCIELWND2-sBaOurGzt6urG2XYjFbKEh9HMBibwFxUqrHIAiAzXF3F0PlxYYH9Eh_pStL_NyH3aXu9rsdsKskOXIRQfw"
     private val pass = "ESF1/U/esf_organizer_pass!4070908800!ESF-ATRS-NB7T!TEST%201!1798400000/MEYCIQDhIW2mmuwqRqGD_VdUUnQeJK4I62bteJmiWgl_LvCaGQIhAPxutagPEGif3j3ee4GW3WnLle14Vjx4V9FU9V5LwTA3"
-    private val codes = UnlockCode(key) { public, text, signature ->
+    private val codes = UnlockCode(key, ::signed)
+    private fun signed(public: String, text: String, signature: String): Boolean =
         runCatching {
             val k = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(Base64.getUrlDecoder().decode(public)))
             Signature.getInstance("SHA256withECDSA").run { initVerify(k); update(text.toByteArray()); verify(Base64.getUrlDecoder().decode(signature)) }
         }.getOrDefault(false)
-    }
     private fun GrowthState.use(code: String) = codes.use(this, codes.read(code, kai, now).unlock!!, now)
 
     @Test fun `each plan holds the ones before it`() {
@@ -70,6 +70,24 @@ class V39PlansTest {
         assertNull("copied from another athlete", codes.check(u, "ESF-2222-2222", now).pro)
         val play = GrowthState(pro = ProEntitlement("esf_pro", now + 1))
         assertEquals("another source is left alone", play, codes.check(play, kai, now))
+    }
+
+    @Test fun `the server's code is read like the seller's, and a run out plan can renew itself`() {
+        // Written by server/supabase/functions/code (node test.ts print), with its throwaway key.
+        val server = "ESF1/U/esf_pro!4070908800!ESF-ATRS-NB7T!txn_01k9ppwf885xk7azx0xgnp6kp1!1798400000/MEUCIQCMnhElEUOPTKToh_tInpbN07Yeb4N5dNBtA_IEDyko9QIgdxIFX4aCpMfqxILOTTuIW97rRTF22cBxJ0rpxaeWBjU"
+        val its = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1UZo50VjhXgTEG_zvcqGvlZ0Uir-RPc4xgx107eOQ8ZRpFIyNns34ZmUk1SXFJaRsG8GTlIfNYJ8go9ZPgoEYw"
+        val shop = UnlockCode(its, ::signed)
+        val order = "txn_01k9ppwf885xk7azx0xgnp6kp1"; val end = 4_070_908_800_000L; val day = 86_400_000L
+        val g = shop.use(GrowthState(), shop.read(server, kai, now).unlock!!, now)
+        assertEquals(order, g.pro!!.orderId)
+        assertTrue("months to go", shop.due(g, now).isEmpty())
+        assertEquals(listOf(order), shop.due(g, end - day))
+        // Opened without internet after its day: closed, but still there to be renewed.
+        val late = shop.check(g, kai, end + 5 * day)
+        assertEquals(g, late); assertEquals(Plan.FREE, Entitlements.plan(late, end + 5 * day)); assertEquals(listOf(order), shop.due(late, end + 5 * day))
+        assertTrue("long over", shop.due(late, end + 61 * day).isEmpty())
+        assertNull("an end written by hand", shop.check(g.copy(pro = g.pro!!.copy(expiresAtMillis = end + 90 * day)), kai, end + day).pro)
+        assertTrue("a code made by hand has no order at Paddle", codes.due(GrowthState().use(ultra), end - day).isEmpty())
     }
 
     @Test fun `the report says what is known, and nothing private`() {

@@ -46,3 +46,21 @@ python tools\unlock\unlock.py --key C:\Users\HP\esf-unlock.pem key
 python tools\unlock\unlock.py --key C:\Users\HP\esf-unlock.pem code --plan ultra --months 1 --passport ESF-XXXX-XXXX --order 1042
 ```
 The first line prints the public key for `unlockKey`. **Keep the `.pem` file secret, outside this folder, with a backup:** whoever has it can make codes, and without it no new code can be made for the apps already out. The second line makes a code for a buyer; the passport number is in the app under Hub, Athlete passport.
+
+### Automatic codes with Paddle
+How it works: the buyer types their licence number on the website and pays in Paddle's window. The page `code.html` then asks our Supabase function `code`, which asks Paddle about the order and signs a code. Nothing about the buyer is stored by us. The app asks for the next code by itself when a plan renews, with only the order number.
+
+**The seller's key has to be a secret of Supabase for this.** Whoever gets into that Supabase account could make codes, so turn on two-step sign-in there. Without it, codes are made by hand as above.
+
+First everything in Paddle's sandbox (a separate account, test card 4242 4242 4242 4242), then the same with the live account:
+1. Paddle, Developer tools, Authentication: make an API key with product.read, product.write, price.read, price.write. Run `python tools\unlock\paddle_plans.py` and paste it there. It prints the five price ids. Delete this key afterwards.
+2. Same page: make a second API key with only transaction.read and subscription.read, and a client-side token.
+3. Supabase, Edge Functions: a new function named `code` from `server/supabase/functions/code` (make.ts and index.ts in one file), with "Verify JWT" **off**, because a buyer has no account there.
+4. Supabase, Edge Functions, Secrets: `PADDLE_API_KEY` (the second key) and `ESF_SELLER_KEY` (the whole text of the `.pem` file).
+5. Paddle, Checkout, Checkout settings: `https://azaza145.github.io` as the default payment link.
+6. The client-side token and the price ids are public: they go into `site/shop.json`. Build the site and publish it. With an empty token nothing can be bought.
+7. In `keystore.properties`: `selling=true`, `store=code` and `unlockKey=...`.
+
+A code made with a sandbox key works for one day, so test cards are worth nothing.
+
+**Before the live token goes in:** an app version with `store=code` is out, the privacy policy and the Data safety answers name the order number that is sent, and somebody bought and refunded one real plan.

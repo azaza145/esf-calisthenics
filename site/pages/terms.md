@@ -1,8 +1,10 @@
 # Terms and conditions
 
-_Last updated: 31 December 2026.{{#closed}} Nothing is on sale yet; the parts about buying apply from the day sales open.{{/closed}}_
+_Last updated: 31 December 2026.{{#nothing}} Nothing is on sale yet; the parts about buying apply from the day sales open.{{/nothing}}_
 
 These terms are between you and ESF Calisthenics ("we"), the maker of the ESF Calisthenics app and of this website. By using the app or buying a plan you accept them.
+
+{{#maroc}}**Bought in Morocco by bank transfer?** You bought from us, not from Paddle. The conditions, the refund and the way to pay are on the page [Acheter au Maroc](maroc.html).{{/maroc}}
 
 ## The app
 - The app is for people aged 13 and over. You need to be an adult, or have the permission of a parent or guardian, to buy a plan.

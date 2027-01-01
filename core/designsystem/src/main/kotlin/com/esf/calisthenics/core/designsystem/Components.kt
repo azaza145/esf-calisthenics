@@ -4,8 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isOutOfBounds
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -49,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.esf.calisthenics.core.model.Rarity
 import com.esf.calisthenics.core.model.Tier
-import kotlinx.coroutines.delay
 
 @Composable
 fun EsfCard(
@@ -141,23 +144,40 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, sub: S
     }
 }
 
-/** An icon button that repeats while it is held, so that a number far away doesn't take fifty taps. */
+/**
+ * An icon button that repeats while it is held, so that a number far away doesn't take fifty taps.
+ * It follows the finger itself, not the "pressed" state: on a busy page quick taps look like one long press there, and the number ran away.
+ */
 @Composable
 fun RepeatIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
     val action by rememberUpdatedState(onClick)
     // Letting go after a hold also counts as a click: that one is dropped.
     var held by remember { mutableStateOf(false) }
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            held = false
-            delay(400)
-            held = true
-            while (true) { action(); delay(60) }
-        }
-    }
-    FilledTonalIconButton(onClick = { if (held) held = false else action() }, modifier = modifier, interactionSource = source, content = icon)
+    FilledTonalIconButton(
+        onClick = { if (held) held = false else action() },
+        modifier = modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                held = false
+                if (letGo(400)) return@awaitEachGesture
+                held = true
+                do action() while (!letGo(60))
+            }
+        },
+        content = icon,
+    )
+}
+
+/** True once the finger is up, has left the button or scrolls the page; false when it still rests there after [millis]. */
+private suspend fun AwaitPointerEventScope.letGo(millis: Long): Boolean =
+    // The short second wait lets a finger that is already up be seen first, after a picture that took long.
+    goneWithin(millis) || goneWithin(20)
+
+private suspend fun AwaitPointerEventScope.goneWithin(millis: Long): Boolean =
+    withTimeoutOrNull(millis) { while (!gone()) awaitPointerEvent(PointerEventPass.Final); true } ?: gone()
+
+private fun AwaitPointerEventScope.gone(): Boolean = currentEvent.changes.let { all ->
+    all.none { it.pressed } || all.any { it.isOutOfBounds(size, extendedTouchPadding) || it.positionChanged() && it.isConsumed }
 }
 
 /** +/- stepper with an editable number in the middle. */

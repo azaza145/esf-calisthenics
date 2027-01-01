@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the website: build.py <output folder>.
+"""Builds the website: build.py <output folder> [--maroc].
 
 The home page, terms and refunds are in site/pages. The privacy policy and the page about deleting
 an account are made from docs/, so that the website always says the same as the app.
@@ -16,6 +16,9 @@ PLAY = ""  # the app's address on Google Play, once it is public there: the big 
 # Empty token: nothing can be bought, and the pages say so. "token" is the public client-side token of Paddle (never the API key).
 SHOP = json.loads((SITE / "shop.json").read_text())
 SELLING = bool(SHOP["token"])
+# Sales in Morocco by bank transfer, codes made by hand (tools/unlock/sell.py). --maroc shows the page before it is open, to look at it.
+MAROC = json.loads((SITE / "maroc.json").read_text())
+MAROC_OPEN = MAROC["open"] or "--maroc" in sys.argv
 assert not SHOP["token"] or re.match(r"(live|test)_", SHOP["token"]) and all(v.startswith("pri_") for v in SHOP["prices"].values())
 COOKIES = "; Paddle's payment window, once you open it, can set its own" if SELLING else ""
 CODES = "https://muoahdyuianulfnvbzvy.supabase.co/functions/v1/smooth-responder"  # the function "code": Supabase chose this address, a new name does not change it
@@ -29,6 +32,16 @@ PAGES = [  # file, source, title, what search engines show
     ("privacy.html", DOCS / "PRIVACY_POLICY.md", "Privacy policy", "What the ESF Calisthenics app does with your information."),
     ("delete-account.html", DOCS / "DELETE_ACCOUNT.md", "Delete your board account", "How to delete an account of the worldwide board."),
 ]
+if MAROC_OPEN:
+    PAGES.append(("maroc.html", SITE / "pages/maroc.html", "Acheter au Maroc", "Payer une formule ESF Calisthenics par virement bancaire, en dirhams."))
+
+
+def offers():
+    rows = []
+    for o in MAROC["plans"]:
+        time = "1 an" if o["months"] == 12 else f"{o['months']} mois"
+        rows.append(f'<label class="offer"><input type="radio" name="plan" value="{o["name"]}, {time}, {o["dh"]} DH"{"" if rows else " checked"}><b>{o["name"]}</b> {time} <b>{o["dh"]} DH</b></label>')
+    return "".join(rows)
 
 
 def big_button():
@@ -68,9 +81,9 @@ def markdown(text):
 
 
 def page(file, source, title, about):
-    # {{#open}}...{{/open}} is shown once plans are sold, {{#closed}}...{{/closed}} until then.
+    # {{#open}} is shown once Paddle sells plans, {{#closed}} until then, {{#maroc}} once Morocco is open, {{#nothing}} while neither is.
     body = source.read_text()
-    for name, shown in (("open", SELLING), ("closed", not SELLING)):
+    for name, shown in (("open", SELLING), ("closed", not SELLING), ("maroc", MAROC_OPEN), ("nothing", not SELLING and not MAROC_OPEN)):
         body = re.sub(r"\{\{#%s\}\}(.*?)\{\{/%s\}\}" % (name, name), r"\1" if shown else "", body, flags=re.S)
     assert "{{#" not in body and "{{/" not in body, source
     for key, value in {"TOKEN": SHOP["token"], "CODES": CODES, **SHOP["prices"]}.items():
@@ -80,7 +93,7 @@ def page(file, source, title, about):
     name = title if file == "index.html" else f"{title} · ESF Calisthenics"
     address = URL + ("" if file == "index.html" else file)
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>{name}</title>
+<html lang="{"fr" if file == "maroc.html" else "en"}"><head><meta charset="utf-8"><title>{name}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{about}">
 <link rel="canonical" href="{address}"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="style.css">
 <meta property="og:title" content="{name}"><meta property="og:description" content="{about}"><meta property="og:url" content="{address}"><meta property="og:image" content="{URL}img/share.jpg">
@@ -90,17 +103,17 @@ def page(file, source, title, about):
 <footer><div class="in"><a href="terms.html">Terms</a><a href="refunds.html">Refund policy</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete an account</a><a href="mailto:{MAIL}">{MAIL}</a>
 <p>© 2026 ESF Calisthenics. Pictures show the app with a made-up athlete. This website sets no cookies and does not track you{COOKIES}. It is hosted by GitHub, which sees your IP address like any host. Not affiliated with any record organisation.</p></div></footer>
 </body></html>
-""".replace("{{BUTTON}}", big_button()).replace("{{MAIL}}", MAIL)
+""".replace("{{BUTTON}}", big_button()).replace("{{OFFERS}}", offers()).replace("{{MAIL}}", MAIL)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
 for p in PAGES:
     text = page(*p)
     for link in re.findall(r'(?:href|src)="([^":#]+?)(?:#[^"]*)?"', text):
-        known = {q[0] for q in PAGES} | {"style.css", "shop.js"}
+        known = {q[0] for q in PAGES} | {"style.css", "shop.js", "maroc.js"}
         assert link in known or (SITE / link).is_file(), f"{p[0]}: {link} does not exist"
     (OUT / p[0]).write_text(text)
-for name in ("style.css", "shop.js"):
+for name in ("style.css", "shop.js") + (("maroc.js",) if MAROC_OPEN else ()):
     shutil.copy(SITE / name, OUT)
 for folder in ("img", "font"):
     shutil.copytree(SITE / folder, OUT / folder, dirs_exist_ok=True)

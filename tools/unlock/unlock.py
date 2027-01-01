@@ -20,6 +20,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 PLANS = {"pro": "esf_pro", "ultra": "esf_ultra", "pass": "esf_organizer_pass"}
+PASSPORT = r"ESF-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}"
 KEY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seller-key.pem")
 
 
@@ -41,11 +42,16 @@ def make_key(path):
 
 
 def make_code(key, plan, until, passport, order, now):
-    if not re.fullmatch(r"ESF-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}", passport):
+    if not re.fullmatch(PASSPORT, passport):
         sys.exit(f"{passport} is not a passport number (ESF-XXXX-XXXX).")
     fields = "!".join(quote(str(f), safe="") for f in (PLANS[plan], int(until), passport, order, int(now)))
     text = f"ESF1/U/{fields}"
     return f"{text}/{b64(key.sign(text.encode(), ec.ECDSA(hashes.SHA256())))}"
+
+
+def end(months, now):
+    """Two days more than paid, so that nobody loses access while a renewal is on its way."""
+    return now + months * 31 * 86400 + 2 * 86400
 
 
 def main():
@@ -66,8 +72,7 @@ def main():
     with open(a.key, "rb") as f:
         key = serialization.load_pem_private_key(f.read(), None)
     now = time.time()
-    # Two days more than paid, so that nobody loses access while a renewal is on its way.
-    print(make_code(key, a.plan, now + a.months * 31 * 86400 + 2 * 86400, a.passport.strip().upper(), a.order, now))
+    print(make_code(key, a.plan, end(a.months, now), a.passport.strip().upper(), a.order, now))
 
 
 if __name__ == "__main__":

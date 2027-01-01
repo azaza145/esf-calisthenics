@@ -1,0 +1,10 @@
+{
+  "open": false,
+  "plans": [
+    {"id": "pro", "name": "ESF Pro", "months": 3, "dh": 129},
+    {"id": "pro", "name": "ESF Pro", "months": 12, "dh": 299},
+    {"id": "ultra", "name": "ESF Ultra", "months": 3, "dh": 249},
+    {"id": "ultra", "name": "ESF Ultra", "months": 12, "dh": 599},
+    {"id": "pass", "name": "Event Organizer Pass", "months": 3, "dh": 129}
+  ]
+}

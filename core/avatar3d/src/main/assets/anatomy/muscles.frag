@@ -11,7 +11,8 @@ out vec4 oColor;
 
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float noise(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
-float noise2(vec2 p) {
+// Not "noise2": the graphics driver of a PC has its own function of that name, and then the shader does not compile.
+float fibreNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     float a = hash(i.x + i.y * 57.0), b = hash(i.x + 1.0 + i.y * 57.0), c = hash(i.x + (i.y + 1.0) * 57.0), d = hash(i.x + 1.0 + (i.y + 1.0) * 57.0);
@@ -40,7 +41,7 @@ void main() {
         // Bundles of fibres, a few millimetres and about one millimetre wide. They fade out before they are finer than a pixel.
         float fine = vFibre.x / 11.0, wide = vFibre.x / 38.0;
         float seeFine = 1.0 - smoothstep(0.25, 0.75, fwidth(fine)), seeWide = 1.0 - smoothstep(0.25, 0.75, fwidth(wide));
-        float strand = (noise(fine) - 0.5) * seeFine * 0.55 + (noise2(vec2(wide, vFibre.y / 900.0)) - 0.5) * seeWide * 0.8;
+        float strand = (noise(fine) - 0.5) * seeFine * 0.55 + (fibreNoise(vec2(wide, vFibre.y / 900.0)) - 0.5) * seeWide * 0.8;
         base = mix(vec3(0.33, 0.035, 0.032), vec3(0.62, 0.135, 0.105), clamp(0.5 + strand, 0.0, 1.0));
         base = mix(base, vec3(0.83, 0.76, 0.66) * (1.0 + 0.12 * strand), tendon * 0.92);
         base = mix(base, vTint.rgb * (0.86 + 0.3 * strand + 0.14), vTint.a);

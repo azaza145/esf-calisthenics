@@ -1,0 +1,25 @@
+<main id="main" class="band text"><div class="in">
+<h1>Acheter au Maroc</h1>
+<p>Tu paies par virement bancaire, en dirhams. Pas de carte, pas d'abonnement : tu paies une fois, et rien n'est prélevé ensuite.</p>
+<form id="order" data-mail="{{MAIL}}" novalidate>
+<fieldset><legend>Ta formule</legend>{{OFFERS}}</fieldset>
+<label for="licence">Numéro de ta licence d'athlète</label>
+<input id="licence" placeholder="ESF-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="13" aria-describedby="where wrong">
+<p class="fine" id="where">Dans l'application : Hub, puis Athlete passport.</p>
+<label for="name">Nom du titulaire du compte qui paie</label>
+<input id="name" autocomplete="name" maxlength="80">
+<p id="wrong" role="alert"></p>
+<div class="buy"><button type="submit">Écrire ma commande</button><button type="button" id="copy">Copier le texte</button></div>
+<p class="fine" id="done" role="status">Le premier bouton ouvre un e-mail déjà rempli. S'il ne s'ouvre pas, copie le texte et envoie-le à {{MAIL}}.</p>
+</form>
+<h2>Comment ça se passe</h2>
+<ol><li>Tu envoies ta commande par e-mail.</li><li>Nous te répondons avec le RIB. Il n'est jamais affiché sur ce site.</li><li>Tu fais le virement et tu écris ton numéro de licence comme motif.</li><li>Quand l'argent est sur notre compte, tu reçois ton code par e-mail, au plus tard 48 heures après. Dans l'application : Hub, Plans, « Paste it ».</li></ol>
+<p>Ce que contient chaque formule est sur la <a href="index.html#plans">page d'accueil</a>. Aucune formule ne change un score, un Elo ou un classement.</p>
+<h2 id="conditions">Conditions</h2>
+<ul><li>Le vendeur est ESF Calisthenics. Son nom légal et son adresse sont dans la réponse à ta commande, avant que tu paies.</li><li>Le prix affiché est le prix total. Ta banque peut ajouter ses propres frais de virement.</li><li>La durée commence quand nous créons ton code. À la fin, la formule s'arrête toute seule.</li><li>Le code marche pour une seule licence. Si tu changes de téléphone et perds cette licence, écris-nous et nous en faisons un nouveau.</li><li>Tu peux être remboursé pendant 14 jours après avoir reçu ton code, sans donner de raison. Écris-nous : nous rendons tout le montant par virement, au plus tard 15 jours après ta demande.</li><li>Si tu as moins de 18 ans, un parent doit passer la commande.</li><li>Les <a href="terms.html">conditions générales</a> (en anglais) s'appliquent aussi, sauf ce qui concerne Paddle et le renouvellement.</li></ul>
+<div lang="ar" dir="rtl"><h2>الشروط بالعربية</h2>
+<ul><li>البائع هو ESF Calisthenics. ستجد اسمه القانوني وعنوانه في جوابنا على طلبك، قبل أن تدفع.</li><li>الثمن المعروض هو الثمن الإجمالي بالدرهم. قد يضيف بنكك مصاريف التحويل الخاصة به.</li><li>تدفع مرة واحدة بتحويل بنكي. لا يوجد تجديد تلقائي.</li><li>نرسل لك الرمز بالبريد الإلكتروني خلال 48 ساعة على الأكثر من وصول المبلغ إلى حسابنا. تبدأ المدة عند إنشاء الرمز.</li><li>يعمل الرمز مع رخصة رياضي واحدة فقط. إذا غيرت هاتفك وفقدت هذه الرخصة، راسلنا لننشئ لك رمزا جديدا.</li><li>يمكنك استرجاع كامل المبلغ خلال 14 يوما من توصلك بالرمز، دون ذكر السبب. نعيد المبلغ بتحويل بنكي خلال 15 يوما على الأكثر من طلبك.</li><li>إذا كان عمرك أقل من 18 سنة، يجب أن يقوم أحد والديك بالطلب.</li></ul></div>
+<h2>Tes informations</h2>
+<p>Ta commande nous donne ton adresse e-mail, ton nom, ton numéro de licence et la formule. Le virement nous montre le nom du compte. Nous gardons cela pour envoyer ton code, rembourser et tenir nos comptes, et nous ne le donnons à personne d'autre, sauf si la loi l'exige. Détails : <a href="privacy.html">vie privée</a>.</p>
+<script src="maroc.js" defer></script>
+</div></main>

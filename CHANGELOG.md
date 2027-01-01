@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **0.9.1 (code 10), the second file for Google Play.**
+- **The plus and minus buttons no longer run away** (`RepeatIconButton`). On a page that draws slowly, such as age, height and weight next to the 3D athlete, quick taps were taken for one long press and the number kept going. The button now follows the finger itself. Holding it still goes fast, and it stops when the finger lifts, slides off or scrolls.
+- The 3D muscles also start on graphics drivers that have their own `noise2`.
+- **Ready to sell in Morocco by bank transfer, switched off** (`site/maroc.json`, `site/pages/maroc.html`, `tools/unlock/sell.py`). One payment in dirhams, no renewal. The buyer orders by e-mail; the seller's tool writes the answers, makes the code and keeps the sales book on the seller's own PC. The bank details are never on the website.
 - **Ready to sell plans on the website, switched off** (`site/shop.json`, `site/shop.js`, `server/supabase/functions/code`, `tools/unlock/paddle_plans.py`). A buyer types their licence number, pays in Paddle's window and gets the unlock code on the page. The server asks Paddle each time and stores nothing. A code from Paddle's sandbox works for one day only.
   - A plan that renews no longer needs a new code every month: the app asks for it with the order number (`NextCode`, `UnlockCode.due`). A plan that ran out without internet stays closed but can still renew itself. Builds without `store=code` never ask.
 - **A build to try the website's codes: ESF Codes** (`:app:assembleCodes`). Like the later release with `selling=true` and `store=code`, next to the normal app. The seller's public key is now in `app/build.gradle.kts`. Never for Google Play.

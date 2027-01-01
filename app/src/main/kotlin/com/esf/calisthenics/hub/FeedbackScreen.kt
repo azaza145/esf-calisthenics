@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.esf.calisthenics.BuildConfig
@@ -69,8 +71,9 @@ internal fun FeedbackContent(about: String, onForm: () -> Unit, onMail: (String,
         KINDS.forEachIndexed { i, k -> FilterChip(i == kind, { kind = i }, label = { Text(k.first) }) }
     }
     OutlinedTextField(words, { words = it.take(1500) }, label = { Text(question) }, minLines = 5, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        Checkbox(withPhone, { withPhone = it })
+    // The whole line is the switch, so a screen reader says what the box is for.
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = 48.dp).toggleable(withPhone, role = Role.Checkbox) { withPhone = it }) {
+        Checkbox(withPhone, null)
         Text("Add this, it helps us find the fault: $about", color = EsfColors.TextMuted, modifier = Modifier.weight(1f))
     }
     OutlinedButton(onClick = { noMail = !onMail("ESF: $title", message()) }, enabled = words.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)) { Text("Write the e-mail") }

@@ -59,7 +59,11 @@ First everything in Paddle's sandbox (a separate account, test card 4242 4242 42
 4. Supabase, Edge Functions, Secrets: `PADDLE_API_KEY` (the second key) and `ESF_SELLER_KEY` (the whole text of the `.pem` file).
 5. Paddle, Checkout, Checkout settings: `https://azaza145.github.io` as the default payment link.
 6. The client-side token and the price ids are public: they go into `site/shop.json`. Build the site and publish it. With an empty token nothing can be bought.
-7. In `keystore.properties`: `selling=true`, `store=code` and `unlockKey=...`.
+7. In `keystore.properties`: `selling=true` and `store=code`. The public key is already in `app/build.gradle.kts`; `unlockKey=...` replaces it.
+
+To try codes on a phone first: `.\gradlew :app:assembleCodes`, install `app/build/outputs/apk/codes/app-codes.apk` ("ESF Codes", next to the normal app), read the licence number in Hub, Athlete passport, buy with the test card for that number at https://azaza145.github.io/try/ and paste the code in Hub, Plans.
+
+Done in the sandbox on 31 December 2026: a Pro plan bought with the test card gave a code, and its signature fits the public key. Paddle's window refused `test@example.com`; a real address worked. "Failed to decode base64" in the function's log means that `ESF_SELLER_KEY` is not the whole `.pem` text.
 
 A code made with a sandbox key works for one day, so test cards are worth nothing.
 

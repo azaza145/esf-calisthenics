@@ -300,7 +300,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("📄 Athlete report", "Your tests, balances, form and matches as a PDF for a coach" + locked(ProFeature.REPORT), EsfColors.Cyan) { go(HubRoutes.REPORT) }
         HubTile("🤝 Your athlete file", g.project?.let(com.esf.calisthenics.core.domain.growth.AthleteProjects::goal)?.let { "${it.name}: goal, costs and open accounts" } ?: "For a sponsor: your goal, your steps, what it costs", EsfColors.Win) { go(HubRoutes.PROJECT) }
         HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + locked(ProFeature.RECORD_ATTEMPT), EsfColors.Accent) { go(if (unlocked(c, g, ProFeature.RECORD_ATTEMPT)) HubRoutes.RECORD else HubRoutes.ULTRA) }
-        HubTile("⚙ Settings", if (c.money.selling) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
+        HubTile("⚙ Settings", if (c.money.selling && !c.money.onlyCodes) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }
 }
 
@@ -544,9 +544,10 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         SectionHeader("Your progress")
         Text("Save it in a file that only your password opens, or bring it back on a new phone.", color = EsfColors.TextMuted, fontSize = 13.sp)
         OutlinedButton(onClick = onBackup, modifier = Modifier.padding(top = 6.dp)) { Text("Backup") }
-        if (c.money.selling) SectionHeader("Purchases")
-        if (c.money.selling) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
-        if (c.money.selling) TextButton(onClick = {
+        val inPlay = c.money.selling && !c.money.onlyCodes
+        if (inPlay) SectionHeader("Purchases")
+        if (inPlay) TextButton(onClick = { scope.launch { msg = c.money.restore() } }) { Text("Restore purchases", color = EsfColors.Cyan) }
+        if (inPlay) TextButton(onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?sku=${Products.PRO}&package=${context.packageName}")))
         }) { Text("Manage subscription in Google Play", color = EsfColors.Cyan) }
         SectionHeader("Your health")
@@ -554,8 +555,8 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         OutlinedButton(onClick = onPause, modifier = Modifier.padding(top = 6.dp)) { Text("Sore, injured or ill") }
         SectionHeader("Privacy")
         Text(
-            (if (c.world.on) "Nothing goes to our server unless you join the worldwide board (Compete, People). Then it keeps your board name, level, passport number, this phone's public key and your judged results. Your" else "We have no servers: your") + " profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
-                (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (c.money.selling) " Google Play handles purchases." else ""),
+            (if (c.world.on) "Nothing goes to our server unless you join the worldwide board (Compete, People). Then it keeps your board name, level, passport number, this phone's public key and your judged results. Your" else if (c.money.onlyCodes) "Your" else "We have no servers: your") + " profile, photo, age, height, weight, videos and camera tracking stay on this phone. If Android backup is on, your own Google account keeps a copy of your profile and history, without the videos and your photo. In camera mode, Google's camera library sends Google numbers about its own speed and use, never pictures." +
+                (if (c.money.ads.enabled) " Optional video ads are shown by Google." else "") + (if (inPlay) " Google Play handles purchases." else if (c.money.onlyCodes) " When a plan that came as a code renews, the app asks our server for the next code. It sends only the order number." else ""),
             color = EsfColors.TextMuted, fontSize = 13.sp,
         )
         if (BuildConfig.PRIVACY_URL.isNotEmpty()) TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }) { Text("Privacy policy", color = EsfColors.Cyan) }
@@ -569,7 +570,7 @@ fun SettingsScreen(c: AppContainer, onBack: () -> Unit, onBody: () -> Unit, onPa
         }, modifier = Modifier.padding(top = 6.dp)) { Text("Change the camera permission") }
         SectionHeader("Danger zone")
         OutlinedButton(onClick = { confirm = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = EsfColors.Loss)) { Text("Delete my data") }
-        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and club from this phone. Backup files you saved yourself stay where you put them." + if (c.money.selling) " Subscriptions are managed (and cancelled) in Google Play." else "", fontSize = 12.sp, color = EsfColors.TextMuted)
+        Text("Deletes your athlete, photo, history, videos, evidence packs, sensor logs, gems and club from this phone. Backup files you saved yourself stay where you put them." + when { inPlay -> " Subscriptions are managed (and cancelled) in Google Play."; c.money.onlyCodes -> " A new athlete gets another passport number, so a code you have stops working. Your plan isn't cancelled: use the link in the e-mail you got when you paid."; else -> "" }, fontSize = 12.sp, color = EsfColors.TextMuted)
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },

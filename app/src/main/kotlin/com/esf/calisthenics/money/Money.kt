@@ -18,6 +18,9 @@ class Money(val store: Store, private val growth: GrowthRepository, val ads: Rew
     /** False in the free version: no prices, packs or subscription anywhere, and the Pro features are open to everyone. */
     val selling: Boolean get() = store !is NoStore
 
+    /** Plans come only as codes: Google Play neither sells nor cancels them. */
+    val onlyCodes: Boolean get() = store is CodeStore
+
     /** Whether an unlock code can be entered. */
     val takesCodes: Boolean get() = selling && codes != null
 

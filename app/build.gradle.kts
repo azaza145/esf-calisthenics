@@ -10,14 +10,16 @@ val secrets = Properties().apply {
 // The first public version is free: no ESF Pro, no paid packs. Set selling=true once the Play account can sell.
 // -PfreeEdition shows a debug build the way that release looks.
 val sellInRelease = secrets.getProperty("selling") == "true"
-// Unlock codes for plans sold outside Google Play: the public half of the seller's key, made by tools/unlock. Empty: no codes.
+// Unlock codes for plans sold outside Google Play: the public half of the seller's key, made by tools/unlock on 31 December 2026.
+// The secret half is with the owner and in a secret of Supabase, never here.
 // store=code: nothing is sold inside the app at all, plans come only from codes (Google Play doesn't pay sellers in Morocco).
-val unlockKey: String = secrets.getProperty("unlockKey").orEmpty()
+val unlockKey: String = secrets.getProperty("unlockKey") ?: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyGvgxO6t9GmTzOOfg-1fenLvV7971e3rUslBzaM0aZ6A-KGMsBEu4wiaW8EK5JicrOKj_3U_wLEc_t642Uu-Xw"
 val codeOnly = secrets.getProperty("store") == "code"
 val adsInRelease = secrets.getProperty("admobAppId") != null && secrets.getProperty("admobRewardedId") != null
 // The worldwide board (server/supabase). Its address and key are public. Off in the version for Google Play until the privacy policy
 // and the "Data safety" answers name it: worldBoard=true in keystore.properties turns it on there.
 val worldUrl = "https://muoahdyuianulfnvbzvy.supabase.co"
+val codesUrl = "$worldUrl/functions/v1/smooth-responder"
 val worldKey = "sb_publishable_7_zHX9UPbMR0DZibCv3UnQ_PB-KtTQ6"
 val worldInRelease = secrets.getProperty("worldBoard") == "true"
 val freeDebug = providers.gradleProperty("freeEdition").isPresent
@@ -49,7 +51,7 @@ android {
         buildConfigField("String", "WORLD_URL", if (worldInRelease) "\"$worldUrl\"" else "\"\"")
         buildConfigField("String", "WORLD_KEY", "\"$worldKey\"")
         // Where the app asks for the next code of a subscription (server/supabase/functions/code). Empty while plans don't come as codes.
-        buildConfigField("String", "CODES_URL", if (codeOnly) "\"$worldUrl/functions/v1/smooth-responder\"" else "\"\"")
+        buildConfigField("String", "CODES_URL", if (codeOnly) "\"$codesUrl\"" else "\"\"")
         // Native code (3D engine, MediaPipe) only for real phones and 64-bit emulators: 32-bit x86 is
         // only used by old emulators and would add ~22 MB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -103,9 +105,24 @@ android {
             buildConfigField("boolean", "SELLING", "false")
             buildConfigField("boolean", "ADS_ENABLED", "false")
         }
+        // "ESF Codes", to try the unlock codes of the website on a phone before they are sold: like the release with selling=true and
+        // store=code, next to the normal app, signed with the local debug key. Never on Google Play. Build: ./gradlew :app:assembleCodes
+        create("codes") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".codes"
+            versionNameSuffix = "-codes"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("String", "CODES_URL", "\"$codesUrl\"")
+            buildConfigField("boolean", "SELLING", "true")
+            buildConfigField("boolean", "CODE_ONLY", "true")
+            buildConfigField("boolean", "ADS_ENABLED", "false")
+        }
     }
-    if (!sellInRelease && !adsInRelease) sourceSets.getByName("release").manifest.srcFile("src/free/AndroidManifest.xml")
+    // With store=code nothing is bought in the app either, so it asks for no billing permission.
+    if ((!sellInRelease || codeOnly) && !adsInRelease) sourceSets.getByName("release").manifest.srcFile("src/free/AndroidManifest.xml")
     sourceSets.getByName("open").manifest.srcFile("src/free/AndroidManifest.xml")
+    sourceSets.getByName("codes").manifest.srcFile("src/free/AndroidManifest.xml")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

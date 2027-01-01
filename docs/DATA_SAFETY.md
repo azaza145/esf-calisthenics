@@ -31,4 +31,11 @@ Change these answers before that version is sent, and put `docs/DELETE_ACCOUNT.m
 | Encrypted in transit? | Yes for the board (HTTPS) |
 | User-generated content | Yes, the names on the board: they can be reported, and we can take an athlete off |
 
+## When plans are sold as codes (`selling=true`, `store=code`)
+Nothing is bought inside the app, so "In-app purchases" stays "None". One row is added:
+
+| Question | Answer |
+|---|---|
+| Purchase history | Collected, not shared, optional: the order number, sent to get the next code of a plan. App functionality. Not "ephemeral": the server's log shows the number for a short time |
+
 Before turning on ads or sales, go through this table and the policy again: AdMob collects device IDs, app interactions and approximate location, and that must be declared first.

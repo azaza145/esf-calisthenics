@@ -9,7 +9,7 @@ ESF Calisthenics ("the app") is made by the developer listed as ESF Calisthenics
 - The camera is only used while you count with it, record a clip or scan a code. Images are analysed on the phone and never sent.
 - Google's camera-counting library sends Google numbers about how it runs, never your images. Details below.
 - The world map gets its pictures from a map service, which sees the area you look at. Your approximate location is only read if you tap the button for it. Details below.
-- The app shows no ads, sells nothing and does not track you.
+- The app shows no ads, takes no payments and does not track you. Plans bought on our website are explained below.
 
 ## What the app stores on your phone
 - Profile: athlete name, avatar choices (style, colours, skin tone, hair), tier, Elo, XP, streaks.
@@ -58,6 +58,13 @@ The server is run for us by [Supabase](https://supabase.com/privacy) in Ireland.
 
 **Leaving:** Compete, People, Worldwide, "Leave the board and delete my account" deletes the account, the name, the results and the reports at once. **Delete my data** does the same. If you no longer have the phone, see [how to delete a board account](DELETE_ACCOUNT.md). Uninstalling alone doesn't delete the account.
 
+## Plans bought on our website
+Plans are not on sale yet. When they are, [Paddle](https://www.paddle.com/legal/privacy) sells them on our website and takes the payment. Paddle gets your e-mail, country and payment details under its own policy. We never see your card. Paddle keeps your licence number with the order and shows us the order, your e-mail and country, so that we can help you and handle refunds.
+
+After you pay, our server (run for us by [Supabase](https://supabase.com/privacy) in Ireland) asks Paddle about the order and makes your unlock code. When a plan renews, the app sends the order number to that server to get the next code. The server doesn't save the order or the code. Its technical log keeps the order number and the address of the request for a short time.
+
+The code is kept on your phone with your profile. **Delete my data** removes it from the phone, but doesn't cancel a plan: use the link in Paddle's e-mail for that.
+
 ## Camera, motion and proximity sensors
 - **Camera:** used to count reps, in Free Flow also to recognise the exercise (on-device pose detection with Google MediaPipe), for proof clips, and to read the QR codes of matches. Frames are processed in memory on the phone and are not sent to anyone. For each set of Free Flow the app keeps, with your training history, the marks of the reps and a drawing made of joint angles and a stick figure (your "movement print"), never a picture of you. It leaves the phone only if you share it, or in the backups described above. When an organizer's phone judges an event, the app asks each athlete before it uses the camera; without a yes it counts by tapping.
 - **Motion and proximity sensors:** used to count reps and check holds while a test is running. Readings are processed on the phone.
@@ -92,4 +99,4 @@ Your phone makes its own key to sign these codes and the links you send. The sec
 - How long the map service and Google keep what they receive is in their own policies.
 
 ## Changes and contact
-We'll update this page before the app starts collecting anything more, for example if a later version adds purchases or ads. Questions about your privacy: poukay57@gmail.com.
+We'll update this page before the app starts collecting anything more, for example if a later version adds ads. Questions about your privacy: poukay57@gmail.com.

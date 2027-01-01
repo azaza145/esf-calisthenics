@@ -105,7 +105,7 @@ fun ProScreen(c: AppContainer, first: Plan = Plan.PRO, onBack: () -> Unit) {
 private fun Active(name: String, p: ProEntitlement) = EsfCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
     Text("★ $name", color = EsfColors.Gold, fontWeight = FontWeight.Black, fontSize = 20.sp, lineHeight = 25.sp)
     val until = p.expiresAtMillis?.let { DateFormat.getDateInstance().format(Date(it)) }
-    Text((if (p.trial) "Free trial" else "Active") + when { until == null -> ""; p.source == "code" -> " until $until, then it ends by itself"; else -> " · renews or ends $until" }, color = EsfColors.TextMuted)
+    Text((if (p.trial) "Free trial" else "Active") + when { until == null -> ""; p.source == "code" -> " until $until. If it was paid as a subscription, the next code comes by itself"; else -> " · renews or ends $until" }, color = EsfColors.TextMuted)
 }
 
 @Composable

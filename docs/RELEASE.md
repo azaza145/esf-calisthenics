@@ -30,8 +30,13 @@ $env:JAVA_HOME="C:\Program Files\Java\jdk-17"; .\gradlew bundleRelease
 ```
 The output is `app/build/outputs/bundle/release/app-release.aab`, shrunk with R8 and with shrunk resources. Without `keystore.properties` the bundle is unsigned: fine for checking, but Play won't accept it.
 
+Without a password in any file: download `app-release-aab` (unsigned) from the newest green "Android CI" run on `main`, unpack it, and sign it. This is how 0.9.0 was made.
+```powershell
+& "C:\Program Files\Java\jdk-17\bin\jarsigner.exe" -keystore "$HOME\esf-upload.jks" "$HOME\esf-play\app-release.aab" esf-upload
+```
+
 ## 4. Versions
-`versionCode` must go up on every upload (`app/build.gradle.kts`). The first Play version is `versionCode 9`, `versionName 0.9.0`. Target SDK 36 (Android 16), min SDK 26 (Android 8.0).
+`versionCode` must go up on every upload (`app/build.gradle.kts`). The first file on Play (internal test, 1 January 2027) was `versionCode 9`, `versionName 0.9.0`. Target SDK 36 (Android 16), min SDK 26 (Android 8.0).
 
 ## 5. Play Console facts for a new personal account
 - One-time registration fee: $25, plus identity verification.

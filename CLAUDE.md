@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 1er janvier 2027** · `main` = PR 67 (ESF Codes) · version 0.9.0 (code 9) · en cours : vente au Maroc par virement (éteinte), sans attendre Paddle
+**Dernière mise à jour : 1er janvier 2027** · `main` = PR 68 (vente au Maroc, éteinte) · version 0.9.1 (code 10) · en cours : Google Play, test interne actif avec la 0.9.0
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -20,12 +20,12 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Application | Complète pour une première version gratuite, sans serveur ni compte |
 | Tests automatiques | Tout est vert sur la PR 60 (29/12) : 7 tailles d'écran, Android 8, 14 et 16, et l'athlète 3D, dessiné sur GitHub depuis la PR 39 |
 | Téléphone d'ANWAR (Redmi Note 9, Android 12) | Version normale et « ESF Open » installées le 26/12 vers 15 h avec toutes les PR jusqu'à la 48. Pas de plantage au lancement ; athlète visible 7 s après la première ouverture, 2 s après la deuxième. Images par seconde, mémoire et chaleur : pas remesurées depuis le 25/12 (59 images/s sur Home, 334 Mo, 28 °C) |
-| Google Play | Compte « ESF Calisthenics » créé le 29/12 (statut professionnel) ; Google vérifie la pièce d'identité. Politique, textes et réponses prêts, rien d'envoyé |
+| Google Play | Compte « ESF Calisthenics » (statut professionnel). Test interne actif avec la 0.9.0 depuis le 1/1/2027. Reste : fiche, formulaires, test fermé. Textes et réponses prêts |
 | Vidéos et images du Play Store | Images de téléphone, de tablette et bannière refaites le 29/12 dans les couleurs sombres « Mystery », à valider par ANWAR. Vidéos du 24/12 : ancien design |
 | Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne depuis le 31/12 : https://azaza145.github.io (dépôt `azaza145.github.io`, copie construite) et https://azaza145.github.io/esf-calisthenics/ (automatique) |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
-**Ce qui bloque la publication :** la vérification du compte par Google, puis la clé de signature (ANWAR, étape B) et la réparation de deux défauts 3D (fil « Make the app start faster »).
+**Ce qui bloque la publication :** la fiche et les formulaires (ANWAR, étapes B et D), et un défaut 3D : l'athlète ne revient pas toujours sur Home (vu sur l'émulateur du PC, fil « Make the app start faster »).
 
 ## 2. Prochaines étapes
 
@@ -221,7 +221,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(ANWAR + Claude)** Achat d'essai réussi dans le « Sandbox » de Paddle (31/12) : paiement, fonction Supabase, code signé avec la clé d'ANWAR
 - [ ] **(ANWAR)** Vrai compte Paddle : le site est approuvé, il manque un justificatif d'adresse autre que la carte d'identité. ANWAR trouve ces papiers trop lourds (31/12) : question posée à Paddle, l'application gratuite passe d'abord. Sinon, piste PayPal et Cash Plus, codes faits à la main
 - [x] **(Claude)** Vente au Maroc par virement (demande d'ANWAR du 1/1/2027) : page de commande en français et en arabe, outil `tools/unlock/sell.py` pour le PC. **Éteinte** (`site/maroc.json`)
-- [ ] **(ANWAR)** Valider les prix en dirhams ; régler son statut (auto-entrepreneur, à vérifier) avant la première vente
+- [x] **(ANWAR)** Prix en dirhams choisis (1/1/2027) : Pro 129 DH pour 3 mois ou 299 DH par an, Ultra 249 ou 599 DH, Organizer Pass 129 DH pour 3 mois
+- [ ] **(ANWAR)** Régler son statut (auto-entrepreneur, à vérifier) avant la première vente
 - [ ] **(Claude)** Ouvrir cette page seulement quand une version de l'application qui accepte les codes est publique : `docs/RELEASE.md`, partie 6
 - [ ] **(ANWAR)** Double sécurité sur Supabase et GitHub
 - [ ] **(Claude + ANWAR)** Installer « ESF Codes » sur le Redmi (`:app:assembleCodes`), acheter avec la carte d'essai sur https://azaza145.github.io/try/ et coller le code
@@ -229,12 +230,13 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 
 ### B. Préparer Google Play
 - [x] **(ANWAR)** Inscription, 25 $ et pièce d'identité envoyée (29/12)
-- [ ] **(ANWAR)** Quand Google a accepté la pièce d'identité : confirmer le numéro de téléphone, puis créer l'application dans la Play Console
+- [x] **(ANWAR)** Application créée dans la Play Console, test interne actif avec la 0.9.0 (1/1/2027)
 - [x] **(ANWAR)** Choisir le nom public et l'e-mail visible dans la politique de confidentialité
 - [x] **(Claude)** Mettre ces deux informations dans `docs/PRIVACY_POLICY.md`
 - [x] **(Claude)** Politique à une adresse publique : `docs/PRIVACY_POLICY.md` sur GitHub, car ce dépôt est public (vérifié le 29/12). **S'il devient privé, l'adresse ne marche plus** : la publier ailleurs avant.
 - [x] **(Claude)** Mettre l'adresse dans `PRIVACY_URL` (`app/build.gradle.kts`). Vide, le lien est caché dans les réglages.
-- [ ] **(ANWAR)** Créer la clé de signature (`docs/RELEASE.md`, partie 1) et la garder aussi hors du PC
+- [x] **(ANWAR)** Clé de signature créée (1/1/2027)
+- [ ] **(ANWAR)** Garder une copie de la clé hors du PC
 - [ ] **(ANWAR)** Valider les 8 images et la bannière du 29/12
 - [x] **(Claude)** Textes, politique et réponses « Data safety » vérifiés avec le code (PR 37). La réponse n'est plus « aucune donnée » : la caméra Google (MediaPipe) envoie à Google des mesures d'utilisation, jamais les images.
 - [x] **(Claude)** Images pour tablette : facultatives chez Google, reprises par GitHub à chaque changement (`tablets` dans `walk.py`)
@@ -439,6 +441,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Vente au Maroc : page utilisée dans un navigateur en 1280 et 360 px, outil essayé avec une clé d'essai sur Linux, jamais sur le PC Windows d'ANWAR ni avec un vrai virement ; conditions en français et en arabe relues par Claude seulement
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
+- Boutons + et − (signalé par ANWAR le 1/1/2027) : défaut reproduit puis réparé hors de l'application avec des images lentes ; à revoir sur le Redmi, taille, âge et poids
+
 **Défauts connus**
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
@@ -604,6 +608,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **Matériel qui bouge** : `MoveGear` place lest, anneaux, élastiques et cordes à chaque image. Le nombre de pièces ne doit jamais changer pendant un mouvement, car le 3D les crée une seule fois. `stage` dans `MoreMoveGuides` donne d'autres positions au 3D quand le dessin est vu de dessus.
 - **Poids du corps** : un mouvement tenu par les mains seules est déplacé pour que son centre de masse soit sous la barre ou au-dessus des mains (`balance`, 0 pour les élans). `V21MoveMotionTest` le vérifie, avec la barre dans la main fermée. Regarder aussi la main de près en haut du mouvement, pas seulement en bas : c'est là qu'elle lâchait.
 - **Mains en retard sur le corps** : après avoir posé les articulations dans `onFrame`, appeler `animator.updateBoneMatrices()`, sinon la peau suit avec une image de retard et les mains quittent la barre. Les tests du domaine ne le voient pas.
+- **« Pressed » n'est pas le doigt** : sur une page lente, plusieurs touches rapides y ressemblent à un seul appui long. Une répétition suit le doigt (`RepeatIconButton`).
 - **Écran de démarrage** : `provider.iconView` échoue quand Android l'affiche sans logo (application fermée en arrière-plan puis rouverte sans passer par l'icône). GitHub ne le voit pas, car les animations y sont coupées ; reproduit sur l'émulateur du PC.
 - **Logo sans fin sur GitHub** (3 essais ratés, 24 et 25/12) : ce n'était pas l'application. `pm clear` retire la tâche avec un peu de retard et tuait le processus relancé aussitôt. `release-camera.py` attend maintenant 5 s.
 - **Blocage au lancement** (« l'application ne répond pas », vu 1 fois sur 4 sur l'émulateur du PC, sur batterie, le 25/12) : SceneView attend sans limite le fil de Filament quand la surface 3D reçoit une taille ou disparaît. Ce fil était lent, pas bloqué. La surface n'est donc créée qu'une fois l'athlète chargé, et `QuickResize` limite l'attente suivante (PR 39). Jamais d'attente sans limite sur le fil principal.

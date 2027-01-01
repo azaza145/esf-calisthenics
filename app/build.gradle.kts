@@ -43,8 +43,8 @@ android {
         applicationId = "com.esf.calisthenics"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = 10
+        versionName = "0.9.1"
         // Public address of docs/PRIVACY_POLICY.md. It opens only while the repository is public. The Settings link is hidden while it is empty.
         buildConfigField("String", "PRIVACY_URL", "\"https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md\"")
         buildConfigField("boolean", "OPEN_EDITION", "false")

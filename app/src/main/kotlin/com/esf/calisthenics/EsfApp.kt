@@ -417,6 +417,7 @@ fun EsfApp(c: AppContainer, debugRoute: String? = null) {
             }
             page(HubRoutes.MAP, full = true) { com.esf.calisthenics.hub.WorldMapScreen(c, onBack = { nav.popBackStack() }, onEvent = ::eventAt) }
             page(HubRoutes.FLOW) { com.esf.calisthenics.hub.FreeFlowScreen(c, onHistory = { nav.navigate(HubRoutes.FLOW_HISTORY) }, onBack = { nav.popBackStack() }) }
+            page(HubRoutes.FEEDBACK) { com.esf.calisthenics.hub.FeedbackScreen { nav.popBackStack() } }
             page(HubRoutes.ACCURACY) { com.esf.calisthenics.hub.AccuracyScreen(c) { nav.popBackStack() } }
             page(HubRoutes.FLOW_HISTORY) { com.esf.calisthenics.hub.FlowHistoryScreen(c, onPro = { nav.navigate(HubRoutes.PRO) }, onBack = { nav.popBackStack() }) }
             val play: (com.esf.calisthenics.core.model.Circuit) -> Unit = { circuit ->

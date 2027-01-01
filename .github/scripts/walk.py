@@ -990,6 +990,29 @@ def features(second=False):
             seed("growth.json", before)
             open_route("hub")  # check() wants the app running
 
+    def feedback():
+        """A message for us, handed to another app: the words, the kind and the phone. Nothing is sent from here."""
+        open_route("hub_feedback")
+        tap("I have an idea")
+        expect("What would you add or change?")
+        tap("What would you add or change?")
+        type_text("More%sstretching")
+        adb("shell", "input", "keyevent", "BACK")  # the keyboard
+        time.sleep(1.5)
+        expect("More stretching")
+        shot("walk_feedback")
+        if not find("Send it another way"):
+            swipe(0.75, 0.35)
+            time.sleep(1.5)
+        tap("Send it another way")
+        time.sleep(3)
+        shot("walk_feedback_share")
+        if "Help us improve" in texts():
+            raise Missing(f"no app was offered for the message: {texts()[:10]}")
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(2)
+        expect("Help us improve")
+
     def next_move():
         """The analysis of the workouts: a muscle chosen by name, its drill, its place in the best moves, and those moves as a workout."""
         before = adb("shell", "run-as", PKG, "cat", "files/athlete.json").decode()
@@ -1924,6 +1947,7 @@ def features(second=False):
     check("Free Flow", free_flow)
     check("Gates and their opponents", gates)
     check("How well the phone counts", accuracy)
+    check("A place for feedback", feedback)
     check("Next Move", next_move)
     check("Doc Kairo", kairo)
     check("One exercise at a time", one_at_a_time)
@@ -1937,7 +1961,7 @@ def features(second=False):
 
 
 ROUTES = ["avatar_edit", "hub", "hub_quest", "hub_case", "hub_gates", "hub_squad", "hub_my_case", "hub_profile", "hub_passport", "hub_photo", "hub_levels", "hub_season", "hub_shop",
-          "hub_crew", "hub_arena", "hub_report", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_accuracy", "hub_pause", "hub_days", "hub_arc", "hub_ten", "hub_chapter", "hub_comebacks", "hub_inside", "hub_yard", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
+          "hub_crew", "hub_arena", "hub_report", "hub_near", "hub_map", "hub_weekly", "hub_kairo", "hub_next_move", "hub_muscles", "hub_record", "hub_settings", "hub_accuracy", "hub_feedback", "hub_pause", "hub_days", "hub_arc", "hub_ten", "hub_chapter", "hub_comebacks", "hub_inside", "hub_yard", "train_plan", "train_session", "train_result", "skills_path", "skills_all",
           "compete", "home_no_athlete"]
 
 
@@ -2030,7 +2054,7 @@ def tablets():
 PHONES = [("small", 320, 568, 1.0), ("small_big_text", 320, 568, 1.3), ("redmi", 393, 851, 1.0), ("fold_closed", 344, 882, 1.0),
           ("fold_open", 690, 829, 1.0), ("sideways", 851, 393, 1.0), ("tablet", 800, 1280, 1.0)]
 PHONE_ROUTES = ["home_no_athlete", "train_plan", "train_session", "skills", "compete", "compete_people", "compete_events", "compete_world", "hub",
-                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles",
+                "hub_profile", "hub_quest", "hub_near", "hub_map", "hub_season", "hub_settings", "hub_accuracy", "hub_feedback", "hub_days", "hub_pause", "hub_flow", "hub_arena", "hub_kairo", "hub_next_move", "hub_muscles",
                 "hub_friends", "hub_gates", "hub_achievements", "hub_project", "hub_arc", "hub_ten", "hub_chapter", "hub_inside"]
 
 

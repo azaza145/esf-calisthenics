@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **A place for feedback** (Hub, "Help us improve": `FeedbackScreen`). Something broken, an idea, something hard to understand or something liked, in the athlete's own words. It opens their e-mail app or another app with the message, and the app version and phone model if they want. The app sends nothing by itself. "Answer a short form" opens `feedback.html` of the website, which leads to a Google Form (`FORM` in `site/build.py`) whose answers go into a spreadsheet.
 - **0.9.2 (code 11).** The 3D athlete should come back every time Home is opened again. On the PC emulator it often stayed away until the page was drawn again, up to two minutes later. The page is now drawn now and then until the athlete is there (`Avatar3DView`). The cause is a reading of the code and the times; GitHub's emulator never showed the fault, so this waits for a try on the PC or a phone.
 - **0.9.1 (code 10), the second file for Google Play.**
 - **The plus and minus buttons no longer run away** (`RepeatIconButton`). On a page that draws slowly, such as age, height and weight next to the 3D athlete, quick taps were taken for one long press and the number kept going. The button now follows the finger itself. Holding it still goes fast, and it stops when the finger lifts, slides off or scrolls.

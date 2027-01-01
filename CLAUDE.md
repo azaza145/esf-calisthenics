@@ -256,6 +256,10 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(Claude)** Construire le fichier signé `.aab` avec un `versionCode` jamais utilisé
 - [ ] **(ANWAR)** L'envoyer dans la Play Console, activer Play App Signing
 - [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
+- [x] **(Claude)** Endroit pour les avis dans l'application : Hub, « Help us improve » (demande d'ANWAR du 1/1/2027), un message prêt à envoyer par e-mail ou autrement
+- [ ] **(ANWAR)** Créer le formulaire Google (réponses dans un tableau, à télécharger en Excel) et envoyer son lien
+- [ ] **(Claude)** Mettre ce lien dans `FORM` (`site/build.py`) et republier le site ; en attendant, la page propose un e-mail
+- [ ] **(ANWAR)** Sur le Redmi : Hub, « Help us improve », écrire un avis et l'envoyer. Dire s'il arrive bien
 - [ ] **(ANWAR)** Trouver **15 à 20 testeurs** Android. Google en demande au moins 12, inscrits **14 jours de suite**. Envoyer l'APK à un ami ne compte pas : il doit s'inscrire au test sur Google Play.
 - [ ] **(Claude)** Publier une ou deux mises à jour pendant ces 14 jours, selon les retours
 
@@ -292,7 +296,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | « People » : seulement de vraies personnes (`RealBoard.kt`) ; classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, avis (`FeedbackScreen.kt`), réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -441,6 +445,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Vente au Maroc : page utilisée dans un navigateur en 1280 et 360 px, outil essayé avec une clé d'essai sur Linux, jamais sur le PC Windows d'ANWAR ni avec un vrai virement ; conditions en français et en arabe relues par Claude seulement
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
+- « Help us improve » : page dessinée hors de l'application et utilisée sur l'émulateur GitHub, qui n'envoie rien ; jamais avec une vraie application d'e-mail
 - Boutons + et − (signalé par ANWAR le 1/1/2027) : défaut reproduit puis réparé hors de l'application avec des images lentes ; à revoir sur le Redmi, taille, âge et poids
 
 - Retour de l'athlète 3D sur Home (0.9.2) : réparation jamais vue marcher là où le défaut existait. GitHub n'a jamais montré ce défaut. **(ANWAR)** sur le Redmi : aller de Home à Train et revenir 5 fois, dire si l'athlète revient

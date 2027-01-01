@@ -19,7 +19,7 @@ Status as of 29 Dec 2026. **The first version is free**: no ESF Pro, no paid pac
 
 ## 4. Store listing (draft in `STORE_LISTING.md`)
 - [x] App name (max 30 chars), short description (80), full description (4000): checked against the app and Google's rules.
-- [ ] Icon 512×512, feature graphic 1024×500, 8 phone pictures, and tablet pictures (optional for Google). All in the project files, `play-store/`; how they are made is in `STORE_LISTING.md`.
+- [ ] Icon 512×512, feature graphic 1024×500, 8 phone pictures, and tablet pictures (both sizes are marked as required). All in the project files, `play-store/`; how they are made is in `STORE_LISTING.md`.
 - [ ] Category: Health & Fitness. Tags: calisthenics, bodyweight, workout tracker.
 - [ ] Contact email: the one in the policy. **Privacy policy URL**: https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md. It stops working if the repository becomes private: then host the text elsewhere first and change `PRIVACY_URL`.
 

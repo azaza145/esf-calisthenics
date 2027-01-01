@@ -3,7 +3,7 @@ For the free version (`selling` and the AdMob ids not set in `keystore.propertie
 
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts, Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, sore joints, training, form numbers, friends, videos) are not collection. |
+| Does the app collect or share user data? | **Yes**, because Google also counts what a library sends. Only the rows below. Shares the user starts (the feedback message in "Help us improve" too), Android backup to the user's own account and what stays on the phone (profile, photo, body numbers, health pause, sore joints, training, form numbers, friends, videos) are not collection. |
 | Approximate location | Collected and shared: the map area sent to the map service can be around the user. Optional. Purpose: App functionality. Not for ads or tracking. |
 | App activity: app interactions | Collected and shared (Google MediaPipe, camera mode). Optional. Purpose: Analytics. |
 | App info and performance: diagnostics | Same as above. |

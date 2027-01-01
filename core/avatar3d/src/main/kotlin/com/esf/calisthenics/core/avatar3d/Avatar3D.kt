@@ -355,6 +355,16 @@ fun Avatar3DView(
 
     val renderer = remember(engine) { WatchedRenderer(engine.createRenderer()) { frames.drawn++ } }
     DisposableEffect(renderer) { onDispose { engine.safeDestroyRenderer(renderer) } }
+    // Android puts the surface on the screen together with a drawing of the page, and takes no picture from it before. A page at
+    // rest may not be drawn again for a minute, and then Filament's own thread waits with its first pictures that long. So the
+    // page is drawn now and then until the athlete is there: seldom while shaders are compiled, which every drawing slows down.
+    val surface = remember(engine) { arrayOfNulls<SceneView>(1) }
+    LaunchedEffect(engine) {
+        while (!firstFrame.drawn) {
+            kotlinx.coroutines.delay(if (stage.warm) 250 else 2_000)
+            surface[0]?.run { requestLayout(); invalidate() }
+        }
+    }
     Scene(
         modifier = modifier.semantics { contentDescription = description },
         engine = engine,
@@ -375,7 +385,7 @@ fun Avatar3DView(
             add(rim)
             add(fill)
         },
-        onViewCreated = { uiHelper.renderCallback = QuickResize(this, firstFrame) },
+        onViewCreated = { surface[0] = this; uiHelper.renderCallback = QuickResize(this, firstFrame) },
         onFrame = { nanos ->
             if (reveal.finished() && firstFrame.justDrawn()) {
                 stage.warm = true

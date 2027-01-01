@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 1er janvier 2027** · `main` = PR 68 (vente au Maroc, éteinte) · version 0.9.1 (code 10) · en cours : Google Play, test interne actif avec la 0.9.0
+**Dernière mise à jour : 1er janvier 2027** · `main` = PR 68 (boutons + et −, 0.9.1) · version 0.9.2 (code 11) · en cours : Google Play, test interne actif avec la 0.9.0
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -25,7 +25,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne depuis le 31/12 : https://azaza145.github.io (dépôt `azaza145.github.io`, copie construite) et https://azaza145.github.io/esf-calisthenics/ (automatique) |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
-**Ce qui bloque la publication :** la fiche et les formulaires (ANWAR, étapes B et D), et un défaut 3D : l'athlète ne revient pas toujours sur Home (vu sur l'émulateur du PC, fil « Make the app start faster »).
+**Ce qui bloque la publication :** la fiche et les formulaires (ANWAR, étapes B et D). Le défaut 3D de Home (l'athlète ne revient pas toujours, vu sur l'émulateur du PC) a une réparation écrite le 1/1/2027, à vérifier sur le Redmi ou le PC.
 
 ## 2. Prochaines étapes
 
@@ -443,6 +443,8 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 
 - Boutons + et − (signalé par ANWAR le 1/1/2027) : défaut reproduit puis réparé hors de l'application avec des images lentes ; à revoir sur le Redmi, taille, âge et poids
 
+- Retour de l'athlète 3D sur Home (0.9.2) : réparation jamais vue marcher là où le défaut existait. GitHub n'a jamais montré ce défaut. **(ANWAR)** sur le Redmi : aller de Home à Train et revenir 5 fois, dire si l'athlète revient
+
 **Défauts connus**
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
 - Image 3D restée noire une fois après un changement de page très rapide (émulateur du PC, 24/12), réparée en rouvrant l'application : cause inconnue
@@ -615,6 +617,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **File de Filament pleine** : SceneView renvoie tout le squelette à chaque image. Pendant qu'un shader se compile, la file est pleine en une seconde environ et l'application s'arrête jusqu'à la fin du shader (4 s vues sur GitHub). L'athlète reste donc immobile tant qu'on ne le voit pas (`HumanAthlete.still`). Ne rien envoyer à chaque image avant ce moment.
 - **Tests GitHub et jour de la semaine** : « Training days » ne vérifie la semaine que du mardi au dimanche. Une carte ajoutée sur Home un lundi ne casse donc le test que le lendemain, pour toutes les branches.
 - **Rien ne bouge pendant que le 3D charge** : chaque nouvelle image de la page prend du temps au calcul des shaders. L'athlète dessiné qui respirait en attendant retardait le 3D de 13 à 100 s sur GitHub, puis à 350 s une fois la file de Filament libérée. `AvatarView(like3D = true)` est donc immobile, et sur la page d'accueil les lumières et les poses attendent que l'athlète soit visible (`seen`). Pas d'animation sans fin à côté d'un athlète 3D qui charge.
+- **Surface 3D et page immobile** : Android n'affiche une nouvelle surface qu'avec un dessin de la page. Sur Home, où rien ne bouge en attendant le 3D, `Avatar3DView` redemande donc un dessin de temps en temps jusqu'à ce que l'athlète soit visible.
 - **Images sautées** : SceneView ne dessine pas une image quand la carte graphique est en retard, sans le dire. `WatchedRenderer` compte les vraies images ; ne jamais compter les appels de `onFrame`.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).

@@ -131,6 +131,7 @@ object HubRoutes {
     const val ARENA = "hub_arena"
     const val REPORT = "hub_report"
     const val ACCURACY = "hub_accuracy"
+    const val FEEDBACK = "hub_feedback"
     const val ARC = "hub_arc"
     const val TEN = "hub_ten"
     const val CHAPTER = "hub_chapter"
@@ -300,6 +301,7 @@ fun HubScreen(c: AppContainer, go: (String) -> Unit) {
         HubTile("📄 Athlete report", "Your tests, balances, form and matches as a PDF for a coach" + locked(ProFeature.REPORT), EsfColors.Cyan) { go(HubRoutes.REPORT) }
         HubTile("🤝 Your athlete file", g.project?.let(com.esf.calisthenics.core.domain.growth.AthleteProjects::goal)?.let { "${it.name}: goal, costs and open accounts" } ?: "For a sponsor: your goal, your steps, what it costs", EsfColors.Win) { go(HubRoutes.PROJECT) }
         HubTile("🏆 Official Record Attempt", "Uncut video, visible timer, witnesses and timekeeper → evidence pack" + locked(ProFeature.RECORD_ATTEMPT), EsfColors.Accent) { go(if (unlocked(c, g, ProFeature.RECORD_ATTEMPT)) HubRoutes.RECORD else HubRoutes.ULTRA) }
+        HubTile("✉ Help us improve", "Tell us what is broken or what to change", EsfColors.Cyan) { go(HubRoutes.FEEDBACK) }
         HubTile("⚙ Settings", if (c.money.selling && !c.money.onlyCodes) "Theme, privacy choices, subscription, delete my data" else "Theme, health notice, privacy, delete my data", EsfColors.TextMuted) { go(HubRoutes.SETTINGS) }
     }
 }

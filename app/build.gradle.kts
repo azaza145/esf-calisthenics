@@ -43,10 +43,14 @@ android {
         applicationId = "com.esf.calisthenics"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.9.1"
+        versionCode = 11
+        versionName = "0.9.2"
         // Public address of docs/PRIVACY_POLICY.md. It opens only while the repository is public. The Settings link is hidden while it is empty.
         buildConfigField("String", "PRIVACY_URL", "\"https://github.com/azaza145/esf-calisthenics/blob/main/docs/PRIVACY_POLICY.md\"")
+        // The public address of the privacy policy, for what users write to us.
+        buildConfigField("String", "CONTACT_MAIL", "\"poukay57@gmail.com\"")
+        // Leads to the form for feedback. The form itself is named in site/build.py, so it can change without a new version.
+        buildConfigField("String", "FEEDBACK_URL", "\"https://azaza145.github.io/feedback.html\"")
         buildConfigField("boolean", "OPEN_EDITION", "false")
         buildConfigField("String", "WORLD_URL", if (worldInRelease) "\"$worldUrl\"" else "\"\"")
         buildConfigField("String", "WORLD_KEY", "\"$worldKey\"")

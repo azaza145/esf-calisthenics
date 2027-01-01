@@ -88,5 +88,5 @@ Hand-made codes have order numbers `MA-...`, so the app never asks the server fo
 
 **Before `"open": true`:**
 - an app version with `selling=true` and `store=code` is public, otherwise a code opens nothing;
-- the owner has confirmed the prices, the 14 days and the 48 hours;
+- the owner has confirmed the prices, the 14 days, the 48 hours and 7 days for the transfer to arrive (done on 1 January 2027);
 - the seller's status is settled. Read on the web on 1 January 2027, to check with the tax office: an auto-entrepreneur pays 1 % of services sold up to 200,000 DH a year and declares every month or quarter ([Le Matin](https://lematin.ma/economie/auto-entrepreneur-ce-que-prevoit-le-regime-fiscal-en-2026/361537)). Law 31-08 on distance selling ([text](https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf)) asks for the seller's name, contact and address in the offer (art. 29), 7 days to withdraw (art. 36) and the money back within 15 days (art. 37). The page gives the legal name and address only in the answer to an order, not on the page: a lawyer should say if that is enough.

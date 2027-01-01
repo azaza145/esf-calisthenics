@@ -12,6 +12,7 @@ DOCS = SITE.parent / "docs"
 OUT = pathlib.Path(sys.argv[1])
 URL = "https://azaza145.github.io/"  # the copy in the repository azaza145.github.io: Paddle only accepts an address without a path
 MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
+FORM = "https://forms.gle/pi5KbULYtg59gcBu9"  # the Google Form for feedback: feedback.html, which the app opens, then goes to it. Empty: that page offers an e-mail
 PLAY = ""  # the app's address on Google Play, once it is public there: the big button then opens it
 # Empty token: nothing can be bought, and the pages say so. "token" is the public client-side token of Paddle (never the API key).
 SHOP = json.loads((SITE / "shop.json").read_text())
@@ -106,6 +107,19 @@ def page(file, source, title, about):
 """.replace("{{BUTTON}}", big_button()).replace("{{OFFERS}}", offers()).replace("{{MAIL}}", MAIL)
 
 
+def feedback():
+    """Opened by the app, so without the menu: the app on Google Play must not lead to the plans."""
+    assert not FORM or re.match(r"https://(forms\.gle|docs\.google\.com/forms)/[\w/?=&.-]+$", FORM)
+    go = f'<meta http-equiv="refresh" content="0;url={html.escape(FORM)}">' if FORM else ""
+    button = f'<a class="soon" href="{html.escape(FORM)}">Open the form</a>' if FORM else f'<a class="soon" href="mailto:{MAIL}?subject={quote("ESF: my feedback")}">Write to us</a>'
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Feedback · ESF Calisthenics</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">{go}
+<link rel="icon" href="img/icon.png"><link rel="stylesheet" href="style.css"></head>
+<body><main class="band text"><div class="in"><h1>Help us improve</h1><p>What is broken in the app? What should we change or add?</p>{button}</div></main></body></html>
+"""
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 for p in PAGES:
     text = page(*p)
@@ -113,6 +127,7 @@ for p in PAGES:
         known = {q[0] for q in PAGES} | {"style.css", "shop.js", "maroc.js"}
         assert link in known or (SITE / link).is_file(), f"{p[0]}: {link} does not exist"
     (OUT / p[0]).write_text(text)
+(OUT / "feedback.html").write_text(feedback())
 for name in ("style.css", "shop.js") + (("maroc.js",) if MAROC_OPEN else ()):
     shutil.copy(SITE / name, OUT)
 for folder in ("img", "font"):

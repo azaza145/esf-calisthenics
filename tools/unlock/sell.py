@@ -51,6 +51,7 @@ def answer(folder):
     if re.search(r":\s*$", bank, re.M):
         return print(f"\nComplète d'abord ce fichier, une seule fois, puis recommence : {file}")
     show(f"Bonjour,\n\nMerci pour ta commande : {offer['name']}, {offer['months']} mois, {offer['dh']} DH.\n\n{bank}\n\nMotif du virement : {licence}\n\n"
+         f"Ton virement doit arriver au plus tard le {time.strftime('%d/%m/%Y', time.localtime(time.time() + 7 * 86400))}. Après, la commande est annulée.\n"
          "Tu paies une seule fois, il n'y a pas de renouvellement. Tu reçois ton code au plus tard 48 heures après l'arrivée de l'argent, "
          "et tu peux être remboursé pendant 14 jours. Conditions : https://azaza145.github.io/maroc.html#conditions")
 

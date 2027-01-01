@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 1er janvier 2027** · `main` = PR 68 (vente au Maroc, éteinte) · version 0.9.1 (code 10) · en cours : Google Play, test interne actif avec la 0.9.0
+**Dernière mise à jour : 1er janvier 2027** · `main` = PR 68 (boutons + et −, 0.9.1) · version 0.9.2 (code 11) · en cours : Google Play, test interne actif avec la 0.9.0
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -25,7 +25,7 @@ Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À l
 | Site web | Écrit le 31/12 (`site/`) : l'application, prix prévus, conditions, remboursement, vie privée. En ligne depuis le 31/12 : https://azaza145.github.io (dépôt `azaza145.github.io`, copie construite) et https://azaza145.github.io/esf-calisthenics/ (automatique) |
 | iPhone | Le cœur du code est prêt, l'application n'est pas commencée (il faut un Mac) |
 
-**Ce qui bloque la publication :** la fiche et les formulaires (ANWAR, étapes B et D), et un défaut 3D : l'athlète ne revient pas toujours sur Home (vu sur l'émulateur du PC, fil « Make the app start faster »).
+**Ce qui bloque la publication :** la fiche et les formulaires (ANWAR, étapes B et D). Le défaut 3D de Home (l'athlète ne revient pas toujours, vu sur l'émulateur du PC) a une réparation écrite le 1/1/2027, à vérifier sur le Redmi ou le PC.
 
 ## 2. Prochaines étapes
 
@@ -213,7 +213,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(Claude)** Après chaque changement de `site/` ou de la politique : `python3 site/build.py DOSSIER`, puis copier dans le dépôt `azaza145.github.io`
 - [x] **(Claude)** Grand bouton du site cliquable : il écrit un e-mail pour devenir testeur, car l'application n'est encore nulle part en public
 - [ ] **(Claude)** Quand l'application est sur Google Play : mettre son adresse dans `PLAY` (`site/build.py`), le bouton l'ouvre alors
-- [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
+- [ ] **(ANWAR)** Valider les prix en dollars écrits sur le site
 - [x] **(ANWAR)** Compte Paddle ouvert (31/12)
 - [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
 - [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
@@ -222,6 +222,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Vrai compte Paddle : le site est approuvé, il manque un justificatif d'adresse autre que la carte d'identité. ANWAR trouve ces papiers trop lourds (31/12) : question posée à Paddle, l'application gratuite passe d'abord. Sinon, piste PayPal et Cash Plus, codes faits à la main
 - [x] **(Claude)** Vente au Maroc par virement (demande d'ANWAR du 1/1/2027) : page de commande en français et en arabe, outil `tools/unlock/sell.py` pour le PC. **Éteinte** (`site/maroc.json`)
 - [x] **(ANWAR)** Prix en dirhams choisis (1/1/2027) : Pro 129 DH pour 3 mois ou 299 DH par an, Ultra 249 ou 599 DH, Organizer Pass 129 DH pour 3 mois
+- [x] **(ANWAR)** Compte bancaire à son nom ; règles confirmées (1/1/2027) : virement arrivé dans les 7 jours, code en 48 h, remboursement pendant 14 jours
+- [ ] **(ANWAR + Claude)** Une vente d'essai sans argent sur le Redmi, avec « ESF Codes » et `sell.py`
 - [ ] **(ANWAR)** Régler son statut (auto-entrepreneur, à vérifier) avant la première vente
 - [ ] **(Claude)** Ouvrir cette page seulement quand une version de l'application qui accepte les codes est publique : `docs/RELEASE.md`, partie 6
 - [ ] **(ANWAR)** Double sécurité sur Supabase et GitHub
@@ -256,6 +258,9 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(Claude)** Construire le fichier signé `.aab` avec un `versionCode` jamais utilisé
 - [ ] **(ANWAR)** L'envoyer dans la Play Console, activer Play App Signing
 - [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
+- [x] **(Claude)** Endroit pour les avis dans l'application : Hub, « Help us improve » (demande d'ANWAR du 1/1/2027), un message prêt à envoyer par e-mail ou autrement
+- [x] **(Claude)** Formulaire Google créé dans le compte d'ANWAR (1/1/2027), réponses dans son Google Sheets (à télécharger en Excel), lien dans `FORM` (`site/build.py`)
+- [ ] **(ANWAR)** Sur le Redmi : Hub, « Help us improve », écrire un avis et l'envoyer. Dire s'il arrive bien
 - [ ] **(ANWAR)** Trouver **15 à 20 testeurs** Android. Google en demande au moins 12, inscrits **14 jours de suite**. Envoyer l'APK à un ami ne compte pas : il doit s'inscrire au test sur Google Play.
 - [ ] **(Claude)** Publier une ou deux mises à jour pendant ces 14 jours, selon les retours
 
@@ -292,7 +297,7 @@ Compter **au moins 3 semaines** entre l'ouverture du compte et la sortie publiqu
 | **Train** | « Free Flow » : la caméra reconnaît le mouvement et le compte (`FreeFlow.kt`) ; circuits Strength, Endurance et Hybrid adaptés au niveau ; l'athlète 3D montre chaque exercice, un par un ; entraînements spéciaux renouvelés chaque lundi ; exercices remplacés pour ménager un poignet, un coude ou une épaule (`JointCare.kt`) ; répétitions comptées par le téléphone (`WorkoutCounting.kt` dit quel mode convient à quel exercice) ; tendons, explosivité, coordination, freestyle 360 ; souplesse et mobilité, 18 étirements (`Mobility.kt`) ; bibliothèque de 307 exercices ; choix du matériel et du lest (`GearFit.kt`) ; exercices et circuits personnels |
 | **Compete** | « People » : seulement de vraies personnes (`RealBoard.kt`) ; classement Elo et duels contre 40 rivaux simulés, tournois, 24 records du monde, rangs I à V par exercice |
 | **Skills** | 48 mouvements en 3 familles (Static, Dynamic, Weighted), un chemin d'entraînement pour chacun, notes de maîtrise. Elite : 19 mouvements. Rare : Full planche. Ultra rare : Maltese, cachée jusqu'à Legend. |
-| **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, réglages |
+| **Hub** | « Your saga » (`SagaScreens.kt`), quête du jour, Gates, enquête de la semaine, Shadow squad, « Your own case », profil et personnalité, niveaux, saison, défi de la semaine, amis (`Friends.kt`), club (`Clubs.kt`), événements personnels (`OwnEvents.kt` : invitation, classement, lieu, exclusion, sans serveur ; `JudgeScreen.kt` : un seul téléphone juge tout le monde), lieux et groupes proches (`NearYou.kt`), carte du monde (`WorldMap.kt`), boutique, carte et vidéo à partager, tentative de record, avis (`FeedbackScreen.kt`), réglages |
 
 Contrôle honnête des répétitions : caméra, capteur de proximité, téléphone en poche ou capteur d'inclinaison. Les résultats impossibles sont signalés.
 
@@ -441,7 +446,10 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Vente au Maroc : page utilisée dans un navigateur en 1280 et 360 px, outil essayé avec une clé d'essai sur Linux, jamais sur le PC Windows d'ANWAR ni avec un vrai virement ; conditions en français et en arabe relues par Claude seulement
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
+- « Help us improve » : page dessinée hors de l'application et utilisée sur l'émulateur GitHub, qui n'envoie rien ; jamais avec une vraie application d'e-mail
 - Boutons + et − (signalé par ANWAR le 1/1/2027) : défaut reproduit puis réparé hors de l'application avec des images lentes ; à revoir sur le Redmi, taille, âge et poids
+
+- Retour de l'athlète 3D sur Home (0.9.2) : réparation jamais vue marcher là où le défaut existait. GitHub n'a jamais montré ce défaut. **(ANWAR)** sur le Redmi : aller de Home à Train et revenir 5 fois, dire si l'athlète revient
 
 **Défauts connus**
 - Première apparition du 3D : 5,1 à 6,7 s sur l'émulateur du PC et 2,4 s sur le Redmi le 25/12, avant la PR 39. Son gain n'est mesuré que sur GitHub, sans carte graphique : 10 à 12 s à partir de la deuxième ouverture au lieu de 83 à 96 s, tour à tour sur la même machine. Premier athlète d'un nouvel utilisateur (PR 45) : 10 à 11 s après « Continue » ; avant, il n'était toujours pas là au bout de 5 minutes. Sur le Redmi le 26/12, de l'ouverture à l'athlète : 6,0 s puis 1,4 s avec la PR 47 (12 min après l'installation), 7,0 s puis 2,0 s avec la PR 48 (quelques secondes après, une seule mesure, téléphone encore occupé) ; la première ouverture après une mise à jour refait la préparation. ESF Open : 3,8 s à sa première ouverture. Le début de la mesure a changé avec la PR 39, donc ces temps ne se comparent pas aux 2,4 s du 25/12. **À refaire sur un téléphone reposé**, et le PC reste à mesurer, avec le blocage au lancement, que GitHub n'a jamais montré
@@ -615,6 +623,7 @@ Les captures vont sur la branche `ci-screens`, dossier `runs/<commit>`. Cette br
 - **File de Filament pleine** : SceneView renvoie tout le squelette à chaque image. Pendant qu'un shader se compile, la file est pleine en une seconde environ et l'application s'arrête jusqu'à la fin du shader (4 s vues sur GitHub). L'athlète reste donc immobile tant qu'on ne le voit pas (`HumanAthlete.still`). Ne rien envoyer à chaque image avant ce moment.
 - **Tests GitHub et jour de la semaine** : « Training days » ne vérifie la semaine que du mardi au dimanche. Une carte ajoutée sur Home un lundi ne casse donc le test que le lendemain, pour toutes les branches.
 - **Rien ne bouge pendant que le 3D charge** : chaque nouvelle image de la page prend du temps au calcul des shaders. L'athlète dessiné qui respirait en attendant retardait le 3D de 13 à 100 s sur GitHub, puis à 350 s une fois la file de Filament libérée. `AvatarView(like3D = true)` est donc immobile, et sur la page d'accueil les lumières et les poses attendent que l'athlète soit visible (`seen`). Pas d'animation sans fin à côté d'un athlète 3D qui charge.
+- **Surface 3D et page immobile** : Android n'affiche une nouvelle surface qu'avec un dessin de la page. Sur Home, où rien ne bouge en attendant le 3D, `Avatar3DView` redemande donc un dessin de temps en temps jusqu'à ce que l'athlète soit visible.
 - **Images sautées** : SceneView ne dessine pas une image quand la carte graphique est en retard, sans le dire. `WatchedRenderer` compte les vraies images ; ne jamais compter les appels de `onFrame`.
 - **R8** retire ce que MediaPipe lit par réflexion : la caméra marchait en debug et pas en version finale. Toujours tester la version finale.
 - **MediaPipe** : fermer le modèle pendant qu'il lit une image arrête toute l'application sans erreur Java. Le fermer sur le fil qui lit les images (`PoseCamera`).

@@ -61,12 +61,12 @@ Not medical advice. Stop if you feel pain. Not affiliated with any record organi
 | Slot | Google's rule | State |
 |---|---|---|
 | Phone | 2 to 8, 1080 px or more | 8 in the dark colours Mystery, made on 29 December by `tools/store/pictures.py`, in the project files, `play-store/phone/` |
-| 7-inch tablet | Optional, 4 or more, 9:16, 1080 px or more | `tablet_7_*.png` |
-| 10-inch tablet | Optional, 4 or more, 16:9, 1080 px or more | `tablet_10_*.png` |
+| 7-inch tablet | Marked as required in ANWAR's Play Console (1 January 2027), 4 or more, 9:16, 1080 px or more | `tablet_7_*.png` |
+| 10-inch tablet | The same, 4 or more, 16:9, 1080 px or more | `tablet_10_*.png` |
 | Banner | 1024×500 | Made |
 | Icon | 512×512 | Made |
 
-Tablet pictures are not required, but the app supports tablets and Google recommends them. They are plain app screens, because Google asks for no added text on large screens. GitHub takes them on every pull request (`tablets` in `.github/scripts/walk.py`, branch `ci-screens`). To remake them after a design change, take the newest ones and run `.github/scripts/store-pictures.py`.
+Tablet pictures are needed: the Play Console marked both sizes with a star. They are plain app screens, because Google asks for no added text on large screens. GitHub takes them on every pull request (`tablets` in `.github/scripts/walk.py`, branch `ci-screens`). To remake them after a design change, take the newest ones and run `.github/scripts/store-pictures.py`.
 
 Phone pictures: "Run workflow" with `store` photographs the app with the 3D athlete (`.github/scripts/store-screens.py`, pictures `store_*.png` on `ci-screens`), then run `tools/store/pictures.py`.
 

@@ -1,8 +1,10 @@
 # Refund policy
 
-_Last updated: 31 December 2026.{{#closed}} Nothing is on sale yet; this policy applies from the day sales open.{{/closed}}_
+_Last updated: 31 December 2026.{{#nothing}} Nothing is on sale yet; this policy applies from the day sales open.{{/nothing}}_
 
 You can have your money back **within 14 days of any payment**, the first one or a renewal, without giving a reason.
+
+{{#maroc}}**Bought in Morocco by bank transfer?** You bought from us, not from Paddle. The conditions, the refund and the way to pay are on the page [Acheter au Maroc](maroc.html).{{/maroc}}
 
 ## How to ask
 - Reply to your Paddle receipt, or use [paddle.net](https://paddle.net) to find your order.

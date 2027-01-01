@@ -3,7 +3,7 @@
 Application Android (Kotlin, Jetpack Compose) qui teste un athlète, le classe, adapte ses entraînements et le fait progresser jusqu'à des mouvements rares.
 Ce fichier dit **ce qui est fait, ce qui reste et comment travailler ici**. À lire avant de commencer, à mettre à jour avant de finir.
 
-**Dernière mise à jour : 31 décembre 2026** · `main` = PR 66 (vente par le site, éteinte) · version 0.9.0 (code 9) · en cours : justificatif d'adresse demandé par Paddle pour vendre
+**Dernière mise à jour : 1er janvier 2027** · `main` = PR 67 (ESF Codes) · version 0.9.0 (code 9) · en cours : vente au Maroc par virement (éteinte), sans attendre Paddle
 
 - [1. Où on en est](#1-où-on-en-est)
 - [2. Prochaines étapes](#2-prochaines-étapes)
@@ -220,6 +220,9 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [x] **(ANWAR)** Clé des codes gardée comme secret dans Supabase : oui (31/12), compte « Sandbox » de Paddle ouvert
 - [x] **(ANWAR + Claude)** Achat d'essai réussi dans le « Sandbox » de Paddle (31/12) : paiement, fonction Supabase, code signé avec la clé d'ANWAR
 - [ ] **(ANWAR)** Vrai compte Paddle : le site est approuvé, il manque un justificatif d'adresse autre que la carte d'identité. ANWAR trouve ces papiers trop lourds (31/12) : question posée à Paddle, l'application gratuite passe d'abord. Sinon, piste PayPal et Cash Plus, codes faits à la main
+- [x] **(Claude)** Vente au Maroc par virement (demande d'ANWAR du 1/1/2027) : page de commande en français et en arabe, outil `tools/unlock/sell.py` pour le PC. **Éteinte** (`site/maroc.json`)
+- [ ] **(ANWAR)** Valider les prix en dirhams ; régler son statut (auto-entrepreneur, à vérifier) avant la première vente
+- [ ] **(Claude)** Ouvrir cette page seulement quand une version de l'application qui accepte les codes est publique : `docs/RELEASE.md`, partie 6
 - [ ] **(ANWAR)** Double sécurité sur Supabase et GitHub
 - [ ] **(Claude + ANWAR)** Installer « ESF Codes » sur le Redmi (`:app:assembleCodes`), acheter avec la carte d'essai sur https://azaza145.github.io/try/ et coller le code
 - [ ] **(ANWAR + Claude)** Refaire la même chose dans le vrai compte, avec un vrai achat remboursé : `docs/RELEASE.md`, partie 6. Supprimer ensuite le dossier `try/` du site
@@ -433,6 +436,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - Choix du matériel et du lest, aussi dans les chemins et les entraînements spéciaux : règles testées, écran utilisé seulement sur l’émulateur GitHub
 
 - Vente avec Paddle : règles testées avec un faux Paddle (`functions/code/test.ts`, `V39PlansTest`), achat joué dans un navigateur avec un faux Paddle en 1280 et 360 px, puis un achat d'essai réussi par ANWAR dans le « Sandbox » (31/12, ordinateur). Jamais avec de l'argent réel, un renouvellement, un remboursement ni un téléphone ; aucune application n'a encore reçu un code de la vraie clé
+- Vente au Maroc : page utilisée dans un navigateur en 1280 et 360 px, outil essayé avec une clé d'essai sur Linux, jamais sur le PC Windows d'ANWAR ni avec un vrai virement ; conditions en français et en arabe relues par Claude seulement
 - Site web (31/12) : pages regardées en 1280 et 360 px de large sur ordinateur seulement ; textes des conditions relus par Claude, jamais par un juriste
 
 **Défauts connus**
@@ -478,6 +482,7 @@ Dans les fichiers du projet, dossier `play-store/` : vidéos verticale et horizo
 - 29/12 : e-mail public choisi pour la politique et la page Google Play (il est dans `docs/PRIVACY_POLICY.md`) ; nom public : ESF Calisthenics.
 - 31/12 : un vrai classement dans Compete : d'abord un tableau de vraies personnes sans serveur, les rivaux simulés clairement marqués. ANWAR a aussi ouvert un compte Supabase (gratuit) pour un classement mondial avec compte facultatif : clé secrète et mot de passe jamais dans Git ni dans le fil.
 - 31/12 : un site web, publié chez un hébergeur gratuit.
+- 1/1/2027 : vendre d'abord au Maroc seulement, par virement bancaire, sans finir la vérification de Paddle. Son RIB n'est jamais sur le site, dans Git ni dans un fil.
 - 31/12 : les codes vendus se font tout seuls ; la clé qui les signe est un secret de Supabase.
 - 31/12 : la voix d'accueil est active par défaut, après le test de niveau comme quand on le saute, sans gêner la fluidité.
 - 30/12 : s'inspirer des animes pour améliorer l'application, sans faire de vidéos ; plusieurs agents peuvent travailler en même temps.

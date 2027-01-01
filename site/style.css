@@ -92,3 +92,9 @@ input,textarea{width:100%;margin-top:8px;padding:12px;font:18px/1.4 ui-monospace
 textarea{font-size:14px;overflow-wrap:anywhere;resize:vertical}
 #wrong{color:#ffb4a5;margin-top:8px}
 dialog .fine{margin-top:18px}
+fieldset{border:0;margin:24px 0 0;padding:0}legend{padding:0;font-weight:700}
+.offer{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;margin-top:10px;padding:12px 14px;min-height:52px;border:2px solid var(--line);border-radius:12px;font-weight:400;cursor:pointer}
+.offer:has(:checked){border-color:var(--brass);background:var(--card)}.offer:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.offer input{width:20px;height:20px;margin:0;accent-color:var(--brass)}.offer b:last-child{margin-left:auto}
+#name{font-family:Inter,system-ui,sans-serif}.text ol{padding-left:22px}#done{margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}
+[dir=rtl]{line-height:1.9}[dir=rtl] ul{padding:0 22px 0 0}[dir=rtl] h2{font-family:system-ui,sans-serif;letter-spacing:0}

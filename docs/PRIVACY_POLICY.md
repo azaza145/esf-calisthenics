@@ -63,6 +63,8 @@ Plans are not on sale yet. When they are, [Paddle](https://www.paddle.com/legal/
 
 After you pay, our server (run for us by [Supabase](https://supabase.com/privacy) in Ireland) asks Paddle about the order and makes your unlock code. When a plan renews, the app sends the order number to that server to get the next code. The server doesn't save the order or the code. Its technical log keeps the order number and the address of the request for a short time.
 
+Buyers in Morocco may also be able to order by e-mail and pay by bank transfer. Then we get your e-mail address, your name, your licence number and the plan, and our bank shows us the name on the account. We keep them to send the code, give money back and keep our accounts, and share them with nobody else unless the law asks for it. Paddle has no part in it.
+
 The code is kept on your phone with your profile. **Delete my data** removes it from the phone, but doesn't cancel a plan: use the link in Paddle's e-mail for that.
 
 ## Camera, motion and proximity sensors

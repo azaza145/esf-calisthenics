@@ -68,3 +68,20 @@ Done in the sandbox on 31 December 2026: a Pro plan bought with the test card ga
 A code made with a sandbox key works for one day, so test cards are worth nothing.
 
 **Before the live token goes in:** an app version with `store=code` is out, the privacy policy and the Data safety answers name the order number that is sent, and somebody bought and refunded one real plan.
+
+### Selling in Morocco by bank transfer
+For buyers in Morocco, without Paddle. The page is `site/pages/maroc.html`, prices in `site/maroc.json`. With `"open": false` it isn't published; `python3 site/build.py OUT --maroc` shows it.
+
+For each sale, on the owner's PC:
+```powershell
+python tools\unlock\sell.py
+```
+1. An order arrives by e-mail: choose 1, send the message it prints. The first time it asks to fill in `esf-ventes\rib.txt` (name, address, bank details). That file and the sales book `ventes.csv` stay on the PC, never in Git.
+2. The money is on the account, seen in the bank's own app and not on a screenshot from the buyer: choose 2. It makes the code, prints the message and writes the sale down.
+
+Hand-made codes have order numbers `MA-...`, so the app never asks the server for a next one: the plan just ends.
+
+**Before `"open": true`:**
+- an app version with `selling=true` and `store=code` is public, otherwise a code opens nothing;
+- the owner has confirmed the prices, the 14 days and the 48 hours;
+- the seller's status is settled. Read on the web on 1 January 2027, to check with the tax office: an auto-entrepreneur pays 1 % of services sold up to 200,000 DH a year and declares every month or quarter ([Le Matin](https://lematin.ma/economie/auto-entrepreneur-ce-que-prevoit-le-regime-fiscal-en-2026/361537)). Law 31-08 on distance selling ([text](https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf)) asks for the seller's name, contact and address in the offer (art. 29), 7 days to withdraw (art. 36) and the money back within 15 days (art. 37). The page gives the legal name and address only in the answer to an order, not on the page: a lawyer should say if that is enough.

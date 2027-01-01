@@ -12,7 +12,7 @@ DOCS = SITE.parent / "docs"
 OUT = pathlib.Path(sys.argv[1])
 URL = "https://azaza145.github.io/"  # the copy in the repository azaza145.github.io: Paddle only accepts an address without a path
 MAIL = re.search(r"[\w.+-]+@[\w-]+\.[\w.]*\w", (DOCS / "PRIVACY_POLICY.md").read_text()).group()
-FORM = ""  # the Google Form for feedback: feedback.html, which the app opens, then goes to it. Empty: that page offers an e-mail
+FORM = "https://forms.gle/pi5KbULYtg59gcBu9"  # the Google Form for feedback: feedback.html, which the app opens, then goes to it. Empty: that page offers an e-mail
 PLAY = ""  # the app's address on Google Play, once it is public there: the big button then opens it
 # Empty token: nothing can be bought, and the pages say so. "token" is the public client-side token of Paddle (never the API key).
 SHOP = json.loads((SITE / "shop.json").read_text())

@@ -257,8 +257,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** L'envoyer dans la Play Console, activer Play App Signing
 - [ ] **(ANWAR)** Remplir les formulaires. Réponses prêtes : `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`, `docs/PLAY_LAUNCH_CHECKLIST.md`.
 - [x] **(Claude)** Endroit pour les avis dans l'application : Hub, « Help us improve » (demande d'ANWAR du 1/1/2027), un message prêt à envoyer par e-mail ou autrement
-- [ ] **(ANWAR)** Créer le formulaire Google (réponses dans un tableau, à télécharger en Excel) et envoyer son lien
-- [ ] **(Claude)** Mettre ce lien dans `FORM` (`site/build.py`) et republier le site ; en attendant, la page propose un e-mail
+- [x] **(Claude)** Formulaire Google créé dans le compte d'ANWAR (1/1/2027), réponses dans son Google Sheets (à télécharger en Excel), lien dans `FORM` (`site/build.py`)
 - [ ] **(ANWAR)** Sur le Redmi : Hub, « Help us improve », écrire un avis et l'envoyer. Dire s'il arrive bien
 - [ ] **(ANWAR)** Trouver **15 à 20 testeurs** Android. Google en demande au moins 12, inscrits **14 jours de suite**. Envoyer l'APK à un ami ne compte pas : il doit s'inscrire au test sur Google Play.
 - [ ] **(Claude)** Publier une ou deux mises à jour pendant ces 14 jours, selon les retours

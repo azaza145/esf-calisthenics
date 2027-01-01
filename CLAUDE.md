@@ -213,7 +213,7 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(Claude)** Après chaque changement de `site/` ou de la politique : `python3 site/build.py DOSSIER`, puis copier dans le dépôt `azaza145.github.io`
 - [x] **(Claude)** Grand bouton du site cliquable : il écrit un e-mail pour devenir testeur, car l'application n'est encore nulle part en public
 - [ ] **(Claude)** Quand l'application est sur Google Play : mettre son adresse dans `PLAY` (`site/build.py`), le bouton l'ouvre alors
-- [ ] **(ANWAR)** Valider les prix et les 14 jours de remboursement écrits sur le site
+- [ ] **(ANWAR)** Valider les prix en dollars écrits sur le site
 - [x] **(ANWAR)** Compte Paddle ouvert (31/12)
 - [ ] **(ANWAR)** Faire accepter `azaza145.github.io` par Paddle (My account, Settings, Website approval) ; sinon, acheter un nom de domaine
 - [x] **(Claude)** Boutons d'achat, code fait tout seul par Supabase, renouvellement par l'application : écrits et **éteints** (`site/shop.json` vide)
@@ -222,6 +222,8 @@ Audit du 28/12 fait dans le code. Parties 2 à 6 et 8 : fil « ESF Pro » (PR 49
 - [ ] **(ANWAR)** Vrai compte Paddle : le site est approuvé, il manque un justificatif d'adresse autre que la carte d'identité. ANWAR trouve ces papiers trop lourds (31/12) : question posée à Paddle, l'application gratuite passe d'abord. Sinon, piste PayPal et Cash Plus, codes faits à la main
 - [x] **(Claude)** Vente au Maroc par virement (demande d'ANWAR du 1/1/2027) : page de commande en français et en arabe, outil `tools/unlock/sell.py` pour le PC. **Éteinte** (`site/maroc.json`)
 - [x] **(ANWAR)** Prix en dirhams choisis (1/1/2027) : Pro 129 DH pour 3 mois ou 299 DH par an, Ultra 249 ou 599 DH, Organizer Pass 129 DH pour 3 mois
+- [x] **(ANWAR)** Compte bancaire à son nom ; règles confirmées (1/1/2027) : virement arrivé dans les 7 jours, code en 48 h, remboursement pendant 14 jours
+- [ ] **(ANWAR + Claude)** Une vente d'essai sans argent sur le Redmi, avec « ESF Codes » et `sell.py`
 - [ ] **(ANWAR)** Régler son statut (auto-entrepreneur, à vérifier) avant la première vente
 - [ ] **(Claude)** Ouvrir cette page seulement quand une version de l'application qui accepte les codes est publique : `docs/RELEASE.md`, partie 6
 - [ ] **(ANWAR)** Double sécurité sur Supabase et GitHub
